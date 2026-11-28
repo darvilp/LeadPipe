@@ -1,0 +1,77 @@
+name: Reproduce DNS handoff on Android
+
+on:
+  push:
+    branches:
+      - ci/dns-handoff-reproduction
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout client
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: PipePipeClient
+      - name: Checkout .39 extractor
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: darvilp/PipePipeExtractor
+          ref: 698207f4768900fba7474a4dd79b53bfedd45e47
+          path: PipePipeExtractor
+      - name: Set up JDK 25
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          java-version: 25
+          distribution: temurin
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          packages: platform-tools
+      - name: Install emulator and build tools
+        run: |
+          sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' emulator \
+            'system-images;android-35;default;x86_64'
+      - name: Build debug APK and instrumentation test
+        working-directory: PipePipeClient
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Confirm the control passes and DNS recovery fails
+        working-directory: PipePipeClient
+        env:
+          ANDROID_AVD_HOME: ${{ runner.temp }}/avd
+        run: |
+          set -euo pipefail
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --name dns-handoff --device pixel_6 \
+            --package 'system-images;android-35;default;x86_64' </dev/null
+          "$ANDROID_HOME/emulator/emulator" -avd dns-handoff -port 5580 -accel on \
+            -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect \
+            > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          adb_device() { adb -s emulator-5580 "$@"; }
+          for attempt in $(seq 1 75); do
+            kill -0 "$emulator_pid"
+            if [[ $(timeout 5 adb -s emulator-5580 shell getprop sys.boot_completed 2>/dev/null) == 1 ]]; then
+              break
+            fi
+            sleep 3
+          done
+          [[ $(adb_device shell getprop sys.boot_completed) == 1 ]]
+          adb_device install -g app/build/outputs/apk/debug/*-x86_64-debug.apk
+          adb_device install -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb_device shell am instrument -w --no-window-animation -e dnsHandoffProbe true \
+            -e class org.schabi.newpipe.extractor.services.youtube.StreamInfoDnsHandoffTest \
+            InfinityLoop1309.NewPipeEnhanced.debug.allfeatures.test/androidx.test.runner.AndroidJUnitRunner \
+            | tee "$RUNNER_TEMP/dns-handoff-test.log"
+          grep -Eq 'Tests run: 2, +Failures: 1' "$RUNNER_TEMP/dns-handoff-test.log"
+          grep -F '1) retriesWhenDnsReturnsAfterFirstFailure' "$RUNNER_TEMP/dns-handoff-test.log"
+          grep -F 'Caused by: java.net.UnknownHostException: Unable to resolve host www.youtube.com' \
+            "$RUNNER_TEMP/dns-handoff-test.log"
