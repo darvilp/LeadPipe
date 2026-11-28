@@ -70,8 +70,9 @@ class StreamInfoDnsHandoffTest {
             .test()
             .awaitDone(30, TimeUnit.SECONDS)
 
-        result.assertValue { it.id == videoId && it.name == "DNS fixture" }
-            .assertComplete()
+        result.assertValue {
+            it.id == videoId && it.name == "DNS fixture" && it.videoStreams.isNotEmpty()
+        }.assertComplete()
         assertEquals(expectedRequests, fixture.nextRequests.get())
     }
 
@@ -81,6 +82,7 @@ class StreamInfoDnsHandoffTest {
     ) : Downloader() {
         val nextRequests = AtomicInteger()
         private val client = OkHttpClient()
+        private val next = """{"responseContext":{"serviceTrackingParams":[]},"contents":{}}"""
         private val player = """{
             "playabilityStatus":{"status":"OK"},
             "videoDetails":{"videoId":"$videoId","title":"DNS fixture","lengthSeconds":"30"},
@@ -108,12 +110,13 @@ class StreamInfoDnsHandoffTest {
                         if (nextRequests.incrementAndGet() == 1 && failFirstLookup) {
                             callback.onError(UnknownHostException("Unable to resolve host www.youtube.com"))
                         } else {
-                            callback.onSuccess(response(url, "{}"))
+                            callback.onSuccess(response(url, next))
                         }
                     }
                     url.contains("/youtubei/v1/player?") -> callback.onSuccess(response(url, player))
                     url.startsWith("https://returnyoutubedislikeapi.com/") ->
-                        callback.onSuccess(response(url, "{}"))
+                        callback.onSuccess(response(url,
+                            """{"id":"$videoId","likes":0,"dislikes":0,"viewCount":0}"""))
                     else -> throw IOException("Unexpected asynchronous fixture request: $url")
                 }
             } finally {
