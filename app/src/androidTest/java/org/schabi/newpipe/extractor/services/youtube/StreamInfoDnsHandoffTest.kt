@@ -2,6 +2,7 @@ package org.schabi.newpipe.extractor.services.youtube
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.reactivex.rxjava3.core.Single
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -15,6 +16,8 @@ import org.schabi.newpipe.extractor.downloader.CancellableCall
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
 import org.schabi.newpipe.extractor.downloader.Response
+import org.schabi.newpipe.extractor.exceptions.ExtractionException
+import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.util.ExtractorHelper
 import java.io.IOException
 import java.net.UnknownHostException
@@ -52,33 +55,77 @@ class StreamInfoDnsHandoffTest {
 
     @Test
     fun loadsStreamInfoWithWorkingDns() {
-        assertStreamLoads("dnsControl0", failFirstLookup = false, expectedRequests = 1)
+        assertStreamLoads("dnsControl0", failedLookups = 0)
     }
 
     @Test
     fun retriesWhenDnsReturnsAfterFirstFailure() {
-        assertStreamLoads("dnsHandoff0", failFirstLookup = true, expectedRequests = 2)
+        assertStreamLoads("dnsHandoff0", failedLookups = 1)
     }
 
-    private fun assertStreamLoads(videoId: String, failFirstLookup: Boolean, expectedRequests: Int) {
-        val fixture = YoutubeMetadataFixture(videoId, failFirstLookup)
-        NewPipe.init(fixture, NewPipe.getPreferredLocalization(), NewPipe.getPreferredContentCountry())
+    @Test
+    fun retriesWhenDnsReturnsAfterSecondFailure() {
+        assertStreamLoads("dnsHandoff1", failedLookups = 2)
+    }
 
-        val result = ExtractorHelper.getStreamInfo(youtube.serviceId,
-            "https://www.youtube.com/watch?v=$videoId", true)
-            .timeout(25, TimeUnit.SECONDS)
-            .test()
-            .awaitDone(30, TimeUnit.SECONDS)
+    @Test
+    fun reportsPersistentDnsFailureAfterTwoRetries() {
+        val videoId = "dnsOffline0"
+        val fixture = installFixture(videoId, failedLookups = 3)
+        loadStream(videoId).test().awaitDone(15, TimeUnit.SECONDS)
+            .assertError { it is ExtractionException && it.cause is UnknownHostException }
+            .assertNoValues()
+        assertEquals(3, fixture.nextRequests.get())
+    }
 
+    @Test
+    fun doesNotRetryUnrelatedExtractionFailure() {
+        val videoId = "dnsOther000"
+        val failure = IOException("Unrelated fixture failure")
+        val fixture = installFixture(videoId, failedLookups = 1, failure = failure)
+        loadStream(videoId).test().awaitDone(5, TimeUnit.SECONDS)
+            .assertError { it is ExtractionException && it.cause === failure }
+            .assertNoValues()
+        assertEquals(1, fixture.nextRequests.get())
+    }
+
+    @Test
+    fun disposingTheLoadCancelsPendingRetry() {
+        val videoId = "dnsCancel00"
+        val fixture = installFixture(videoId, failedLookups = 1)
+        val result = loadStream(videoId).test()
+        result.dispose()
+        result.await(1500, TimeUnit.MILLISECONDS)
+        result.assertNoValues().assertNoErrors().assertNotComplete()
+        assertEquals(1, fixture.nextRequests.get())
+    }
+
+    private fun assertStreamLoads(videoId: String, failedLookups: Int) {
+        val fixture = installFixture(videoId, failedLookups)
+        val result = loadStream(videoId).test().awaitDone(15, TimeUnit.SECONDS)
         result.assertValue {
             it.id == videoId && it.name == "DNS fixture" && it.videoStreams.isNotEmpty()
         }.assertComplete()
-        assertEquals(expectedRequests, fixture.nextRequests.get())
+        assertEquals(failedLookups + 1, fixture.nextRequests.get())
+    }
+
+    private fun loadStream(videoId: String): Single<StreamInfo> =
+        ExtractorHelper.getStreamInfo(youtube.serviceId, "https://www.youtube.com/watch?v=$videoId", false)
+
+    private fun installFixture(
+        videoId: String,
+        failedLookups: Int,
+        failure: IOException = UnknownHostException("Unable to resolve host www.youtube.com"),
+    ): YoutubeMetadataFixture {
+        val fixture = YoutubeMetadataFixture(videoId, failedLookups, failure)
+        NewPipe.init(fixture, NewPipe.getPreferredLocalization(), NewPipe.getPreferredContentCountry())
+        return fixture
     }
 
     private class YoutubeMetadataFixture(
         private val videoId: String,
-        private val failFirstLookup: Boolean,
+        private val failedLookups: Int,
+        private val failure: IOException,
     ) : Downloader() {
         val nextRequests = AtomicInteger()
         private val client = OkHttpClient()
@@ -108,8 +155,8 @@ class StreamInfoDnsHandoffTest {
             try {
                 when {
                     url.contains("/youtubei/v1/next?") -> {
-                        if (nextRequests.incrementAndGet() == 1 && failFirstLookup) {
-                            callback.onError(UnknownHostException("Unable to resolve host www.youtube.com"))
+                        if (nextRequests.incrementAndGet() <= failedLookups) {
+                            callback.onError(failure)
                         } else {
                             callback.onSuccess(response(url, next))
                         }
