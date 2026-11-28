@@ -86,7 +86,8 @@ class StreamInfoDnsHandoffTest {
         private val player = """{
             "playabilityStatus":{"status":"OK"},
             "videoDetails":{"videoId":"$videoId","title":"DNS fixture","lengthSeconds":"30"},
-            "streamingData":{"formats":[{"itag":18,"url":"https://example.invalid/video.mp4",
+            "microformat":{"playerMicroformatRenderer":{"uploadDate":"2026-11-01"}},
+            "streamingData":{"adaptiveFormats":[{"itag":18,"url":"https://example.invalid/video.mp4?source=test",
                 "mimeType":"video/mp4","bitrate":200000,"contentLength":"2048",
                 "approxDurationMs":"30000","width":640,"height":360,"fps":30}]}
         }"""
