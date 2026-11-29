@@ -12,6 +12,8 @@ See the [Subscription Groups guide](docs/wiki/Subscription-Groups.md) and the [w
 
 See the [LeadPipe 5.6.0.39 release notes](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.0.39).
 
+The DNS retry fix is in the [LeadPipe 5.6.0.40 candidate](https://github.com/darvilp/LeadPipe/commits/candidate/leadpipe-5.6.0.40/).
+
 ### Features
 
 | Feature | LeadPipe | PipePipe 5.6.0 |
@@ -45,6 +47,7 @@ See the [LeadPipe 5.6.0.39 release notes](https://github.com/darvilp/LeadPipe/re
 | Long comments with links | Tap the text to collapse a long comment, including replies. Links remain tappable. | LeadPipe fix |
 | Play Queue in landscape | Fixes a crash opening the full queue in landscape and shows elapsed and total playtime above the list. | LeadPipe fix |
 | Rapid swipe and Undo | Fixes a crash in the queue list during rapid removals and Undo. | LeadPipe fix |
+| DNS failures while loading a video | Retries twice after a DNS lookup failure when loading video details or a queue item. | **CI candidate** |
 
 ## Build and release
 
