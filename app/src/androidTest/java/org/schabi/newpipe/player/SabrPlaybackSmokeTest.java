@@ -877,10 +877,12 @@ public final class SabrPlaybackSmokeTest {
             final byte[] audioInitialization = mp4Sidx(5_000, 5_000, 5_000);
             final byte[] videoInitialization = mp4Sidx(5_000, 5_000, 5_000);
             final byte[] media = new byte[]{4, 5, 6, 7};
-            final Field initializationData = SabrSourceSpec.class
-                    .getDeclaredField("initializationData");
-            initializationData.setAccessible(true);
-            ((Map<?, ?>) initializationData.get(harness.holder.spec)).clear();
+            for (final String fieldName : Arrays.asList(
+                    "audioInitializationData", "videoInitializationData")) {
+                final Field initializationData = SabrSourceSpec.class.getDeclaredField(fieldName);
+                initializationData.setAccessible(true);
+                ((AtomicReference<?>) initializationData.get(harness.holder.spec)).set(null);
+            }
             harness.holder.setBridgeTimeline("audioTimeline", null);
             harness.holder.setBridgeTimeline("videoTimeline", null);
 
