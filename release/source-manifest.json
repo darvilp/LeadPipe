@@ -1,18 +1,22 @@
 {
   "channel": "unofficial/all-features",
   "client_repository": "https://github.com/darvilp/LeadPipe.git",
-  "integration_commit": "25a73445fa5548c87e6087fbcaceacc72b692e52",
+  "integration_commit": "75fc4720e985d4371a5b9656b6c486bdf9b9c06c",
   "upstream_release": "v5.6.0",
   "upstream_client_commit": "43ef494c1a1792a774c223e1982ff1e794c49017",
+  "upstream_sync": {
+    "client_commit": "80661a414952974282a1a35af2816d341aa838a6",
+    "extractor_commit": "8fa38a4fb5627a6ab8c076bdb1e62e002f5cf1fa"
+  },
   "extractor_repository": "https://github.com/darvilp/PipePipeExtractor.git",
-  "extractor_commit": "698207f4768900fba7474a4dd79b53bfedd45e47",
+  "extractor_commit": "a9dfbded485e971c1ff20f770d3681096eeb779b",
   "ffmpeg_aar_sha256": "19d064dd952a51dd3015007007bf7740c66ce65c09812abbe573a3ec6858f968",
   "gradle_version": "9.5.1",
   "java_version": 25,
   "compile_sdk": 37,
   "build_tools": "37.0.0",
   "application_id": "InfinityLoop1309.NewPipeEnhanced.debug.allfeatures",
-  "version_name": "5.6.0.40",
-  "base_version_code": 1147,
+  "version_name": "5.6.0.41",
+  "base_version_code": 1148,
   "signer_sha256": "2bb91a5aa3f4c2f2c8d5edba770f14c7cd10619fb737439a1ba7bf868468ed91"
 }
