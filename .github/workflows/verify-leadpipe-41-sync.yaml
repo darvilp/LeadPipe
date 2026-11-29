@@ -68,7 +68,7 @@ jobs:
           adb_device install -g app/build/outputs/apk/debug/*-x86_64-debug.apk
           adb_device install -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           adb_device shell am instrument -w --no-window-animation -e dnsHandoffProbe true \
-            -e class org.schabi.newpipe.extractor.services.youtube.StreamInfoDnsHandoffTest,org.schabi.newpipe.player.SabrPlaybackSmokeTest#timelinePreparationKeepsPositionWithoutSelectingTracks,org.schabi.newpipe.player.SabrPlaybackSmokeTest#demandRepositionsAfterNonTargetMediaBatch,org.schabi.newpipe.info_list.holder.CommentCollapseTest \
+            -e class org.schabi.newpipe.extractor.services.youtube.StreamInfoDnsHandoffTest,org.schabi.newpipe.player.datasource.SabrPlaybackSmokeTest#timelinePreparationKeepsPositionWithoutSelectingTracks,org.schabi.newpipe.player.datasource.SabrPlaybackSmokeTest#demandRepositionsAfterNonTargetMediaBatch,org.schabi.newpipe.info_list.holder.CommentCollapseTest \
             InfinityLoop1309.NewPipeEnhanced.debug.allfeatures.test/androidx.test.runner.AndroidJUnitRunner \
             | tee "$RUNNER_TEMP/dns-handoff-test.log"
           grep -E '^OK \(10 tests\)' "$RUNNER_TEMP/dns-handoff-test.log"
