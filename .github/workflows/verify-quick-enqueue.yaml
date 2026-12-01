@@ -40,7 +40,10 @@ jobs:
             'system-images;android-35;default;x86_64'
       - name: Build debug APK and instrumentation test
         working-directory: PipePipeClient
-        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+        run: >-
+          ./gradlew --no-daemon --no-configuration-cache --info
+          --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process
+          :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Run quick enqueue and active player mode tests
         working-directory: PipePipeClient
         env:
