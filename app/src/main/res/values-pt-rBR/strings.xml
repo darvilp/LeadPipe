@@ -381,7 +381,7 @@
     <string name="drawer_close">Fechar Gaveta</string>
     <!-- Preferred player -->
     <string name="preferred_open_action_settings_title">Ação de &quot;abertura&quot; preferida</string>
-    <string name="preferred_open_action_settings_summary">Ação padrão ao abrir um conteúdo</string>
+    <string name="preferred_open_action_settings_summary">Ação padrão ao abrir um conteúdo — %s</string>
     <string name="video_player">Reprodutor de vídeo</string>
     <string name="background_player">Reprodutor em segundo plano</string>
     <string name="popup_player">Reprodutor pop-up</string>
@@ -487,7 +487,7 @@
     <string name="manual_update_description">Manualmente verificar por novas versões</string>
     <!-- Minimize to exit action -->
     <string name="minimize_on_exit_title">Minimizar ao trocar de aplicativo</string>
-    <string name="minimize_on_exit_summary">Ação ao trocar para outro aplicativo a partir do reprodutor principal</string>
+    <string name="minimize_on_exit_summary">Ação ao trocar para outro aplicativo a partir do reprodutor principal — %s</string>
     <string name="minimize_on_exit_none_description">Nenhum</string>
     <string name="minimize_on_exit_background_description">Minimizar para reprodutor em segundo plano</string>
     <string name="minimize_on_exit_popup_description">Minimizar para reprodutor em pop-up</string>

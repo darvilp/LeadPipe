@@ -19,7 +19,7 @@
 <string name="controls_download_desc">Stream-Datei herunterladen</string>
 <string name="search">Suchen</string>
 <string name="settings">Einstellungen</string>
-<string name="did_you_mean">Meinten Sie \</string>
+<string name="did_you_mean">Meinten Sie „%1$s“?</string>
 <string name="search_showing_result_for">Zeige Ergebnisse für: %s</string>
 <string name="share_dialog_title">Teilen mit</string>
 <string name="subscribe_button_title">Abonnieren</string>
