@@ -101,7 +101,6 @@
     <string name="switch_to_popup">Ani Pəncərəyə Keç</string>
     <string name="switch_to_background">Fona Keç</string>
     <string name="unknown_content">[Bilinməyən]</string>
-    <string name="app_update_notification_channel_description">Yeni \"NewPipe\" versiyası üçün bildirişlər</string>
     <string name="app_update_notification_channel_name">Tətbiq Yeniləmə Bildirişi</string>
     <string name="notification_channel_description">Fon və ani pəncərə pleyerləri üçün \"NewPipe\" bildirişləri</string>
     <string name="all">Hamısı</string>
@@ -162,7 +161,6 @@
     <string name="watch_history_deleted">Baxış tarixçəsi silindi.</string>
     <string name="delete_view_history_alert">Bütün baxış tarixçəsi silinsin\?</string>
     <string name="clear_views_history_title">Baxış tarixçəsini təmizlə</string>
-    <string name="clear_cookie_summary">\"ReCAPTCHA\" həll edilərkən \"NewPipe\"ın saxladığı çərəzləri təmizlə</string>
     <string name="channel_created_by">%s tərəfindən yaradıldı</string>
     <string name="resize_zoom">Yaxınlaşdır</string>
     <string name="resize_fill">Doldur</string>
@@ -215,17 +213,6 @@
     <string name="feed_update_threshold_title">Axın güncəlləmə astanası</string>
     <string name="feed_use_dedicated_fetch_method_enable_button">Sürətli rejimi aktiv et</string>
     <string name="feed_use_dedicated_fetch_method_disable_button">Sürətli rejimi deaktiv et</string>
-    <string name="feed_use_dedicated_fetch_method_help_text">Axının çox yavaş yükləndiyini düşünürsünüz\? Əgər elədirsə, sürətli yükləməni işə salmağı sınayın (ayarlardan dəyişə və ya aşağıdakı düyməni basa bilərsiniz).
-\n
-\nNewPipe axını yükləmək üçün 2 metod təklif edir:
-\n• Bütün abunəlik kanallarını gətirtmək, bu yavaş olsa da tamdır;
-\n• Ayrılmış xidmət uc nöqtəsi istifadə etmək, bu sürətlidir, amma tam deyil.
-\n
-\nBu ikisi arasında fərq odur ki, sürətlisində, adətən elementin müddəti və növü kimi bəzi məlumatlar çatışmır (canlı video ilə adisini ayırd edə bilmir) və daha az element gətirir.
-\n
-\nYouTube öz RSS axını ilə bu sürətli metodu təklif edən xidmətlərdən biridir. 
-\n
-\nBeləliklə, seçim sizin nəyə üstünlük verməyinizdən asılıdır: sürət yoxsa dəqiq məlumat.</string>
     <string name="player_stream_failure">Bu axını oxutmaq olmadı</string>
     <string name="app_ui_crash">Tətbiq/UI çökdü</string>
     <string name="could_not_setup_download_menu">Yükləmə menyusu qurulmadı</string>
@@ -256,8 +243,6 @@
     <string name="player_recoverable_failure">Oynadıcı xətası düzəldilir</string>
     <string name="player_unrecoverable_failure">Bərpa oluna bilməyən oynadıcı xətası baş verdi</string>
     <string name="ok">Oldu</string>
-    <string name="restricted_video_no_stream">Bu video yaş məhdudiyyətlidir.
-\n\"YouTube\"un yeni yaş məhdudiyyətli videolar siyasətinə görə \"NewPipe\" bu cür videoların yayımını əldə edə bilmir, beləliklə, videonu oynatmaq mümkün deyil.</string>
     <string name="audio_streams_empty">Səs yayımı tapılmadı</string>
     <string name="permission_display_over_apps">Başqa proqramların üzərində göstərmə icazəsi ver</string>
     <string name="restore_defaults_confirmation">İlkin ayarları qaytarmaq istəyirsiniz\?</string>

@@ -146,7 +146,6 @@
     <string name="settings_category_updates_title">புதுப்பித்தல்கள்</string>
     <string name="file_deleted">கோப்பு அழிக்கப்பட்டது</string>
     <string name="app_update_notification_channel_name">செயலி புதுப்பித்தல் அறிவிப்பு</string>
-    <string name="app_update_notification_channel_description">புதிய NewPipe பதிப்புக்கான அறிவிப்புகள்</string>
     <string name="download_to_sdcard_error_title">வெளி சேமிப்பு இயலாது</string>
     <string name="subscribers_count_not_available">பின்தொடர்பவர்கள் எண்ணிக்கை இல்லை</string>
     <string name="events">நிகழ்வுகள்</string>
@@ -186,7 +185,6 @@
     <string name="search_showing_result_for">%s :க்கான முடிவுகளைக் காட்டுகிறது</string>
     <string name="open_with">இதனுடன் திற</string>
     <string name="tab_about">பற்றி</string>
-    <string name="title_activity_about">நியூபைப் பற்றி</string>
     <string name="trending">நடப்பு</string>
     <string name="download_failed">பதிவிறக்கம் தோல்வியடைந்தது</string>
     <string name="low_quality_smaller">குறைந்த தரம்</string>
@@ -207,7 +205,6 @@
     <string name="clear_cookie_title">reCAPTCHA நினைவிகளைத் துடை</string>
     <string name="restore_defaults_confirmation">இயல்பிருப்புகளை மீட்டெடுக்க வேண்டுமா\?</string>
     <string name="related_items_tab_description">உறவுடைய உருப்படிகள்</string>
-    <string name="clear_cookie_summary">reCAPTCHAஐ தீர்க்கையில் NewPipe சேமிக்கும் நினைவிகளைத் துடை</string>
     <string name="start_main_player_fullscreen_title">முதன்மை இயக்கியை முழுதிரையில் துவக்கு</string>
     <string name="peertube_instance_add_fail">நிகழ்வை செல்லுபடுயாக்க முடியவில்லை</string>
     <string name="clear_playback_states_summary">எல்லா இயக்கக குறியிடங்களையும் அழிக்கும்</string>
@@ -233,7 +230,6 @@
     <string name="clear_playback_states_title">இயக்கக குறியிடங்களை அழி</string>
     <string name="could_not_setup_download_menu">பதிவிறக்கச்சிறுபட்டியை அமைக்க முடியவில்லை</string>
     <string name="restore_defaults">இயல்பிருப்புகளை மீட்டெடு</string>
-    <string name="error_report_notification_title">NewPipe பிழையைச் எதிர்கொண்டது, புகாரளிக்க தட்டு</string>
     <string name="error_snackbar_action">புகாரளி</string>
     <string name="info_labels">என்ன:\\nகோரிக்கை:\\nஉள்ளடக்க மொழி:\\nஉள்ளடக்க நாடு:\\nசெயலி மொழி:\\nசேவை:\\nGMT நேரம்:\\nசிப்பம்:\\nபதிப்பு:\\nOS பதிப்பு:</string>
     <string name="detail_thumbnail_view_description">காணொளியை இயக்கு, காலவளவு:</string>
@@ -255,7 +251,6 @@
     <string name="invalid_file">கோப்பு இல்லை அ அதனை எழுதபடிக்கும் அனுமதி குறைகிறது</string>
     <string name="no_streams_available_download">பதிவிறக்கா எப்பாய்வும் கிடைக்கவில்லை</string>
     <string name="saved_tabs_invalid_json">சேமித்த தாவல்களை வாசிக்க முடியவில்லை, ஆக இயல்பிருப்புகளைப் பயன்படுத்துகிறது</string>
-    <string name="error_report_open_issue_button_text">GitHub இல் புகாரளி</string>
     <string name="external_player_unsupported_link_type">இவ்வகை தொடுப்புகளைப் புற இயக்கிகள் ஆதரக்கா</string>
     <string name="copy_for_github">வடிவமைக்கப்பட்ட அறிக்கையை நகலெடு</string>
     <string name="permission_display_over_apps">பிற செயலிகள் மீது காட்டும் அனுமதி கொடு</string>
@@ -288,7 +283,6 @@
     <string name="error_download_resource_gone">இப்பதிவிறக்கத்தை மீட்டெடுக்க முடியவில்லை</string>
     <string name="main_page_content_swipe_remove">உருப்படிகளை அகற்ற அவற்றைத் தேய்</string>
     <string name="create_error_notification">பிழை அறிவிப்பைப் படை</string>
-    <string name="app_update_notification_content_title">NewPipe புதுப்பிப்பு கிடைக்கிறது!</string>
     <string name="wifi_only">அருகலையில் மட்டும்</string>
     <string name="never">ஒருபோதுமில்லை</string>
     <string name="list_view_mode">பட்டியல் பார்வை முறை</string>

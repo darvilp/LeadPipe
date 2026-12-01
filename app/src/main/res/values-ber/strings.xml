@@ -25,10 +25,8 @@
     <string name="play_queue_remove">ⴽⴽⵙ</string>
     <string name="action_history">ⴰⵎⵣⵔⵓⵢ</string>
     <string name="title_activity_history">ⴰⵎⵣⵔⵓⵢ</string>
-    <string name="website_title">ⴰⵙⵉⵜ</string>
     <string name="view_on_github">ⵥⵕ ⴳ GitHub</string>
     <string name="tab_about">ⵅⴼ</string>
-    <string name="title_activity_about">ⵅⴼ NewPipe</string>
     <string name="msg_wait">ⵕⴰⵊⴰ…</string>
     <string name="msg_error">ⵜⴰⵣⴳⵍⵜ</string>
     <string name="msg_name">ⵉⵙⵎ ⵓⴼⴰⵢⵍⵓ</string>

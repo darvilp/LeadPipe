@@ -58,7 +58,6 @@
     <string name="msg_name">Ime datoteke</string>
     <string name="msg_threads">Nizi</string>
     <string name="msg_error">Napaka</string>
-    <string name="msg_running">Prejemanje</string>
     <string name="msg_running_detail">Podrobnosti</string>
     <string name="msg_wait">Počakajte …</string>
     <string name="msg_copied">Kopirano v odložišče.</string>
@@ -88,11 +87,8 @@
     <string name="show_search_suggestions_title">Predlogi iskanja</string>
     <string name="show_search_suggestions_summary">Pokaži predloge med iskanjem</string>
     <string name="best_resolution">Najboljša ločljivost</string>
-    <string name="title_activity_about">O programu</string>
     <string name="tab_about">O programu</string>
     <string name="view_on_github">Pokaži na Github</string>
-    <string name="app_license_title">Dovoljenje NewPipe</string>
-    <string name="app_description">Odprtokodni predvajalnik za Android.</string>
     <string name="subscribe_button_title">Naroči</string>
     <string name="subscribed_button_title">Naročeno</string>
     <string name="channel_unsubscribed">Kanal ni naročen</string>
@@ -156,7 +152,6 @@
     <string name="play_queue_stream_detail">Podrobnosti</string>
     <string name="play_queue_audio_settings">Nastavitve zvoka</string>
     <string name="donation_title">Donacija</string>
-    <string name="website_title">Spletišče</string>
     <string name="controls_download_desc">Prenesi pretočno datoteko</string>
     <string name="show_info">Pokaži podrobnosti</string>
     <string name="tab_bookmarks">Zaznamki</string>
@@ -190,7 +185,6 @@
     <string name="error_download_resource_gone">Ni mogoče povrniti prenos</string>
     <string name="error_progress_lost">Napredek je izgubljen, ker je bila datoteka izbrisana</string>
     <string name="error_insufficient_storage">Ni več prostora v vaši napravi</string>
-    <string name="error_postprocessing_stopped">NewPipe se je zaprl medtem ko je delal z datoteko</string>
     <string name="error_http_not_found">Ni najden</string>
     <string name="error_http_no_content">Strežnik ne pošilja informacij</string>
     <string name="error_connect_host">Ni mogoče vspostaviti povezavo s strežnikom</string>
@@ -239,8 +233,6 @@
     <string name="no_channel_subscribed_yet">Ni še nobene naročnine</string>
     <string name="title_most_played">Najbolj igrano</string>
     <string name="title_last_played">Nazadnje igrano</string>
-    <string name="privacy_policy_title">NewPipe-ovi pravilnik zasebnosti</string>
-    <string name="website_encouragement">Obiščite spletno mesto od NewPipe za več informacij in novic.</string>
     <string name="recaptcha_done_button">Končano</string>
     <string name="no_comments">Ni komantarjev</string>
     <string name="no_one_listening">Nobeden ne posluša</string>
@@ -273,7 +265,6 @@
     <string name="search_history_deleted">Zgodovina brskanja izbrisana.</string>
     <string name="delete_search_history_alert">Izbrišem vso zgodovino brskanja\?</string>
     <string name="clear_search_history_title">Izbriši zgodovino brskanja</string>
-    <string name="clear_cookie_summary">Izbriši piškotke, ki jih NewPipe shrani, ko rešite reCAPTCHA</string>
     <string name="clear_cookie_title">Izbrišite piškodke reCAPTCHA</string>
     <string name="enable_playback_resume_title">Nadaljuj s predvajanjem</string>
     <string name="enable_playback_resume_summary">Povrni zadnji položaj predvajanja</string>
@@ -325,9 +316,6 @@
     <string name="override_current_data">To bo nadomestilo vaše trenutne nastavitve.</string>
     <string name="could_not_import_all_files">Opozorilo: ni mogoče uvoziti vseh datotek.</string>
     <string name="select_a_playlist">Izberi seznam predvajanja</string>
-    <string name="privacy_policy_encouragement">Projekt NewPipe jemlje vašo zasebnost zelo resno. Aplikacija zato ne zbira kakršnih koli podatkov brez vašega dovoljenja.
-\nPolitika zasebnosti NewPipe-a podrobno pojasnjuje, kateri podatki so poslani in shranjeni, ko pošljete poročilo o zrušitvi.</string>
-    <string name="donation_encouragement">NewPipe razvijajo prostovoljci, ki preživljajo svoj prosti čas, da vam prinašajo najboljšo uporabniško izkušnjo. Pomagajte razvijalcem pri izdelavi še boljšega NewPipe-a medtem ko uživajo skodelico kave.</string>
     <string name="toast_no_player">Za predvajanje te datoteke ni nameščena nobena aplikacija</string>
     <string name="subtitle_activity_recaptcha">Pritisni \"končano\" ko je rešena</string>
     <string name="one_item_deleted">Odstranjen 1 element.</string>
@@ -353,7 +341,6 @@
     <string name="related_items_tab_description">Podobni pretoki</string>
     <string name="comments_tab_description">Komentarji</string>
     <string name="error_report_open_github_notice">Prosimo preverite, če težava, ki opisuje vašo zrušitev aplikacije že obstaja. Ko ustvarite dvojne pripombe, vzamete naš čas, ki bi ga lahko porabili z odpravljanjem dejanske napake.</string>
-    <string name="error_report_open_issue_button_text">Prijavite na GitHub-u</string>
     <string name="copy_for_github">Kopiraj oblikovano poročilo</string>
     <string name="permission_display_over_apps">Odobrite dovoljenje, da se ta aplikacija prikaže pred drugimi aplikacijami</string>
     <string name="restore_defaults_confirmation">Ali želite obnoviti privzete vrednosti\?</string>
@@ -377,7 +364,6 @@
     <string name="recaptcha_cookies_cleared">Piškotki reCAPTCHA so bili izbrisani</string>
     <string name="hash_channel_description">Obvestila za zgoščevanje videa v teku</string>
     <string name="hash_channel_name">Obvestilo hash-a videa</string>
-    <string name="app_update_notification_channel_description">Obvestila za nove verzije NewPipe</string>
     <string name="artists">Izvajalci</string>
     <string name="albums">Albumi</string>
     <string name="songs">Pesmi</string>
@@ -404,7 +390,6 @@
     <string name="search_showing_result_for">Prikazujem rezultate za %s</string>
     <string name="enqueue">Vrsta</string>
     <string name="queued">V vrsti</string>
-    <string name="app_update_notification_content_title">NewPipe posodobitve so na voljo!</string>
     <string name="auto">Avtomatsko</string>
     <string name="grid">Mreža</string>
     <string name="never">Nikoli</string>

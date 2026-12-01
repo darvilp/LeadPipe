@@ -149,7 +149,6 @@
     <string name="msg_name">ناوی فایل</string>
     <string name="msg_threads">دابەشکراوەکان</string>
     <string name="msg_error">کێشە ڕوویدا</string>
-    <string name="msg_running">دابەزاندنەکانی ئەپ</string>
     <string name="msg_running_detail">کرتە بکە بۆ وردەکاری</string>
     <string name="msg_wait">تکایە چاوەڕێبکە…</string>
     <string name="msg_copied">لەبەرگیرایەوە</string>
@@ -161,15 +160,11 @@
     <string name="settings_category_downloads_title">دابەزاندن</string>
     <string name="charset_letters_and_digits">پیت و ژمارەکان</string>
     <string name="charset_most_special_characters">هێما تایبەتییەکان</string>
-    <string name="title_activity_about">لەبارەی ئەپ</string>
     <string name="tab_about">سەبارەت</string>
     <string name="contribution_title">هاوبەشبوون</string>
     <string name="contribution_encouragement">هەرکاتێ بیرۆکەیەکت هەبوو وەک ; وەرگێڕان، گۆڕینی دیزاین ، سڕینەوەی کۆد ،یان هەر گۆڕانکارییەکیتر ئەوا یارمەتییەکەت لەسەرچاوانمانە. ئێمە هەمیشە دەمانەوێ ئەپەکە زیاتر بەرەوپێش ببەین!</string>
     <string name="view_on_github">بینین لە GitHub</string>
     <string name="donation_title">بەخشین</string>
-    <string name="donation_encouragement">ئەم ئەپە لەلایەن چەند خۆبەخشێکەوە دروستکراوە کەکاتی خۆیان پێ بەخشیووە تاکو باشترین خزمەتگوزاریت پێشکەش بکەن. هیچ نەبێت بە کڕینی کوپێک قاوە یارمەتی گەشەپێدەرەکانمان بدە بۆ ئەوەی کاتی زیاتر تەرخان بکەین بۆ بەرەوپێشبردنی NewPipe.</string>
-    <string name="website_title">ماڵپەڕ</string>
-    <string name="website_encouragement">سەردانی ماڵپەڕی ئەپەکەمان بکە بۆ زانیاری و هەواڵی نوێ.</string>
     <string name="title_activity_history">مێژوو</string>
     <string name="action_history">مێژوو</string>
     <string name="delete_item_search_history">ئایا دەتەوێ ئەم بابەتە لە مێژووی گەڕان بسڕدرێتەوە؟</string>
@@ -245,9 +240,6 @@
     <string name="delete_search_history_alert">تەواوی گەڕانەکانت بسڕدرێنەوە؟</string>
     <string name="search_history_deleted">مێژووی گەڕانەکانت سڕانەوە.</string>
     <string name="one_item_deleted">1 بابەت سڕایەوە.</string>
-    <string name="privacy_policy_title">سیاسەتی تایبەتی ئەپ</string>
-    <string name="privacy_policy_encouragement">پڕۆژەی ئەپەکە زانیارییە تایبەتییەکانت بەوردی دەپارێزێ. هەروەها ئەپەکە هیچ داتایەک بەبێ ئاگاداری تۆ بەکارنابات.
-\nسیاسەتی تایبەتی ئەپ بەوردەکاری ڕوونکردنەوەت دەداتێ لەسەر ئەو داتایانەی وەریاندەگرێ و بەکاریاندەبات.</string>
     <string name="channels">کەناڵەکان</string>
     <string name="playlists">لیستەلێدانەکان</string>
     <string name="tracks">تراکەکان</string>
@@ -261,7 +253,6 @@
     <string name="settings_category_updates_title">نوێکارییەکان</string>
     <string name="file_deleted">فایل سڕایەوە</string>
     <string name="app_update_notification_channel_name">پەیامی نوێکاری ئەپ</string>
-    <string name="app_update_notification_channel_description">پەیامەکانی وەشانی نوێی ئەپ</string>
     <string name="download_to_sdcard_error_title">بیرگەی دەرەکی بەردەست نییە</string>
     <string name="download_to_sdcard_error_message">دابەزاندن لە بیرگەی دەرەکی ناکرێت.
 \nشوێنی فۆڵدەری دابەزاندنەکان دابنرێتەوە؟</string>
@@ -312,8 +303,6 @@
     <string name="invalid_source">هەمان فایل/بابەت بوونی نییە</string>
     <string name="info_labels">چی:\\nداواکراو:\\nناوەڕۆک:\\nلانگ:\\nخزمەتگوزاری:\\nGMT:\\nکات:\\nپاکێج:\\nوەشان:\\nوەشانی سیستەم:</string>
     <string name="settings_file_charset_title">هێما ڕێگەپێدراوەکان لە فایلێکی ناویدا</string>
-    <string name="app_description">ئەپێکی خۆڕایی و کێشی کەم تایبەت بە یوتوب لەسەر ئەندرۆید.</string>
-    <string name="app_license_title">مۆڵەتنامەی ئەپ</string>
     <string name="blank_page_summary">پەڕەی بەتاڵ</string>
     <string name="kiosk_page_summary">پەڕەی کیۆسک</string>
     <string name="channel_page_summary">پەڕەی کەناڵەکان</string>
@@ -335,8 +324,6 @@
     <string name="preferred_open_action_settings_title">کرداری ’کردنەوە’ی پێشنیارکراو</string>
     <string name="preferred_open_action_settings_summary">کرداری بنەڕەتی لەکاتی کردنەوەی بابەت — %s</string>
     <string name="import_settings">ئایا دەتەوێت ڕێکخستنەکانیش هەناردەبکرێن؟</string>
-    <string name="start_accept_privacy_policy">بۆ جێبەجێکردنی فرمانەکان لەگەڵ یاسای پاراستنی داتای گشتی ئەوروپیدا (GDPR) , ئێمە سەرنجت ڕادەکێشین بۆ سیاسەتە تایبەتییەکانی ئەپەکەمان. تکایە بەئاگادارییەوە بیخوێنەوە.
-\nپێویستە قبوڵی بکەیت بۆ ناردنی سکاڵاکانت.</string>
     <string name="limit_data_usage_none_description">بێ سنوور</string>
     <string name="limit_mobile_data_usage_title">سنووری قەبارە لەکاتی بەکارهێنانی داتای مۆبایل</string>
     <string name="minimize_on_exit_title">بچوکبوونەوە لەکاتی گۆڕینی ئەپ</string>
@@ -355,7 +342,6 @@
     <string name="list">خشتە</string>
     <string name="grid">چوارخانە</string>
     <string name="auto">خۆکاری</string>
-    <string name="app_update_notification_content_title">وەشانی نوێی ئەپ بەردەستە!</string>
     <string name="app_update_notification_content_text">کرتە بکە بۆ دابەزاندن</string>
     <string name="missions_header_finished">تەواوبوو</string>
     <string name="missions_header_pending">لە نۆرەیە</string>
@@ -391,7 +377,6 @@
     <string name="pause_downloads_on_mobile">ڕاوەستا لەسەر کێشەی هێڵ</string>
     <string name="pause_downloads_on_mobile_desc">بەسوودە بۆ کاتی گۆڕینی هێڵ بۆ داتای مۆبایل, لەگەڵ ئەوەشدا زۆربەی دابەزاندنەکان ڕاناگرێت</string>
     <string name="close">داخستن</string>
-    <string name="error_postprocessing_stopped">ئەپ داخرا لەکاتی کارکردن لەسەر ئەو پەڕگەیە</string>
     <string name="error_insufficient_storage">بیرگەی ناوەکیت پڕبووە</string>
     <string name="error_progress_lost">کردارەکە شکستی هێنا, چونکە ئەو پەڕگەیە سڕاوەتەوە</string>
     <string name="error_timeout">هێڵی ئینتەرنێت نەما</string>
@@ -461,14 +446,6 @@
     <string name="feed_use_dedicated_fetch_method_summary">لەهەندێ خزمەتگوزاریدا بەردەستە، هەمیشە خێرایە بەڵام ڕەنگە هەندێ لە بابەتەکان زانیارییەکانیان ناتەواو بێت (وەک نەبوونی ماوە، جۆری بابەت ، نەبوونی پەخش).</string>
     <string name="feed_use_dedicated_fetch_method_enable_button">چالاککردنی دۆخی خێرا</string>
     <string name="feed_use_dedicated_fetch_method_disable_button">چالاک نەکردنی دۆخی خێرا</string>
-    <string name="feed_use_dedicated_fetch_method_help_text">ئایا توانای بارکردن لاوازە؟ گەر وایە ئەوا بارکردنی خێرا تاقی بکەرەوە (دەتوانی بیگۆڕیت لە بەشی ڕێکخستنەکان لەڕێگای گرتەکردن لەم دوگمەیەی خوارەوە).
-\n
-\nئەم ئەپە دوو شێوازی بارکردنت بۆ پێشنیاز دەکات:
-\n- بارکردنی تەواوی کەناڵە بەشدارییەکانت، ئەمەیان خاوە بەڵام تەواوە.
-\n- تەرخانکردنی خزمەتگوزارییەکان ئەمەیان خێرایە بەڵام زۆر تەواو نییە.</string>
-    <string name="content_not_supported">ئەم ناوەڕۆکە پشتگیری نەکراوە لەلایەن ئەپەکەمانەوە.
-\n
-\nهیوادارین بتوانین لە وەشانەکانی داهاتوودا پشتگیری بکەین.</string>
     <string name="restricted_video">ئەم ڤیدیۆیە بۆ تەمەن سنوردارە.
 \n
 \n%1$s کارا بکە لە ڕێکخستنەکان گەر دەتەوێت بیبینیت.</string>
@@ -488,7 +465,6 @@
     <string name="channel_created_by">دروستکراو لەلایەن %s</string>
     <string name="detail_sub_channel_thumbnail_view_description">وێنۆچکەی کەناڵ</string>
     <string name="select_a_playlist">لیستەلێدان دیاربکە</string>
-    <string name="error_report_open_issue_button_text">سکاڵا لەسەر GitHub</string>
     <string name="copy_for_github">لەبەرگرتنەوەی سکاڵا</string>
     <string name="search_showing_result_for">پیشاندانی ئەنجامەکان بۆ: %s</string>
     <string name="playlist_page_summary">پەڕەی لیستەلێدان</string>

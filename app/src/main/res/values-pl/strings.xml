@@ -65,7 +65,6 @@
 <string name="msg_name">Nazwa pliku</string>
 <string name="msg_threads">Wątki</string>
 <string name="msg_error">Błąd</string>
-<string name="msg_running">Pobieranie NewPipe</string>
 <string name="msg_running_new">Pobieranie PipePipe</string>
 <string name="msg_running_detail">Naciśnij, aby zobaczyć szczegóły</string>
 <string name="msg_wait">Proszę czekać…</string>
@@ -96,10 +95,8 @@
 <string name="best_resolution">Najlepsza rozdzielczość</string>
 <string name="settings_category_downloads_title">Pobieranie</string>
 <string name="charset_letters_and_digits">Litery i cyfry</string>
-<string name="title_activity_about">O NewPipe</string>
 <string name="title_activity_about_new">O PipePipe</string>
 <string name="tab_about">O aplikacji</string>
-<string name="app_description">Lekkie przesyłanie strumieniowe w systemie Android.</string>
 <string name="stat_evaluation">Ocena</string>
 <string name="button_view_pictures">Pokaż obrazy (%d)</string>
 <string name="previous">Wcześniejsze</string>
@@ -479,7 +476,6 @@
 </plurals>
 <string name="mute">Wycisz</string>
 <string name="unmute">Wyłącz wyciszenie</string>
-<string name="feed_use_dedicated_fetch_method_help_text">Czy uważasz, że ładowanie kanałów jest zbyt powolne\\? Jeśli tak, spróbuj włączyć szybkie ładowanie (możesz je zmienić w ustawieniach lub naciskając przycisk poniżej).    NewPipe oferuje dwie strategie ładowania kanału:  • Pobieranie całego kanału subskrypcji, co jest powolne, ale kompletne.  • Korzystanie z dedykowanego punktu końcowego usługi, co jest szybkie, ale zwykle nie jest kompletne.    Różnica między nimi polega na tym, że w szybkim zwykle brakuje pewnych informacji, takich jak czas trwania lub typ pozycji (nie można odróżnić wideo na żywo od zwykłych), i może zwrócić mniej pozycji.    YouTube jest przykładem usługi, która oferuje tę szybką metodę z kanałem RSS.    Tak więc wybór sprowadza się do tego, co wolisz: szybkość czy precyzyjne informacje.</string>
 <string name="feed_use_dedicated_fetch_method_disable_button">Wyłącz tryb szybki</string>
 <string name="feed_use_dedicated_fetch_method_enable_button">Włącz tryb szybki</string>
 <string name="feed_use_dedicated_fetch_method_summary">Dostępne w niektórych usługach. Jest zwykle znacznie szybsze, ale może zwrócić ograniczoną liczbę pozycji i często niekompletne informacje (np. brak czasu trwania, typu pozycji, statusu na żywo)</string>
@@ -670,7 +666,6 @@
 <string name="show_crash_the_player_title">Pokazuj „Zepsuj odtwarzacz”</string>
 <string name="error_report_channel_name">Powiadomienie raportu o błędach</string>
 <string name="error_report_channel_description">Powiadomienia do zgłaszania błędów</string>
-<string name="error_report_notification_title">NewPipe napotkał błąd. Naciśnij, aby zgłosić</string>
 <string name="error_report_notification_title_new">Wystąpił błąd w PipePipe, wciśnij aby go zgłosić</string>
 <string name="error_report_notification_toast">Wystąpił błąd, zobacz powiadomienie</string>
 <string name="show_error_snackbar">Pokaż snackbar z błędem</string>
