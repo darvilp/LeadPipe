@@ -63,8 +63,7 @@ public abstract class PlayQueue implements Serializable {
     private final Map<String, Long> recoveryPositions = new HashMap<>();
 
     /**
-     * The uuid of the entry that was enqueued automatically, or null when the queue tail was
-     * added by the user. Auto-enqueuing only ever appends a single entry at the tail.
+     * The uuid of the unplayed suggestion that a user enqueue can replace at the queue tail.
      */
     @Nullable
     private String autoQueuedUuid;
@@ -177,7 +176,11 @@ public abstract class PlayQueue implements Serializable {
         queueIndex.set(newIndex);
 
         if (oldIndex != newIndex) {
-            history.add(streams.get(newIndex));
+            final PlayerMediaItem selected = streams.get(newIndex);
+            history.add(selected);
+            if (selected.getUuid().equals(autoQueuedUuid)) {
+                autoQueuedUuid = null;
+            }
         }
 
         /*
@@ -324,20 +327,18 @@ public abstract class PlayQueue implements Serializable {
                                              final boolean autoQueued) {
         final List<PlayerMediaItem> itemList = new ArrayList<>(items);
 
+        final int lastIndex = streams.size() - 1;
+        if (!autoQueued && !itemList.isEmpty() && lastIndex > getIndex()
+                && streams.get(lastIndex).getUuid().equals(autoQueuedUuid)) {
+            remove(lastIndex);
+        }
         if (isShuffled()) {
             backup.addAll(itemList);
             Collections.shuffle(itemList);
         }
-        if (!itemList.isEmpty() && !streams.isEmpty() && autoQueuedUuid != null
-                && autoQueuedUuid.equals(streams.get(streams.size() - 1).getUuid())
-                && !autoQueued) {
-            // A user enqueue overrides the speculative auto-enqueued tail.
-            streams.remove(streams.size() - 1);
-            autoQueuedUuid = null;
-        }
         streams.addAll(itemList);
-        if (autoQueued && !itemList.isEmpty()) {
-            autoQueuedUuid = itemList.get(itemList.size() - 1).getUuid();
+        if (!itemList.isEmpty()) {
+            autoQueuedUuid = autoQueued ? itemList.get(itemList.size() - 1).getUuid() : null;
         }
 
         broadcast(new AppendEvent(itemList.size()));
@@ -401,7 +402,7 @@ public abstract class PlayQueue implements Serializable {
         }
 
         history.remove(streams.remove(removeIndex));
-        if (streams.size() > queueIndex.get()) {
+        if (currentIndex == removeIndex && streams.size() > queueIndex.get()) {
             history.add(streams.get(queueIndex.get()));
         }
     }
