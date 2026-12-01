@@ -670,6 +670,7 @@
 <string name="feed_fetch_channel_tabs">Fetch channel tabs</string>
 <string name="feed_fetch_channel_tabs_summary">Tabs to fetch when updating the feed. This option has no effect if a channel is updated using fast mode.</string>
 <string name="sponsor_block">SponsorBlock</string>
+<string name="settings_category_sponsor_block_title">SponsorBlock</string>
 <string name="sponsor_block_category_sponsor">Sponsor</string>
 <string name="sponsor_block_category_intro">Intermission/Intro Animation</string>
 <string name="sponsor_block_category_outro">Endcards/Credits</string>
