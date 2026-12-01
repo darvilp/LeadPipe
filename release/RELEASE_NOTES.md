@@ -1,5 +1,6 @@
-# LeadPipe 5.6.0.41
+# LeadPipe 5.6.0.42
 
+- Quick Enqueue starts playback in the bottom mini-player when the queue is empty and keeps the current screen open.
 - Use smaller YouTube SABR read-ahead batches during playback setup and streaming.
 - Fix local YouTube decoding when player inheritance has not been initialized.
 - Choose a comment sort order on YouTube and BiliBili.
