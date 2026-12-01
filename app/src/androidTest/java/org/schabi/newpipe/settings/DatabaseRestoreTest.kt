@@ -1,5 +1,8 @@
 package org.schabi.newpipe.settings
 
+import android.database.DatabaseUtils
+import android.database.sqlite.SQLiteDatabase
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,22 +19,34 @@ import java.io.IOException
 import java.io.RandomAccessFile
 import java.util.zip.Deflater
 import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 class DatabaseRestoreTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
     @get:Rule
-    val temporaryFolder = TemporaryFolder()
+    val temporaryFolder = TemporaryFolder(instrumentation.targetContext.cacheDir)
     private lateinit var files: NewPipeFileLocator
     private lateinit var manager: ContentSettingsManager
-    private val original = "original database".toByteArray()
-    private val replacement = ByteArray(8192) { it.toByte() }
+    private lateinit var original: ByteArray
+    private lateinit var replacement: ByteArray
 
     @Before
     fun createDatabase() {
         files = NewPipeFileLocator(temporaryFolder.root)
         manager = ContentSettingsManager(files)
         assertTrue(manager.ensureDbDirectoryExists())
-        files.db.writeBytes(original)
+        // The fixture uses the exported Room v2 schema and contains one subscription.
+        ZipInputStream(instrumentation.context.assets.open("newpipe-v2.zip")).use {
+            assertEquals("newpipe.db", it.nextEntry.name)
+            replacement = it.readBytes()
+        }
+        files.db.writeBytes(replacement)
+        SQLiteDatabase.openDatabase(files.db.path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("UPDATE subscriptions SET name = 'Local channel'")
+        }
+        original = files.db.readBytes()
         for (sidecar in listOf(files.dbWal, files.dbShm, files.dbJournal)) {
             sidecar.writeText(sidecar.name)
         }
@@ -49,7 +64,27 @@ class DatabaseRestoreTest {
 
     @Test
     fun backupWithoutADatabasePreservesTheOriginalFiles() {
-        assertFalse(manager.extractDb(storedFile(backup("preferences.json"))))
+        assertFalse(manager.extractDb(storedFile(backup(entryName = "preferences.json"))))
+        assertOriginalFiles()
+    }
+
+    @Test
+    fun invalidDatabaseInACompleteZipPreservesTheOriginalFiles() {
+        assertInvalidDatabase(ByteArray(8192) { it.toByte() })
+    }
+
+    @Test
+    fun truncatedDatabaseInACompleteZipPreservesTheOriginalFiles() {
+        assertInvalidDatabase(replacement.copyOf(replacement.size / 2))
+    }
+
+    @Test
+    fun emptyDatabaseInACompleteZipPreservesTheOriginalFiles() {
+        assertInvalidDatabase(ByteArray(0))
+    }
+
+    private fun assertInvalidDatabase(bytes: ByteArray) {
+        assertThrows(IOException::class.java) { manager.extractDb(storedFile(backup(bytes))) }
         assertOriginalFiles()
     }
 
@@ -68,14 +103,21 @@ class DatabaseRestoreTest {
         assertFalse(files.dbWal.exists())
         assertFalse(files.dbShm.exists())
         assertFalse(files.dbJournal.exists())
+
+        SQLiteDatabase.openDatabase(files.db.path, null, SQLiteDatabase.OPEN_READONLY).use {
+            assertEquals(2, it.version)
+            assertEquals("Restored channel", DatabaseUtils.stringForQuery(
+                it, "SELECT name FROM subscriptions", null
+            ))
+        }
     }
 
-    private fun backup(entryName: String = "newpipe.db"): File {
+    private fun backup(bytes: ByteArray = replacement, entryName: String = "newpipe.db"): File {
         val archive = temporaryFolder.newFile("backup.zip")
         ZipOutputStream(archive.outputStream()).use {
             it.setLevel(Deflater.NO_COMPRESSION)
             it.putNextEntry(ZipEntry(entryName))
-            it.write(replacement)
+            it.write(bytes)
         }
         return archive
     }

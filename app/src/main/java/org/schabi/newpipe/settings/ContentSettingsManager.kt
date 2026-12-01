@@ -1,6 +1,9 @@
 package org.schabi.newpipe.settings
 
 import android.content.SharedPreferences
+import android.database.DatabaseUtils
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.util.Log
 import com.grack.nanojson.JsonArray
 import com.grack.nanojson.JsonParser
@@ -88,6 +91,7 @@ class ContentSettingsManager(private val fileLocator: NewPipeFileLocator) {
         val staged = File.createTempFile("restore-", ".db", fileLocator.dbDir)
         try {
             if (!ZipHelper.extractFileFromZip(file, staged.path, "newpipe.db")) return false
+            validateDatabase(staged)
 
             // Keep Room from opening the replacement with the old database's sidecars.
             synchronized(NewPipeDatabase::class.java) {
@@ -101,7 +105,27 @@ class ContentSettingsManager(private val fileLocator: NewPipeFileLocator) {
             }
             return true
         } finally {
-            staged.delete()
+            SQLiteDatabase.deleteDatabase(staged)
+        }
+    }
+
+    private fun validateDatabase(staged: File) {
+        val flags = SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS
+        try {
+            SQLiteDatabase.openDatabase(staged.path, null, flags).use { db ->
+                // Every supported database version contains subscriptions. Room migrates older
+                // schemas on startup, so their version and identity hash can differ from ours.
+                val subscriptions = DatabaseUtils.queryNumEntries(
+                    db, "sqlite_master", "type='table' AND name='subscriptions'"
+                )
+                if (subscriptions != 1L || db.version < 1 ||
+                    DatabaseUtils.stringForQuery(db, "PRAGMA quick_check(1)", null) != "ok"
+                ) {
+                    throw IOException("Backup contains an invalid database")
+                }
+            }
+        } catch (e: SQLiteException) {
+            throw IOException("Cannot read the database in the backup", e)
         }
     }
 
