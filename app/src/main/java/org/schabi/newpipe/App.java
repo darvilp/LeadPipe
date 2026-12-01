@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.*;
 import android.content.pm.ResolveInfo;
+import android.net.ConnectivityManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -135,10 +136,8 @@ public class App extends MultiDexApplication {
         final AndroidWebViewAvailabilityChecker webViewAvailabilityChecker =
                 new AndroidWebViewAvailabilityChecker(this);
         NewPipe.setWebViewAvailabilityChecker(webViewAvailabilityChecker);
-        webViewAvailabilityChecker.warmUp();
         final WebViewJavaScriptDecoder decoder = new WebViewJavaScriptDecoder(this);
         YoutubeApiDecoder.setLocalDecoder(decoder);
-        scheduleYoutubeDecoderPrewarm(decoder);
 
         Localization.initPrettyTime(Localization.resolvePrettyTime(getApplicationContext()));
 
@@ -150,6 +149,12 @@ public class App extends MultiDexApplication {
         ServiceHelper.initServices(this);
         LocalDomPoTokenProvider.initialize(this);
         NewPipe.setYoutubePoTokenResolver(LocalDomPoTokenProvider.INSTANCE::getPlayerPoToken);
+        final ConnectivityManager connectivity = getSystemService(ConnectivityManager.class);
+        if (connectivity != null && connectivity.getActiveNetwork() != null) {
+            webViewAvailabilityChecker.warmUp();
+            scheduleYoutubeDecoderPrewarm(decoder);
+            LocalDomPoTokenProvider.INSTANCE.warmUp();
+        }
 
         // Initialize image loader
         final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
