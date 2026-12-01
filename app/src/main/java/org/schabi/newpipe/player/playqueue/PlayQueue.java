@@ -335,12 +335,13 @@ public abstract class PlayQueue implements Serializable {
             streams.remove(streams.size() - 1);
             autoQueuedUuid = null;
         }
+        final int startIndex = streams.size();
         streams.addAll(itemList);
         if (autoQueued && !itemList.isEmpty()) {
             autoQueuedUuid = itemList.get(itemList.size() - 1).getUuid();
         }
 
-        broadcast(new AppendEvent(itemList.size()));
+        broadcast(new AppendEvent(startIndex, itemList.size()));
     }
 
     /**
