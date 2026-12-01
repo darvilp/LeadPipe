@@ -387,32 +387,36 @@ public class BackupSettingsFragment extends BasePreferenceFragment {
                 throw new IOException("Could not create databases dir");
             }
 
+            if (manager.extractSettings(file)) {
+                final AlertDialog.Builder alert = new AlertDialog.Builder(requireContext());
+                alert.setTitle(R.string.import_settings);
+
+                alert.setNegativeButton(R.string.cancel, (dialog, which) ->
+                        restoreDatabase(file, importDataUri, false));
+                alert.setPositiveButton(R.string.ok, (dialog, which) ->
+                        restoreDatabase(file, importDataUri, true));
+                alert.setOnCancelListener(dialog -> restoreDatabase(file, importDataUri, false));
+                alert.show();
+            } else {
+                restoreDatabase(file, importDataUri, false);
+            }
+        } catch (final Exception e) {
+            ErrorUtil.showUiErrorSnackbar(this, "Importing database", e);
+        }
+    }
+
+    private void restoreDatabase(final StoredFileHelper file, final Uri importDataUri,
+                                 final boolean importSettings) {
+        try {
             if (!manager.extractDb(file)) {
                 Toast.makeText(getContext(), R.string.could_not_import_all_files, Toast.LENGTH_LONG)
                         .show();
                 return;
             }
-
-            // if settings file exist, ask if it should be imported.
-            if (manager.extractSettings(file)) {
-                final AlertDialog.Builder alert = new AlertDialog.Builder(requireContext());
-                alert.setTitle(R.string.import_settings);
-
-                alert.setNegativeButton(R.string.cancel, (dialog, which) -> {
-                    dialog.dismiss();
-                    finishImport(importDataUri);
-                });
-                alert.setPositiveButton(R.string.ok, (dialog, which) -> {
-                    dialog.dismiss();
-                    SharedPreferences sharedPreferences = PreferenceManager
-                            .getDefaultSharedPreferences(requireContext());
-                    manager.loadSharedPreferences(sharedPreferences);
-                    finishImport(importDataUri);
-                });
-                alert.show();
-            } else {
-                finishImport(importDataUri);
+            if (importSettings) {
+                manager.loadSharedPreferences(defaultPreferences);
             }
+            finishImport(importDataUri);
         } catch (final Exception e) {
             ErrorUtil.showUiErrorSnackbar(this, "Importing database", e);
         }
