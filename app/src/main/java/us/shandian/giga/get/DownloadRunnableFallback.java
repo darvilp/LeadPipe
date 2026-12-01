@@ -79,17 +79,20 @@ public class DownloadRunnableFallback extends Thread {
                 throw new DownloadMission.HttpError(416);
             }
 
-            // secondary check for the file length
-            if (!mMission.unknownLength)
-                mMission.unknownLength = Utility.getContentLength(mConn) == -1;
-
-            if (mMission.unknownLength || mConn.getResponseCode() == 200) {
-                // restart amount of bytes downloaded
-                mMission.done = mMission.offsets[mMission.current] - mMission.offsets[0];
+            // Only a partial response to a nonzero range continues the existing file.
+            if (rangeStart < 0 || mConn.getResponseCode() != HttpURLConnection.HTTP_PARTIAL) {
+                start = 0;
             }
+            final long resourceOffset = mMission.offsets[mMission.current];
+            final long responseLength = Utility.getContentLength(mConn);
+            mMission.unknownLength = responseLength < 0;
+            mMission.length = start + Math.max(0, responseLength);
+            mMission.done = resourceOffset - mMission.offsets[0] + start;
+            mMission.fallbackResumeOffset = start;
 
             mF = mMission.storage.getStream();
-            mF.seek(mMission.offsets[mMission.current] + start);
+            mF.setLength(resourceOffset + mMission.length);
+            mF.seek(resourceOffset + start);
 
             mIs = mConn.getInputStream();
 
