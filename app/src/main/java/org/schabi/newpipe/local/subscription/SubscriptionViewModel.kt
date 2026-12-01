@@ -22,7 +22,7 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
     val stateLiveData: LiveData<SubscriptionState> = mutableStateLiveData
     val feedGroupsLiveData: LiveData<List<Group>> = mutableFeedGroupsLiveData
 
-    private val searchQuery = MutableLiveData<String>()
+    private val searchQuery = MutableLiveData<String?>()
     val filteredSubscriptionsLiveData = MediatorLiveData<List<Group>>()
 
     init {
