@@ -35,11 +35,11 @@ public final class QuickEnqueue {
 
     public void enqueue() {
         // Resolve sparse entries during playback so metadata requests cannot reorder taps.
-        NavigationHelper.enqueueOnPlayer(context, new SinglePlayQueue(stream));
+        NavigationHelper.quickEnqueueOnPlayer(context, new SinglePlayQueue(stream), false);
     }
 
     public void enqueueNext() {
-        NavigationHelper.enqueueNextOnPlayer(context, new SinglePlayQueue(stream));
+        NavigationHelper.quickEnqueueOnPlayer(context, new SinglePlayQueue(stream), true);
     }
 
     public static void bind(final View row, @Nullable final QuickEnqueue action) {

@@ -160,7 +160,7 @@ public final class HeaderEnqueueNavigationTest {
     }
 
     @Test
-    public void quickEnqueueOnRecycledRowStartsInBackgroundAndHidesDuringSelection() {
+    public void quickEnqueueOnRecycledRowStartsMainPlayerAndHidesDuringSelection() {
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
             final CapturingContext capture = new CapturingContext(context);
@@ -195,7 +195,7 @@ public final class HeaderEnqueueNavigationTest {
                     assertEquals(context.getString(R.string.add_to_queue),
                             button.getContentDescription());
                     assertTrue(button.performClick());
-                    assertEquals(PlayerType.AUDIO.ordinal(), capture.intent.getIntExtra(
+                    assertEquals(PlayerType.VIDEO.ordinal(), capture.intent.getIntExtra(
                             PlayerIntentConstants.PLAYER_TYPE, -1));
                     final PlayQueue queue = SerializedCache.getInstance().take(
                             capture.intent.getStringExtra(PlayerIntentConstants.PLAY_QUEUE_KEY),
@@ -206,7 +206,7 @@ public final class HeaderEnqueueNavigationTest {
                     assertTrue(button.performLongClick());
                     assertTrue(capture.intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_NEXT,
                             false));
-                    assertEquals(PlayerType.AUDIO.ordinal(), capture.intent.getIntExtra(
+                    assertEquals(PlayerType.VIDEO.ordinal(), capture.intent.getIntExtra(
                             PlayerIntentConstants.PLAYER_TYPE, -1));
                     final PlayQueue next = SerializedCache.getInstance().take(
                             capture.intent.getStringExtra(PlayerIntentConstants.PLAY_QUEUE_KEY),

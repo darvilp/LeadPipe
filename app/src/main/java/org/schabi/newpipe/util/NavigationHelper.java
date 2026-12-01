@@ -249,21 +249,28 @@ public final class NavigationHelper {
 
     /* ENQUEUE */
     public static void enqueueOnPlayer(final Context context, final PlayQueue queue) {
-        Toast.makeText(context, R.string.enqueued, Toast.LENGTH_SHORT).show();
-        startEnqueueIntent(context,
-                getPlayerEnqueueIntent(context, DeviceUtils.getPlayerServiceClass(), queue));
+        startEnqueue(context, queue, false, playerTypeForEnqueue());
     }
 
     /* ENQUEUE NEXT */
     public static void enqueueNextOnPlayer(final Context context, final PlayQueue queue) {
-        Toast.makeText(context, R.string.enqueued_next, Toast.LENGTH_SHORT).show();
-        startEnqueueIntent(context,
-                getPlayerEnqueueNextIntent(context, DeviceUtils.getPlayerServiceClass(), queue));
+        startEnqueue(context, queue, true, playerTypeForEnqueue());
     }
 
-    private static void startEnqueueIntent(@NonNull final Context context,
-                                           @NonNull final Intent intent) {
-        intent.putExtra(PlayerIntentConstants.PLAYER_TYPE, playerTypeForEnqueue().ordinal());
+    /** Start a new queue in the main player. The service appends to an existing queue in place. */
+    public static void quickEnqueueOnPlayer(final Context context, final PlayQueue queue,
+                                            final boolean next) {
+        startEnqueue(context, queue, next, PlayerType.VIDEO);
+    }
+
+    private static void startEnqueue(final Context context, final PlayQueue queue,
+                                     final boolean next, final PlayerType startingType) {
+        Toast.makeText(context, next ? R.string.enqueued_next : R.string.enqueued,
+                Toast.LENGTH_SHORT).show();
+        final Class<?> service = DeviceUtils.getPlayerServiceClass();
+        final Intent intent = next ? getPlayerEnqueueNextIntent(context, service, queue)
+                : getPlayerEnqueueIntent(context, service, queue);
+        intent.putExtra(PlayerIntentConstants.PLAYER_TYPE, startingType.ordinal());
         ContextCompat.startForegroundService(context, intent);
     }
 
