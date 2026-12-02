@@ -61,7 +61,7 @@
             android:layout_marginLeft="8dp"
             android:layout_marginTop="6dp"
             android:layout_marginRight="8dp"
-            android:layout_toLeftOf="@id/channel_subscribe_button"
+            android:layout_toLeftOf="@id/channel_buttons_layout"
             android:layout_toRightOf="@id/avatars_layout"
             android:ellipsize="end"
             android:lines="1"
