@@ -431,7 +431,8 @@ public abstract class PlayQueue implements Serializable {
             autoQueuedUuid = itemList.get(itemList.size() - 1).getUuid();
         }
 
-        broadcast(new AppendEvent(itemList.size()));
+        final int amount = itemList.size();
+        broadcast(new AppendEvent(streams.size() - amount, amount));
     }
 
     /**
