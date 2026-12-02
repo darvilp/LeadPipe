@@ -1,5 +1,6 @@
 package org.schabi.newpipe.player
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Drawable
@@ -82,13 +83,15 @@ class PlayerThumbnailController(private val player: Player) {
     fun updateEndScreenThumbnail() {
         val thumbnail = currentThumbnail ?: return
 
-        val endScreenHeight = calculateMaxEndScreenThumbnailHeight()
-
-        val endScreenBitmap = Bitmap.createScaledBitmap(
-            thumbnail,
-            (thumbnail.width / (thumbnail.height / endScreenHeight)).toInt(),
-            endScreenHeight.toInt(),
-            true
+        player.updateScreenSize()
+        val labelSizeSp = when {
+            player.isFullscreen -> null
+            DeviceUtils.isTv(player.context) -> 16
+            player.service.isLandscape && DeviceUtils.isTablet(player.context) -> 15
+            else -> null
+        }
+        val endScreenBitmap = scaleEndScreenThumbnail(
+            thumbnail, player.screenHeight, player.context, labelSizeSp,
         )
 
         if (Player.DEBUG) {
@@ -96,7 +99,7 @@ class PlayerThumbnailController(private val player: Player) {
                 Player.TAG, "Thumbnail - updateEndScreenThumbnail() called with: "
                     + "currentThumbnail = [$thumbnail], "
                     + thumbnail.width + "x" + thumbnail.height
-                    + ", scaled end screen height = " + endScreenHeight
+                    + ", scaled end screen height = " + endScreenBitmap.height
                     + ", scaled end screen width = " + endScreenBitmap.width
             )
         }
@@ -112,30 +115,18 @@ class PlayerThumbnailController(private val player: Player) {
         }
         return currentThumbnail
     }
+}
 
-    /**
-     * Calculate the maximum allowed height for the end screen, following the rules documented on
-     * [Player.updateEndScreenThumbnail]. The result is the smaller of the thumbnail height and the
-     * screen height (minus the video info height on TVs and tablets in landscape).
-     */
-    private fun calculateMaxEndScreenThumbnailHeight(): Float {
-        // ensure that screenHeight is initialized and thus not 0
-        player.updateScreenSize()
-        val screenHeight = player.screenHeight
-        val thumbnail = currentThumbnail!!
-
-        return if (DeviceUtils.isTv(player.context) && !player.isFullscreen) {
-            val videoInfoHeight = DeviceUtils.dpToPx(85, player.context) +
-                DeviceUtils.spToPx(16, player.context)
-            minOf(thumbnail.height.toFloat(), screenHeight - videoInfoHeight)
-        } else if (DeviceUtils.isTablet(player.context)
-            && player.service.isLandscape && !player.isFullscreen
-        ) {
-            val videoInfoHeight = DeviceUtils.dpToPx(85, player.context) +
-                DeviceUtils.spToPx(15, player.context)
-            minOf(thumbnail.height.toFloat(), screenHeight - videoInfoHeight)
-        } else { // fullscreen player: max height is the device height
-            minOf(thumbnail.height.toFloat(), screenHeight)
-        }
-    }
+internal fun scaleEndScreenThumbnail(
+    thumbnail: Bitmap,
+    screenHeight: Float,
+    context: Context,
+    labelSizeSp: Int?,
+): Bitmap {
+    val videoInfoHeight = labelSizeSp?.let {
+        DeviceUtils.dpToPx(85, context) + DeviceUtils.spToPx(it, context)
+    } ?: 0
+    val height = (screenHeight.toInt() - videoInfoHeight).coerceIn(1, thumbnail.height)
+    val width = (thumbnail.width.toLong() * height / thumbnail.height).toInt().coerceAtLeast(1)
+    return Bitmap.createScaledBitmap(thumbnail, width, height, true)
 }
