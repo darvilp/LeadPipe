@@ -231,7 +231,6 @@ object LocalDomPoTokenProvider {
                 appContext = context.applicationContext
             }
         }
-        warmUp()
     }
 
     private const val TAG = "YoutubeGlobalPoToken"
