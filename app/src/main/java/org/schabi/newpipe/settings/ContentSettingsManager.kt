@@ -1,15 +1,20 @@
 package org.schabi.newpipe.settings
 
 import android.content.SharedPreferences
+import android.database.DatabaseUtils
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.util.Log
 import com.grack.nanojson.JsonArray
 import com.grack.nanojson.JsonParser
 import com.grack.nanojson.JsonWriter
+import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.streams.io.SharpInputStream
 import org.schabi.newpipe.streams.io.SharpOutputStream
 import org.schabi.newpipe.streams.io.StoredFileHelper
 import org.schabi.newpipe.util.ZipHelper
 import java.io.BufferedOutputStream
+import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -83,14 +88,45 @@ class ContentSettingsManager(private val fileLocator: NewPipeFileLocator) {
     }
 
     fun extractDb(file: StoredFileHelper): Boolean {
-        val success = ZipHelper.extractFileFromZip(file, fileLocator.db.path, "newpipe.db")
-        if (success) {
-            fileLocator.dbJournal.delete()
-            fileLocator.dbWal.delete()
-            fileLocator.dbShm.delete()
-        }
+        val staged = File.createTempFile("restore-", ".db", fileLocator.dbDir)
+        try {
+            if (!ZipHelper.extractFileFromZip(file, staged.path, "newpipe.db")) return false
+            validateDatabase(staged)
 
-        return success
+            // Keep Room from opening the replacement with the old database's sidecars.
+            synchronized(NewPipeDatabase::class.java) {
+                NewPipeDatabase.close()
+                if (!staged.renameTo(fileLocator.db)) {
+                    throw IOException("Could not replace the database")
+                }
+                fileLocator.dbJournal.delete()
+                fileLocator.dbWal.delete()
+                fileLocator.dbShm.delete()
+            }
+            return true
+        } finally {
+            SQLiteDatabase.deleteDatabase(staged)
+        }
+    }
+
+    private fun validateDatabase(staged: File) {
+        val flags = SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS
+        try {
+            SQLiteDatabase.openDatabase(staged.path, null, flags).use { db ->
+                // Every supported database version contains subscriptions. Room migrates older
+                // schemas on startup, so their version and identity hash can differ from ours.
+                val subscriptions = DatabaseUtils.queryNumEntries(
+                    db, "sqlite_master", "type='table' AND name='subscriptions'"
+                )
+                if (subscriptions != 1L || db.version < 1 ||
+                    DatabaseUtils.stringForQuery(db, "PRAGMA quick_check(1)", null) != "ok"
+                ) {
+                    throw IOException("Backup contains an invalid database")
+                }
+            }
+        } catch (e: SQLiteException) {
+            throw IOException("Cannot read the database in the backup", e)
+        }
     }
 
     /** Extracts the settings from the backup, preferring the JSON ones over the legacy ones. */
