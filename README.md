@@ -10,11 +10,7 @@ LeadPipe uses four-part versions. In `5.6.0.24`, `5.6.0` is the PipePipe base an
 
 See the [Subscription Groups guide](docs/wiki/Subscription-Groups.md) and the [wiki comparison draft](docs/wiki/LeadPipe-vs-PipePipe.md).
 
-See the [LeadPipe 5.6.0.39 release notes](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.0.39).
-
-The DNS retry fix is in the [LeadPipe 5.6.0.40 candidate](https://github.com/darvilp/LeadPipe/commits/candidate/leadpipe-5.6.0.40/).
-
-The [LeadPipe 5.6.0.41 candidate](https://github.com/darvilp/LeadPipe/commits/candidate/leadpipe-5.6.0.41/) also brings in PipePipe's post-5.6.0 changes, including comment sorting, YouTube playback and decoder updates, and seekbar previews that load on the first drag.
+See the [latest LeadPipe release notes and APKs](https://github.com/darvilp/LeadPipe/releases/latest).
 
 ### Features
 

@@ -2,7 +2,7 @@
 # Run against an offline emulator with the app installed. ANDROID_SERIAL selects the device.
 set -euo pipefail
 
-package=${1:-InfinityLoop1309.NewPipeEnhanced.debug}
+package=${1:-InfinityLoop1309.NewPipeEnhanced.debug.allfeatures}
 if ! adb shell dumpsys connectivity | grep -E 'Active default network: (none|null)' >/dev/null; then
     echo 'Disconnect the test device from all networks before running the offline launch test.' >&2
     exit 2

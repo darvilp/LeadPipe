@@ -1,14 +1,16 @@
-# LeadPipe 5.6.0.42
+# LeadPipe 5.6.0.43
 
-- Quick Enqueue starts playback in the bottom mini-player when the queue is empty and keeps the current screen open.
-- Use smaller YouTube SABR read-ahead batches during playback setup and streaming.
-- Fix local YouTube decoding when player inheritance has not been initialized.
-- Choose a comment sort order on YouTube and BiliBili.
-- Load seekbar previews on the first drag.
-- Report YouTube's HTTP 403 bot-block page as an anti-bot error.
-- Recognize YouTube's 35 kbps Opus and 32 kbps M4A audio formats.
-- Includes the DNS retry fix from 5.6.0.40.
+## Library and downloads
 
-The PipePipe base is v5.6.0 at client commit `43ef494c1`. The sync includes PipePipeClient through `80661a414` and PipePipeExtractor through `8fa38a4f`. This build uses the existing application ID, signing certificate and Room schema 903 for in-place upgrades.
+- A damaged backup leaves your current library in place. LeadPipe checks the replacement database before restoring it.
+- The add-to-playlist dialog shows every empty playlist. Google Takeout imports find your subscriptions even when the ZIP contains other CSV files.
+- Resuming a download works with servers that send the entire file again. Connection failures can now follow the normal retry path.
 
-Use **About → Check for updates** or **Settings → Updates → Check for updates** to find published LeadPipe releases.
+## Playback and navigation
+
+- Quick Enqueue starts an empty queue in the mini-player and keeps the current screen open. Consecutive additions and replacements of automatic suggestions keep the queue in order when shuffle changes.
+- Opening the app offline skips playback WebView warmup, so you can get to subscriptions and bookmarks. LeadPipe and its extractor preserve Android's certificate and hostname checks.
+- BiliBili share links select the requested part. A timestamp on the first part keeps SponsorBlock available. NicoNico channel uploaders link to their channel pages.
+- Long channel titles leave room for subscription controls. Player end-screen thumbnails account for larger text and small windows on TV and tablet layouts. German, Italian and Brazilian Portuguese messages display their missing values.
+
+This release also includes the DNS retry fix, comment sorting, first-drag seekbar previews, and playback updates from candidates 5.6.0.40 through 5.6.0.42. The PipePipe base is v5.6.0 at client commit `43ef494c1`, with upstream changes through client `80661a414` and extractor `8fa38a4f`. The application ID, signing certificate and Room schema 903 are the same as in 5.6.0.39.
