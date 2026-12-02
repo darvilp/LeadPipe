@@ -107,7 +107,7 @@ public interface PlaylistStreamDAO extends BasicDAO<PlaylistStreamEntity> {
             + " ON " + STREAM_TABLE + "." + STREAM_ID + " = " + JOIN_STREAM_ID
             + " AND :streamUrl = :streamUrl"
 
-            + " GROUP BY " + JOIN_PLAYLIST_ID
+            + " GROUP BY " + PLAYLIST_TABLE + "." + PLAYLIST_ID
             + " ORDER BY " + PLAYLIST_DISPLAY_INDEX)
     Flowable<List<PlaylistDuplicatesEntry>> getPlaylistDuplicatesMetadata(String streamUrl);
 }
