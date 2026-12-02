@@ -62,7 +62,6 @@
     <string name="msg_name">Filnavn</string>
     <string name="msg_threads">Tråder</string>
     <string name="msg_error">Feil</string>
-    <string name="msg_running">NewPipe laster ned</string>
     <string name="msg_running_detail">Trykk for detaljer</string>
     <string name="msg_wait">Vent…</string>
     <string name="msg_copied">Kopiert til utklippstavle</string>
@@ -104,9 +103,7 @@
     <string name="settings_file_charset_title">Tillate tegn i filnavn</string>
     <string name="charset_letters_and_digits">Bokstaver og tall</string>
     <string name="charset_most_special_characters">De fleste spesialtegn</string>
-    <string name="title_activity_about">Om NewPipe</string>
     <string name="tab_about">Om</string>
-    <string name="app_description">Fri lett strømming på Android.</string>
     <string name="resume_on_audio_focus_gain_title">Fortsett avspilling</string>
     <string name="resume_on_audio_focus_gain_summary">Fortsett å spille etter avbrytelser (f.eks. telefonsamtaler)</string>
     <string name="settings_category_player_title">Avspiller</string>
@@ -130,7 +127,6 @@
         <item quantity="other">%s videoer</item>
     </plurals>
     <string name="view_on_github">Vis på GitHub</string>
-    <string name="app_license_title">NewPipe sin lisens</string>
     <string name="contribution_encouragement">Hvorvidt du har idéer vedrørende oversettelser, designendringer, koderenskning, eller tunge kodeendringer—hjelp er alltids kjærkommen. Desto mer som gjøres, desto bedre blir det!</string>
     <string name="contribution_title">Bidra</string>
     <string name="title_activity_history">Historikk</string>
@@ -158,9 +154,6 @@
     <string name="start_here_on_background">Start avspilling i bakgrunnen</string>
     <string name="start_here_on_popup">Start avspilling i et oppsprett</string>
     <string name="donation_title">Doner</string>
-    <string name="donation_encouragement">NewPipe utvikles av frivillige som bruker sin fritid til å gi deg den beste brukeropplevelsen. Gi tilbake for å hjelpe utviklere å gjøre NewPipe enda bedre, mens de nyter en varm kopp kaffe.</string>
-    <string name="website_title">Nettside</string>
-    <string name="website_encouragement">Besøk NewPipe-nettsiden for mer info og nyheter.</string>
     <string name="default_content_country_title">Forvalgt innholdsland</string>
     <string name="switch_to_background">Bytt til bakgrunnsmodus</string>
     <string name="switch_to_popup">Bytt til oppsprettsmodus</string>
@@ -281,11 +274,6 @@
     <string name="enable_disposed_exceptions_title">Rapporter feil utenfor livssyklusen</string>
     <string name="enable_disposed_exceptions_summary">Tving rapportering av uleverbare Rx-unntak utenom fragment eller aktivitetslevetid etter forkastelse</string>
     <string name="unhook_checkbox">Avhekt (kan forårsake forvrenging)</string>
-    <string name="privacy_policy_title">NewPipes personvernspraksis</string>
-    <string name="privacy_policy_encouragement">NewPipe-prosjektet tar ditt personvern veldig alvorlig. Derfor samler ikke programmet inn data uten ditt samtykke.
-\nNewPipes personvernspraksis forklarer i detalj hvilken data som sendes og lagres når du sender en krasjrapport.</string>
-    <string name="start_accept_privacy_policy">For å overholde Europeisk Generell Data Proteksjons-Regularing (GDPR), vil vi rette oppmerksomheten din mot NewPipes personvernspraksis. Les den nøye.
-\nDu må godta den for å sende oss feilrapporten.</string>
     <string name="limit_data_usage_none_description">Ubegrenset</string>
     <string name="limit_mobile_data_usage_title">Begrens oppløsning når mobildata brukes</string>
     <string name="minimize_on_exit_title">Minimer ved programbytte</string>
@@ -310,7 +298,6 @@
     <string name="events">Hendelser</string>
     <string name="file_deleted">Fil slettet</string>
     <string name="app_update_notification_channel_name">Programoppgraderingsmerknad</string>
-    <string name="app_update_notification_channel_description">Merknader for nye NewPipe-versjoner</string>
     <string name="download_to_sdcard_error_title">Ekstern lagring utilgjengelig</string>
     <string name="download_to_sdcard_error_message">Nedlasting til eksternt SD-kort er ikke mulig. Tilbakestill plassering av nedlastingsmappe\?</string>
     <string name="saved_tabs_invalid_json">Kunne ikke leste lagrede faner, så bruker forvalgte</string>
@@ -325,7 +312,6 @@
     <string name="list">Liste</string>
     <string name="grid">Rutenett</string>
     <string name="auto">Auto</string>
-    <string name="app_update_notification_content_title">Ny NewPipe-versjon er tilgjengelig!</string>
     <string name="app_update_notification_content_text">Trykk for å laste ned</string>
     <string name="missions_header_finished">Fullført</string>
     <string name="paused">pauset</string>
@@ -366,7 +352,6 @@
     <string name="overwrite_unrelated_warning">En fil ved dette navnet finnes allerede</string>
     <string name="overwrite_failed">Kan ikke overskrive filen</string>
     <string name="download_already_pending">Det finnes en ventende nedlasting ved dette navnet</string>
-    <string name="error_postprocessing_stopped">NewPipe ble lukket under arbeid med filen</string>
     <string name="error_insufficient_storage">Ingen ledig plass på enheten</string>
     <string name="error_progress_lost">Framdrift gikk tapt, fordi filen ble slettet</string>
     <string name="error_timeout">Tilkoblingsavbrudd</string>
@@ -472,23 +457,11 @@
     <string name="never">Aldri</string>
     <string name="wifi_only">Kun på Wi-Fi</string>
     <string name="select_a_playlist">Velg en spilleliste</string>
-    <string name="error_report_open_issue_button_text">Innrapporter på GitHub</string>
     <string name="auto_queue_toggle">Legg i kø automatisk</string>
     <string name="search_showing_result_for">Viser resultater for: %s</string>
     <string name="show_original_time_ago_title">Vis opprinnelig tidsforskjell for elementer</string>
     <string name="notification_action_buffering">Bygger mellomlager</string>
     <string name="notification_action_shuffle">Tilfeldig rekkefølge</string>
-    <string name="feed_use_dedicated_fetch_method_help_text">Synes du at strøminnlastingen er for treg\? Prøv å skru på rask innlasting (du kan endre det i innstillingene, eller ved å trykke på knappen nedenfor).
-\n
-\nNewPipe tilbyr to strøminnlastingsstrategier:
-\n• Hent hele abonnementskanalen, noe som er tregt, men fullstendig.
-\n• Bruk av et dedikert tjenesteendepunkt, noe som er raskt men vanligvis ikke fullstendig.
-\n
-\nForskjellen mellom dem er at den raske vanligvis mangler info, som elementers varighet eller type (kan ikke skjelne mellom sanntidsvideoer og normale) og det kan gi færre elementer.
-\n
-\nYouTube er et eksempel på en tjeneste som tilbyr denne raske metoden med sin RSS-informasjonskanal.
-\n
-\nValget koker ned til det du foretrekker: hastighet eller presis info.</string>
     <string name="show_original_time_ago_summary">Originaltekster fra tjenester vil vises for elementer i strømmen</string>
     <string name="error_report_open_github_notice">Sjekk om det allerede eksisterer et problem som diskuterer ditt krasj. Når du oppretter duplikatbilletter, tar du tid fra oss som vi kan bruke på å fikse den faktiske feilen.</string>
     <string name="notification_actions_at_most_three">Du kan maksimalt velge tre handlinger som skal vises i kompaktvarselet!</string>
@@ -501,9 +474,6 @@
 \nEr du sikker\? Dette kan ikke angres!</string>
     <string name="autoplay_summary">Start avspilling automatisk — %s</string>
     <string name="unsupported_url_dialog_message">Kunne ikke gjenkjenne angitt nettadresse. Åpne den med annet program\?</string>
-    <string name="content_not_supported">Innholdet støttes ikke enda av NewPipe.
-\n
-\nStøtte vil forhåpentligvis komme til i en senere versjon.</string>
     <string name="playlist_page_summary">Spillelisteside</string>
     <string name="detail_sub_channel_thumbnail_view_description">Kanalens avatar-miniatyrbilde</string>
     <string name="feed_use_dedicated_fetch_method_enable_button">Skru på raskt modus</string>
@@ -524,7 +494,6 @@
     <string name="enqueue_stream">Sett i kø</string>
     <string name="clear_cookie_title">Tøm reCAPTCHA-kaker</string>
     <string name="recaptcha_cookies_cleared">reCAPTCHA-kaker har blitt slettet</string>
-    <string name="clear_cookie_summary">Tøm kaker som NewPipe lagrer når du løser en reCAPTCHA</string>
     <string name="notification_colorize_summary">La Android tilpasse varselets farge i henhold til hovedfargen i miniatyrbildet (merk at dette ikke er tilgjengelig på alle enheter)</string>
     <string name="notification_colorize_title">Fargelegg merknad</string>
     <string name="show_thumbnail_summary">Bruk miniatyrbilde som bakgrunn for både låseskjerm og merknader</string>
@@ -542,12 +511,6 @@
     <string name="comments_tab_description">Kommentarer</string>
     <string name="open_with">Åpne med</string>
     <string name="crash_the_app">Krasj programmet</string>
-    <string name="restricted_video_no_stream">Denne videoen er aldersbegrenset.
-\nSom følge av YouTube sin praksis med slike har ikke NewPipe tilgang til videostrømmene, og kan derfor ikke spille den.</string>
-    <string name="paid_content">Innholdet er kun tilgjengelig for brukere som har betalt, så det kan ikke strømmes eller lastes ned av NewPipe.</string>
-    <string name="private_content">Innholdet er privat, så det kan ikke strømmes eller lastes ned av NewPipe.</string>
-    <string name="youtube_music_premium_content">Videoen er kun tilgjengelig for YouTube Music Premium-medlemmer, så den kan ikke strømmes eller lastes ned av NewPipe.</string>
-    <string name="soundcloud_go_plus_content">Dette er et spor fra SoundCloud Go+, ihvertfall i ditt land, så det kan ikke strømmes eller lastes ned av NewPipe.</string>
     <string name="georestricted_content">Innholdet er ikke tilgjengelig i din region.</string>
     <string name="download_has_started">Nedlastingen har startet</string>
     <string name="select_night_theme_toast">Du kan velge din favorittnattdrakt nedenfor</string>
@@ -561,9 +524,6 @@
     <string name="disable_media_tunneling_title">Skru av media-tunnelering</string>
     <string name="description_select_note">Du kan nå velge tekst inne i beskrivelsen. Merk at siden kan flimre og lenker er kanskje ikke klikkbare i utvalgsmodus.</string>
     <string name="feed_load_error_fast_unknown">Raskt modus for informasjonskanal tilbyr ikke mer info om dette.</string>
-    <string name="feed_load_error_terminated">Skaperens konto har blitt terminert.
-\nNewPipe vil ikke kunne laste inn denne informasjonskanalen i fremtiden.
-\nØnsker du å oppheve ditt abonnement på denne kanalen\?</string>
     <string name="description_select_disable">Skru av valgt av tekst i beskrivelsen</string>
     <string name="description_select_enable">Skru på valg av tekst i beskrivelsen</string>
     <string name="service_provides_reason">%s oppgav denne grunnen:</string>
@@ -571,7 +531,6 @@
     <string name="feed_toggle_show_played_items">Vis avspilte elementer</string>
     <string name="feed_load_error_account_info">Kunne ikke laste inn informasjonskanal for «%s».</string>
     <string name="feed_load_error">Kunne ikke laste inn informasjonskanal</string>
-    <string name="downloads_storage_use_saf_summary_api_19">«Lagringstilgangsrammeverket» støttes ikke på Android KitKat og tidligere.</string>
     <string name="downloads_storage_ask_summary_no_saf_notice">Du vil bli spurt om hvor du vil lagre hver nedlastning</string>
     <string name="no_dir_yet">Ingen nedlastingsmappe valgt. Velg forvalgt nedlastingsmappe nå.</string>
     <string name="off">Av</string>
@@ -625,7 +584,6 @@
     <string name="detail_pinned_comment_view_description">Festet kommentar</string>
     <string name="error_report_channel_name">Feilrapport-merknad</string>
     <string name="error_report_channel_description">Merknader for innrapportering av feil</string>
-    <string name="error_report_notification_title">NewPipe-feil. Trykk for å rapportere.</string>
     <string name="create_error_notification">Opprett en feilmerknad</string>
     <string name="show_error_snackbar">Vis et feil-alternativsfelt</string>
     <string name="no_appropriate_file_manager_message">Installer en filbehandler først, eller skru av «%s» i nedlastingsinnstillingene.</string>

@@ -159,7 +159,6 @@
     <string name="msg_name">فائل کا نام</string>
     <string name="msg_threads">موضوعات</string>
     <string name="msg_error">خرابی</string>
-    <string name="msg_running">نیو پائپ ڈاؤن لوڈ ہو رہا ہے</string>
     <string name="msg_running_detail">تفصیلات کے لیے ٹیپ کریں</string>
     <string name="msg_wait">براۓ مہربانی انتظار کريں…</string>
     <string name="msg_copied">کلپ بورڈ میں نقل ہوا</string>
@@ -169,17 +168,11 @@
     <string name="settings_file_charset_title">فائل کے ناموں میں ان حروف کی اجازت ہے</string>
     <string name="charset_letters_and_digits">حروف اور ہندسے</string>
     <string name="charset_most_special_characters">اہم مخصوص حروف</string>
-    <string name="title_activity_about">نیو پائپ کے بارے میں</string>
     <string name="tab_about">کے بارے میں</string>
-    <string name="app_description">اینڈروئیڈ پر لِبرے کی ہلکی اسٹریمنگ۔</string>
     <string name="contribution_title">تعاون کریں</string>
     <string name="contribution_encouragement">جو بھی آپ کے خیالات ہوں؛ ترجمہ، ڈیزائن میں تبدیلیاں، کوڈ کی درستی، یا حقیقتاً کوڈ میں بڑی تبدیلی—مدد کا ہمیشہ خیرمقدم ہے۔ جتنا زیادہ ہوگا اتنی ہی بہتری ہو گی!</string>
     <string name="view_on_github">گٹ ہب پر دیکھیں</string>
     <string name="donation_title">عطیہ</string>
-    <string name="donation_encouragement">نیو پائپ رضاکاروں کے ذریعہ تیار کیا گیا ہے جو آپ کو بہترین تجربہ فراہم کرنے میں وقت صرف کرتے ہیں۔ ایک کپ کافی سے لطف اندوز ہوتے ہوئے ڈویلپرز کو نیو پائپ کو اور بہتر بنانے میں مدد دینے کے لئے بہتر بدلہ دیں۔</string>
-    <string name="website_title">ویب سائٹ</string>
-    <string name="website_encouragement">مزید معلومات اور خبروں کے لئے نیو پائپ ویب سائٹ ملاحظہ کریں۔</string>
-    <string name="app_license_title">نیو پائپ کا لائسنس</string>
     <string name="title_activity_history">سرگزشت</string>
     <string name="action_history">سرگزشت</string>
     <string name="delete_item_search_history">کیا آپ اس آئٹم کو تلاش کی سرگزشت سے حذف کرنا چاہتے ہیں؟</string>
@@ -277,10 +270,6 @@
     <string name="search_history_deleted">تلاش کی سرگزشت حذف ہوئی۔</string>
     <string name="one_item_deleted">1 شے حذف کر دی گئی۔</string>
     <string name="import_settings">کیا آپ ترتیبات بھی درآمد کرنا چاہتے ہیں؟</string>
-    <string name="privacy_policy_title">نیو پائپ کی رازداری کی پالیسی</string>
-    <string name="privacy_policy_encouragement">نیو پائپ منصوبہ آپ کی رازداری کو بہت سنجیدگی سے لیتا ہے. لہذا، ایپلی کیشن آپ کی رضامندی کے بغیر کسی بھی ڈیٹا کو جمع نہیں کرتا./nنیو پائپ کی رازداری پالیسی تفصیل سے وضاحت کرتی ہے کہ آپ کے کریش رپورٹ بھیجنے پر کیا ڈیٹا بھیجا جاتا ہے اور ذخیرہ کیا جاتا ہے ۔</string>
-    <string name="start_accept_privacy_policy">یورپی جنرل ڈیٹا پروٹیکشن ریگولیشن (جی ڈی پی آر) کی تعمیل کرنے کیلئے، ہم آپ کی توجہ نیو پائپ کی رازداری کی پالیسی کی طرف مبذول کراتے ہیں۔ برائے مہربانی اسے غور سے پڑھیں۔
-\nہمیں بگ رپورٹ بھیجنے کے لیے آپ کو اسے قبول کرنا ضروری ہے۔</string>
     <string name="limit_data_usage_none_description">لا محدود</string>
     <string name="limit_mobile_data_usage_title">موبائل ڈیٹا کا استعمال کرتے وقت ریزولوشن کو محدود کریں</string>
     <string name="minimize_on_exit_title">ایپ بدلنے پر چھوٹا کریں</string>
@@ -304,7 +293,6 @@
     <string name="settings_category_updates_title">تازہ کاریاں</string>
     <string name="file_deleted">فائل حذف ہوگئی</string>
     <string name="app_update_notification_channel_name">ایپ کی تازہ کاری کی اطلاع</string>
-    <string name="app_update_notification_channel_description">جدید نیو پائپ ورژن کیلئے اطلاعات</string>
     <string name="download_to_sdcard_error_title">بیرونی ذخیرہ دستیاب نہیں</string>
     <string name="download_to_sdcard_error_message">بیرونی ایسڈی کارڈ پر ڈاؤن لوڈ ممکن نہیں۔ ڈاؤن لوڈ فولڈر کے مقام کو دوبارہ ترتیب دیں؟</string>
     <string name="saved_tabs_invalid_json">محفوظ شدہ ٹیبز نہیں پڑھ سکے لہذا پہلے سے طے شدہ کا استعمال کر رہے ہیں</string>
@@ -318,7 +306,6 @@
     <string name="list">فہرست</string>
     <string name="grid">گرڈ</string>
     <string name="auto">خودکار</string>
-    <string name="app_update_notification_content_title">نیو پائپ کی تازہ کاری دستیاب!</string>
     <string name="app_update_notification_content_text">ڈاؤن لوڈ کرنے کے لئے کلک کریں</string>
     <string name="missions_header_finished">ختم</string>
     <string name="missions_header_pending">ملتوی</string>
@@ -362,7 +349,6 @@
     <string name="overwrite_finished_warning">اس نام کی ڈاؤن لوڈ کی گئی فائل پہلے سے موجود ہے</string>
     <string name="overwrite_failed">فائل برتحریر نہیں کر سکتا</string>
     <string name="download_already_pending">اس نام کے ساتھ ڈاؤن لوڈ زیر التوا ہے</string>
-    <string name="error_postprocessing_stopped">فائل پر کام کرنے کے دوران نیو پائپ بند کردی گئی تھی</string>
     <string name="error_insufficient_storage">آلہ میں کوئی جگہ نہیں بچی</string>
     <string name="error_progress_lost">پیشرفت ختم ہوگئی، کیونکہ فائل کو حذف کردیا گیا تھا</string>
     <string name="error_timeout">رابطے کا وقت ختم</string>
@@ -417,11 +403,9 @@
     <string name="related_items_tab_description">متعلقہ سلسلے</string>
     <string name="comments_tab_description">تبصرے</string>
     <string name="error_report_open_github_notice">براہ کرم چیک کریں کہ آیا آپ کے کریش پر بحث کرنے والا مسئلہ پہلے سے موجود ہے۔ جعلی ٹکٹ تیار کرتے وقت، آپ ہم سے وقت نکالتے ہیں جو ہم اصل مسئلے کو ٹھیک کرنے میں گزار سکتے ہیں۔</string>
-    <string name="error_report_open_issue_button_text">گِٹ ہب میں اطلاع دیں</string>
     <string name="copy_for_github">فارمیٹڈ رپورٹ کو کاپی کریں</string>
     <string name="permission_display_over_apps">دوسرے ایپس پر نظر آنے کی اجازت دیں</string>
     <string name="help">مدد</string>
-    <string name="clear_cookie_summary">ان کوکیز کو صاف کریں جنہیں نیو پائپ ری کیپچا حل کرنے کے دوران جمع کرتا ہے</string>
     <string name="recaptcha_cookies_cleared">ری کیپچا کوکیز صاف ہوئیں</string>
     <string name="clear_cookie_title">ری کیپچا کوکیز کو صاف کریں</string>
     <string name="hash_channel_description">ویڈیو ہیسنگ پیشرفت کے لئے اطلاعات</string>

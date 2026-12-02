@@ -79,7 +79,6 @@
     <string name="msg_name">Fitxategi-izena</string>
     <string name="msg_threads">Hariak</string>
     <string name="msg_error">Errorea</string>
-    <string name="msg_running">NewPipe deskargatzen</string>
     <string name="msg_running_detail">Ukitu xehetasunetarako</string>
     <string name="msg_wait">Itxaron mesedez…</string>
     <string name="msg_copied">Arbelera kopiatuta</string>
@@ -87,11 +86,8 @@
     <string name="msg_popup_permission">Baimen hau beharrezkoa da
 \nlaster-leiho moduan irekitzeko</string>
     <string name="title_activity_recaptcha">reCAPTCHA erronka</string>
-    <string name="title_activity_about">NewPipe aplikazioari buruz</string>
     <string name="tab_about">Honi buruz</string>
-    <string name="app_description">Androiderako streaming libre eta arina.</string>
     <string name="view_on_github">Ikusi GitHub zerbitzarian</string>
-    <string name="app_license_title">NewPipe Lizentzia</string>
     <string name="contribution_encouragement">Ideiak, itzulpenak, diseinu aldaketak, kode garbiketak, kode aldaketa sakonak badituzu, laguntza beti da ongi etorria. Eginaz hobetzen da!</string>
     <string name="contribution_title">Hartu parte</string>
     <string name="subscribe_button_title">Harpidetu</string>
@@ -145,9 +141,6 @@
     <string name="player_unrecoverable_failure">Erreproduzigailuaren errore berreskuraezina gertatu da</string>
     <string name="player_recoverable_failure">Erreproduzigailuaren erroretik berreskuratzen</string>
     <string name="donation_title">Dohaintza</string>
-    <string name="donation_encouragement">NewPipe zuri erabiltzaile esperientziarik onena ekartzeko haien denbora librea ematen duten boluntarioek garatzen dute. Emaiezu zerbait garatzaileei NewPipe kafe bat hartzen duten bitartean hobetu ahal izan dezaten.</string>
-    <string name="website_title">Webgunea</string>
-    <string name="website_encouragement">Bisitatu NewPipe webgunea informazio gehiagorako eta berriak irakurtzeko.</string>
     <string name="delete_item_search_history">Elementu hau bilaketen historialetik ezabatu nahi duzu?</string>
     <string name="main_page_content">Orri nagusiko edukia</string>
     <string name="blank_page_summary">Orri hutsa</string>
@@ -282,11 +275,6 @@
     <string name="use_inexact_seek_summary">Bilaketa ez zehatzak posizioak azkarrago baina prezisio gutxiagoz bilatzea ahalbidetzen du. 5, 15 edo 25 segundo bilatzea ez du honekin funtzionatzen</string>
     <string name="download_thumbnail_summary">Desgaitu koadro txikiak ez kargatzeko, datuak eta memoria aurreztuz. Aldaketak memoria eta diskoko irudien cacheak garbituko ditu</string>
     <string name="enable_disposed_exceptions_summary">Behartu aktibitatearen bizitza ziklotik kanpo baztertu eta gero entregatu ezin diren Rx salbuespenen inguruko txostena</string>
-    <string name="privacy_policy_title">NewPipe pribatutasun politika</string>
-    <string name="privacy_policy_encouragement">NewPipe proiektuak aintzat hartzen du zure pribatutasuna. Aplikazioak ez du zure baimenik gabe daturik jasotzen.
-\nNewPipe pribatutasun politikak azaltzen du zehazki bidali eta gordetako informazioa zein den kraskatze txosten bat bidaltzen duzunean.</string>
-    <string name="start_accept_privacy_policy">Datuak Babesteko Araudi Orokorra (GDPR) betetzeko, NewPipe-en pribatutasun politika kontuan hartzera gonbidatzen zaitugu. Mesedez, irakurri kontu handiz.
-\nAkats txosten bat bidali ahal izateko onartu behar duzu.</string>
     <string name="limit_data_usage_none_description">Mugagabea</string>
     <string name="limit_mobile_data_usage_title">Mugatu bereizmena datu mugikorrak erabiltzean</string>
     <string name="skip_silence_checkbox">Aurreratu azkar isilunea dagoenean</string>
@@ -311,7 +299,6 @@
     <string name="events">Gertaerak</string>
     <string name="file_deleted">Fitxategia ezabatu da</string>
     <string name="app_update_notification_channel_name">Aplikazioaren eguneraketen jakinarazpena</string>
-    <string name="app_update_notification_channel_description">NewPipe aplikazioaren bertsio berrien jakinarazpena</string>
     <string name="download_to_sdcard_error_title">Kanpo biltegiratzea ez dago eskuragarri</string>
     <string name="download_to_sdcard_error_message">Ezin da SD txartel batera deskargatu. Deskargen karpeta berrezarri nahi duzu\?</string>
     <string name="saved_tabs_invalid_json">Ezin izan dira gordetako fitxak irakurri, lehenetsitako fitxak erabiltzen</string>
@@ -326,7 +313,6 @@
     <string name="list">Zerrenda</string>
     <string name="grid">Sareta</string>
     <string name="auto">Automatikoa</string>
-    <string name="app_update_notification_content_title">NewPipe-ren eguneraketa eskuragarri dago!</string>
     <string name="app_update_notification_content_text">Sakatu deskargatzeko</string>
     <string name="missions_header_finished">Amaituta</string>
     <string name="missions_header_pending">Zain</string>
@@ -368,7 +354,6 @@
     <string name="overwrite_unrelated_warning">Badago izen bereko fitxategi bat</string>
     <string name="overwrite_failed">Ezin da fitxategia gainidatzi</string>
     <string name="download_already_pending">Badago izen bereko deskarga bat burutzeke</string>
-    <string name="error_postprocessing_stopped">NewPipe itxi egin da fitxategian lanean zegoela</string>
     <string name="error_insufficient_storage">Ez dago lekurik gailuan</string>
     <string name="error_progress_lost">Progresioa galdu da, fitxategia ezabatu delako</string>
     <string name="confirm_prompt">Zure deskargen historiala garbitu nahi duzu ala deskargatutako fitxategi guztiak ezabatu\?</string>
@@ -425,17 +410,6 @@
         <item quantity="one">segundu %d</item>
         <item quantity="other">%d segundu</item>
     </plurals>
-    <string name="feed_use_dedicated_fetch_method_help_text">Jarioaren karga motelegia dela uste duzu\? Hala bada, saiatu karga azkarra gaitzen (ezarpenetan edo beheko botoia sakatzen aldatu dezakezu).
-\n
-\nNewPipe jarioak kargatzeko bi estrategia eskaintzen ditu:
-\n• Harpidetza kanal osoa eskuratu, motela baina osoa.
-\n• Amaiera-puntu dedikatua erabiliz, arina baina ez osatua.
-\n
-\nBien arteko diferentzia arinak normalean informazioa falta dela da, elementuaren iraupena edo mota adibidez (ezin du bideo normalen eta zuzenekoen artean bereizi) eta elementu gutxiago buelta ditzake.
-\n
-\nYouTube da bere RSS jarioaren bidez metodo azkarra eskaintzen duen zerbitzu bat adibidez.
-\n
-\nBeraz aukerak zure nahietara murrizten dira: abiadura edo informazio zehatza.</string>
     <string name="feed_use_dedicated_fetch_method_disable_button">Desgaitu modu azkarra</string>
     <string name="feed_use_dedicated_fetch_method_enable_button">Gaitu modu azkarra</string>
     <string name="feed_use_dedicated_fetch_method_summary">Zenbait zerbitzuetan eskuragarri, normalean askoz azkarragoa da, baina elementu kopuru mugatua eta osatu gabeko informazioa itzuli dezake (adib. iraupenik ez, elementu mota, zuzeneko egoera)</string>
@@ -473,9 +447,6 @@
     <string name="unmute">Aktibatu audioa</string>
     <string name="mute">Isilarazi</string>
     <string name="help">Laguntza</string>
-    <string name="content_not_supported">Eduki hau ez dago oraindik NewPipengatik onatuta.
-\n
-\nEtorkizuneko bertsio batean onartua izatea espero da.</string>
     <string name="infinite_videos">∞ bideo</string>
     <string name="more_than_100_videos">100 bideo baino gehiago</string>
     <string name="artists">Artistak</string>
@@ -503,8 +474,6 @@
     <string name="select_a_playlist">Playlist bat aukeratu</string>
     <string name="error_report_open_github_notice">Mesedez, egiaztatu jada zure arazoarekin diskusiorik sortuta badagoen. Sarrera duplikatuak daudenean, arazoa ebazteko erabili dezakegun denbora galtzen ari gara.</string>
     <string name="copy_for_github">Formatodun erreportea kopiatu</string>
-    <string name="error_report_open_issue_button_text">GitHub-en erreportatu</string>
-    <string name="clear_cookie_summary">reCAPTCHA bat egiten duzunean NewPipe-k gordetzen dituen kookiak ezabatu</string>
     <string name="recaptcha_cookies_cleared">reCAPTCHA kookiak garbitu dira</string>
     <string name="clear_cookie_title">Ezabatu reCAPTCHA-ren kookiak</string>
     <string name="unsupported_url_dialog_message">Ezin izan da URL-a ezagutu. Beste aplikazio batekin ireki\?</string>
@@ -545,14 +514,8 @@
     <string name="open_with">Ireki honekin</string>
     <string name="radio">Irratia</string>
     <string name="featured">Nabarmenduak</string>
-    <string name="paid_content">Eduki hau ordaindu duten erabiltzaileentzat soilik dago eskuragarri, eta NewPipe-k ezin du tramsmititu edo deskargatu.</string>
-    <string name="youtube_music_premium_content">Bideo hau YouTube Music Premium kideentzako soilik eskuragarri dago, eta NewPipe-k ezin du transmititu edo deskargatu.</string>
-    <string name="private_content">Eduki hau pribatua da, eta NewPipe-k ezin du transmititu edo deskargatu.</string>
-    <string name="soundcloud_go_plus_content">Hau SoundCloud Go+ pista bat da, zure herrialdean gutxienez, eta NewPipe-k ezin du transmititu edo deskargatu.</string>
     <string name="georestricted_content">Eduki hau ez dago eskuragarri zure herrialdean.</string>
     <string name="crash_the_app">Aplikazioa kraskatu</string>
-    <string name="restricted_video_no_stream">Bideo hau adinez mugatua dago.
-\nAdinez mugatutako bideoekiko YouTube-ren politika berriengatik, NewPipe-k ezin ditu bideo hauek atzitu eta ezin ditu erreproduzitu.</string>
     <string name="download_has_started">Deskarga hasi da</string>
     <string name="select_night_theme_toast">Behean gaueko gai gogokoena hauta dezakezu</string>
     <string name="night_theme_summary">Hautatu zure gaueko gai gogokoena — %s</string>
@@ -573,12 +536,8 @@
     <string name="description_select_disable">Desgaitu bideo deskripzioaren testua hautatzea</string>
     <string name="description_select_enable">Bideo deskripzioaren testua hautatzea gaitu</string>
     <string name="description_select_note">Orain, testua aukeratu dezakezu deskribapenaren barruan. Kontuan izan orriak begiak kliskatu ditzakeela eta estekak ez direla klikagarriak izango hautaketa moduan dagoen bitartean.</string>
-    <string name="feed_load_error_terminated">Egilearen kontua itxi da.
-\nNewPipe-k ezingo du etorkizunean jario hau kargatu.
-\nKanal honetatik harpidetza kendu nahi duzu\?</string>
     <string name="feed_load_error_account_info">Ezin izan da \'%s\' jarioa kargatu.</string>
     <string name="feed_load_error">Errorea jarioa kargatzean</string>
-    <string name="downloads_storage_use_saf_summary_api_19">\'Biltegiaren Sarrera Framework\'a ez da Android KitKat eta aurreko bertsioetan onartzen</string>
     <string name="downloads_storage_ask_summary_no_saf_notice">Non gorde galdetuko zaizu deskarga bakoitzean</string>
     <string name="no_dir_yet">Ez da deskargatzeko karpetarik ezarri oraindik, aukeratu lehenetsitako deskargatzeko karpeta orain</string>
     <string name="metadata_privacy">Pribatutasuna</string>
@@ -619,7 +578,6 @@
     <string name="processing_may_take_a_moment">Prozesatzen... Itxoin mesedez</string>
     <string name="error_report_channel_name">Erroreen txostenen jakinarazpena</string>
     <string name="error_report_channel_description">Jakinarazpenak erroreen berri emateko</string>
-    <string name="error_report_notification_title">NewPipe-k errore bat aurkitu du, sakatu berri emateko</string>
     <string name="error_report_notification_toast">Errore bat gertatu da, ikusi jakinarazpena</string>
     <string name="manual_update_title">Bilatu eguneraketak</string>
     <string name="manual_update_description">Bilatu bertsio berriak eskuz</string>

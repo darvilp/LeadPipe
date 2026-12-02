@@ -83,7 +83,6 @@
     <string name="file">File</string>
     <string name="notification_channel_name">Notification de LeadPipe</string>
     <string name="app_update_notification_channel_name">Notification de actualisation del application</string>
-    <string name="app_update_notification_channel_description">Notificationes de nove versiones de NewPipe</string>
     <string name="unknown_content">[Incognite]</string>
     <string name="switch_to_background">Cambiar a modo fundo</string>
     <string name="switch_to_popup">Cambiar a modo emergente</string>
@@ -111,14 +110,9 @@
     <string name="delete">Deler</string>
     <string name="rename">Renominar</string>
     <string name="msg_name">Nomine de file</string>
-    <string name="msg_running">NewPipe discargante</string>
-    <string name="title_activity_about">A proposito de NewPipe</string>
     <string name="tab_about">A proposito de</string>
     <string name="contribution_title">Contribuer</string>
     <string name="view_on_github">Vider in GitHub</string>
-    <string name="website_title">Sito web</string>
-    <string name="website_encouragement">Visita le sito web de NewPipe pro plus de informationes e novitates.</string>
-    <string name="app_license_title">Licentia de NewPipe</string>
     <string name="action_history">Chronologia</string>
     <string name="title_last_played">Ultime reproductiones</string>
     <string name="title_most_played">Le plus reproducite</string>
@@ -132,7 +126,6 @@
     <string name="systems_language">Predefinite del systema</string>
     <string name="app_language_title">Lingua del application</string>
     <string name="feed_update_threshold_option_always_update">Actualisar sempre</string>
-    <string name="app_update_notification_content_title">Il ha un actualisation de NewPipe disponibile!</string>
     <string name="updates_setting_description">Monstrar un notification pro requestar le actualisation del application quando un nove version es disponibile</string>
     <string name="updates_setting_title">Actualisationes</string>
     <string name="open_in_popup_mode">Aperir in modo emergente</string>
@@ -185,7 +178,6 @@
     <string name="comments_tab_description">Commentos</string>
     <string name="detail_likes_img_view_description">Me place</string>
     <string name="error_snackbar_action">Reportar</string>
-    <string name="error_report_open_issue_button_text">Reportar in GitHub</string>
     <string name="permission_display_over_apps">Permitter monstrar supra altere applicationes</string>
     <string name="restore_defaults_confirmation">Esque tu vole reinitialisar le valores predefinite\?</string>
     <string name="restore_defaults">Reinitialisar le valores predefinite</string>

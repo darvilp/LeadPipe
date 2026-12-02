@@ -86,7 +86,6 @@
     <string name="msg_name">Failo pavadinimas</string>
     <string name="msg_threads">Gijos</string>
     <string name="msg_error">Klaida</string>
-    <string name="msg_running">NewPipe Atsiunčiama</string>
     <string name="msg_running_detail">Palieskite, kad peržiūrėtumėte išsamią informaciją</string>
     <string name="msg_wait">Prašome palaukti…</string>
     <string name="msg_copied">Nukopijuota į iškarpinę</string>
@@ -134,17 +133,11 @@
     <string name="settings_file_charset_title">Leidžiami simboliai failų varduose</string>
     <string name="charset_letters_and_digits">Raidės ir skaičiai</string>
     <string name="charset_most_special_characters">Ypatingieji simboliai</string>
-    <string name="title_activity_about">Apie NewPipe</string>
     <string name="tab_about">Apie</string>
-    <string name="app_description">Nemokama, atviro kodo transliacijų peržiūros programėlė Android sistemai.</string>
     <string name="contribution_title">Prisidėti</string>
     <string name="contribution_encouragement">Jei turite idėjų dėl: vertimų, išvaizdos pakeitimų, kodo supaprastinimo, arba rimtų kodo pakeitimų - pagalba visada laukiama!</string>
     <string name="view_on_github">Peržiūrėti per GitHub</string>
     <string name="donation_title">Paremti</string>
-    <string name="donation_encouragement">NewPipe yra vystoma savanorių, kurie skiria savo laisvą laiką, kad sukurtų geriausią patirtį Jums. Dabar yra laikas paremti juos, kad kūrėjai galėtų NewPipe paversti dar geresne programėle.</string>
-    <string name="website_title">Interneto puslapis</string>
-    <string name="website_encouragement">Kad sužinotumėte daugiau apie NewPipe apsilankykite mūsų interneto puslapyje.</string>
-    <string name="app_license_title">NewPipe licencija</string>
     <string name="title_activity_history">Istorija</string>
     <string name="action_history">Istorija</string>
     <string name="delete_item_search_history">Ar norite ištrinti šį elementą iš paieškos istorijos?</string>
@@ -248,7 +241,6 @@
     <string name="description_tab_description">Aprašymas</string>
     <string name="related_items_tab_description">Susiję įrašai</string>
     <string name="comments_tab_description">Komentarai</string>
-    <string name="error_report_open_issue_button_text">Pranešti per GitHub</string>
     <string name="copy_for_github">Kopijuoti formatuotą pranešimą</string>
     <string name="permission_display_over_apps">Suteikti leidimą rodyti virš kitų programų</string>
     <string name="restore_defaults_confirmation">Ar norite atstatyti numatytuosius\?</string>
@@ -274,12 +266,10 @@
     <string name="delete_view_history_alert">Išvalyti visą žiūrėjimo istoriją\?</string>
     <string name="clear_views_history_summary">Išvalo atkurtų srautų ir atkūrimo vietos istoriją</string>
     <string name="clear_views_history_title">Išvalyti žiūrėjimo istoriją</string>
-    <string name="clear_cookie_summary">Išvalyti slapukus kuriuos NewPipe išsaugojo kai vedėte reCAPTCHA</string>
     <string name="recaptcha_cookies_cleared">reCAPTCHA slapukai išvalyti</string>
     <string name="clear_cookie_title">Išvalyti reCAPTCHA slapukus</string>
     <string name="hash_channel_description">Pranešimas apie video maišos progresą</string>
     <string name="hash_channel_name">Video maišos pranešimas</string>
-    <string name="app_update_notification_channel_description">Pranešimas apie naują NewPipe versiją</string>
     <string name="app_update_notification_channel_name">Programos atnaujinimo pranešimas</string>
     <string name="file">Failą</string>
     <string name="file_deleted">Failas pašalintas</string>
@@ -292,8 +282,6 @@
     <string name="videos_string">Vaizdo įrašai</string>
     <string name="playlists">Grojaraščiai</string>
     <string name="channels">Kanalai</string>
-    <string name="restricted_video_no_stream">Šiam video taikomas amžiaus apribojimas.
-\nDėl naujų YouTube amžiaus ribojimų NewPipe negali pasiekti ir atkurti šių video srautų.</string>
     <string name="restricted_video">Šiam video taikomas amžiaus apribojimas
 \n
 \nĮjunkite \"%1$s\" norėdami peržiūrėti.</string>
@@ -361,11 +349,8 @@
 \n2. Eikite šiuo adresu: %1$s
 \n3. Prisijunkite, kai būsite paprašyti
 \n4. Nukopijuokite profilio URL, į kurį buvote nukreipti.</string>
-    <string name="paid_content">Šis turinys prieinamas tik sumokėjusiems naudotojams, todėl \"NewPipe\" negali jo transliuoti ar atsisiųsti.</string>
-    <string name="youtube_music_premium_content">Šis vaizdo įrašas prieinamas tik \"YouTube Music Premium\" nariams, todėl \"NewPipe\" negali jo transliuoti ar atsisiųsti.</string>
     <string name="disable_media_tunneling_summary">Išjunkite medijos tuneliavimą, jei vaizdo įrašo atkūrimo metu atsiranda juodas ekranas arba užstrigimas</string>
     <string name="caption_setting_description">Pakeiskite grotuvo subtitrų teksto mastelį ir fono stilių. Pakeitimai įsigalios iš naujo paleidus programą</string>
-    <string name="private_content">Šis turinys yra privatus, todėl \"NewPipe\" jo negali transliuoti ar atsisiųsti.</string>
     <string name="confirm_prompt">Ar norite išvalyti atsisiuntimų istoriją ar ištrinti visus atsisiųstus failus\?</string>
     <string name="feed_update_threshold_summary">Laikas po paskutinio atnaujinimo, po kurio prenumerata laikoma pasenusia — %s</string>
     <string name="error_http_unsupported_range">Serveris nepriima daugiasrautinių atsisiuntimų, pakartokite bandymą su @string/msg_threads = 1</string>
@@ -374,7 +359,6 @@
     <string name="georestricted_content">Šis turinys nėra prieinamas jūsų šalyje.</string>
     <string name="no_app_to_open_intent">Jokia programa jūsų įrenginyje negali atidaryti šio</string>
     <string name="enable_queue_limit_desc">Vienu metu bus vykdomas tik vienas atsisiuntimas</string>
-    <string name="error_postprocessing_stopped">NewPipe buvo uždaryta kol dirbo su failu</string>
     <string name="error_http_no_content">Serveris nesiunčia duomenų</string>
     <string name="error_ssl_exception">Užmegzti saugaus ryšio nepavyko</string>
     <string name="limit_mobile_data_usage_title">Riboti raišką naudojant mobilius duomenis</string>
@@ -466,33 +450,13 @@
     <string name="select_a_playlist">Pasirinkite grojaraštį</string>
     <string name="default_kiosk_page_summary">Numatytasis režimas</string>
     <string name="main_page_content_summary">Kokios kortelės rodomos pagrindiniame puslapyje</string>
-    <string name="privacy_policy_encouragement">NewPipe į jūsų privatumą žiūri labai rimtai. Programa be jūsų sutikimo nerenka jokių duomenų.
-\nNewPipe privatumo politika išsamiai parodo kokie duomenys siunčiami ir saugomi pranešant apie problemą.</string>
-    <string name="privacy_policy_title">NewPipe privatumo politika</string>
     <string name="toast_no_player">Šio failo atkūrimui nėra įdiegtos programos</string>
     <string name="recaptcha_done_button">Atlikta</string>
     <string name="subtitle_activity_recaptcha">Paspauskite \"atlikta\" kai išspręsta</string>
     <string name="error_report_open_github_notice">Patikrinkite ar apie problemą su kuria susidūrėte dar nėra pranešta. Sukurdami kelis pranešimus apie tą pačią problemą atimate iš mūsų laiką kurį galėtume skirti klaidų taisymui.</string>
-    <string name="feed_use_dedicated_fetch_method_help_text">Ar manote, kad kanalas kraunamas per lėtai\? Jei taip, pabandykite įjungti greitąjį įkrovimą (tai galite pakeisti nustatymuose arba paspaudę toliau esantį mygtuką).
-\n
-\n\"NewPipe\" siūlo dvi kanalo įkėlimo strategijas:
-\n- Visos prenumeratos kanalo atsisiuntimas, kuris yra lėtas, bet išsamus.
-\n- Naudojant specialų paslaugos galinį tašką, kuris yra greitas, bet paprastai neišsamus.
-\n
-\nSkirtumas tarp šių dviejų būdų yra tas, kad greitasis būdas paprastai neturi tam tikros informacijos, pavyzdžiui, elemento trukmės ar tipo (negalima atskirti tiesioginių ir įprastų vaizdo įrašų), ir gali grąžinti mažiau elementų.
-\n
-\n\"YouTube\" yra pavyzdys paslaugos, kuris siūlo šį greitąjį metodą su savo RSS kanalu.
-\n
-\nTaigi pasirinkimas priklauso nuo to, ko labiau norite: greičio ar tikslios informacijos.</string>
-    <string name="start_accept_privacy_policy">Siekdami laikytis Europos bendrojo duomenų apsaugos reglamento (GDPR), atkreipiame jūsų dėmesį į NewPipe privatumo politiką. Prašome atidžiai ją perskaityti.
-\nNorėdami išsiųsti mums pranešimą apie klaidą, turite su ja sutikti.</string>
     <string name="feed_use_dedicated_fetch_method_summary">Prieinama kai kuriose tarnybose, paprastai yra daug greitesnė, tačiau gali grąžinti ribotą kiekį elementų ir dažnai neišsamią informaciją (pvz., nėra trukmės, elemento tipo, nėra tiesioginės būsenos)</string>
     <string name="remove_watched_popup_warning">Vaizdo įrašai, kurie buvo peržiūrėti prieš juos įtraukiant į grojaraštį ir po to, kai jie buvo įtraukti į grojaraštį, bus pašalinti.
 \nAr tikrai\? To negalima atšaukti!</string>
-    <string name="soundcloud_go_plus_content">Tai \"SoundCloud Go+\" kūrinys, bent jau jūsų šalyje, todėl jo negalima transliuoti ar atsisiųsti per \"NewPipe\".</string>
-    <string name="content_not_supported">Šio turinio \"NewPipe\" dar nepalaiko.
-\n
-\nTikimės, kad jis bus palaikomas būsimoje versijoje.</string>
     <string name="downloads_storage_use_saf_summary">\"Storage Access Framework\" leidžia atsisiųsti duomenis į išorinę SD kortelę</string>
     <string name="import_network_expensive_warning">Atminkite, kad ši operacija gali brangiai kainuoti tinkle.
 \n
@@ -523,7 +487,6 @@
     <string name="feed_oldest_subscription_update">Paskutinis atnaujinimas: %s</string>
     <string name="downloads_storage_ask_title">Klausti kur parsiųsti</string>
     <string name="overwrite_failed">failo perrašyti nepavyko</string>
-    <string name="app_update_notification_content_title">Prieinamas NewPipe atnaujinimas!</string>
     <string name="minimize_on_exit_title">Perjungiant programą sumažinti</string>
     <string name="unhook_checkbox">Atkabinti (gali iškraipyti)</string>
     <string name="subscriptions_export_unsuccessful">Nepavyko eksportuoti prenumeratų</string>
@@ -595,11 +558,7 @@
     <string name="account_terminated">Paskyra anuliuota</string>
     <string name="feed_toggle_show_played_items">Rodyti peržiūrėtus elementus</string>
     <string name="feed_load_error_fast_unknown">Greito srauto režimas nesuteikia daugiau informacijos apie tai.</string>
-    <string name="feed_load_error_terminated">Autoriaus paskyra anuliuota.
-\n„NewPipe“ negalės įkelti šio kanalo ateityje.
-\nAr norite atsisakyti šio kanalo prenumeratos\?</string>
     <string name="feed_load_error">Klaida įkeliant srautą</string>
-    <string name="downloads_storage_use_saf_summary_api_19">\'Storage Access Framework\' nėra palaikomas Android KitKat ir žemesnėse versijose</string>
     <string name="downloads_storage_ask_summary_no_saf_notice">Jūsų bus paklausta, kur išsaugoti kiekvieną atsiuntimą</string>
     <string name="no_dir_yet">Atsiuntimo aplankas dar nenustatytas, pasirinkite numatytąjį atsiuntimų aplanką dabar</string>
     <string name="comments_are_disabled">Komentarai yra išjungti</string>
@@ -641,7 +600,6 @@
     <string name="error_report_channel_description">Pranešimai pranešimui apie klaidas</string>
     <string name="show_crash_the_player_title">Rodyti „grotuvas užlūžo“</string>
     <string name="create_error_notification">Sukurti klaidos pranešimą</string>
-    <string name="error_report_notification_title">NewPipe susidūrė su klaida, paspauskite norėdami pranešti</string>
     <string name="no_appropriate_file_manager_message">Šiam veiksmui nerastas tinkama failų tvarkyklė.
 \nĮdiekite failų tvarkyklę arba pabandykite išjungti „%s“ parsiuntimo nustatymuose.</string>
     <string name="crash_the_player">Užlūžo</string>

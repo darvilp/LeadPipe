@@ -92,7 +92,6 @@
     <string name="msg_name">ఫైలుపేరు</string>
     <string name="msg_threads">థ్రెడ్లు</string>
     <string name="msg_error">లోపం</string>
-    <string name="msg_running">న్యూపిప్ డౌన్లోడ్ అవుతంది</string>
     <string name="msg_running_detail">వివరాల కోసం నొక్కండి</string>
     <string name="msg_wait">దయచేసి వేచి ఉండండి…</string>
     <string name="msg_copied">క్లిప్బోర్డ్కు కాపీ చేయబడింది</string>
@@ -100,10 +99,8 @@
     <string name="settings_category_downloads_title">డౌన్లోడ్</string>
     <string name="settings_file_charset_title">ఫైల్ పేర్లలో అనుమతించిన అక్షరాలు</string>
     <string name="charset_letters_and_digits">లెటర్స్ మరియు అంకెలు</string>
-    <string name="title_activity_about">న్యూపిప్ గురించి</string>
     <string name="tab_about">గురించి</string>
     <string name="view_on_github">GitHub పై చూడండి</string>
-    <string name="app_license_title">న్యూపెయిప్స్ లైసెన్స్</string>
     <string name="contribution_encouragement">మీకు ఆలోచనలు ఉన్నాయా; అనువాదం, డిజైన్ మార్పులు, కోడ్ శుభ్రపరచడం లేదా నిజమైన భారీ కోడ్ మార్పులు-సహాయం ఎల్లప్పుడూ స్వాగతం. ఎంత ఎక్కువ చేస్తే అంత మంచిది!</string>
     <string name="contribution_title">సహకరించటానికి</string>
     <string name="title_activity_history">చరిత్ర</string>
@@ -198,9 +195,6 @@
     <string name="peertube_instance_add_exists">ఉదాహరణ ఇప్పటికే ఉంది</string>
     <string name="users">వినియోగదారులు</string>
     <string name="events">ఈవెంట్స్</string>
-    <string name="app_update_notification_channel_description">కొత్త NewPipe వెర్షన్ కోసం నోటిఫికేషన్‌లు</string>
-    <string name="restricted_video_no_stream">ఈ వీడియో వయో పరిమితి విధించబడింది.
-\nవయో-నియంత్రిత వీడియోలతో కూడిన కొత్త YouTube విధానాల కారణంగా, NewPipe దాని వీడియో స్ట్రీమ్‌లలో దేనినీ యాక్సెస్ చేయదు మరియు దానిని ప్లే చేయడం సాధ్యం కాదు.</string>
     <string name="restricted_video">ఈ వీడియోకు వయో పరిమితి ఉంది.
 \n
 \nమీరు దీన్ని చూడాలనుకుంటే సెట్టింగ్‌లలో \"%1$s\"ని ఆన్ చేయండి.</string>
@@ -233,7 +227,6 @@
     <string name="external_player_unsupported_link_type">బాహ్య ప్లేయర్‌లు ఈ రకమైన లింక్‌లకు మద్దతు ఇవ్వవు</string>
     <string name="checksum">చెక్సమ్</string>
     <string name="youtube_signature_deobfuscation_error">వీడియో URL సంతకాన్ని డీఓబ్‌ఫస్కేట్ చేయడం సాధ్యపడలేదు</string>
-    <string name="error_report_open_issue_button_text">GitHubపై నివేదించు</string>
     <string name="empty_subscription_feed_subtitle">ఇక్కడ క్రికెట్‌లు తప్ప మరేమీ లేదు</string>
     <string name="no_one_listening">ఎవరూ వినడం లేదు</string>
     <string name="no_one_watching">ఎవరూ చూడటం లేదు</string>
@@ -262,7 +255,6 @@
     <string name="more_than_100_videos">100+ వీడియోలు</string>
     <string name="infinite_videos">∞ వీడియోలు</string>
     <string name="comments_are_disabled">వ్యాఖ్యలు నిలిపివేయబడ్డాయి</string>
-    <string name="clear_cookie_summary">మీరు reCAPTCHAని పరిష్కరించినప్పుడు NewPipe స్టోర్ చేసే కుక్కీలను క్లియర్ చేయండి</string>
     <string name="delete_playback_states_alert">అన్ని ప్లేబ్యాక్ స్థానాలను తొలగించాలా\?</string>
     <string name="watch_history_deleted">వీక్షణ చరిత్ర తొలగించబడింది</string>
     <string name="search_history_deleted">శోధన చరిత్ర తొలగించబడింది</string>
@@ -290,9 +282,6 @@
     <string name="undo">చెరుపు</string>
     <string name="main_page_content_swipe_remove">వాటిని తీసివేయడానికి వాటిని స్వైప్ చేయండి</string>
     <string name="toast_no_player">ఈ ఫైల్‌ని ప్లే చేయడానికి యాప్ ఏదీ ఇన్‌స్టాల్ చేయబడలేదు</string>
-    <string name="website_encouragement">మరింత సమాచారం మరియు వార్తల కోసం NewPipe వెబ్‌సైట్‌ని సందర్శించండి.</string>
-    <string name="privacy_policy_encouragement">NewPipe ప్రాజెక్ట్ మీ గోప్యతను చాలా తీవ్రంగా పరిగణిస్తుంది. కాబట్టి, మీ సమ్మతి లేకుండా యాప్ ఎలాంటి డేటాను సేకరించదు.
-\nNewPipe యొక్క గోప్యతా విధానం మీరు క్రాష్ నివేదికను పంపినప్పుడు ఏ డేటా పంపబడుతుందో మరియు నిల్వ చేయబడుతుందో వివరంగా వివరిస్తుంది.</string>
     <string name="no_playlist_bookmarked_yet">ప్లేజాబితా బుక్‌మార్క్‌లు ఇంకా లేవు</string>
     <string name="detail_uploader_thumbnail_view_description">అప్‌లోడర్ అవతార్ థంబ్‌నెయిల్</string>
     <string name="donation_title">విరాళం ఇవ్వండి</string>
@@ -305,7 +294,6 @@
     <string name="import_data_summary">మీ ప్రస్తుత చరిత్ర, సభ్యత్వాలు, ప్లేజాబితాలు మరియు (ఐచ్ఛికంగా) సెట్టింగ్‌లను భర్తీ చేస్తుంది</string>
     <string name="import_data_title">డాటాబేసుని దిగుమతిచేయుము</string>
     <string name="clear_cookie_title">reCAPTCHA కుక్కీలను క్లియర్ చేయండి</string>
-    <string name="error_report_notification_title">NewPipe లోపాన్ని ఎదుర్కొంది, నివేదించడానికి నొక్కండి</string>
     <string name="error_report_notification_toast">లోపం సంభవించింది, నోటిఫికేషన్ చూడండి</string>
     <string name="dismiss">రద్దుచేయుము</string>
     <string name="rename">పేరు మార్చండి</string>
@@ -315,10 +303,6 @@
     <string name="subtitle_activity_recaptcha">పరిష్కరించబడినప్పుడు \"పూర్తయింది\" నొక్కండి</string>
     <string name="recaptcha_done_button">పూర్తి</string>
     <string name="charset_most_special_characters">చాలా ప్రత్యేక పాత్రలు</string>
-    <string name="app_description">ఆండ్రాయిడ్‌లో లిబ్రే తేలికపాటి స్ట్రీమింగ్.</string>
-    <string name="donation_encouragement">వాలంటీర్లు తమ ఖాళీ సమయాన్ని వెచ్చిస్తూ మీకు ఉత్తమ వినియోగదారు అనుభవాన్ని అందించడం ద్వారా NewPipe అభివృద్ధి చేయబడింది. డెవలపర్‌లు ఒక కప్పు కాఫీని ఆస్వాదిస్తున్నప్పుడు న్యూపైప్‌ని మరింత మెరుగ్గా చేయడంలో సహాయపడటానికి తిరిగి ఇవ్వండి.</string>
-    <string name="website_title">వెబ్సైట్</string>
-    <string name="privacy_policy_title">NewPipe యొక్క గోప్యతా విధానం</string>
     <string name="title_most_played">ఎక్కువగా ఆడినవి</string>
     <string name="main_page_content_summary">ప్రధాన పేజీలో ఏ ట్యాబ్‌లు చూపబడతాయి</string>
     <string name="kiosk_page_summary">కియోస్క్ పేజీ</string>

@@ -102,12 +102,9 @@
     <string name="notifications_disabled">Nakapatay ang Mga Notipikasyon</string>
     <string name="metadata_privacy_public">Publiko</string>
     <string name="comments_tab_description">Mga Puna</string>
-    <string name="msg_running">Nagda-dawnload ang NewPipe</string>
     <string name="on">Naka-bukas</string>
     <string name="app_language_title">Wika ng App</string>
     <string name="tab_about">Tungkol dito</string>
-    <string name="restricted_video_no_stream">Ang video na ito ay may paghihigpit sa edad.
-\nDahil sa mga bagong polisiya ng Youtube, hindi maaring ma-access ng NewPipe ang mga video streams nito, kaya hindi ito maipapalabas.</string>
     <string name="notification_channel_name">Notipikasyon sa LeadPipe</string>
     <plurals name="listening">
         <item quantity="one">%s nakikinig</item>
@@ -131,7 +128,6 @@
         <item quantity="other">mga %d oras</item>
     </plurals>
     <string name="systems_language">Karaniwan ng Sistema</string>
-    <string name="private_content">Nakapribado ang content na ito, kaya hindi ito maipalabas o mai-download ng NewPipe.</string>
     <string name="download_has_started">Sinisimulan na ang Pagdownload</string>
     <string name="detail_heart_img_view_description">Pinusuan ng creator</string>
     <string name="video_detail_by">Ni %s</string>

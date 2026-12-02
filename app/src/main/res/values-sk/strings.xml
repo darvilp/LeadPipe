@@ -59,7 +59,6 @@
     <string name="msg_name">Názov súboru</string>
     <string name="msg_threads">Vlákna</string>
     <string name="msg_error">Chyba</string>
-    <string name="msg_running">NewPipe Preberanie</string>
     <string name="msg_running_detail">Dotykom zobraziť detaily</string>
     <string name="msg_wait">Čakajte prosím…</string>
     <string name="msg_copied">Skopírované do schránky</string>
@@ -106,11 +105,8 @@
     <string name="settings_file_charset_title">Povolené znaky v názvoch súborov</string>
     <string name="charset_letters_and_digits">Písmená a číslice</string>
     <string name="charset_most_special_characters">Väčšina špeciálnych znakov</string>
-    <string name="title_activity_about">O NewPipe</string>
     <string name="tab_about">O</string>
-    <string name="app_description">Ľahké prehrávanie na Androide.</string>
     <string name="view_on_github">Pozrieť na GitHube</string>
-    <string name="app_license_title">Licencia NewPipe</string>
     <string name="contribution_encouragement">Či už máte nápady, prekladáte, spravíte zmenu dizajnu, čistenie kódu alebo skutočné ťažké zmeny v kóde, pomoc je vždy vítaná. Čím viac, tým lepšie!</string>
     <string name="contribution_title">Zapojiť sa</string>
     <string name="title_activity_history">História</string>
@@ -166,9 +162,6 @@
     <string name="dismiss">Zrušiť</string>
     <string name="rename">Premenovať</string>
     <string name="donation_title">Prispieť</string>
-    <string name="donation_encouragement">Aplikácia NewPipe je vyvíjaná dobrovoľníkmi v ich voľnom čase snažiac sa vám priniesť najlepší zážitok z appky, ak sa vám páči, odmeňte vývojárov aby mohli NewPipe naďalej vylepšovať napríklad pri šálke dobrej kávy.</string>
-    <string name="website_title">Webstránka</string>
-    <string name="website_encouragement">Pre viac informácií a noviniek navštívte webstránku NewPipe.</string>
     <string name="delete_item_search_history">Chcete odstrániť túto položku z histórie vyhľadávania?</string>
     <string name="title_last_played">Naposledy prehrávané</string>
     <string name="title_most_played">Najprehrávanejšie</string>
@@ -284,12 +277,7 @@
     <string name="delete_search_history_alert">Vymazať celú históriu vyhľadávania\?</string>
     <string name="search_history_deleted">História vyhľadávaní bola vymazaná</string>
     <string name="one_item_deleted">1 položka bola vymazaná.</string>
-    <string name="privacy_policy_title">Ochrana osobných údajov v NewPipe</string>
-    <string name="privacy_policy_encouragement">NewPipe projekt berie vaše súkromie vážne. Preto aplikácia nezhromažďuje žiadne údaje bez vášho súhlasu.
-\nNewPipe v ochrane súkromia podrobne vysvetľuje, aké údaje budú odoslané a uložené pri hlásení o páde.</string>
     <string name="import_settings">Chcete zároveň importovať aj nastavenia?</string>
-    <string name="start_accept_privacy_policy">V súlade s Európskym Všeobecným Nariadením o Ochrane Údajov (GDPR), chceme upriamiť Vašu pozornosť na zmluvu o ochrane osobných údajov v NewPipe. Starostlivo si ju prečítajte.
-\nMusíte ju prijať pred nahlásením chyby.</string>
     <string name="limit_data_usage_none_description">Bez limitu</string>
     <string name="limit_mobile_data_usage_title">Limitovať rozlíšenie pri použití mobilných dát</string>
     <string name="channels">Kanály</string>
@@ -314,7 +302,6 @@
     <string name="events">Udalosti</string>
     <string name="file_deleted">Súbor vymazaný</string>
     <string name="app_update_notification_channel_name">Oznámenie o aktualizácii aplikácie</string>
-    <string name="app_update_notification_channel_description">Upozornenia na novú verziu NewPipe</string>
     <string name="download_to_sdcard_error_title">Externé úložisko je nedostupné</string>
     <string name="download_to_sdcard_error_message">Sťahovanie na externú SD kartu nie je možné. Obnoviť umiestnenie priečinka na sťahovanie\?</string>
     <string name="saved_tabs_invalid_json">Chyba pri načítavaní uložených kariet, použijú sa predvolené</string>
@@ -329,7 +316,6 @@
     <string name="list">Zoznam</string>
     <string name="grid">Mriežka</string>
     <string name="auto">Auto</string>
-    <string name="app_update_notification_content_title">Aktualizácia NewPipe je k dispozícii!</string>
     <string name="app_update_notification_content_text">Ťuknite a stiahnite</string>
     <string name="missions_header_finished">Ukončené</string>
     <string name="missions_header_pending">Vo fronte</string>
@@ -370,7 +356,6 @@
     <string name="missing_file">Súbor bol presunutý alebo odstránený</string>
     <string name="overwrite_failed">súbor nemožno prepísať</string>
     <string name="download_already_pending">Súbor s rovnakým názvom už čaká na stiahnutie</string>
-    <string name="error_postprocessing_stopped">NewPipe bol ukončený počas spracovávania súboru</string>
     <string name="error_insufficient_storage">Máš plnú pamäť</string>
     <string name="error_progress_lost">Nemožno pokračovať, súbor bol vymazaný</string>
     <string name="error_timeout">Spojenie vypršalo</string>
@@ -472,20 +457,6 @@
     <string name="feed_use_dedicated_fetch_method_summary">Služba je dostupná len pre určité zdroje, zvyčajne je rýchlejšia ale môže vrátiť obmedzený počet položiek alebo neúplné informácie (napr. dĺžka, typ, status)</string>
     <string name="feed_use_dedicated_fetch_method_enable_button">Povoliť rýchly režim</string>
     <string name="feed_use_dedicated_fetch_method_disable_button">Zakázať rýchly režim</string>
-    <string name="feed_use_dedicated_fetch_method_help_text">Myslíte si, že načítavanie informačného kanála je príliš pomalé\? Ak áno, skúste povoliť rýchle načítanie (môžete ho zmeniť v nastaveniach alebo stlačením tlačidla nižšie).
-\n
-\nNewPipe ponúka dve stratégie načítania informačného kanála:
-\n• Načítava sa celý kanál prihlásenia na odber, ktorý je pomalý, ale úplný.
-\n• Používanie vyhradeného koncového bodu služby, ktorý je rýchly, ale zvyčajne nie je kompletný.
-\n
-\nRozdiel medzi nimi je ten, že v prípade rýchleho zvyčajne chýbajú nejaké informácie, napríklad trvanie alebo typ položky (nedá sa rozlíšiť medzi živými videami a normálnymi videami) a môže načítať menej položiek.
-\n
-\nYouTube je príkladom služby, ktorá ponúka túto rýchlu metódu s informačným kanálom RSS.
-\n
-\nTakže výber sa zredukuje na to, čo uprednostňujete: rýchlosť alebo presné informácie.</string>
-    <string name="content_not_supported">Tento obsah ešte nie je podporovaný v NwPipe.
-\n
-\nMožno v budúcnosti sa to zmení.</string>
     <string name="remove_watched_popup_yes_and_partially_watched_videos">Áno aj čiastočne pozreté videá</string>
     <string name="remove_watched_popup_warning">Pozreté videá, ktoré ste pozreli pred a po ich pridaní do zoznamu, budú odstránené.
 \nSte si istí ich odstránením zo zoznamu\? Táto operácia je nezvratná!</string>
@@ -504,7 +475,6 @@
     <string name="video_detail_by">%s</string>
     <string name="channel_created_by">Vytvoril %s</string>
     <string name="detail_sub_channel_thumbnail_view_description">Minuatúrny avatar kanála</string>
-    <string name="error_report_open_issue_button_text">Nahlásiť na GitHub-e</string>
     <string name="copy_for_github">Kopírovať formátované hlásenie</string>
     <string name="search_showing_result_for">Zobrazujú sa výsledky pre: %s</string>
     <string name="playlist_page_summary">Zoznamy skladieb</string>
@@ -534,7 +504,6 @@
     <string name="show_memory_leaks">Zobraziť memory leaks</string>
     <string name="enqueued">Zaradené do poradia</string>
     <string name="enqueue_stream">Zaradiť do poradia</string>
-    <string name="clear_cookie_summary">Vymazať cookies, ktoré NewPipe ukladá, keď vyriešite reCAPTCHA</string>
     <string name="recaptcha_cookies_cleared">reCAPTCHA cookies boli vymazané</string>
     <string name="clear_cookie_title">Vymazať cookies reCAPTCHA</string>
     <string name="notification_colorize_summary">Nechajte Android, aby prispôsobil farbu upozornenia podľa hlavnej farby v miniatúre (nemusí to fungovať na všetkých zariadeniach)</string>
@@ -553,14 +522,8 @@
     <string name="comments_tab_description">Komentáre</string>
     <string name="open_with">Otvoriť s</string>
     <string name="no_app_to_open_intent">Aplikácia na otvorenie súboru nie je nainštalovaná</string>
-    <string name="paid_content">Tento obsah je k dispozícii iba platiacim používateľom, preto ho NewPipe nemôže streamovať ani sťahovať.</string>
-    <string name="youtube_music_premium_content">Toto video je k dispozícii iba členom služby YouTube Music Premium, preto ho NewPipe nemôže streamovať ani sťahovať.</string>
-    <string name="private_content">Toto je privátny obsah a preto ho NewPipe nemôže prehrávať ani sťahovať.</string>
-    <string name="soundcloud_go_plus_content">Táto skladba je typu SoundCloud Go+, pre vašu krajinu je tento typ zakázaný a preto ju NewPipe nemôže streamovať ani sťahovať.</string>
     <string name="georestricted_content">Tento obsah nie je vo vašej krajine k dispozícii.</string>
     <string name="crash_the_app">Vynútiť zastavenie</string>
-    <string name="restricted_video_no_stream">Toto video je vekovo obmedzené.
-\nNewPipe ho nemôže prehrať z dôvodu nových pravidiel služby YouTube pre videá s vekovým obmedzením.</string>
     <string name="download_has_started">Sťahovanie začalo</string>
     <string name="select_night_theme_toast">Dolu si môžete vybrať svoju obľúbenú nočnú tému</string>
     <string name="night_theme_summary">Vyberte si svoju obľúbenú nočnú tému — %s</string>
@@ -590,12 +553,8 @@
     <string name="service_provides_reason">%s uvádza tento dôvod:</string>
     <string name="account_terminated">Účet bol zrušený</string>
     <string name="feed_load_error_fast_unknown">Tento rýchly režim neposkytuje viac informácií.</string>
-    <string name="feed_load_error_terminated">Účet autora bol zrušený.
-\nPreto ho NewPipe nebude môcť v budúcnosti načítať.
-\nChcete sa odhlásiť z odberu tohto kanála\?</string>
     <string name="feed_load_error_account_info">Nemožno načítať informačný kanál \'%s\'.</string>
     <string name="feed_load_error">Chyba pri načítaní kanála</string>
-    <string name="downloads_storage_use_saf_summary_api_19">\'Storage Access Framework\' nie je podporovaný v systéme Android KitKat a ani v starších verziách</string>
     <string name="downloads_storage_ask_summary_no_saf_notice">Pri každom sťahovaní sa zobrazí výzva kam uložiť súbor</string>
     <string name="no_dir_yet">Nie je nastavený adresár na sťahovanie, nastavte ho teraz</string>
     <string name="mark_as_watched">Označiť ako videné</string>
@@ -642,7 +601,6 @@
     <string name="crash_the_player">Zlyhanie prehrávača</string>
     <string name="error_report_channel_name">Nahlásenie chyby</string>
     <string name="error_report_channel_description">Hlásenie chýb</string>
-    <string name="error_report_notification_title">V NewPipe sa vyskytla chyba, klepnutím ju nahláste</string>
     <string name="error_report_notification_toast">Vyskytla sa chyba, pozrite si upozornenie</string>
     <string name="show_crash_the_player_summary">Zobrazí možnosť zlyhania pri používaní prehrávača</string>
     <string name="show_error_snackbar">Zobraziť krátke oznámenie chyby</string>

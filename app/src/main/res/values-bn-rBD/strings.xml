@@ -81,7 +81,6 @@
     <string name="msg_name">ফাইলের নাম</string>
     <string name="msg_threads">থ্রেড</string>
     <string name="msg_error">ত্রুটি</string>
-    <string name="msg_running">NewPipe ডাউনলোড হচ্ছে</string>
     <string name="msg_running_detail">বিস্তারিত জানার জন্য আলতো চাপ</string>
     <string name="msg_wait">অনুগ্রহপূর্বক অপেক্ষা করো…</string>
     <string name="msg_copied">ক্লিপবোর্ডে অনুলিপি করা হয়েছে</string>
@@ -104,7 +103,6 @@
     <string name="unknown_content">[অজানা]</string>
     <string name="no_views">কোন ভিউ নেই</string>
     <string name="rename">নাম পরিবর্তন করুন</string>
-    <string name="website_title">ওয়েবসাইট</string>
     <string name="no_player_found_toast">কোন স্ট্রিম প্লেয়ার পাওয়া যায়নি (প্লে করতে VLC ইন্সটল করতে পারেন)</string>
     <string name="subscribe_button_title">সাবস্ক্রাইব</string>
     <string name="subscribed_button_title">সাবস্ক্রাইব করা আছে</string>
@@ -138,7 +136,6 @@
     <string name="show_search_suggestions_title">সার্চ পরামর্শ</string>
     <string name="search_showing_result_for">রেজাল্ট দেখানো হচ্ছেঃ %s</string>
     <string name="tab_about">সম্পর্কিত</string>
-    <string name="title_activity_about">নিউপাইপ এর সম্বন্ধে</string>
     <string name="trending">ট্রেন্ডিং</string>
     <string name="feed_create_new_group_button_title">নতুন</string>
     <string name="feed_notification_loading">ফিড লোড হচ্ছে…</string>
@@ -182,8 +179,6 @@
     <string name="blank_page_summary">খালি পাতা</string>
     <string name="title_most_played">সবথেকে বেশি চালানো</string>
     <string name="title_last_played">শেষ চালানো</string>
-    <string name="app_license_title">নিউপাইপ এর লাইসেন্স</string>
-    <string name="privacy_policy_title">নিউপাইপ এর গোপনীয়তা নীতি</string>
     <string name="view_on_github">গিটহাব এ দেখুন</string>
     <string name="charset_letters_and_digits">শব্দ ও নম্বর</string>
     <string name="one_item_deleted">একটি আইটেম ডিলিট হয়েছে।</string>
@@ -191,7 +186,6 @@
     <string name="no_videos">কোন ভিডিও নেই</string>
     <string name="no_subscribers">কোন সাবস্ক্রাইবার নেই</string>
     <string name="search_no_results">কোন রেজাল্ট নেই</string>
-    <string name="error_report_open_issue_button_text">গিটহাব এ এরর রিপোর্ট করুন</string>
     <string name="restore_defaults_confirmation">আপনি কি ডিফল্ট এ ফিরতে চান\?</string>
     <string name="restore_defaults">ডিফল্ট এ ফিরে যান</string>
     <string name="no_streams_available_download">ডাউন লোড এর জন্য কোন স্ট্রিম নেই</string>
@@ -221,7 +215,6 @@
     <string name="switch_to_main">মেন এ ফিরে যান</string>
     <string name="switch_to_popup">পপ-আপ এ খুলুন</string>
     <string name="switch_to_background">পেছনে নিয়ে যান</string>
-    <string name="app_update_notification_channel_description">নিউ পাইপ এর নতুন ভার্সন এর সূচনা</string>
     <string name="app_update_notification_channel_name">অ্যাপ আপডেট এর সূচনা</string>
     <string name="notification_channel_name">নিউ পাইপ এর সূচনা</string>
     <string name="play_all">সব চালু করুন</string>
@@ -306,7 +299,6 @@
         <item quantity="one">%d মিনিট</item>
         <item quantity="other">%d মিনিট</item>
     </plurals>
-    <string name="website_encouragement">আরও তথ্য এবং খবরের জন্য নিউপাইপ ওয়েবসাইট দেখো।</string>
     <string name="open_with">দিয়ে খুলো</string>
     <string name="comments_tab_description">মতামত</string>
     <string name="off">বন্ধ</string>

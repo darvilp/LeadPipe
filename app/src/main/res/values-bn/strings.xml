@@ -62,14 +62,10 @@
     <string name="title_last_played">শেষ চালানো</string>
     <string name="action_history">ইতিহাস</string>
     <string name="title_activity_history">ইতিহাস</string>
-    <string name="app_license_title">নিউপাইপ এর লাইসেন্স</string>
-    <string name="privacy_policy_title">নিউপাইপ এর গোপনীয়তা নীতি</string>
-    <string name="website_title">ওয়েব সাইট</string>
     <string name="donation_title">দান করো</string>
     <string name="view_on_github">গিটহাব এ দেখুন</string>
     <string name="contribution_title">স্বেচ্ছাস্বেবা</string>
     <string name="tab_about">সম্পর্কিত</string>
-    <string name="title_activity_about">নিউপাইপ এর সম্বন্ধে</string>
     <string name="charset_letters_and_digits">শব্দ ও নম্বর</string>
     <string name="settings_category_downloads_title">ডাউনলোড</string>
     <string name="recaptcha_done_button">হয়েছে</string>
@@ -81,7 +77,6 @@
     <string name="msg_copied">ক্লিপবোর্ডে অনুলিপি করা হয়েছে</string>
     <string name="msg_wait">অনুগ্রহপূর্বক অপেক্ষা করো…</string>
     <string name="msg_running_detail">বিস্তারিত জানার জন্য আলতো চাপ</string>
-    <string name="msg_running">NewPipe ডাউনলোড হচ্ছে</string>
     <string name="msg_error">ত্রুটি</string>
     <string name="msg_threads">থ্রেড</string>
     <string name="msg_name">ফাইলের নাম</string>
@@ -115,7 +110,6 @@
     <string name="what_device_headline">তথ্য:</string>
     <string name="error_snackbar_action">প্রতিবেদন</string>
     <string name="error_snackbar_message">দুঃখিত, কিছু ত্রুটি ঘটেছে।</string>
-    <string name="error_report_open_issue_button_text">গিটহাব এ এরর রিপোর্ট করুন</string>
     <string name="error_report_button_text">মেইলের মাধ্যমে ত্রুটি প্রতিবেদন করুন</string>
     <string name="sorry_string">দুঃখিত, এটা ঘটা উচিত ছিল না।</string>
     <string name="restore_defaults_confirmation">আপনি কি ডিফল্ট এ ফিরতে চান\?</string>
@@ -156,7 +150,6 @@
     <string name="switch_to_popup">পপ-আপ এ খুলুন</string>
     <string name="switch_to_background">পেছনে নিয়ে যান</string>
     <string name="unknown_content">[অজানা]</string>
-    <string name="app_update_notification_channel_description">নতুন নিউপাইপ সংস্করণের বিজ্ঞপ্তি</string>
     <string name="app_update_notification_channel_name">অ্যাপ আপডেট এর সূচনা</string>
     <string name="notification_channel_name">নিউ পাইপ এর সূচনা</string>
     <string name="file">ফাইল</string>
@@ -321,7 +314,6 @@
     <string name="autoplay_summary">"স্বয়ংক্রিয়ভাবে প্লেব্যাক শুরু করো  %s — তে"</string>
     <string name="start_here_on_popup">একটি পপ-আপে প্লে শুরু করো</string>
     <string name="start_here_on_background">পটভূমিতে প্লে শুরু করো</string>
-    <string name="app_description">অ্যান্ড্রয়েডে মুক্তভাবে ও সহজে প্রচার দেখার অ্যাপ।</string>
     <string name="export_data_summary">ইতিহাস, সদস্যতা, চালুতালিকা এবং পছন্দসমূহ রপ্তানি করুন</string>
     <string name="feed_use_dedicated_fetch_method_title">উপলব্ধ হলে আলাদা ফিড থেকে এনো</string>
     <string name="error_http_no_content">সার্ভার ডেটা পাঠায় না</string>
@@ -433,7 +425,6 @@
     <string name="pause_downloads_on_mobile">পরিমাপকৃত নেটওয়ার্কে বাধা দাও</string>
     <string name="error_download_resource_gone">এই ডাউনলোড উদ্ধার করা যাচ্ছে না</string>
     <string name="overwrite_failed">এই ফাইলের উপর লেখা যাচ্ছে না</string>
-    <string name="app_update_notification_content_title">নিউপাইপ হালনাগাদ আছে!</string>
     <string name="minimize_on_exit_popup_description">ভাসমান চালকের ক্ষুদ্রকরণ করো</string>
     <string name="minimize_on_exit_background_description">প্লেয়ার পটভূমিতে ক্ষুদ্রকরণ করো</string>
     <string name="minimize_on_exit_title">অ্যাপ পরিবর্তনে ক্ষুদ্রকরণ করো</string>
@@ -454,7 +445,6 @@
     <string name="featured">বিশেষ</string>
     <string name="feed_update_threshold_summary">শেষ হালনাগাদের পর একটি সাবস্ক্রিপশনের আগের সময় সেকেলে বিবেচিত — %s</string>
     <string name="feed_group_dialog_delete_message">আপনি কি এ গ্রুপটি মুছতে চান\?</string>
-    <string name="website_encouragement">আরও তথ্য এবং খবরের জন্য নিউপাইপ ওয়েবসাইট দেখো।</string>
     <string name="toast_no_player">এ ফাইলটি চালানোর জন্য কোন অ্যাপ ইন্সটলকৃত নেই</string>
     <string name="override_current_data">এতে তোমার বর্তমান অবস্থা সরানো হবে।</string>
     <string name="could_not_import_all_files">সতর্কতা: সব তথ্য আনা যায়নি।</string>
@@ -481,7 +471,6 @@
 \n
 \nআপনি এটি দেখতে চাইলে সেটটিংসে \"%1$s\" চালু করুন ।</string>
     <string name="unsupported_url_dialog_message">ইউআরএলটি চিন্থিত করা যায়নি | অন্য এপ্লিকেশন এ খুলতে চান \?</string>
-    <string name="error_postprocessing_stopped">এই ফাইলে কাজ করার সময় নিউপাইপ বন্ধ করা হয়েছে</string>
     <string name="download_already_pending">এই নামের একটি ডাউনলোড প্রক্রিয়ারত</string>
     <string name="saved_tabs_invalid_json">সংরক্ষিত ট্যাব পড়া যায় নি, তাই সহজাতটি ব্যবহার করা হচ্ছে</string>
     <string name="import_data_summary">তোমার ইতিহাস, সদস্যতা, চালুতালিকা আর (ঐচ্ছিকভাবে) পছন্দসমূহ উপেক্ষা করো</string>
@@ -490,12 +479,8 @@
     <string name="no_app_to_open_intent">তোমার ডিভাইসের কোনো অ্যাপ এটি খুলতে পারে না</string>
     <string name="enable_queue_limit_desc">একটি ডাউনলোড একই সময়ে চলতে পারবে</string>
     <string name="max_retry_desc">ডাউনলোড বাতিল করার আগে সর্বোচ্চ চেষ্টা</string>
-    <string name="private_content">এই তথ্যটি ব্যক্তিগত, তাই নিউপাইপ এটির ধারাপ্রচার বা ডাউনলোড করতে পারবে না।</string>
     <string name="download_to_sdcard_error_message">এসডি কার্ডে নামানো যাচ্ছে না। ডাউনলোড স্থান ফিরাবে বা পাল্টাবে\?</string>
     <string name="show_thumbnail_summary">বন্ধ পর্দার পটভূমি ও বিজ্ঞপ্তির পটভূমি উভয় জায়গায় এই প্রতিচ্ছবি ব্যবহার করো</string>
-    <string name="privacy_policy_encouragement">নিউপাইপ প্রকল্প তোমার গোপনীয়তা গুরুত্বের সাথে নেয়। তাই এই অ্যাপ তোমার অনুমতি ছাড়া কোনো তথ্য পাঠায় না।
-\nনিউপাইপের গোপনীয়তা নীতিমালা কোন তথ্য পাঠানো হয় ও সংরক্ষণ হয় তা ব্যাখ্যা করে।</string>
-    <string name="clear_cookie_summary">রিক্যাপচা পূরণ করলে নিউপাইপ যেসব কুকি রাখে তা মুছো</string>
     <string name="show_original_time_ago_summary">ধারা ভুক্তিতে সেবাগুলোর মূল লেখা দৃশ্যমান হবে</string>
     <string name="delete_item_search_history">অনুসন্ধান ইতিহাস থেকে এই ভুক্তিটি মুছবে\?</string>
     <string name="downloads_storage_ask_summary">প্রত্যেক ডাউনলোড কোথায় রাখা হবে তা জিজ্ঞেস করা হবে</string>
