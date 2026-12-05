@@ -47,7 +47,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
-        android:layout_toRightOf="@+id/itemThumbnailView"
+        android:layout_toEndOf="@id/itemThumbnailView"
+        android:layout_toStartOf="@+id/itemQuickEnqueue"
         android:ellipsize="end"
         android:maxLines="2"
         android:textAppearance="?android:attr/textAppearanceLarge"
@@ -60,11 +61,18 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@+id/itemTitleView"
-        android:layout_toRightOf="@+id/itemThumbnailView"
+        android:layout_toEndOf="@id/itemThumbnailView"
+        android:layout_toStartOf="@id/itemQuickEnqueue"
         android:lines="1"
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:textSize="@dimen/video_item_search_uploader_text_size"
         tools:ignore="RtlHardcoded"
         tools:text="Uploader" />
+
+    <ImageButton
+        android:id="@id/itemQuickEnqueue"
+        style="@style/QuickEnqueueButton"
+        android:layout_alignParentEnd="true"
+        android:layout_centerVertical="true" />
 
 </RelativeLayout>

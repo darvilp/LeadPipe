@@ -161,8 +161,13 @@ public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         } else {
             holder.itemView.setForeground(null);
         }
-        final QuickEnqueue enqueue = quickEnqueueEnabled && item instanceof StreamInfoItem stream
-                ? QuickEnqueue.actionFor(holder.itemView, stream, musicQueue) : null;
+        final QuickEnqueue enqueue = quickEnqueueEnabled ? switch (item) {
+            case StreamInfoItem stream -> QuickEnqueue.actionFor(holder.itemView, stream,
+                    musicQueue);
+            case PlaylistInfoItem playlist -> QuickEnqueue.actionForPlaylist(holder.itemView,
+                    playlist.getServiceId(), playlist.getUrl(), musicQueue);
+            default -> null;
+        } : null;
         if (holder instanceof ComposeInfoItemHolder composeHolder) {
             composeHolder.setQuickEnqueueAction(enqueue);
         } else {

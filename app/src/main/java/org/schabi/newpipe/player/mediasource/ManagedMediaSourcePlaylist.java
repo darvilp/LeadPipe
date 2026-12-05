@@ -9,6 +9,7 @@ import com.google.android.exoplayer2.source.ConcatenatingMediaSource;
 import com.google.android.exoplayer2.source.ShuffleOrder;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -77,12 +78,14 @@ public class ManagedMediaSourcePlaylist {
         append(PlaceholderMediaSource.COPY);
     }
 
-    public synchronized void insertPlaceholder(final int index) {
-        if (index < 0 || index > managedSources.size()) {
+    public synchronized void insertPlaceholders(final int index, final int count) {
+        if (index < 0 || index > managedSources.size() || count <= 0) {
             return;
         }
-        internalSource.addMediaSource(index, PlaceholderMediaSource.COPY);
-        managedSources.add(index, PlaceholderMediaSource.COPY);
+        final List<ManagedMediaSource> placeholders =
+                Collections.nCopies(count, PlaceholderMediaSource.COPY);
+        internalSource.addMediaSources(index, placeholders);
+        managedSources.addAll(index, placeholders);
     }
 
     /**

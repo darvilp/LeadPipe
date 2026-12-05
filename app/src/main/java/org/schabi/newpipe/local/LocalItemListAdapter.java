@@ -14,7 +14,6 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.LocalItem;
 import org.schabi.newpipe.database.playlist.PlaylistStreamEntry;
 import org.schabi.newpipe.database.stream.StreamStatisticsEntry;
-import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.database.stream.model.StreamStateEntity;
 import org.schabi.newpipe.database.playlist.PlaylistMetadataEntry;
 import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity;
@@ -152,13 +151,17 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
         } else {
             holder.itemView.setForeground(null);
         }
-        final StreamEntity stream = switch (item) {
-            case PlaylistStreamEntry entry -> entry.getStreamEntity();
-            case StreamStatisticsEntry entry -> entry.getStreamEntity();
+        final QuickEnqueue enqueue = quickEnqueueEnabled ? switch (item) {
+            case PlaylistStreamEntry entry -> QuickEnqueue.actionFor(holder.itemView,
+                    entry.getStreamEntity().toStreamInfoItem());
+            case StreamStatisticsEntry entry -> QuickEnqueue.actionFor(holder.itemView,
+                    entry.getStreamEntity().toStreamInfoItem());
+            case PlaylistMetadataEntry entry -> QuickEnqueue.actionForLocalPlaylist(holder.itemView,
+                    entry.uid);
+            case PlaylistRemoteEntity entry -> QuickEnqueue.actionForPlaylist(holder.itemView,
+                    entry.getServiceId(), entry.getUrl(), false);
             default -> null;
-        };
-        final QuickEnqueue enqueue = quickEnqueueEnabled && stream != null
-                ? QuickEnqueue.actionFor(holder.itemView, stream.toStreamInfoItem()) : null;
+        } : null;
         if (holder instanceof ComposeLocalItemHolder composeHolder) {
             composeHolder.setQuickEnqueueAction(enqueue);
         } else {

@@ -179,6 +179,15 @@ class PlayerStartController(private val player: Player) {
 
         val playQueue = player.playQueue
 
+        if (playQueue != null &&
+            intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_IN_ORDER, false)
+        ) {
+            playQueue.enqueueInOrder(
+                newQueue.streams, intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_NEXT, false),
+            )
+            return
+        }
+
         // Appending to an active queue must leave the service's current mode alone.
         if (intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE, false) && playQueue != null) {
             playQueue.append(newQueue.streams)

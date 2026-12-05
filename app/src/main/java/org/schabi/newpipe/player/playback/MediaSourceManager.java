@@ -23,9 +23,10 @@ import org.schabi.newpipe.player.mediasource.LoadedMediaSource;
 import org.schabi.newpipe.player.mediasource.ManagedMediaSource;
 import org.schabi.newpipe.player.mediasource.ManagedMediaSourcePlaylist;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
+import org.schabi.newpipe.player.playqueue.events.AppendEvent;
+import org.schabi.newpipe.player.playqueue.events.InsertEvent;
 import org.schabi.newpipe.player.playqueue.events.MoveEvent;
 import org.schabi.newpipe.player.playqueue.events.PlayQueueEvent;
-import org.schabi.newpipe.player.playqueue.events.InsertEvent;
 import org.schabi.newpipe.player.playqueue.events.RemoveEvent;
 import org.schabi.newpipe.player.playqueue.events.RemovePrefixEvent;
 import org.schabi.newpipe.player.playqueue.events.ReorderEvent;
@@ -254,11 +255,15 @@ public class MediaSourceManager {
             case INIT:
             case ERROR:
                 maybeBlock();
-            case APPEND:
                 populateSources(playQueue.size());
                 break;
+            case APPEND:
+                final AppendEvent append = (AppendEvent) event;
+                populateSources(append.getStartIndex() + append.getAmount());
+                break;
             case INSERT:
-                playlist.insertPlaceholder(((InsertEvent) event).getIndex());
+                final InsertEvent insert = (InsertEvent) event;
+                playlist.insertPlaceholders(insert.getIndex(), insert.getCount());
                 break;
             case SELECT:
                 maybeRenewCurrentIndex();

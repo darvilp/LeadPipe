@@ -16,6 +16,26 @@ import java.util.List;
 
 public final class PlayQueueInsertNextTest {
     @Test
+    public void orderedBatchStaysTogetherDuringShuffleAndAfterUnshuffling() {
+        final PlayQueue queue = queueAt(1, item("A"), item("B"), item("C"));
+        final PlayerMediaItem selected = queue.getItem();
+        queue.shuffle();
+
+        queue.enqueueInOrder(Arrays.asList(queueItem("X"), queueItem("Y")), true);
+        queue.enqueueInOrder(Arrays.asList(queueItem("Z"), queueItem("W")), false);
+
+        assertTrue(queue.isShuffled());
+        assertSame(selected, queue.getItem());
+        final List<String> displayed = titlesOf(queue);
+        assertEquals(Arrays.asList("X", "Y"), displayed.subList(1, 3));
+        assertEquals(Arrays.asList("Z", "W"), displayed.subList(5, 7));
+
+        queue.unshuffle();
+        assertEquals(Arrays.asList("A", "B", "X", "Y", "C", "Z", "W"), titlesOf(queue));
+        assertSame(selected, queue.getItem());
+    }
+
+    @Test
     public void insertsAfterCurrentAndSelectsNewItem() {
         final PlayQueue queue = queueAt(1, item("A"), item("B"), item("C"));
         final PlayerMediaItem previousItem = queue.getItem();

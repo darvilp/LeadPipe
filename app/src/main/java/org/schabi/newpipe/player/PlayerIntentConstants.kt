@@ -35,6 +35,9 @@ object PlayerIntentConstants {
     /** Whether the queue should be inserted right after the currently playing item. */
     const val ENQUEUE_NEXT = "enqueue_next"
 
+    /** Keep a playlist batch in source order when adding it to an active queue. */
+    const val ENQUEUE_IN_ORDER = "enqueue_in_order"
+
     /** Insert immediately after the current item and start the inserted item. */
     const val ENQUEUE_NEXT_AND_PLAY = "enqueue_next_and_play"
 

@@ -48,9 +48,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_below="@id/itemThumbnailView"
-            android:layout_alignLeft="@id/itemThumbnailView"
-            android:layout_alignRight="@id/itemThumbnailView"
+            android:layout_alignStart="@id/itemThumbnailView"
             android:layout_marginTop="8dp"
+            android:layout_toStartOf="@+id/itemQuickEnqueue"
             android:ellipsize="end"
             android:maxLines="2"
             android:textAppearance="?android:attr/textAppearanceLarge"
@@ -63,8 +63,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_below="@+id/itemTitleView"
-            android:layout_alignLeft="@id/itemThumbnailView"
-            android:layout_toLeftOf="@id/itemHandle"
+            android:layout_alignStart="@id/itemThumbnailView"
+            android:layout_toStartOf="@id/itemQuickEnqueue"
             android:layout_marginEnd="4dp"
             android:lines="1"
             android:textAppearance="?android:attr/textAppearanceSmall"
@@ -81,8 +81,15 @@
             android:scaleType="center"
             android:visibility="gone"
             android:layout_alignBottom="@id/itemUploaderView"
-            android:layout_alignRight="@id/itemThumbnailView"
+            android:layout_alignEnd="@id/itemThumbnailView"
             android:layout_alignTop="@id/itemUploaderView"
             app:srcCompat="@drawable/ic_drag_handle"
             tools:ignore="RtlHardcoded,RtlSymmetry"/>
+
+    <ImageButton
+            android:id="@id/itemQuickEnqueue"
+            style="@style/QuickEnqueueButton"
+            android:layout_alignTop="@id/itemTitleView"
+            android:layout_alignWithParentIfMissing="true"
+            android:layout_toStartOf="@id/itemHandle" />
 </RelativeLayout>

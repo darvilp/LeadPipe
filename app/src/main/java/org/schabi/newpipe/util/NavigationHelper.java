@@ -249,28 +249,37 @@ public final class NavigationHelper {
 
     /* ENQUEUE */
     public static void enqueueOnPlayer(final Context context, final PlayQueue queue) {
-        startEnqueue(context, queue, false, playerTypeForEnqueue());
+        startEnqueue(context, queue, false, playerTypeForEnqueue(), false);
     }
 
     /* ENQUEUE NEXT */
     public static void enqueueNextOnPlayer(final Context context, final PlayQueue queue) {
-        startEnqueue(context, queue, true, playerTypeForEnqueue());
+        startEnqueue(context, queue, true, playerTypeForEnqueue(), false);
     }
 
     /** Start a new queue in the main player. The service appends to an existing queue in place. */
     public static void quickEnqueueOnPlayer(final Context context, final PlayQueue queue,
                                             final boolean next) {
-        startEnqueue(context, queue, next, queue.isMusicMode() ? PlayerType.AUDIO : PlayerType.VIDEO);
+        startEnqueue(context, queue, next,
+                queue.isMusicMode() ? PlayerType.AUDIO : PlayerType.VIDEO, false);
+    }
+
+    public static void quickEnqueuePlaylistOnPlayer(final Context context, final PlayQueue queue,
+                                                    final boolean next) {
+        startEnqueue(context, queue, next,
+                queue.isMusicMode() ? PlayerType.AUDIO : PlayerType.VIDEO, true);
     }
 
     private static void startEnqueue(final Context context, final PlayQueue queue,
-                                     final boolean next, final PlayerType startingType) {
+                                     final boolean next, final PlayerType startingType,
+                                     final boolean inOrder) {
         Toast.makeText(context, next ? R.string.enqueued_next : R.string.enqueued,
                 Toast.LENGTH_SHORT).show();
         final Class<?> service = DeviceUtils.getPlayerServiceClass();
         final Intent intent = next ? getPlayerEnqueueNextIntent(context, service, queue)
                 : getPlayerEnqueueIntent(context, service, queue);
         intent.putExtra(PlayerIntentConstants.PLAYER_TYPE, startingType.ordinal());
+        intent.putExtra(PlayerIntentConstants.ENQUEUE_IN_ORDER, inOrder);
         ContextCompat.startForegroundService(context, intent);
     }
 

@@ -31,14 +31,16 @@ public final class PlayerEnqueueModeTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
             for (final PlayerType activeType : PlayerType.values()) {
-                checkEnqueue(context, activeType, false);
-                checkEnqueue(context, activeType, true);
+                checkEnqueue(context, activeType, false, false);
+                checkEnqueue(context, activeType, true, false);
+                checkEnqueue(context, activeType, false, true);
+                checkEnqueue(context, activeType, true, true);
             }
         });
     }
 
     private static void checkEnqueue(final Context context, final PlayerType activeType,
-                                     final boolean next) {
+                                     final boolean next, final boolean orderedBatch) {
         final Service service = new LocalService(context);
         final PlayerServiceInterface serviceInterface = (PlayerServiceInterface)
                 Proxy.newProxyInstance(PlayerServiceInterface.class.getClassLoader(),
@@ -61,11 +63,14 @@ public final class PlayerEnqueueModeTest {
             player.setAudioOnly(activeType == PlayerType.AUDIO);
             final PlayerType requested = PlayerType.values()[
                     (activeType.ordinal() + 1) % PlayerType.values().length];
+            final PlayQueue incoming = orderedBatch
+                    ? new SinglePlayQueue(Arrays.asList(item("queued"), item("queued-second")), 0)
+                    : new SinglePlayQueue(item("queued"));
             final Intent intent = new Intent()
                     .putExtra(PlayerIntentConstants.PLAY_QUEUE_KEY,
-                            SerializedCache.getInstance().put(
-                                    new SinglePlayQueue(item("queued")), PlayQueue.class))
+                            SerializedCache.getInstance().put(incoming, PlayQueue.class))
                     .putExtra(PlayerIntentConstants.PLAYER_TYPE, requested.ordinal())
+                    .putExtra(PlayerIntentConstants.ENQUEUE_IN_ORDER, orderedBatch)
                     .putExtra(next ? PlayerIntentConstants.ENQUEUE_NEXT
                             : PlayerIntentConstants.ENQUEUE, true);
 
@@ -75,9 +80,13 @@ public final class PlayerEnqueueModeTest {
             assertEquals(activeType, player.getPlayerType());
             assertEquals(activeType == PlayerType.AUDIO, player.isAudioOnly());
             assertEquals(0, queue.getIndex());
-            assertEquals(4, queue.size());
+            assertEquals(orderedBatch ? 5 : 4, queue.size());
             assertEquals("https://example.invalid/queued",
                     queue.getItem(next ? 1 : 3).getUrl());
+            if (orderedBatch) {
+                assertEquals("https://example.invalid/queued-second",
+                        queue.getItem(next ? 2 : 4).getUrl());
+            }
         } finally {
             try {
                 player.destroy();

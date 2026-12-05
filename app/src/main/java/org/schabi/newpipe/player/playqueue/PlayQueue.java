@@ -389,6 +389,24 @@ public abstract class PlayQueue implements Serializable {
         appendInternal(items, false);
     }
 
+    /** Adds an ordered batch without changing the selected entry or shuffle mode. */
+    public synchronized void enqueueInOrder(@NonNull final List<PlayerMediaItem> items,
+                                            final boolean next) {
+        if (items.isEmpty()) {
+            return;
+        }
+
+        removeUnplayedAutomaticTail();
+        final int index = next ? Math.min(getIndex() + 1, streams.size()) : streams.size();
+        if (backup != null) {
+            final int originalIndex = next ? backup.indexOf(getItem()) + 1 : backup.size();
+            backup.addAll(originalIndex, items);
+        }
+        streams.addAll(index, items);
+        autoQueuedUuid = null;
+        broadcast(new InsertEvent(index, items.size()));
+    }
+
     /**
      * Appends entries the player chose automatically (related streams, next partition, ...).
      * The tail is remembered so that a later user action can drop it again.
@@ -429,10 +447,8 @@ public abstract class PlayQueue implements Serializable {
                                              final boolean autoQueued) {
         final List<PlayerMediaItem> itemList = new ArrayList<>(items);
 
-        final int lastIndex = streams.size() - 1;
-        if (!autoQueued && !itemList.isEmpty() && lastIndex > getIndex()
-                && streams.get(lastIndex).getUuid().equals(autoQueuedUuid)) {
-            remove(lastIndex);
+        if (!autoQueued && !itemList.isEmpty()) {
+            removeUnplayedAutomaticTail();
         }
         if (isShuffled()) {
             backup.addAll(itemList);
@@ -445,6 +461,13 @@ public abstract class PlayQueue implements Serializable {
 
         final int amount = itemList.size();
         broadcast(new AppendEvent(streams.size() - amount, amount));
+    }
+
+    private void removeUnplayedAutomaticTail() {
+        final int lastIndex = streams.size() - 1;
+        if (lastIndex > getIndex() && streams.get(lastIndex).getUuid().equals(autoQueuedUuid)) {
+            remove(lastIndex);
+        }
     }
 
     /**

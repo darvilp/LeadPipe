@@ -72,7 +72,7 @@
         android:ellipsize="end"
         android:maxLines="2"
         android:textAppearance="?android:textAppearanceListItem"
-        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintEnd_toStartOf="@+id/itemQuickEnqueue"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/itemThumbnailView"
         tools:ignore="RtlHardcoded"
@@ -89,5 +89,11 @@
         app:layout_constraintTop_toBottomOf="@id/itemTitleView"
         tools:ignore="RtlHardcoded"
         tools:text="Uploader" />
+
+    <ImageButton
+        android:id="@id/itemQuickEnqueue"
+        style="@style/QuickEnqueueButton"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/itemTitleView" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
