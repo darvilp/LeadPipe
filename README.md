@@ -45,7 +45,9 @@ See the [latest LeadPipe release notes and APKs](https://github.com/darvilp/Lead
 | Long comments with links | Tap the text to collapse a long comment, including replies. Links remain tappable. | LeadPipe fix |
 | Play Queue in landscape | Fixes a crash opening the full queue in landscape and shows elapsed and total playtime above the list. | LeadPipe fix |
 | Rapid swipe and Undo | Fixes a crash in the queue list during rapid removals and Undo. | LeadPipe fix |
-| DNS failures while loading a video | Retries twice after a DNS lookup failure when loading video details or a queue item. | **CI candidate** |
+| DNS failures while loading a video | Retries temporary DNS failures when loading video details. The queue can keep the upcoming video pending through a short outage and resume when its stream becomes available. | LeadPipe fix |
+| YouTube Shorts uploaders | Shows the channel name when available and looks up missing bylines on visible Shorts search results. | LeadPipe fix |
+| YouTube Mix labels | Normalizes generated Zulu Mix labels in search, related items, and opened Mixes. | LeadPipe fix |
 
 ## Build and release
 
