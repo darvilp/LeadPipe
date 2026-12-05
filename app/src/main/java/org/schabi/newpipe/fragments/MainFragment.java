@@ -38,6 +38,7 @@ import org.schabi.newpipe.databinding.FragmentMainBinding;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.fragments.list.search.SearchFragment;
+import org.schabi.newpipe.player.music.MusicMode;
 import org.schabi.newpipe.settings.tabs.Tab;
 import org.schabi.newpipe.settings.tabs.TabsManager;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -173,7 +174,7 @@ public class MainFragment extends BaseFragment
                 final int tabPosition = binding == null ? -1 : binding.pager.getCurrentItem();
                 if (tabPosition >= 0 && tabPosition < tabsList.size()
                         && tabsList.get(tabPosition) instanceof Tab.MusicTab) {
-                    NavigationHelper.openMusicSearchFragment(getFM());
+                    NavigationHelper.openMusicSearchFragment(getFM(), MusicMode.SONGS);
                 } else {
                     final int selectedServiceId = ServiceHelper.getSelectedServiceId(activity);
                     NavigationHelper.openSearchFragment(getFM(),
