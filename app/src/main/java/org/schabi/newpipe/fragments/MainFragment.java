@@ -170,10 +170,16 @@ public class MainFragment extends BaseFragment
     public boolean onOptionsItemSelected(final MenuItem item) {
         if (item.getItemId() == R.id.action_search) {
             try {
-                final int selectedServiceId = ServiceHelper.getSelectedServiceId(activity);
-                NavigationHelper.openSearchFragment(getFM(),
-                        SearchFragment.getPersistedSearchServiceId(activity, selectedServiceId),
-                        "");
+                final int tabPosition = binding == null ? -1 : binding.pager.getCurrentItem();
+                if (tabPosition >= 0 && tabPosition < tabsList.size()
+                        && tabsList.get(tabPosition) instanceof Tab.MusicTab) {
+                    NavigationHelper.openMusicSearchFragment(getFM());
+                } else {
+                    final int selectedServiceId = ServiceHelper.getSelectedServiceId(activity);
+                    NavigationHelper.openSearchFragment(getFM(),
+                            SearchFragment.getPersistedSearchServiceId(activity, selectedServiceId),
+                            "");
+                }
             } catch (final Exception e) {
                 ErrorUtil.showUiErrorSnackbar(this, "Opening search fragment", e);
             }
