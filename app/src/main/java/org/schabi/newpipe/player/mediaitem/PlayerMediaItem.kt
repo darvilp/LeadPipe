@@ -168,11 +168,12 @@ data class PlayerMediaItem(
          * A queue entry that has not been resolved yet, built from a list item.
          */
         @JvmStatic
-        fun forStreamInfoItem(item: StreamInfoItem): PlayerMediaItem =
+        @JvmOverloads
+        fun forStreamInfoItem(item: StreamInfoItem, url: String = item.url): PlayerMediaItem =
             Builder()
                 .uuid(newUuid())
                 .serviceId(item.serviceId)
-                .url(item.url)
+                .url(url)
                 .title(item.name)
                 .uploader(item.uploaderName.orEmpty())
                 .uploaderUrl(item.uploaderUrl)

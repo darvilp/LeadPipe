@@ -72,6 +72,7 @@ public abstract class PlayQueue implements Serializable {
      */
     @Nullable
     private String autoQueuedUuid;
+    private boolean musicMode;
 
     private transient BehaviorSubject<PlayQueueEvent> eventBroadcast;
     private transient Flowable<PlayQueueEvent> broadcastReceiver;
@@ -108,7 +109,7 @@ public abstract class PlayQueue implements Serializable {
         final String automaticTail = streams.get(streams.size() - 1).getUuid().equals(autoQueuedUuid)
                 ? autoQueuedUuid : null;
         return new QueueSnapshot(List.copyOf(streams), selected.getUuid(), positionMs, repeatMode,
-                originalOrder, automaticTail);
+                originalOrder, automaticTail, musicMode);
     }
 
     @Nullable
@@ -128,6 +129,7 @@ public abstract class PlayQueue implements Serializable {
         }
         final PlayQueue restored = new SinglePlayQueue(index, entries);
         restored.autoQueuedUuid = snapshot.getAutomaticTailId();
+        restored.musicMode = snapshot.getMusicMode();
         if (snapshot.getOriginalOrder() != null) {
             restored.backup = new ArrayList<>(entries.size());
             for (final String id : snapshot.getOriginalOrder()) {
@@ -139,6 +141,15 @@ public abstract class PlayQueue implements Serializable {
             restored.setRecovery(index, snapshot.getPositionMs());
         }
         return restored;
+    }
+
+    public PlayQueue withMusicMode() {
+        musicMode = true;
+        return this;
+    }
+
+    public boolean isMusicMode() {
+        return musicMode;
     }
 
     /*//////////////////////////////////////////////////////////////////////////

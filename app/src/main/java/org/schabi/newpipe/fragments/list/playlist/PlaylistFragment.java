@@ -48,6 +48,7 @@ import org.schabi.newpipe.info_list.dialog.InfoItemDialog;
 import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
+import org.schabi.newpipe.player.music.MusicMode;
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.Localization;
@@ -102,6 +103,28 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
         return instance;
     }
 
+    public static PlaylistFragment getMusicInstance(final int serviceId, final String url,
+                                                    final String name) {
+        final PlaylistFragment instance = getInstance(serviceId, url, name);
+        final Bundle args = new Bundle();
+        args.putBoolean(MusicMode.ARG_ENABLED, true);
+        instance.setArguments(args);
+        return instance;
+    }
+
+    private boolean isMusicMode() {
+        return getArguments() != null && getArguments().getBoolean(MusicMode.ARG_ENABLED);
+    }
+
+    @Override
+    protected void onStreamSelected(final StreamInfoItem selectedItem) {
+        if (isMusicMode()) {
+            MusicMode.playTrack(requireContext(), selectedItem);
+        } else {
+            super.onStreamSelected(selectedItem);
+        }
+    }
+
     public PlaylistFragment() {
         super(UserAction.REQUESTED_PLAYLIST);
     }
@@ -143,6 +166,7 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
     @Override
     protected void initViews(final View rootView, final Bundle savedInstanceState) {
         super.initViews(rootView, savedInstanceState);
+        infoListAdapter.setMusicQueue(isMusicMode());
         infoListAdapter.setUseMiniVariant(true);
     }
 
@@ -369,13 +393,25 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(getPlaylistBookmarkSubscriber());
 
-        playlistControlBinding.playlistCtrlPlayAllButton.setOnClickListener(view ->
-                NavigationHelper.playOnMainPlayer(activity, getPlayQueue()));
+        playlistControlBinding.playlistCtrlPlayAllButton.setOnClickListener(view -> {
+            if (isMusicMode()) {
+                MusicMode.playAlbum(requireContext(), getPlayQueue(), false);
+            } else {
+                NavigationHelper.playOnMainPlayer(activity, getPlayQueue());
+            }
+        });
         playlistControlBinding.playlistCtrlPlayPopupButton.setOnClickListener(view ->
                 NavigationHelper.playOnPopupPlayer(activity, getPlayQueue(), false));
         playlistControlBinding.playlistCtrlPlayBgButton.setOnClickListener(view ->
                 NavigationHelper.
                         playOnBackgroundPlayer(activity, getPlayQueue(), false));
+        if (isMusicMode()) {
+            playlistControlBinding.playlistCtrlPlayBgLabel.setText(R.string.notification_action_shuffle);
+            playlistControlBinding.playlistCtrlPlayBgLabel
+                    .setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
+            playlistControlBinding.playlistCtrlPlayBgButton.setOnClickListener(view ->
+                    MusicMode.playAlbum(requireContext(), getPlayQueue(), true));
+        }
 
         playlistControlBinding.getRoot().setEnqueueOnLongPress(this::getPlayQueue);
     }
@@ -439,13 +475,14 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
                 infoItems.add((StreamInfoItem) i);
             }
         }
-        return new PlaylistPlayQueue(
+        final PlayQueue queue = new PlaylistPlayQueue(
                 currentInfo.getServiceId(),
                 currentInfo.getUrl(),
                 currentInfo.getNextPage(),
                 infoItems,
                 index
         );
+        return isMusicMode() ? queue.withMusicMode() : queue;
     }
 
     /*//////////////////////////////////////////////////////////////////////////

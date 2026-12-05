@@ -31,6 +31,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.text.HtmlCompat;
 import androidx.preference.PreferenceManager;
@@ -54,6 +55,8 @@ import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.channel.ChannelTabInfo;
 import org.schabi.newpipe.extractor.linkhandler.ChannelTabs;
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem;
+import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.search.SearchExtractor;
 import org.schabi.newpipe.extractor.search.SearchInfo;
 import org.schabi.newpipe.extractor.search.filter.Filter;
@@ -65,6 +68,7 @@ import org.schabi.newpipe.fragments.list.search.filter.SearchFilterUI;
 import org.schabi.newpipe.ktx.AnimationType;
 import org.schabi.newpipe.ktx.ExceptionUtils;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
+import org.schabi.newpipe.player.music.MusicMode;
 import org.schabi.newpipe.settings.NewPipeSettings;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.DeviceUtils;
@@ -187,6 +191,41 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     ArrayList<Integer> userSelectedSortFilterList = null;
 
+    public static SearchFragment getMusicInstance() {
+        final SearchFragment fragment = new SearchFragment();
+        fragment.service = ServiceList.YouTube;
+        fragment.setQuery(ServiceList.YouTube.getServiceId(), "", new ArrayList<>(),
+                new ArrayList<>());
+        final Bundle args = new Bundle();
+        args.putBoolean(MusicMode.ARG_ENABLED, true);
+        fragment.setArguments(args);
+        return fragment;
+    }
+
+    private boolean isMusicMode() {
+        return getArguments() != null && getArguments().getBoolean(MusicMode.ARG_ENABLED);
+    }
+
+    @Override
+    protected void onStreamSelected(final StreamInfoItem selectedItem) {
+        if (isMusicMode()) {
+            hideKeyboardSearch();
+            MusicMode.playTrack(requireContext(), selectedItem);
+        } else {
+            super.onStreamSelected(selectedItem);
+        }
+    }
+
+    @Override
+    protected void openSelectedPlaylist(final PlaylistInfoItem selectedItem) {
+        if (isMusicMode()) {
+            NavigationHelper.openMusicPlaylistFragment(getFM(), selectedItem.getServiceId(),
+                    selectedItem.getUrl(), selectedItem.getName());
+        } else {
+            super.openSelectedPlaylist(selectedItem);
+        }
+    }
+
     public static SearchFragment getInstance(final int serviceId, final String searchString) {
         final SearchFragment searchFragment = new SearchFragment();
 
@@ -296,8 +335,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
         isTv = DeviceUtils.isTv(context);
 
-        useOldSearchFilter = isTv || prefs.getBoolean(
-                context.getString(R.string.use_old_search_filter_key), false);
+        useOldSearchFilter = !isMusicMode() && (isTv || prefs.getBoolean(
+                context.getString(R.string.use_old_search_filter_key), false));
     }
 
     @Override
@@ -445,7 +484,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     @Override
     protected void initViews(final View rootView, final Bundle savedInstanceState) {
-        infoListAdapter.setResolveShortsUploaders(true);
+        infoListAdapter.setResolveShortsUploaders(!isMusicMode());
+        infoListAdapter.setMusicQueue(isMusicMode());
         super.initViews(rootView, savedInstanceState);
 
         searchBinding.suggestionsList.setAdapter(suggestionListAdapter);
@@ -589,10 +629,17 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 && service != null) {
             searchFilterUi.createSearchUI(menu);
         }
+        if (isMusicMode()) {
+            inflater.inflate(R.menu.menu_music_search, menu);
+        }
     }
 
     @Override
     public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
+        if (item.getItemId() == R.id.action_music_queue) {
+            MusicMode.openQueue(requireContext());
+            return true;
+        }
         if (item.getItemId() == R.id.action_multi_select) {
             return super.onOptionsItemSelected(item);
         }
@@ -614,9 +661,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                     + lastSearchedString);
         }
         searchEditText.setText(searchString);
-        searchEditText.setHint(channelSearchMode
-                ? getString(R.string.search_inside_channel, channelName)
-                : getString(R.string.search));
+        searchEditText.setHint(isMusicMode() ? getString(R.string.music_search) : channelSearchMode
+                ? getString(R.string.search_inside_channel, channelName) : getString(R.string.search));
 
         if (TextUtils.isEmpty(searchString) || TextUtils.isEmpty(searchEditText.getText())) {
             searchToolbarContainer.setTranslationX(100);
@@ -1209,7 +1255,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
         if (userSelectedContentFilterList == null || userSelectedContentFilterList.isEmpty()) {
             userSelectedContentFilterList = new ArrayList<>();
-            final FilterItem defaultFilter = service.getSearchQHFactory().getFilterItem(0);
+            final FilterItem defaultFilter = isMusicMode()
+                    ? MusicMode.filter(MusicMode.SONGS) : service.getSearchQHFactory().getFilterItem(0);
             if (defaultFilter != null) {
                 userSelectedContentFilterList.add(defaultFilter.getIdentifier());
             }
@@ -1222,13 +1269,15 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         final ArrayList<FilterItem> restoredContentFilters = new ArrayList<>();
         for (final Integer filterId : userSelectedContentFilterList) {
             final FilterItem filterItem = service.getSearchQHFactory().getFilterItem(filterId);
-            if (filterItem != null) {
+            if (filterItem != null && (!isMusicMode()
+                    || MusicMode.filters.contains(filterItem.getName()))) {
                 restoredContentFilters.add(filterItem);
             }
         }
 
         if (restoredContentFilters.isEmpty()) {
-            final FilterItem defaultFilter = service.getSearchQHFactory().getFilterItem(0);
+            final FilterItem defaultFilter = isMusicMode()
+                    ? MusicMode.filter(MusicMode.SONGS) : service.getSearchQHFactory().getFilterItem(0);
             if (defaultFilter != null) {
                 restoredContentFilters.add(defaultFilter);
                 userSelectedContentFilterList.clear();
@@ -1257,7 +1306,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     }
 
     private void restorePersistedSearchFilters(final SharedPreferences prefs) {
-        if (!shouldRememberSearchFilters(prefs)
+        if (isMusicMode() || !shouldRememberSearchFilters(prefs)
                 || userSelectedContentFilterList != null || userSelectedSortFilterList != null) {
             return;
         }
@@ -1287,7 +1336,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     private void savePersistedSearchFilters(final int filterServiceId,
                                             final ArrayList<Integer> contentFilterIds,
                                             final ArrayList<Integer> sortFilterIds) {
-        if (channelSearchMode || activity == null || contentFilterIds == null
+        if (isMusicMode() || channelSearchMode || activity == null || contentFilterIds == null
                 || contentFilterIds.isEmpty()) {
             return;
         }
@@ -1362,6 +1411,10 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     }
 
     private void showFilterDialog() {
+        if (isMusicMode()) {
+            showMusicFilters();
+            return;
+        }
         if (useOldSearchFilter) {
             return;
         }
@@ -1412,6 +1465,30 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 selectedSortFilterIds,
                 currentQuery
         ).show(getChildFragmentManager(), SearchFilterDialog.TAG);
+    }
+
+    private void showMusicFilters() {
+        final PopupMenu menu = new PopupMenu(requireContext(), searchFilter);
+        final int selected = selectedContentFilter.isEmpty()
+                ? -1 : selectedContentFilter.get(0).getIdentifier();
+        for (final String name : MusicMode.filters) {
+            final FilterItem filter = MusicMode.filter(name);
+            menu.getMenu().add(Menu.NONE, filter.getIdentifier(), Menu.NONE,
+                    ServiceHelper.getTranslatedFilterString(name, requireContext()));
+        }
+        menu.getMenu().setGroupCheckable(Menu.NONE, true, true);
+        final MenuItem active = menu.getMenu().findItem(selected);
+        if (active != null) {
+            active.setChecked(true);
+        }
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() != selected) {
+                onSearchFilterSelected(SearchFilterDialog.YOUTUBE_MUSIC_SERVICE_ID,
+                        item.getItemId(), new ArrayList<>());
+            }
+            return true;
+        });
+        menu.show();
     }
 
     private boolean shouldUseYoutubeMusicUiService() {

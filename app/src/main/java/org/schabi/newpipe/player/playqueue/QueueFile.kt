@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import org.schabi.newpipe.player.PlayerIntentConstants
+import org.schabi.newpipe.player.PlayerService
 import org.schabi.newpipe.player.helper.PlayerHolder
 import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.NavigationHelper
@@ -93,6 +94,9 @@ internal object DurableQueueStore {
             ).putExtra(PlayerIntentConstants.RESTORE_DURABLE_QUEUE, true)
                 .putExtra(PlayerIntentConstants.QUEUE_RESTORE_GENERATION, generation)
                 .putExtra(PlayerIntentConstants.REPEAT_MODE, snapshot.repeatMode)
+            if (queue.isMusicMode) {
+                intent.putExtra(PlayerIntentConstants.PLAYER_TYPE, PlayerService.PlayerType.AUDIO.ordinal)
+            }
             main.post {
                 if (isLauncherRestoreCurrent(generation) &&
                     activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&

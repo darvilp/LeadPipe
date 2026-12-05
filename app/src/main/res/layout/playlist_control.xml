@@ -18,6 +18,7 @@
         android:gravity="center">
 
         <org.schabi.newpipe.views.NewPipeTextView
+            android:id="@+id/playlist_ctrl_play_bg_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:drawablePadding="4dp"

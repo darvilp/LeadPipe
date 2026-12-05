@@ -19,6 +19,7 @@ import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.fragments.BlankFragment;
+import org.schabi.newpipe.fragments.MusicFragment;
 import org.schabi.newpipe.fragments.list.channel.ChannelVideosFragment;
 import org.schabi.newpipe.fragments.list.kiosk.DefaultKioskFragment;
 import org.schabi.newpipe.fragments.list.kiosk.KioskFragment;
@@ -166,7 +167,8 @@ public abstract class Tab {
         KIOSK(new KioskTab()),
         CHANNEL(new ChannelTab()),
         PLAYLIST(new PlaylistTab()),
-        CHANNEL_GROUP(new ChannelGroupTab());
+        CHANNEL_GROUP(new ChannelGroupTab()),
+        MUSIC(new MusicTab());
 
         private final Tab tab;
 
@@ -180,6 +182,30 @@ public abstract class Tab {
 
         public Tab getTab() {
             return tab;
+        }
+    }
+
+    public static final class MusicTab extends Tab {
+        public static final int ID = 10;
+
+        @Override
+        public int getTabId() {
+            return ID;
+        }
+
+        @Override
+        public String getTabName(final Context context) {
+            return context.getString(R.string.music_tab);
+        }
+
+        @Override
+        public int getTabIconRes(final Context context) {
+            return R.drawable.ic_headset;
+        }
+
+        @Override
+        public Fragment getFragment(final Context context) {
+            return new MusicFragment();
         }
     }
 

@@ -260,7 +260,7 @@ public final class NavigationHelper {
     /** Start a new queue in the main player. The service appends to an existing queue in place. */
     public static void quickEnqueueOnPlayer(final Context context, final PlayQueue queue,
                                             final boolean next) {
-        startEnqueue(context, queue, next, PlayerType.VIDEO);
+        startEnqueue(context, queue, next, queue.isMusicMode() ? PlayerType.AUDIO : PlayerType.VIDEO);
     }
 
     private static void startEnqueue(final Context context, final PlayQueue queue,
@@ -404,6 +404,13 @@ public final class NavigationHelper {
                                           final int serviceId, final String searchString) {
         defaultTransaction(fragmentManager)
                 .replace(R.id.fragment_holder, SearchFragment.getInstance(serviceId, searchString))
+                .addToBackStack(SEARCH_FRAGMENT_TAG)
+                .commit();
+    }
+
+    public static void openMusicSearchFragment(final FragmentManager fragmentManager) {
+        defaultTransaction(fragmentManager)
+                .replace(R.id.fragment_holder, SearchFragment.getMusicInstance())
                 .addToBackStack(SEARCH_FRAGMENT_TAG)
                 .commit();
     }
@@ -586,6 +593,16 @@ public final class NavigationHelper {
                                             @NonNull final String name) {
         defaultTransaction(fragmentManager)
                 .replace(R.id.fragment_holder, PlaylistFragment.getInstance(serviceId, url, name))
+                .addToBackStack(null)
+                .commit();
+    }
+
+    public static void openMusicPlaylistFragment(final FragmentManager fragmentManager,
+                                                 final int serviceId, final String url,
+                                                 @NonNull final String name) {
+        defaultTransaction(fragmentManager)
+                .replace(R.id.fragment_holder,
+                        PlaylistFragment.getMusicInstance(serviceId, url, name))
                 .addToBackStack(null)
                 .commit();
     }

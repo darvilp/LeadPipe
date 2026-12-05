@@ -10,6 +10,7 @@ import com.google.android.exoplayer2.SeekParameters
 import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockSegment
+import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockCategory
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.util.SponsorBlockHelper
 import org.schabi.newpipe.util.SponsorBlockMode
@@ -106,7 +107,9 @@ class SponsorBlockController(private val player: Player) {
         }
 
         val segment = findSegmentForProgress(currentProgress) ?: return
-        val secondaryMode = SponsorBlockHelper.getSecondaryMode(context, segment)
+        val secondaryMode = if (player.playQueue?.isMusicMode == true
+            && segment.category == SponsorBlockCategory.NON_MUSIC
+        ) SponsorBlockSecondaryMode.ENABLED else SponsorBlockHelper.getSecondaryMode(context, segment)
 
         updateManualButtons(segment, currentProgress, secondaryMode)
 

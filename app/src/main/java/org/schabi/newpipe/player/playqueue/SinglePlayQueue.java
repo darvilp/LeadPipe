@@ -17,6 +17,10 @@ public final class SinglePlayQueue extends PlayQueue {
         super(0, Collections.singletonList(PlayerMediaItem.forStreamInfoItem(item)));
     }
 
+    public SinglePlayQueue(final StreamInfoItem item, final String url) {
+        super(0, Collections.singletonList(PlayerMediaItem.forStreamInfoItem(item, url)));
+    }
+
     public SinglePlayQueue(final StreamInfo info) {
         super(0, Collections.singletonList(PlayerMediaItem.forQueueItem(info)));
         if (info.getStartPosition() > 0) {

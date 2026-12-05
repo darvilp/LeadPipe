@@ -10,6 +10,8 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.Accessibilit
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamType;
+import org.schabi.newpipe.player.music.MusicMode;
+import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.util.NavigationHelper;
 
@@ -17,29 +19,42 @@ import org.schabi.newpipe.util.NavigationHelper;
 public final class QuickEnqueue {
     private final Context context;
     private final StreamInfoItem stream;
+    private final boolean musicQueue;
 
-    private QuickEnqueue(final Context context, final StreamInfoItem stream) {
+    private QuickEnqueue(final Context context, final StreamInfoItem stream,
+                         final boolean musicQueue) {
         this.context = context;
         this.stream = stream;
+        this.musicQueue = musicQueue;
     }
 
     @Nullable
     public static QuickEnqueue actionFor(final View row, final StreamInfoItem stream) {
+        return actionFor(row, stream, false);
+    }
+
+    @Nullable
+    public static QuickEnqueue actionFor(final View row, final StreamInfoItem stream,
+                                         final boolean musicQueue) {
         final StreamType type = stream.getStreamType();
         if (type != StreamType.VIDEO_STREAM && type != StreamType.AUDIO_STREAM
                 && type != StreamType.LIVE_STREAM && type != StreamType.AUDIO_LIVE_STREAM) {
             return null;
         }
-        return new QuickEnqueue(row.getContext(), stream);
+        return new QuickEnqueue(row.getContext(), stream, musicQueue);
     }
 
     public void enqueue() {
         // Resolve sparse entries during playback so metadata requests cannot reorder taps.
-        NavigationHelper.quickEnqueueOnPlayer(context, new SinglePlayQueue(stream), false);
+        NavigationHelper.quickEnqueueOnPlayer(context, getQueue(), false);
     }
 
     public void enqueueNext() {
-        NavigationHelper.quickEnqueueOnPlayer(context, new SinglePlayQueue(stream), true);
+        NavigationHelper.quickEnqueueOnPlayer(context, getQueue(), true);
+    }
+
+    private PlayQueue getQueue() {
+        return musicQueue ? MusicMode.queueFor(stream) : new SinglePlayQueue(stream);
     }
 
     public static void bind(final View row, @Nullable final QuickEnqueue action) {

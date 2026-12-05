@@ -535,10 +535,7 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
                         return;
                     }
                     onItemSelected(selectedItem);
-                    NavigationHelper.openPlaylistFragment(getFM(),
-                            selectedItem.getServiceId(),
-                            selectedItem.getUrl(),
-                            selectedItem.getName());
+                    openSelectedPlaylist(selectedItem);
                 } catch (final Exception e) {
                     ErrorUtil.showUiErrorSnackbar(BaseListFragment.this,
                             "Opening playlist fragment", e);
@@ -664,7 +661,12 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         }
     }
 
-    private void onStreamSelected(final StreamInfoItem selectedItem) {
+    protected void openSelectedPlaylist(final PlaylistInfoItem selectedItem) {
+        NavigationHelper.openPlaylistFragment(getFM(), selectedItem.getServiceId(),
+                selectedItem.getUrl(), selectedItem.getName());
+    }
+
+    protected void onStreamSelected(final StreamInfoItem selectedItem) {
         onItemSelected(selectedItem);
         NavigationHelper.openVideoDetailFragment(requireContext(), getFM(),
                 selectedItem.getServiceId(), selectedItem.getUrl(), selectedItem.getName(),

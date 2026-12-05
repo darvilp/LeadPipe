@@ -450,6 +450,7 @@ public final class Player {
         queueController.disposeAdapters();
         bulletCommentsController.destroy();
         autoQueueController.cancelEnqueueTimer();
+        autoQueueController.clearMusicSearch();
         dataSource.disconnectWebSocketClients();
     }
 

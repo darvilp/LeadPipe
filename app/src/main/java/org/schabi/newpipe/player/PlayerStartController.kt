@@ -138,10 +138,12 @@ class PlayerStartController(private val player: Player) {
 
     private fun restoreSavedQueue(snapshot: QueueSnapshot) {
         val queue = PlayQueue.restore(snapshot) ?: return
+        val playerType = if (queue.isMusicMode) PlayerService.PlayerType.AUDIO
+            else PlayerService.PlayerType.VIDEO
         startQueue(
             Intent()
                 .putExtra(PlayerIntentConstants.RESTORE_DURABLE_QUEUE, true)
-                .putExtra(PlayerIntentConstants.PLAYER_TYPE, PlayerService.PlayerType.VIDEO.ordinal)
+                .putExtra(PlayerIntentConstants.PLAYER_TYPE, playerType.ordinal)
                 .putExtra(PlayerIntentConstants.PLAY_WHEN_READY, false)
                 .putExtra(PlayerIntentConstants.REPEAT_MODE, snapshot.repeatMode),
             queue,
@@ -220,7 +222,8 @@ class PlayerStartController(private val player: Player) {
             player.playbackSkipSilence,
         )
 
-        val samePlayQueue = playQueue != null && playQueue == newQueue
+        val samePlayQueue = playQueue != null && playQueue.isMusicMode == newQueue.isMusicMode
+            && playQueue == newQueue
         val repeatMode = RepeatShuffleController.fromExoPlayerRepeatMode(
             intent.getIntExtra(
                 PlayerIntentConstants.REPEAT_MODE,
@@ -246,7 +249,8 @@ class PlayerStartController(private val player: Player) {
         // seek to timestamp if stream is already playing
         if (!player.exoPlayerIsNull()
             && newQueue.size() == 1 && newQueue.getItem() != null
-            && playQueue != null && playQueue.size() == 1 && playQueue.getItem() != null
+            && playQueue != null && playQueue.isMusicMode == newQueue.isMusicMode
+            && playQueue.size() == 1 && playQueue.getItem() != null
             && newQueue.getItem()!!.url == playQueue.getItem()!!.url
             && newQueue.getRecoveryPosition(newQueue.getItem()!!) != PlayQueue.RECOVERY_UNSET
         ) {

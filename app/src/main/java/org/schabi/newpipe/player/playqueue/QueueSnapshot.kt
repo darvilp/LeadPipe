@@ -16,6 +16,7 @@ internal data class QueueSnapshot(
     val repeatMode: Int,
     val originalOrder: List<String>?,
     val automaticTailId: String?,
+    val musicMode: Boolean = false,
 ) {
     companion object {
         private const val VERSION = 1
@@ -48,7 +49,8 @@ internal data class QueueSnapshot(
             }
             val tail = root.getString("automaticTail")
             if (tail != null && tail != entries.last().uuid) return null
-            return QueueSnapshot(entries, selected, position, repeat, order, tail)
+            return QueueSnapshot(entries, selected, position, repeat, order, tail,
+                root.getBoolean("musicMode", false))
         }
 
         private fun decodeEntry(entry: JsonObject): PlayerMediaItem? {
@@ -76,6 +78,7 @@ internal data class QueueSnapshot(
             "repeat" to repeatMode,
             "originalOrder" to originalOrder,
             "automaticTail" to automaticTailId,
+            "musicMode" to musicMode,
             "entries" to entries.map {
                 mapOf(
                     "id" to it.uuid, "url" to it.url, "service" to it.serviceId,

@@ -128,6 +128,12 @@ public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private final Map<RecyclerView.ViewHolder, Disposable> shortsUploaderLookups =
             new IdentityHashMap<>();
 
+    private boolean musicQueue;
+
+    public void setMusicQueue(final boolean enabled) {
+        musicQueue = enabled;
+    }
+
     public void setResolveShortsUploaders(final boolean enabled) {
         resolveShortsUploaders = enabled;
     }
@@ -156,7 +162,7 @@ public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             holder.itemView.setForeground(null);
         }
         final QuickEnqueue enqueue = quickEnqueueEnabled && item instanceof StreamInfoItem stream
-                ? QuickEnqueue.actionFor(holder.itemView, stream) : null;
+                ? QuickEnqueue.actionFor(holder.itemView, stream, musicQueue) : null;
         if (holder instanceof ComposeInfoItemHolder composeHolder) {
             composeHolder.setQuickEnqueueAction(enqueue);
         } else {
