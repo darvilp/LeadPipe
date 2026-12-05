@@ -40,8 +40,13 @@ import org.schabi.newpipe.util.OnClickGesture;
 import org.schabi.newpipe.util.ThemeHelper;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
+
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.disposables.Disposable;
 
 import static org.schabi.newpipe.util.ThemeHelper.isGrid;
 import static org.schabi.newpipe.util.ThemeHelper.shouldUseExperimentalNewUi;
@@ -119,6 +124,13 @@ public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     @Nullable
     private SelectionState selectionState;
     private boolean quickEnqueueEnabled;
+    private boolean resolveShortsUploaders;
+    private final Map<RecyclerView.ViewHolder, Disposable> shortsUploaderLookups =
+            new IdentityHashMap<>();
+
+    public void setResolveShortsUploaders(final boolean enabled) {
+        resolveShortsUploaders = enabled;
+    }
 
     public void setQuickEnqueueEnabled(final boolean enabled) {
         quickEnqueueEnabled = enabled;
@@ -499,6 +511,69 @@ public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             final InfoItem item = shownList().get(hasHeader() ? position - 1 : position);
             ((InfoItemHolder) holder).updateFromItem(item, recordManager);
             bindSelection(holder, item);
+            if (holder.itemView.isAttachedToWindow()) {
+                resolveShortsUploader(holder, item);
+            }
+        }
+    }
+
+    @Override
+    public void onViewAttachedToWindow(@NonNull final RecyclerView.ViewHolder holder) {
+        super.onViewAttachedToWindow(holder);
+        resolveShortsUploader(holder, getBoundItem(holder));
+    }
+
+    @Override
+    public void onViewDetachedFromWindow(@NonNull final RecyclerView.ViewHolder holder) {
+        cancelShortsUploaderLookup(holder);
+        super.onViewDetachedFromWindow(holder);
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull final RecyclerView.ViewHolder holder) {
+        cancelShortsUploaderLookup(holder);
+        super.onViewRecycled(holder);
+    }
+
+    @Override
+    public void onDetachedFromRecyclerView(@NonNull final RecyclerView recyclerView) {
+        shortsUploaderLookups.values().forEach(Disposable::dispose);
+        shortsUploaderLookups.clear();
+        super.onDetachedFromRecyclerView(recyclerView);
+    }
+
+    @Nullable
+    private InfoItem getBoundItem(final RecyclerView.ViewHolder holder) {
+        if (holder.getBindingAdapterPosition() == RecyclerView.NO_POSITION) {
+            return null;
+        }
+        final int index = holder.getBindingAdapterPosition() - (hasHeader() ? 1 : 0);
+        return index >= 0 && index < shownList().size() ? shownList().get(index) : null;
+    }
+
+    private void resolveShortsUploader(final RecyclerView.ViewHolder holder,
+                                       @Nullable final InfoItem item) {
+        cancelShortsUploaderLookup(holder);
+        if (!resolveShortsUploaders || !(holder instanceof InfoItemHolder itemHolder)
+                || !(item instanceof StreamInfoItem shortItem) || !shortItem.isShortFormContent()
+                || !shortItem.getUploaderName().isEmpty()) {
+            return;
+        }
+        final Disposable lookup = ShortsUploaderLookup.getShared().load(shortItem)
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(name -> {
+                    if (getBoundItem(holder) == shortItem && shortItem.getUploaderName().isEmpty()) {
+                        shortItem.setUploaderName(name);
+                        itemHolder.updateFromItem(shortItem, recordManager);
+                    }
+                }, error -> Log.d(TAG, "Could not resolve a Shorts uploader", error));
+        shortsUploaderLookups.put(holder, lookup);
+    }
+
+    private void cancelShortsUploaderLookup(final RecyclerView.ViewHolder holder) {
+        final Disposable lookup = shortsUploaderLookups.remove(holder);
+        if (lookup != null) {
+            lookup.dispose();
         }
     }
 
