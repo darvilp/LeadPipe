@@ -1,7 +1,7 @@
 {
   "channel": "unofficial/all-features",
   "client_repository": "https://github.com/darvilp/LeadPipe.git",
-  "integration_commit": "8d30bae35bf9e0894ed8e2dbf8eed006e5960b91",
+  "integration_commit": "8749ade0cbc5cb56d2e36c1b8aecce458b3393b0",
   "upstream_release": "v5.6.2",
   "upstream_client_commit": "bd446b967f91cc71d32bf66ddc1f436666144735",
   "upstream_sync": {
