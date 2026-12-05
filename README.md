@@ -32,7 +32,7 @@ See the [latest LeadPipe release notes and APKs](https://github.com/darvilp/Lead
 | Feed refresh | Keep browsing the existing feed while newer items load. | The feed list is hidden while refresh is in progress. |
 | SponsorBlock editing | Edit exact segment times and keep unfinished drafts tied to their video while browsing. | Enter exact segment times in the editor for the current video. |
 | SponsorBlock servers | Set separate HTTPS server URLs for YouTube and BiliBili in SponsorBlock settings. Leave either field blank to use its default server. | Each service uses its default SponsorBlock server. |
-| YouTube comment sorting | Switch between Top and Newest where YouTube offers both orders. | Comment sorting was removed in PipePipe 5.6.2. |
+| Comment sorting | Use the dropdown above YouTube and BiliBili comments to switch between the available orders. | The app's sort controls were removed in PipePipe 5.6.2. |
 | Plugin withdrawals | Only the repository that supplied a plugin can withdraw its installed version. | The official and community repositories can also withdraw versions installed from other sources. |
 | Check for updates | Check from **About** or **Settings → Updates**. | Check from **Settings → Updates**. |
 | Error reports | Copy a formatted report with the device make and model, build details and report orientation, or open the LeadPipe bug form to add reproduction steps. | Reports include app and Android versions, request details and the stack trace. |
