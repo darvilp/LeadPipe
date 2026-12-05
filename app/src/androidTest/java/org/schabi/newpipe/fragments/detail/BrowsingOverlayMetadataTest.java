@@ -44,6 +44,11 @@ public class BrowsingOverlayMetadataTest {
     }
 
     @Test
+    public void audioQueueAdvancesOverlayWhileAnUnrelatedDetailQueueIsPending() {
+        checkMetadata(PlayerType.AUDIO, "B");
+    }
+
+    @Test
     public void unrelatedPopupMetadataKeepsExistingOverlayBehavior() {
         checkMetadata(PlayerType.POPUP, "A");
     }
@@ -82,13 +87,23 @@ public class BrowsingOverlayMetadataTest {
                 setField(VideoDetailFragment.class, fragment, "player", player);
                 binding.overlayLayout.overlayTitleTextView.setText("A");
                 final PlayQueue active = new SinglePlayQueue(Arrays.asList(item("A"), item("B")), 1);
+                if (type == PlayerType.AUDIO) {
+                    setField(VideoDetailFragment.class, fragment, "pendingPlaybackQueue",
+                            model.getPlayQueue());
+                    fragment.onQueueUpdate(active);
+                    assertEquals("B",
+                            binding.overlayLayout.overlayTitleTextView.getText().toString());
+                    fragment.onMetadataUpdate(new StreamInfo(0, "A", "A", "Old A"), active);
+                    assertEquals("B",
+                            binding.overlayLayout.overlayTitleTextView.getText().toString());
+                }
                 final StreamInfo metadata = new StreamInfo(0, "B", "B", "B");
                 metadata.setUploaderName("Uploader B");
                 fragment.onMetadataUpdate(metadata, active);
                 assertEquals(expectedTitle, binding.overlayLayout.overlayTitleTextView.getText().toString());
                 assertEquals("X", model.getUrl());
                 assertSame(details, model.getCurrentInfo());
-                if (type == PlayerType.VIDEO) {
+                if (type != PlayerType.POPUP) {
                     assertEquals("Uploader B", binding.overlayLayout.overlayChannelTextView.getText().toString());
                 }
             } catch (final ReflectiveOperationException error) {

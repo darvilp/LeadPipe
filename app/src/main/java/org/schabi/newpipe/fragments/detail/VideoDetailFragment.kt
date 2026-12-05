@@ -592,7 +592,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
             tabs?.showInfo(info)
         }
         header?.showInfo(info, vm.playQueue)
-        if (player?.isStopped != false) {
+        if (!refreshOverlayFromPlayback() && player?.isStopped != false) {
             sheet?.updateOverlayData(info.name, info.uploaderName, info.thumbnailUrl)
         }
     }
@@ -669,7 +669,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         startLoading(false)
         // The item may have been removed from the queue in the background
         val queueItem = item.playQueue.item ?: return
-        if (player?.isStopped != false) {
+        if (!refreshOverlayFromPlayback() && player?.isStopped != false) {
             sheet?.updateOverlayData(queueItem.title, queueItem.uploader, queueItem.thumbnailUrl)
         }
     }
@@ -944,6 +944,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
     }
 
     override fun onQueueUpdate(queue: PlayQueue) {
+        refreshOverlayFromPlayback(queue)
         if (pendingPlaybackQueue != null) {
             return
         }
@@ -996,14 +997,13 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         if (player != null && isAdded) {
             sponsorBlock.onMetadataUpdate()
         }
+        val updatedPlaybackOverlay = refreshOverlayFromPlayback(queue, info)
         // A queue of several streams plays a new stream: the history entry follows it
         DetailHistory.find(queue)?.let {
             it.title = info.name
             it.url = info.url
         }
-        // Different when the user plays something in the popup while browsing here, and then
-        // rotates: the new page registers as listener and gets this first call.
-        if (queue == vm.playQueue || player?.videoPlayerSelected() == true) {
+        if (!updatedPlaybackOverlay && (queue == vm.playQueue || player?.videoPlayerSelected() == true)) {
             sheet?.updateOverlayData(info.name, info.uploaderName, info.thumbnailUrl)
         }
         if (queue != vm.playQueue) {
@@ -1016,6 +1016,19 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         vm.setInitialData(info.serviceId, info.url, info.name, queue)
         setAutoPlay(false)
         renderPlayerStreamDelayed(info)
+    }
+
+    private fun refreshOverlayFromPlayback(
+        queue: PlayQueue? = null,
+        info: StreamInfo? = player?.currentStreamInfo?.orElse(null),
+    ): Boolean {
+        val currentPlayer = player ?: return false
+        val activeQueue = currentPlayer.playQueue ?: queue ?: return false
+        if (currentPlayer.popupPlayerSelected() || activeQueue.isDisposed) return false
+        val item = activeQueue.item ?: return false
+        val content = MiniPlayerContent.from(item, info)
+        sheet?.updateOverlayData(content.title, content.uploader, content.thumbnailUrl)
+        return true
     }
 
     override fun onPlayerError(error: PlayerError, isCatchableException: Boolean) {
@@ -1136,6 +1149,9 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
             get() = sheetBehavior()?.state ?: sheetStateToSave
 
         override fun onSheetStateChanged(state: Int) {
+            if (state == BottomSheetBehavior.STATE_COLLAPSED) {
+                refreshOverlayFromPlayback()
+            }
             tabs?.sponsorBlockFragment()?.setHostVisible(
                 state == BottomSheetBehavior.STATE_EXPANDED && !isFullscreen)
         }
