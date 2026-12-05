@@ -1312,6 +1312,8 @@ Only add repositories you trust.</string>
 <string name="plugin_status_error">Version %1$s, failed to load: %2$s</string>
 <string name="plugin_incompatible">Requires a newer LeadPipe</string>
 <string name="plugin_key_changed">The plugin is now signed with a different key. Uninstall it first if you trust the new publisher.</string>
+<string name="plugin_revoked">This version was withdrawn by its repository maintainers.</string>
+<string name="plugin_revoked_reason">This version was withdrawn by its repository maintainers: %1$s</string>
 <string name="plugin_settings_title">%s settings</string>
 <string name="plugin_uninstall_confirm">Uninstall %s? Your subscriptions and history for it are kept.</string>
 <string name="plugin_install_from">Install %1$s from %2$s?</string>
