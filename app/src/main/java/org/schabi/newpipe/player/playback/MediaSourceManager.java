@@ -13,6 +13,7 @@ import com.google.android.exoplayer2.source.MediaSource;
 import org.reactivestreams.Subscriber;
 import org.reactivestreams.Subscription;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
+import org.schabi.newpipe.ktx.ExceptionUtils;
 import org.schabi.newpipe.player.mediaitem.ExoMediaItems;
 import org.schabi.newpipe.player.mediaitem.ExtractorStreamInfoResolver;
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem;
@@ -31,6 +32,7 @@ import org.schabi.newpipe.player.playqueue.events.ReorderEvent;
 import org.schabi.newpipe.util.ServiceHelper;
 
 import java.io.UnsupportedEncodingException;
+import java.net.UnknownHostException;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Set;
@@ -452,7 +454,7 @@ public class MediaSourceManager {
     }
 
     private Single<ManagedMediaSource> getLoadedMediaSource(@NonNull final PlayerMediaItem stream) {
-        return streamInfoResolver.streamOf(stream).map(streamInfo -> {
+        return QueueDnsRetry.load(context, streamInfoResolver.streamOf(stream)).map(streamInfo -> {
             final MediaSource source = playbackListener.sourceOf(stream, streamInfo);
             if (source == null || !ExoMediaItems.fromMediaItem(source.getMediaItem()).isPresent()) {
                 final String message = "Unable to resolve source from stream info. "
@@ -469,12 +471,12 @@ public class MediaSourceManager {
                     + ServiceHelper.getCacheExpirationMillis(streamInfo.getServiceId());
             return new LoadedMediaSource(source, item, stream, expiration);
         }).onErrorReturn(throwable -> {
-            // ExtractionException = stream info load failure; IllegalStateException = a resolver
-            // source-build failure (e.g. SABR probe / session creation), thrown by sourceOf. Both are
-            // source errors: keep the real cause so the report says where it came from, and don't
-            // auto-retry them as if they were transient (which would loop on a permanent failure).
-            if (throwable instanceof ExtractionException
-                    || throwable instanceof IllegalStateException) {
+            // An extractor can wrap DNS errors in an ExtractionException. Keep those on the
+            // network recovery path even after the extra queue lookups have been exhausted.
+            final boolean isSourceError = throwable instanceof ExtractionException
+                    || throwable instanceof IllegalStateException;
+            if (isSourceError
+                    && !ExceptionUtils.hasAssignableCause(throwable, UnknownHostException.class)) {
                 return FailedMediaSource.of(stream, new StreamInfoLoadException(throwable));
             }
             // Non-source related error expected here (e.g. network),
