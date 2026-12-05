@@ -265,7 +265,9 @@ object PluginManager {
         if (manifest.pluginId != plugin.pluginId) {
             throw PluginException("Package does not match installed plugin")
         }
-        revocationFor(context, plugin.repositoryUrl, plugin.pluginId, manifest.versionCode)?.let {
+        findCachedRevocation(
+            getRevocations(context), plugin.repositoryUrl, plugin.pluginId, manifest.versionCode,
+        )?.let {
             throw PluginException(revokedMessage(context, it))
         }
         val serviceId = serviceIdFor(manifest)
@@ -472,9 +474,6 @@ object PluginManager {
 
     // ---- Revocations ----
 
-    /** Repositories whose revocations apply to every installed plugin, wherever it came from. */
-    private val GLOBAL_REVOKERS = listOf(BUILTIN_REPOSITORY, AWESOME_REPOSITORY)
-
     /** Last fetched revocations, by repository url. */
     private fun getRevocations(context: Context): Map<String, List<PluginRepository.Revocation>> {
         val json = state(context).getString(KEY_REVOKED, null) ?: return emptyMap()
@@ -508,15 +507,13 @@ object PluginManager {
         state(context).edit { putString(KEY_REVOKED, JsonWriter.string(o)) }
     }
 
-    private fun revocationFor(
-        context: Context,
+    internal fun findCachedRevocation(
+        revocationsByRepository: Map<String, List<PluginRepository.Revocation>>,
         repositoryUrl: String,
         pluginId: String,
         versionCode: Int,
-    ): PluginRepository.Revocation? = getRevocations(context)
-        .filterKeys { it in GLOBAL_REVOKERS || it == repositoryUrl }
-        .values.flatten()
-        .firstOrNull { it.matches(pluginId, versionCode) }
+    ): PluginRepository.Revocation? = revocationsByRepository[repositoryUrl]
+        ?.firstOrNull { it.matches(pluginId, versionCode) }
 
     private fun revokedMessage(context: Context, revocation: PluginRepository.Revocation): String =
         revocation.reason?.let { context.getString(R.string.plugin_revoked_reason, it) }
@@ -532,7 +529,7 @@ object PluginManager {
         if (installed.isEmpty()) {
             return
         }
-        val urls = (GLOBAL_REVOKERS + installed.map { it.repositoryUrl }).distinct()
+        val urls = installed.map { it.repositoryUrl }.distinct()
         Completable.fromAction {
             val previous = getRevocations(context)
             val updated = urls.associateWith { url ->
@@ -557,7 +554,7 @@ object PluginManager {
      * Download, verify and install a plugin package. Takes effect after a restart.
      */
     @Throws(IOException::class, PluginException::class)
-    fun install(context: Context, repositoryUrl: String, entry: PluginRepository.Entry) {
+    fun install(context: Context, repository: PluginRepository, entry: PluginRepository.Entry) {
         if (!isEnabled(context)) {
             throw PluginException("Plugins are disabled")
         }
@@ -568,7 +565,7 @@ object PluginManager {
         if (existing != null && existing.publicKey != entry.publicKey) {
             throw PluginException(context.getString(R.string.plugin_key_changed))
         }
-        revocationFor(context, repositoryUrl, entry.pluginId, entry.versionCode)?.let {
+        repository.revoked.firstOrNull { it.matches(entry.pluginId, entry.versionCode) }?.let {
             throw PluginException(revokedMessage(context, it))
         }
 
@@ -608,7 +605,7 @@ object PluginManager {
         val updated = getInstalled(context).filter { it.pluginId != entry.pluginId } +
             InstalledPlugin(
                 entry.pluginId, entry.name, entry.versionCode, entry.versionName,
-                entry.publicKey, repositoryUrl, target.name, author,
+                entry.publicKey, repository.url, target.name, author,
             )
         saveInstalled(context, updated)
         if (existing != null && existing.fileName != target.name) {

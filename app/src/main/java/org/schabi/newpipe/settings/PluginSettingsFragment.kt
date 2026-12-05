@@ -135,7 +135,7 @@ class PluginSettingsFragment : BasePreferenceFragment() {
                 installed.none { it.pluginId == entry.pluginId && it.publicKey == entry.publicKey }
             }
             .filter { (_, entry) -> !entry.isNsfw || showNsfw }
-        for ((repoUrl, entry) in notInstalled) {
+        for ((repository, entry) in notInstalled) {
             availableCategory.addPreference(
                 Preference(context).apply {
                     isIconSpaceReserved = false
@@ -150,7 +150,7 @@ class PluginSettingsFragment : BasePreferenceFragment() {
                     }
                     isEnabled = entry.isApiCompatible && otherAuthor == null
                     setOnPreferenceClickListener {
-                        confirmInstall(repoUrl, entry)
+                        confirmInstall(repository, entry)
                         true
                     }
                 }
@@ -226,13 +226,13 @@ class PluginSettingsFragment : BasePreferenceFragment() {
     private fun loadedAuthor(pluginId: String): String? =
         installedPluginServiceId(pluginId)?.let { PluginManager.getLoadedManifest(it)?.author }
 
-    private fun availableEntries(): List<Pair<String, PluginRepository.Entry>> =
-        repositories.mapNotNull { (url, result) -> result.getOrNull()?.let { url to it } }
+    private fun availableEntries(): List<Pair<PluginRepository, PluginRepository.Entry>> =
+        repositories.values.mapNotNull { it.getOrNull() }
             // a plugin is identified by plugin id and publisher key;
             // within one repository the highest versionCode wins
-            .flatMap { (url, repo) ->
+            .flatMap { repo ->
                 repo.plugins.groupBy { it.pluginId to it.publicKey }
-                    .values.map { entries -> url to entries.maxByOrNull { it.versionCode }!! }
+                    .values.map { entries -> repo to entries.maxByOrNull { it.versionCode }!! }
             }
             // the first repository wins when several publish the same plugin
             .distinctBy { it.second.pluginId to it.second.publicKey }
@@ -294,20 +294,20 @@ class PluginSettingsFragment : BasePreferenceFragment() {
             .show()
     }
 
-    private fun confirmInstall(repoUrl: String, entry: PluginRepository.Entry) {
+    private fun confirmInstall(repository: PluginRepository, entry: PluginRepository.Entry) {
         AlertDialog.Builder(requireContext())
             .setTitle(entry.name)
-            .setMessage(getString(R.string.plugin_install_from, entry.name, repoUrl))
+            .setMessage(getString(R.string.plugin_install_from, entry.name, repository.url))
             .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.install) { _, _ -> install(repoUrl, entry) }
+            .setPositiveButton(R.string.install) { _, _ -> install(repository, entry) }
             .show()
     }
 
-    private fun install(repoUrl: String, entry: PluginRepository.Entry) {
+    private fun install(repository: PluginRepository, entry: PluginRepository.Entry) {
         val context = requireContext().applicationContext
         Toast.makeText(context, getString(R.string.plugin_installing, entry.name), Toast.LENGTH_SHORT).show()
         disposables.add(
-            Single.fromCallable { PluginManager.install(context, repoUrl, entry) }
+            Single.fromCallable { PluginManager.install(context, repository, entry) }
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe({
@@ -325,7 +325,7 @@ class PluginSettingsFragment : BasePreferenceFragment() {
 
     private fun showInstalledActions(
         plugin: PluginManager.InstalledPlugin,
-        update: Pair<String, PluginRepository.Entry>?
+        update: Pair<PluginRepository, PluginRepository.Entry>?
     ) {
         val actions = mutableListOf<Pair<String, () -> Unit>>()
         if (update != null) {

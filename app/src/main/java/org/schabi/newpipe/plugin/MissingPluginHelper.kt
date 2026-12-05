@@ -210,7 +210,7 @@ object MissingPluginHelper {
                         .filter { it.pluginId == plugin.pluginId && it.isApiCompatible }
                         .maxByOrNull { it.versionCode }
                         ?: throw IllegalStateException(context.getString(R.string.missing_plugin_not_found))
-                    PluginManager.install(context, plugin.repositoryUrl, entry)
+                    PluginManager.install(context, repo, entry)
                 }
             }
         }
