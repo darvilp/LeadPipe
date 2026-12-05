@@ -31,7 +31,7 @@ public class CommentsFragment extends BaseListInfoFragment<CommentsInfoItem, Com
     public CommentsInfoItem preComment;
 
     private TextView emptyStateDesc;
-    private CommentsSortChips sortChips;
+    private CommentsSortMenu sortMenu;
     private int sortOrder = -1;
 
     public static CommentsFragment getInstance(final int serviceId, final String url,
@@ -88,7 +88,7 @@ public class CommentsFragment extends BaseListInfoFragment<CommentsInfoItem, Com
         super.initViews(rootView, savedInstanceState);
 
         emptyStateDesc = rootView.findViewById(R.id.empty_state_desc);
-        sortChips = new CommentsSortChips(rootView.findViewById(R.id.comment_sort), order -> {
+        sortMenu = new CommentsSortMenu(rootView.findViewById(R.id.comment_sort), order -> {
             sortOrder = order;
             startLoading(false);
             itemsList.scrollToPosition(0);
@@ -116,6 +116,15 @@ public class CommentsFragment extends BaseListInfoFragment<CommentsInfoItem, Com
                              @Nullable final ViewGroup container,
                              @Nullable final Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_comments, container, false);
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (sortMenu != null) {
+            sortMenu.dismiss();
+            sortMenu = null;
+        }
+        super.onDestroyView();
     }
 
     @Override
@@ -172,7 +181,7 @@ public class CommentsFragment extends BaseListInfoFragment<CommentsInfoItem, Com
 
         if (replies == null && preComment == null) {
             sortOrder = result.getSortOrder();
-            sortChips.update(result);
+            sortMenu.update(result);
         }
 
         emptyStateDesc.setText(
