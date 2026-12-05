@@ -28,6 +28,7 @@ on:
       - candidate/leadpipe-5.6.2.46
       - candidate/leadpipe-5.6.2.47
       - candidate/leadpipe-5.6.2.48
+      - candidate/leadpipe-5.6.2.49
       - feat/sponsorblock-server-urls
     tags:
       - leadpipe/v*
