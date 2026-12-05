@@ -82,10 +82,8 @@ public class ManagedMediaSourcePlaylist {
         if (index < 0 || index > managedSources.size() || count <= 0) {
             return;
         }
-        final List<ManagedMediaSource> placeholders =
-                Collections.nCopies(count, PlaceholderMediaSource.COPY);
-        internalSource.addMediaSources(index, placeholders);
-        managedSources.addAll(index, placeholders);
+        internalSource.addMediaSources(index, Collections.nCopies(count, PlaceholderMediaSource.COPY));
+        managedSources.addAll(index, Collections.nCopies(count, PlaceholderMediaSource.COPY));
     }
 
     /**
