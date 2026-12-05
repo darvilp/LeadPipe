@@ -445,6 +445,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     @Override
     protected void initViews(final View rootView, final Bundle savedInstanceState) {
+        infoListAdapter.setResolveShortsUploaders(true);
         super.initViews(rootView, savedInstanceState);
 
         searchBinding.suggestionsList.setAdapter(suggestionListAdapter);
