@@ -3,8 +3,10 @@ package org.schabi.newpipe.player
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.os.IBinder
 import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -88,9 +90,21 @@ class PlayerUpNextActionTest {
                         }
                         if (option == null) SystemClock.sleep(100)
                     }
-                    val menuItem = checkNotNull(option)
-                    val clickTarget = menuItem.takeIf { it.isClickable } ?: menuItem.parent
-                    assertTrue(checkNotNull(clickTarget).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                    val bounds = Rect()
+                    checkNotNull(option).getBoundsInScreen(bounds)
+                    assertTrue("The whole-queue option should be visible", !bounds.isEmpty)
+                    val downTime = SystemClock.uptimeMillis()
+                    for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                        val event = MotionEvent.obtain(
+                            downTime, SystemClock.uptimeMillis(), action,
+                            bounds.exactCenterX(), bounds.exactCenterY(), 0,
+                        )
+                        try {
+                            instrumentation.sendPointerSync(event)
+                        } finally {
+                            event.recycle()
+                        }
+                    }
 
                     val addedBy = SystemClock.uptimeMillis() + 10_000
                     var observed = emptyList<String>()
