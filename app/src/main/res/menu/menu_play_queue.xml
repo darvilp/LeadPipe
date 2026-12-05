@@ -4,11 +4,17 @@
     tools:context=".player.PlayQueueActivity">
 
     <item
+        android:id="@+id/action_add_from_up_next"
+        android:title="@string/play_queue_add_from_up_next"
+        app:actionLayout="@layout/play_queue_up_next_action"
+        app:showAsAction="always" />
+
+    <item
         android:id="@+id/action_append_playlist"
         android:icon="@drawable/ic_playlist_add"
         android:title="@string/add_to_playlist"
         android:visible="true"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="always" />
 
 
     <item

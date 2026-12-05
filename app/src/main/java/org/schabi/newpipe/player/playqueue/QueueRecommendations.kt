@@ -1,0 +1,58 @@
+package org.schabi.newpipe.player.playqueue
+
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.extractor.stream.StreamType
+import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
+import org.schabi.newpipe.player.music.MusicMode
+
+internal object QueueRecommendations {
+    private const val UP_NEXT_BATCH_SIZE = 10
+    private const val MAX_ADDITIONAL_SEEDS = 4
+    private const val MAX_AUTOMATIC_CANDIDATES = 25
+
+    fun relatedStreams(info: StreamInfo): Sequence<StreamInfoItem> =
+        info.relatedItems.orEmpty().asSequence().filterIsInstance<StreamInfoItem>()
+
+    fun upNextBatch(info: StreamInfo): List<StreamInfoItem> =
+        relatedStreams(info).filter(::isPlayable).take(UP_NEXT_BATCH_SIZE).toList()
+
+    fun additionalSeeds(items: List<PlayerMediaItem>, currentIndex: Int): List<PlayerMediaItem> {
+        val others = items.filterIndexed { index, _ -> index != currentIndex }
+        val count = minOf(MAX_ADDITIONAL_SEEDS, others.size)
+        if (count < 2) return others
+        return List(count) { index ->
+            val seedIndex = (index.toLong() * others.lastIndex / (count - 1)).toInt()
+            others[seedIndex]
+        }
+    }
+
+    fun mixBatches(batches: List<List<StreamInfoItem>>): List<StreamInfoItem> =
+        (0 until UP_NEXT_BATCH_SIZE).asSequence()
+            .flatMap { index -> batches.asSequence().mapNotNull { it.getOrNull(index) } }
+            .take(UP_NEXT_BATCH_SIZE)
+            .toList()
+
+    fun nextAutomatic(
+        candidates: Sequence<StreamInfoItem>,
+        queued: List<PlayerMediaItem>,
+    ): StreamInfoItem? {
+        val alreadyQueued = queued.mapTo(HashSet()) { key(it.serviceId, it.url) }
+        return candidates.filter(::isPlayable).take(MAX_AUTOMATIC_CANDIDATES)
+            .firstOrNull { key(it.serviceId, it.url) !in alreadyQueued }
+    }
+
+    private fun isPlayable(item: StreamInfoItem): Boolean = when (item.streamType) {
+        StreamType.VIDEO_STREAM, StreamType.AUDIO_STREAM, StreamType.LIVE_STREAM,
+        StreamType.AUDIO_LIVE_STREAM -> true
+        else -> false
+    }
+
+    private fun key(serviceId: Int, url: String): Pair<Int, String> {
+        val canonicalUrl = if (serviceId == ServiceList.YouTube.serviceId) {
+            MusicMode.canonicalUrl(url)
+        } else url
+        return serviceId to canonicalUrl
+    }
+}

@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
+import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.QueueSnapshot
 
@@ -14,7 +15,9 @@ class MusicRecommendationsTest {
         val duplicate = song("aaaaAAAAaaa", "The Artist")
         val unrelated = song("bbbbBBBBbbb", "Other Artist")
         val next = song("ccccCCCCccc", "The Artist")
-        val queued = listOf("https://www.youtube.com/watch?v=aaaaAAAAaaa")
+        val queued = listOf(PlayerMediaItem.forStreamInfoItem(
+            duplicate, "https://www.youtube.com/watch?v=aaaaAAAAaaa",
+        ))
 
         assertEquals(next, MusicRecommendations.nextTrack(
             "The Artist - Topic", listOf(duplicate, unrelated, next), queued,

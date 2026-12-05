@@ -1,5 +1,7 @@
 package org.schabi.newpipe.player
 
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Single
@@ -13,25 +15,22 @@ import org.schabi.newpipe.player.helper.PlayerHelper
 import org.schabi.newpipe.player.music.MusicMode
 import org.schabi.newpipe.player.music.MusicRecommendations
 import org.schabi.newpipe.player.playqueue.PlayQueue
+import org.schabi.newpipe.player.playqueue.QueueRecommendations
+import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 import org.schabi.newpipe.util.ExtractorHelper
-import java.util.concurrent.Executors
-import java.util.concurrent.Future
-import java.util.concurrent.ScheduledExecutorService
-import java.util.concurrent.TimeUnit.MILLISECONDS
 import java.util.concurrent.TimeUnit.SECONDS
 
 /**
  * Owns the auto-queue feature: appending the next related stream when the queue is about to run
- * out, the round-play part chain detection and the delayed enqueue timer. The scheduled executor
- * and the pending [Future] live here, so [Player] only has to cancel the timer on teardown.
+ * out, the round-play part chain detection and the delayed enqueue timer.
  */
 class AutoQueueController(private val player: Player) {
 
     private val context = player.context
     private val prefs = player.prefs
 
-    private var enqueueTimer: Future<*>? = null
-    private val executor: ScheduledExecutorService = Executors.newScheduledThreadPool(2)
+    private val handler = Handler(Looper.getMainLooper())
+    private var enqueueTimer: Runnable? = null
     private val musicSearch = SerialDisposable()
     private var musicQueue: PlayQueue? = null
     private var musicSeedId: String? = null
@@ -46,11 +45,14 @@ class AutoQueueController(private val player: Player) {
     }
 
     fun cancelEnqueueTimer() {
-        enqueueTimer?.cancel(true)
+        enqueueTimer?.let { handler.removeCallbacks(it) }
+        enqueueTimer = null
     }
 
     fun maybeAutoQueueNextStream(info: StreamInfo, forceEnqueue: Boolean) {
         val playQueue = player.playQueue ?: return
+        val selected = playQueue.item ?: return
+        if (playQueue.isDisposed || player.currentMetadata?.uuid != selected.uuid) return
         if (playQueue.isMusicMode) {
             if (!forceEnqueue) maybeAutoQueueMusic(playQueue, info)
             return
@@ -66,9 +68,13 @@ class AutoQueueController(private val player: Player) {
                 && queueParts.zipWithNext().all { (a, b) -> a.first == b.first && a.second + 1 == b.second }
                 && partitions.size > p
             ) {
-                playQueue.appendAutoQueued(
-                    PlayerHelper.getAutoQueuedSinglePlayQueue(partitions[p]).streams
+                val nextPart = QueueRecommendations.nextAutomatic(
+                    sequenceOf(partitions[p]), playQueue.streams,
                 )
+                if (nextPart != null) {
+                    playQueue.appendAutoQueued(SinglePlayQueue(nextPart).streams)
+                    return
+                }
             }
         }
 
@@ -78,13 +84,16 @@ class AutoQueueController(private val player: Player) {
             return
         }
 
-        val dontAutoQueueLongVideos = prefs.getBoolean(
-            context.getString(R.string.dont_auto_queue_long_key), true
+        val roundPlay = info.serviceId == ServiceList.BiliBili.serviceId && info.isRoundPlayStream
+        val skipLongVideos = !roundPlay && prefs.getBoolean(
+            context.getString(R.string.dont_auto_queue_long_key), true,
         )
-
-        // auto queue when starting playback on the last item when not repeating
-        val autoQueue = PlayerHelper.autoQueueOf(info, playQueue.streams, dontAutoQueueLongVideos)
-        autoQueue?.let { playQueue.appendAutoQueued(it.streams) }
+        val candidates = QueueRecommendations.relatedStreams(info).filter {
+            !skipLongVideos || it.duration < 360
+        }
+        QueueRecommendations.nextAutomatic(candidates, playQueue.streams)?.let {
+            playQueue.appendAutoQueued(SinglePlayQueue(it).streams)
+        }
     }
 
     fun clearMusicSearch() {
@@ -137,7 +146,7 @@ class AutoQueueController(private val player: Player) {
             player.repeatMode == RepeatMode.OFF && MusicMode.autoQueueEnabled(context)
 
     private fun appendMusicSuggestion(queue: PlayQueue, artist: String, tracks: List<StreamInfoItem>) {
-        MusicRecommendations.nextTrack(artist, tracks, queue.streams.map { it.url })?.let {
+        MusicRecommendations.nextTrack(artist, tracks, queue.streams)?.let {
             queue.appendAutoQueued(MusicMode.queueFor(it).streams)
         }
     }
@@ -149,14 +158,17 @@ class AutoQueueController(private val player: Player) {
      * @param streamInfo the current stream info, which must be a round-play stream
      */
     fun scheduleRoundPlayAutoQueue(streamInfo: StreamInfo) {
-        val timer = enqueueTimer
-        if (timer == null || timer.isDone || timer.isCancelled) {
-            enqueueTimer = executor.schedule(
-                { maybeAutoQueueNextStream(streamInfo, true) },
-                Math.max(player.duration - player.currentPosition - 1000, 0),
-                MILLISECONDS,
-            )
+        if (enqueueTimer != null) return
+        val queue = player.playQueue ?: return
+        val seedId = queue.item?.uuid ?: return
+        val task = Runnable {
+            enqueueTimer = null
+            if (player.playQueue === queue && queue.item?.uuid == seedId) {
+                maybeAutoQueueNextStream(streamInfo, true)
+            }
         }
+        enqueueTimer = task
+        handler.postDelayed(task, maxOf(player.duration - player.currentPosition - 1000, 0))
     }
 
     private companion object {

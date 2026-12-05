@@ -1,13 +1,24 @@
 package org.schabi.newpipe.player
 
+import android.util.Log
 import android.view.View
+import android.widget.Toast
+import androidx.appcompat.widget.PopupMenu
+import androidx.appcompat.widget.TooltipCompat
 import androidx.fragment.app.FragmentManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
+import io.reactivex.rxjava3.core.Flowable
+import io.reactivex.rxjava3.core.Single
+import io.reactivex.rxjava3.disposables.SerialDisposable
+import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.QueueItemMenuUtil
 import org.schabi.newpipe.R
+import org.schabi.newpipe.databinding.PlayQueueUpNextActionBinding
 import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.fragments.OnScrollBelowItemsListener
 import org.schabi.newpipe.info_list.StreamSegmentAdapter
 import org.schabi.newpipe.info_list.StreamSegmentItem
@@ -19,7 +30,11 @@ import org.schabi.newpipe.player.playqueue.PlayQueueAdapter
 import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder
 import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback
+import org.schabi.newpipe.player.playqueue.QueueRecommendations
+import org.schabi.newpipe.player.playqueue.SinglePlayQueue
+import org.schabi.newpipe.util.ExtractorHelper
 import org.schabi.newpipe.util.StreamTypeUtil
+import java.util.concurrent.TimeUnit
 
 /**
  * Owns the play-queue and stream-segments panels of a [Player].
@@ -36,6 +51,7 @@ class PlayerQueueController(private val player: Player) {
     private var segmentsAdapter: StreamSegmentAdapter? = null
     private var itemTouchHelper: ItemTouchHelper? = null
     private var removalSnackbar: Snackbar? = null
+    private val wholeQueueRequest = SerialDisposable()
 
     private var queueVisible = false
     private var segmentsVisible = false
@@ -58,6 +74,7 @@ class PlayerQueueController(private val player: Player) {
     }
 
     fun disposeAdapters() {
+        wholeQueueRequest.set(null)
         dismissRemovalUndo()
         player.binding?.itemsListHeaderDuration?.clearQueue()
         queueAdapter?.let {
@@ -94,6 +111,79 @@ class PlayerQueueController(private val player: Player) {
     fun dismissRemovalUndo() {
         removalSnackbar?.dismiss()
         removalSnackbar = null
+    }
+
+    fun bindUpNextAction(binding: PlayQueueUpNextActionBinding) {
+        TooltipCompat.setTooltipText(binding.addFromCurrent, binding.addFromCurrent.contentDescription)
+        TooltipCompat.setTooltipText(binding.addFromOptions, binding.addFromOptions.contentDescription)
+        binding.addFromCurrent.setOnClickListener {
+            val queue = player.playQueue ?: return@setOnClickListener
+            appendUpNext(queue, currentUpNext(queue))
+        }
+        binding.addFromOptions.setOnClickListener { anchor ->
+            PopupMenu(anchor.context, anchor).apply {
+                menu.add(R.string.play_queue_add_from_whole_queue)
+                setOnMenuItemClickListener {
+                    addFromWholeQueue()
+                    true
+                }
+                show()
+            }
+        }
+    }
+
+    private fun currentUpNext(queue: PlayQueue): List<StreamInfoItem> {
+        val metadata = player.currentMetadata ?: return emptyList()
+        if (metadata.uuid != queue.item?.uuid) return emptyList()
+        val info = metadata.maybeStreamInfo.orElse(null) ?: return emptyList()
+        return QueueRecommendations.upNextBatch(info)
+    }
+
+    private fun addFromWholeQueue() {
+        val queue = player.playQueue ?: return
+        if (queue.isDisposed) return
+        val current = currentUpNext(queue)
+        val seeds = QueueRecommendations.additionalSeeds(queue.streams, queue.index)
+        if (seeds.isEmpty()) {
+            appendUpNext(queue, current)
+            return
+        }
+        if (wholeQueueRequest.get()?.isDisposed == false) return
+
+        Toast.makeText(player.context, R.string.play_queue_loading_up_next, Toast.LENGTH_SHORT).show()
+        wholeQueueRequest.set(Flowable.fromIterable(seeds)
+            .concatMapEager { seed ->
+                Single.defer { ExtractorHelper.getStreamInfo(seed.serviceId, seed.url, false) }
+                    .subscribeOn(Schedulers.io())
+                    .timeout(8, TimeUnit.SECONDS)
+                    .map(QueueRecommendations::upNextBatch)
+                    .onErrorReturn {
+                        Log.d(Player.TAG, "Could not load Up Next for a queue entry", it)
+                        emptyList()
+                    }
+                    .toFlowable()
+            }
+            .toList()
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ batches ->
+                appendUpNext(queue, QueueRecommendations.mixBatches(listOf(current) + batches))
+            }, { error ->
+                Log.w(Player.TAG, "Could not load Up Next for the queue", error)
+                appendUpNext(queue, current)
+            }))
+    }
+
+    private fun appendUpNext(queue: PlayQueue, items: List<StreamInfoItem>) {
+        if (queue !== player.playQueue || queue.isDisposed) return
+        if (items.isEmpty()) {
+            Toast.makeText(player.context, R.string.play_queue_up_next_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        queue.enqueueInOrder(SinglePlayQueue(items, 0).streams, false)
+        val message = player.context.resources.getQuantityString(
+            R.plurals.play_queue_up_next_added, items.size, items.size,
+        )
+        Toast.makeText(player.context, message, Toast.LENGTH_SHORT).show()
     }
 
     fun openQueueItemMenu(
@@ -153,6 +243,9 @@ class PlayerQueueController(private val player: Player) {
         player.binding.shuffleButton.visibility = View.VISIBLE
         player.binding.repeatButton.visibility = View.VISIBLE
         player.binding.addToPlaylistButton.visibility = View.VISIBLE
+        val upNext = player.binding.upNextAction
+        upNext.root.visibility = View.VISIBLE
+        bindUpNextAction(upNext)
 
         player.hideControls(0L, 0L)
         player.binding.itemsListPanel.requestFocus()
@@ -194,6 +287,7 @@ class PlayerQueueController(private val player: Player) {
         player.binding.shuffleButton.visibility = View.GONE
         player.binding.repeatButton.visibility = View.GONE
         player.binding.addToPlaylistButton.visibility = View.GONE
+        player.binding.upNextAction.root.visibility = View.GONE
 
         player.hideControls(0L, 0L)
         player.binding.itemsListPanel.requestFocus()

@@ -3,6 +3,8 @@ package org.schabi.newpipe.player.music
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
+import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
+import org.schabi.newpipe.player.playqueue.QueueRecommendations
 import java.util.Locale
 
 internal object MusicRecommendations {
@@ -12,16 +14,16 @@ internal object MusicRecommendations {
     fun nextTrack(
         artist: String,
         tracks: List<StreamInfoItem>,
-        queuedUrls: List<String>,
+        queued: List<PlayerMediaItem>,
     ): StreamInfoItem? {
         val artistKey = artistName(artist).lowercase(Locale.ROOT)
         if (artistKey.isBlank()) return null
-        val queued = queuedUrls.mapTo(HashSet(), MusicMode::canonicalUrl)
-        return tracks.firstOrNull { track ->
+        val songs = tracks.asSequence().filter { track ->
             track.serviceId == ServiceList.YouTube.serviceId &&
-                (track.streamType == StreamType.VIDEO_STREAM || track.streamType == StreamType.AUDIO_STREAM) &&
                 artistName(track.uploaderName).lowercase(Locale.ROOT) == artistKey &&
-                MusicMode.canonicalUrl(track.url) !in queued
+                (track.streamType == StreamType.VIDEO_STREAM ||
+                    track.streamType == StreamType.AUDIO_STREAM)
         }
+        return QueueRecommendations.nextAutomatic(songs, queued)
     }
 }

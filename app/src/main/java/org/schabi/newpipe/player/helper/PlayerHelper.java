@@ -44,36 +44,24 @@ import com.google.android.exoplayer2.ui.CaptionStyleCompat;
 import com.google.android.exoplayer2.util.MimeTypes;
 
 import org.schabi.newpipe.R;
-import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.MediaFormat;
-import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
-import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.SubtitlesStream;
 import org.schabi.newpipe.extractor.stream.VideoStream;
-import org.schabi.newpipe.extractor.utils.Utils;
 import org.schabi.newpipe.player.PlayerService;
 import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.PlayerPlaybackParameters;
 import org.schabi.newpipe.player.RepeatMode;
-import org.schabi.newpipe.player.mediaitem.PlayerMediaItem;
-import org.schabi.newpipe.player.playqueue.PlayQueue;
-import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.StreamDataLimit;
 
 import java.lang.annotation.Retention;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Formatter;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 public final class PlayerHelper {
@@ -254,67 +242,6 @@ public final class PlayerHelper {
         }
 
         return cacheKey;
-    }
-
-    /**
-     * Given a {@link StreamInfo} and the existing queue items,
-     * provide the {@link SinglePlayQueue} consisting of the next video for auto queueing.
-     * <p>
-     * This method detects and prevents cycles by naively checking
-     * if a candidate next video's url already exists in the existing items.
-     * </p>
-     * <p>
-     * The first item in {@link StreamInfo#getRelatedItems()} is checked first.
-     * If it is non-null and is not part of the existing items, it will be used as the next stream.
-     * Otherwise, a random stream with non-repeating url will be selected
-     * from the {@link StreamInfo#getRelatedItems()}. Non-stream items are ignored.
-     * </p>
-     *
-     * @param info          currently playing stream
-     * @param existingItems existing items in the queue
-     * @return {@link SinglePlayQueue} with the next stream to queue
-     */
-    @Nullable
-    public static PlayQueue autoQueueOf(@NonNull final StreamInfo info,
-                                        @NonNull final List<PlayerMediaItem> existingItems,
-                                        boolean dontAutoQueueLong) {
-        final Set<String> urls = new HashSet<>(existingItems.size());
-        for (final PlayerMediaItem item : existingItems) {
-            urls.add(item.getUrl());
-        }
-
-        final List<InfoItem> relatedItems = info.getRelatedItems();
-        if (Utils.isNullOrEmpty(relatedItems)) {
-            return null;
-        }
-        if(info.getServiceId() == 5){
-            if (info.isRoundPlayStream()) {
-                return getAutoQueuedSinglePlayQueue((StreamInfoItem) relatedItems.get(0));
-            }
-        }
-
-        // if YouTube, only enqueue the first one since others are not guaranteed to be related
-        if (relatedItems.get(0) instanceof StreamInfoItem && info.getService().getServiceId() == ServiceList.YouTube.getServiceId()
-                && !urls.contains(relatedItems.get(0).getUrl())) {
-            if(!dontAutoQueueLong || ((StreamInfoItem) relatedItems.get(0)).getDuration() < 360){
-                return getAutoQueuedSinglePlayQueue((StreamInfoItem) relatedItems.get(0));
-            } else {
-                return null;
-            }
-        }
-
-        final List<StreamInfoItem> autoQueueItems = new ArrayList<>();
-        for (final InfoItem item : relatedItems) {
-            if (item instanceof StreamInfoItem && !urls.contains(item.getUrl())) {
-                if (!dontAutoQueueLong || ((StreamInfoItem) item).getDuration() < 360) {
-                    autoQueueItems.add((StreamInfoItem) item);
-                }
-            }
-        }
-
-        Collections.shuffle(autoQueueItems);
-        return autoQueueItems.isEmpty()
-                ? null : getAutoQueuedSinglePlayQueue(autoQueueItems.get(0));
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -582,14 +509,6 @@ public final class PlayerHelper {
         return getPreferences(context)
                 .getBoolean(context.getString(R.string.use_inexact_seek_key), false);
     }
-
-    public static SinglePlayQueue getAutoQueuedSinglePlayQueue(
-            final StreamInfoItem streamInfoItem) {
-        // The queue marks the entry as auto-enqueued when it is appended, see
-        // PlayQueue#appendAutoQueued.
-        return new SinglePlayQueue(streamInfoItem);
-    }
-
 
     ////////////////////////////////////////////////////////////////////////////
     // Utils used by player

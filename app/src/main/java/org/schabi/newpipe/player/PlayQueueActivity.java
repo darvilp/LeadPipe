@@ -26,6 +26,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.ActivityPlayerQueueControlBinding;
+import org.schabi.newpipe.databinding.PlayQueueUpNextActionBinding;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.fragments.OnScrollBelowItemsListener;
 import org.schabi.newpipe.player.event.PlayerEventListener;
@@ -107,6 +108,15 @@ public final class PlayQueueActivity extends AppCompatActivity
                 .setVisible(!org.schabi.newpipe.util.DeviceUtils.isTv(this));
         final boolean ready = player != null && player.isModeSwitchReady();
         final PlayQueue queue = player == null ? null : player.getPlayQueue();
+        final View upNext = m.findItem(R.id.action_add_from_up_next).getActionView();
+        if (upNext != null) {
+            final PlayQueueUpNextActionBinding action = PlayQueueUpNextActionBinding.bind(upNext);
+            action.addFromCurrent.setEnabled(ready);
+            action.addFromOptions.setEnabled(ready);
+            if (ready) {
+                player.getQueueController().bindUpNextAction(action);
+            }
+        }
         m.findItem(R.id.action_remove_before_current)
                 .setEnabled(ready && queue != null && queue.getIndex() > 0);
         m.findItem(R.id.action_clear_queue).setEnabled(ready);

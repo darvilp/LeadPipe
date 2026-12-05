@@ -391,6 +391,15 @@
 <string name="play_queue_time_summary">%1$s · %2$s</string>
 <string name="play_queue_remove">Remove</string>
 <string name="play_queue_item_removed">Removed from queue</string>
+<string name="play_queue_add_from_up_next">Add from Up Next</string>
+<string name="play_queue_up_next_options">Up Next options</string>
+<string name="play_queue_add_from_whole_queue">Add from whole queue</string>
+<string name="play_queue_loading_up_next">Loading Up Next suggestions…</string>
+<string name="play_queue_up_next_empty">No Up Next suggestions available</string>
+<plurals name="play_queue_up_next_added">
+    <item quantity="one">Added %d Up Next item</item>
+    <item quantity="other">Added %d Up Next items</item>
+</plurals>
 <string name="clear_play_queue">Clear queue</string>
 <string name="clear_play_queue_confirmation">Stop playback and clear the saved queue?</string>
 <string name="clear_play_queue_failed">Couldn’t clear the saved queue</string>
