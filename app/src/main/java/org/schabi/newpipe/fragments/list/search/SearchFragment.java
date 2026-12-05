@@ -97,6 +97,7 @@ import io.reactivex.rxjava3.subjects.PublishSubject;
 
 public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.InfoItemsPage<?>>
         implements BackPressable, SearchFilterLogic.Callback, SearchFilterDialog.Callback {
+    private static final String ARG_MUSIC_FILTER = "music_filter";
     private static final String YOUTUBE_MUSIC_FILTER_PREFIX = "music_";
     private static final String SEARCH_FILTER_LAST_SERVICE_KEY = "search_filter_last_service";
     private static final String SEARCH_FILTER_LAST_UI_SERVICE_KEY_PREFIX =
@@ -191,13 +192,14 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     ArrayList<Integer> userSelectedSortFilterList = null;
 
-    public static SearchFragment getMusicInstance() {
+    public static SearchFragment getMusicInstance(final String initialFilter) {
         final SearchFragment fragment = new SearchFragment();
         fragment.service = ServiceList.YouTube;
         fragment.setQuery(ServiceList.YouTube.getServiceId(), "", new ArrayList<>(),
                 new ArrayList<>());
         final Bundle args = new Bundle();
         args.putBoolean(MusicMode.ARG_ENABLED, true);
+        args.putString(ARG_MUSIC_FILTER, initialFilter);
         fragment.setArguments(args);
         return fragment;
     }
@@ -1256,7 +1258,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         if (userSelectedContentFilterList == null || userSelectedContentFilterList.isEmpty()) {
             userSelectedContentFilterList = new ArrayList<>();
             final FilterItem defaultFilter = isMusicMode()
-                    ? MusicMode.filter(MusicMode.SONGS) : service.getSearchQHFactory().getFilterItem(0);
+                    ? MusicMode.filter(requireArguments()
+                            .getString(ARG_MUSIC_FILTER, MusicMode.SONGS))
+                    : service.getSearchQHFactory().getFilterItem(0);
             if (defaultFilter != null) {
                 userSelectedContentFilterList.add(defaultFilter.getIdentifier());
             }

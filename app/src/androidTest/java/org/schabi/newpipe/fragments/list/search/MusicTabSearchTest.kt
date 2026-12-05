@@ -7,6 +7,8 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.viewpager.widget.ViewPager
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,13 +17,46 @@ import org.junit.runner.RunWith
 import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.R
 import org.schabi.newpipe.fragments.MainFragment
+import org.schabi.newpipe.fragments.MusicFragment
 import org.schabi.newpipe.player.music.MusicMode
 import org.schabi.newpipe.settings.tabs.Tab
 import org.schabi.newpipe.settings.tabs.TabsManager
 import org.schabi.newpipe.util.NavigationHelper
+import org.schabi.newpipe.util.ServiceHelper
 
 @RunWith(AndroidJUnit4::class)
 class MusicTabSearchTest {
+    @Test
+    fun shortcutsOpenSearchWithTheChosenMusicFilter() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val manager = activity.supportFragmentManager
+                manager.executePendingTransactions()
+                val music = MusicFragment()
+                manager.beginTransaction().replace(R.id.fragment_holder, music).commitNow()
+
+                MusicMode.filters.forEachIndexed { index, filter ->
+                    val shortcuts = music.requireView().findViewById<ChipGroup>(
+                        R.id.music_search_filters,
+                    )
+                    assertEquals(MusicMode.filters.size, shortcuts.childCount)
+                    val shortcut = shortcuts.getChildAt(index) as Chip
+                    assertEquals(
+                        ServiceHelper.getTranslatedFilterString(filter, activity),
+                        shortcut.text.toString(),
+                    )
+                    assertTrue(shortcut.performClick())
+                    manager.executePendingTransactions()
+
+                    val search = manager.findFragmentById(R.id.fragment_holder) as SearchFragment
+                    assertTrue(search.requireArguments().getBoolean(MusicMode.ARG_ENABLED))
+                    assertEquals(filter, search.selectedContentFilter.single().name)
+                    assertTrue(manager.popBackStackImmediate())
+                }
+            }
+        }
+    }
+
     @Test
     fun toolbarSearchDefaultsToSongsOnTheMusicTab() {
         val context = ApplicationProvider.getApplicationContext<Context>()
