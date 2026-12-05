@@ -1,9 +1,14 @@
-# LeadPipe 5.6.2.49
+# LeadPipe 5.6.2.50
 
 Try the Music prototype from **Settings → Appearance → Content of main page → Add → Music**.
 
 - Search YouTube Music for songs, albums, artists, or playlists. Tap a song to start background audio from the list. Albums offer **Play all** and **Shuffle**.
 - The toolbar search opens YouTube Music with Songs selected when the Music tab is active.
+- The Music tab has shortcuts for Songs, Albums, Artists, and Playlists.
+- Tap quick enqueue on an album or playlist to append its tracks in order. Hold to put the tracks immediately after the playing item.
+- **Add from Up Next** sits next to **Add to playlist**. Tap to add suggestions from the current item, or use the arrow to draw suggestions from across the queue.
+- Automatic suggestions skip entries already in the queue. Explicit enqueues can add the same entry again.
+- YouTube album headers show the generated **Album** label in place of **I-albhamu**.
 - When SponsorBlock is enabled and a track has **Music: Non-Music Section** markers, a Music queue skips those sections automatically.
 - **Auto-enqueue music** extends a Music queue with unqueued songs by the current artist from YouTube Music search. The Music tab has a switch for this setting and an entry point to the existing play queue.
 - The current Music queue restores paused in the background player after an app restart.
