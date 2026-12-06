@@ -1,6 +1,6 @@
 # LeadPipe release channel
 
-Download APKs from GitHub Releases. The maintained branch is `unofficial/all-features`. Push the exact client and extractor revisions and verify their availability before publishing.
+Download APKs from [LeadPipe Releases](https://github.com/darvilp/LeadPipe/releases). The release branch is [`unofficial/all-features`](https://github.com/darvilp/LeadPipe/tree/unofficial/all-features). Push the exact client and extractor revisions and verify their availability before publishing.
 
 The release application ID is `InfinityLoop1309.NewPipeEnhanced.debug.allfeatures`, matching existing installations. The release variant is **not debuggable** and its display label is **LeadPipe**. LeadPipe checks the fork’s published regular releases when update notifications are enabled or when the user chooses **Check for updates**. Update notifications open the compatible APK download or the release page in the browser.
 
@@ -14,7 +14,7 @@ Use the four-part value in Android `versionName` and the GitHub release title. I
 
 From `5.6.0.25` onward, use tag `leadpipe/v<version_name>` and assets named `LeadPipe-<version_name>-<commit>-<UTC timestamp>-<abi>.apk`. The updater compares the LeadPipe release counter and chooses the APK for the device ABI.
 
-The `5.6.0.24` bridge is the sole exception. Its app version and release title use the four-part number. Its manifest sets `legacy_release_tag` to `all-features/v5.6.0-unofficial.24`, and its published APKs use `PipePipe-all-features-5.6.0-unofficial.24-<commit>-<UTC timestamp>-<abi>.apk` so `.23` can find and download the bridge. The bridge opens that legacy tag for its release notes. Remove `legacy_release_tag` when preparing `.25`. After the first release under `leadpipe/v*` becomes Latest, anyone who skipped the bridge can install the current APK directly over `.23`.
+The `5.6.0.24` bridge used `legacy_release_tag` set to `all-features/v5.6.0-unofficial.24`. Its four-part app version and release title introduced the current scheme. The published APK names kept the form `PipePipe-all-features-5.6.0-unofficial.24-<commit>-<UTC timestamp>-<abi>.apk` so `.23` could find and download them. The bridge looks up release notes at that legacy tag. Users who skipped the bridge can install the compatible current APK directly over `.23`.
 
 ## Recreate the source
 
@@ -92,9 +92,9 @@ Keep previous releases and local APK copies. A safe rollback may require rebuild
 
 ## Repository rename
 
-Publish and verify `5.6.0.25` on the existing repo first. Confirm that `.24` finds the new `leadpipe/v5.6.0.25` tag, opens the compatible APK and upgrades in place. Starting with `.25`, the updater looks up releases by GitHub repository ID `1316188248` and checks that returned release and download URLs match the expected owner, repository, tag and asset.
+LeadPipe `5.6.0.25` shipped before the repository rename. Starting with `.25`, the updater looks up releases by GitHub repository ID `1316188248` and checks that returned release and download URLs match the expected owner, repository, tag and asset.
 
-Rename the client repository in place to `darvilp/LeadPipe` and leave the old `PipePipeClient` name unused so GitHub keeps its redirects. Check the old path-based release API, existing release notes and APK URLs, and the repository-ID API after the rename. Update local remotes, the client repository URL in future source manifests, and the app and documentation links. Before shipping the next release, verify that both `.24` and `.25` can find and install it. If the checks fail, keep the existing releases available and resolve the redirect or update endpoint before shipping another build.
+The client repository is now [`darvilp/LeadPipe`](https://github.com/darvilp/LeadPipe). Keep the old `darvilp/PipePipeClient` slug available for GitHub redirects used by existing links and older updater builds. Use the current URL in new documentation and source manifests.
 
 ## Repeat the controlled upgrade probe
 

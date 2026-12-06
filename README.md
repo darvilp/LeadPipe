@@ -1,16 +1,16 @@
 # LeadPipe
 
-LeadPipe is an independently maintained Android fork of PipePipe. It syncs changes from PipePipe and contributes fixes upstream.
+LeadPipe is an independently maintained Android streaming app based on PipePipe. It adds playback queue controls, subscription feed filters, and other features described below.
 
-Find the current APKs and their exact source manifests on [GitHub Releases](https://github.com/darvilp/LeadPipe/releases). Report LeadPipe app issues on the [LeadPipe issue tracker](https://github.com/darvilp/LeadPipe/issues).
+- [Download LeadPipe](https://github.com/darvilp/LeadPipe/releases/latest) for the latest APKs, release notes, and exact source manifests. Installed copies can check for updates from **About** or **Settings → Updates**.
+- [Read the LeadPipe wiki](https://github.com/darvilp/LeadPipe/wiki), including the [Subscription Groups walkthrough](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups) with screenshots.
+- [Report a LeadPipe issue](https://github.com/darvilp/LeadPipe/issues) on the fork's issue tracker.
 
-LeadPipe uses four-part versions. In `5.6.0.24`, `5.6.0` is the PipePipe base and `24` is the LeadPipe release number. The counter keeps increasing across PipePipe updates. See the [versioning policy](release/README.md#versioning).
+LeadPipe uses four-part versions. In `5.6.2.46`, `5.6.2` is the PipePipe base and `46` is the LeadPipe release number. The counter keeps increasing across PipePipe updates. See the [versioning policy](release/README.md#versioning).
 
 ## LeadPipe and PipePipe
 
-See the [Subscription Groups guide](docs/wiki/Subscription-Groups.md) and the [wiki comparison draft](docs/wiki/LeadPipe-vs-PipePipe.md).
-
-See the [latest LeadPipe release notes and APKs](https://github.com/darvilp/LeadPipe/releases/latest).
+The [wiki comparison](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) also lists these features and fixes from the published release line.
 
 ### Features
 
@@ -41,8 +41,8 @@ See the [latest LeadPipe release notes and APKs](https://github.com/darvilp/Lead
 
 | Fix | What changed | Upstream status |
 | --- | --- | --- |
-| Experimental UI thumbnails | Fixes thumbnails that could stay blank in search and other lists until you scrolled away and back. | Open [#136](https://github.com/InfinityLoop1308/PipePipeClient/pull/136) |
-| SponsorBlock crash | Fixes a crash that could occur when pressing Android Home during playback. | Open [#131](https://github.com/InfinityLoop1308/PipePipeClient/pull/131) |
+| Experimental UI thumbnails | Fixes thumbnails that could stay blank in search and other lists until you scrolled away and back. | LeadPipe fix. Upstream PR [#136](https://github.com/InfinityLoop1308/PipePipeClient/pull/136) closed without merging. |
+| SponsorBlock crash | Fixes a crash that could occur when pressing Android Home during playback. | LeadPipe fix. Upstream PR [#131](https://github.com/InfinityLoop1308/PipePipeClient/pull/131) closed without merging. |
 | Queue and playlist dragging | Keeps the list steady and prevents extra reorders when dragging near the edges. | **Merged upstream** in PipePipe 5.6.0 [#118](https://github.com/InfinityLoop1308/PipePipeClient/pull/118) |
 | Long comments with links | Tap the text to collapse a long comment, including replies. Links remain tappable. | LeadPipe fix |
 | Play Queue in landscape | Fixes a crash opening the full queue in landscape and shows elapsed and total playtime above the list. | LeadPipe fix |
@@ -53,8 +53,8 @@ See the [latest LeadPipe release notes and APKs](https://github.com/darvilp/Lead
 
 ## Build and release
 
-Use `python3 tools/release.py --check` to verify signing, toolchain and source pins, then `python3 tools/release.py` to build and export a signed local candidate. The [release runbook](release/README.md) records acceptance and publication steps.
+The [release branch](https://github.com/darvilp/LeadPipe/tree/unofficial/all-features) holds the maintained LeadPipe client. Use the source manifest attached to a release to check out its exact client and extractor revisions. From the release checkout, run `python3 tools/release.py --check` to verify signing, toolchain and source pins, then `python3 tools/release.py` to build a signed candidate. See the [release runbook](release/README.md) for details.
 
 ## Upstream projects and license
 
-LeadPipe builds on [PipePipe](https://codeberg.org/NullPointerException/PipePipe), which is based on [NewPipe](https://github.com/TeamNewPipe/NewPipe). See the [GNU General Public License](LICENSE).
+LeadPipe syncs changes from [PipePipe](https://github.com/InfinityLoop1308/PipePipe) and contributes fixes upstream. PipePipe builds on [NewPipe](https://github.com/TeamNewPipe/NewPipe). See the [GNU General Public License](LICENSE).

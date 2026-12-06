@@ -5,18 +5,18 @@
 > migration records APK/test compilation and JVM results in the workspace ledger.
 
 Validated on 2026-09-23 for `feat/sponsorblock-editor`, based on
-`08b277619ac05a5b227ca53a7fe4cb1958663c4d`. This branch remains separate from the
-all-features release.
+`08b277619ac05a5b227ca53a7fe4cb1958663c4d`. Validation ran on the original
+feature branch before LeadPipe integration.
 
 ## Scope and review
 
-Issues [1](https://github.com/darvilp/PipePipeClient/issues/1),
-[2](https://github.com/darvilp/PipePipeClient/issues/2),
-[3](https://github.com/darvilp/PipePipeClient/issues/3),
-[4](https://github.com/darvilp/PipePipeClient/issues/4),
-[5](https://github.com/darvilp/PipePipeClient/issues/5),
-[6](https://github.com/darvilp/PipePipeClient/issues/6), and
-[7](https://github.com/darvilp/PipePipeClient/issues/7) cover the implementation.
+LeadPipe issues [1](https://github.com/darvilp/LeadPipe/issues/1),
+[2](https://github.com/darvilp/LeadPipe/issues/2),
+[3](https://github.com/darvilp/LeadPipe/issues/3),
+[4](https://github.com/darvilp/LeadPipe/issues/4),
+[5](https://github.com/darvilp/LeadPipe/issues/5),
+[6](https://github.com/darvilp/LeadPipe/issues/6), and
+[7](https://github.com/darvilp/LeadPipe/issues/7) cover the implementation.
 
 The editor has explicit Start/End boundaries, exact millisecond text editing,
 current-position marking, separate seeking, Video start/end, 100 ms adjustments,
@@ -122,5 +122,5 @@ extractor was at `c0cd0d61863f430af86475aaac968fbef245f507`.
 
 Raw logs and screenshots are retained locally under the ignored
 `app/build/sponsorblock-validation/` directory. Device/network/account details
-are excluded from this document and public issue comments. The delivered APK is
-an isolated debug build, not an all-features integration or release artifact.
+are excluded from this document and public issue comments. The APK delivered
+for this validation was an isolated debug build.

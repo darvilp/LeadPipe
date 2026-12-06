@@ -1,3 +1,5 @@
+> Pagina de mai jos este o traducere a fișierului README al proiectului NewPipe. [Documentația LeadPipe](../README.md) · [Descarcă LeadPipe](https://github.com/darvilp/LeadPipe/releases/latest)
+
 <p align="center"><a href="https://newpipe.net"><img src="../assets/new_pipe_icon_5.png" width="150"></a></p> 
 <h2 align="center"><b>NewPipe</b></h2>
 <h4 align="center">Un front-end de streaming „uşor” liber, pentru Android.</h4>

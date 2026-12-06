@@ -1,3 +1,5 @@
+> 아래 내용은 NewPipe README의 번역입니다. [LeadPipe 문서](../README.md) · [LeadPipe 다운로드](https://github.com/darvilp/LeadPipe/releases/latest)
+
 <p align="center"><a href="https://newpipe.net"><img src="../assets/new_pipe_icon_5.png" width="150"></a></p> 
 <h2 align="center"><b>NewPipe</b></h2>
 <h4 align="center">A libre lightweight streaming frontend for Android.</h4>
