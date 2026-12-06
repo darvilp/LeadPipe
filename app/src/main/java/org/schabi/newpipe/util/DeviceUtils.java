@@ -249,7 +249,7 @@ public final class DeviceUtils {
     }
 
     public static boolean isUsingFromAndroidAuto() {
-        return CarConnectionStateReceiver.isCarConnected();
+        return App.getApp().getCarConnectionState().isUsingCarPlayer();
     }
 
     public static Class<? extends Service> getPlayerServiceClass() {
@@ -268,5 +268,6 @@ public final class DeviceUtils {
             : PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
             
         pm.setComponentEnabledSetting(component, newState, PackageManager.DONT_KILL_APP);
+        App.getApp().getCarConnectionState().setAndroidAutoEnabled(!isDisabled);
     }
 }

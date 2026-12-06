@@ -3,11 +3,13 @@ package org.schabi.newpipe.player
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
+import androidx.car.app.connection.CarConnection
 import androidx.core.content.ContextCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -22,6 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.schabi.newpipe.App
 import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.InfoItem.InfoType
@@ -119,6 +122,47 @@ class DurableQueueRestartTest {
         await("Cold enqueue appended to the saved queue") {
             player.playQueue?.ids() == listOf("other", "duplicate", "original", "appended") &&
                 !player.playWhenReady
+        }
+    }
+
+    @Test
+    fun androidAutoDisconnectStopsPlaybackAndSavesTheQueuePosition() {
+        requireProbe()
+        val carService = ComponentName(context, PlayerServiceForAuto::class.java)
+        assumeTrue(context.packageManager.getComponentEnabledSetting(carService) ==
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+        val connection = App.getApp().carConnectionState
+        val expected = QueueSnapshot(
+            listOf(item("car-playing", first), item("car-next", second)),
+            "car-playing", 5000, RepeatMode.OFF.ordinal, null, null,
+        )
+
+        try {
+            val player = startOfflineQueue(
+                checkNotNull(PlayQueue.restore(expected)), PlayerService.PlayerType.AUDIO,
+            ) {
+                connection.onChanged(CarConnection.CONNECTION_TYPE_PROJECTION)
+            }
+            assertTrue(player.service is PlayerServiceForAuto)
+            onMain { player.play() }
+            await("The car player is past the restored position") {
+                player.isPlaying && player.currentPosition >= 5200L
+            }
+            val disconnectPosition = onMain {
+                val position = player.currentPosition
+                connection.onChanged(CarConnection.CONNECTION_TYPE_NOT_CONNECTED)
+                assertFalse(player.playWhenReady)
+                assertTrue(player.exoPlayerIsNull())
+                assertEquals(PlayerService::class.java, DeviceUtils.getPlayerServiceClass())
+                position
+            }
+            await("The last position and both car queue entries are saved") {
+                val saved = file.read() ?: return@await false
+                saved.selectedId == expected.selectedId && saved.positionMs >= disconnectPosition &&
+                    saved.entries.map { it.uuid } == expected.entries.map { it.uuid }
+            }
+        } finally {
+            onMain { connection.onChanged(CarConnection.CONNECTION_TYPE_NOT_CONNECTED) }
         }
     }
 
@@ -306,12 +350,17 @@ class DurableQueueRestartTest {
         return BottomSheetBehavior.from(sheet).state == BottomSheetBehavior.STATE_EXPANDED
     }
 
-    private fun startOfflineQueue(initial: PlayQueue, type: PlayerService.PlayerType): Player {
+    private fun startOfflineQueue(
+        initial: PlayQueue,
+        type: PlayerService.PlayerType,
+        beforeStart: () -> Unit = {},
+    ): Player {
         val ids = initial.ids()
         val selectedId = checkNotNull(initial.item).uuid
         launchMain(launcher = false)
         val fixtures = cacheMedia()
         onMain {
+            beforeStart()
             ContextCompat.startForegroundService(context, NavigationHelper.getPlayerIntent(
                 context, DeviceUtils.getPlayerServiceClass(), initial, false, false,
             ).putExtra(PlayerIntentConstants.PLAYER_TYPE, type.ordinal))
