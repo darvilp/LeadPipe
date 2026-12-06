@@ -28,11 +28,18 @@ internal object QueueRecommendations {
         }
     }
 
-    fun mixBatches(batches: List<List<StreamInfoItem>>): List<StreamInfoItem> =
-        (0 until UP_NEXT_BATCH_SIZE).asSequence()
-            .flatMap { index -> batches.asSequence().mapNotNull { it.getOrNull(index) } }
-            .take(UP_NEXT_BATCH_SIZE)
-            .toList()
+    fun appendUpNext(queue: PlayQueue, batches: List<List<StreamInfoItem>>): Int =
+        synchronized(queue) {
+            val alreadyQueued = queue.streams.mapTo(HashSet()) { key(it.serviceId, it.url) }
+            val additions = (0 until UP_NEXT_BATCH_SIZE).asSequence()
+                .flatMap { index -> batches.asSequence().mapNotNull { it.getOrNull(index) } }
+                .filter { alreadyQueued.add(key(it.serviceId, it.url)) }
+                .take(UP_NEXT_BATCH_SIZE)
+                .map { PlayerMediaItem.forStreamInfoItem(it) }
+                .toList()
+            queue.appendSuggestionsInOrder(additions)
+            additions.size
+        }
 
     fun nextAutomatic(
         candidates: Sequence<StreamInfoItem>,

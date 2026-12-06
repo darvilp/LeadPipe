@@ -397,6 +397,17 @@ public abstract class PlayQueue implements Serializable {
         }
 
         removeUnplayedAutomaticTail();
+        insertInOrder(items, next);
+    }
+
+    /** Appends suggestions while preserving every existing entry, including the automatic tail. */
+    synchronized void appendSuggestionsInOrder(@NonNull final List<PlayerMediaItem> items) {
+        if (!items.isEmpty()) {
+            insertInOrder(items, false);
+        }
+    }
+
+    private void insertInOrder(@NonNull final List<PlayerMediaItem> items, final boolean next) {
         final int index = next ? Math.min(getIndex() + 1, streams.size()) : streams.size();
         if (backup != null) {
             final int originalIndex = next ? backup.indexOf(getItem()) + 1 : backup.size();

@@ -30,14 +30,14 @@ class QueueRecommendationsTest {
     }
 
     @Test
-    fun explicitBatchKeepsRepetitionsAndStopsAtTenPlayableItems() {
-        val repeated = track("aaaaAAAAaaa")
+    fun upNextCandidatesSkipNonStreamsAndStopAtTenPerSource() {
+        val tracks = List(12) { track("track-$it") }
         val info = StreamInfo(0, "fixture", "https://example.invalid/seed", "Current").apply {
             relatedItems = listOf(PlaylistInfoItem(0, "https://example.invalid/list", "Playlist")) +
-                List(12) { repeated }
+                tracks
         }
 
-        assertEquals(List(10) { repeated }, QueueRecommendations.upNextBatch(info))
+        assertEquals(tracks.take(10), QueueRecommendations.upNextBatch(info))
     }
 
     @Test
@@ -52,12 +52,30 @@ class QueueRecommendationsTest {
         val second = track("second")
         val third = track("third")
         val fourth = track("fourth")
-        assertEquals(
-            listOf(first, second, third, fourth, first),
-            QueueRecommendations.mixBatches(
-                listOf(listOf(first, third, first), listOf(second, fourth)),
-            ),
+        val queue = SinglePlayQueue(track("current"))
+        val added = QueueRecommendations.appendUpNext(
+            queue, listOf(listOf(first, third, first), listOf(second, fourth)),
         )
+        assertEquals(4, added)
+        assertEquals(listOf("current", "first", "second", "third", "fourth"), queue.streams.map { it.title })
+    }
+
+    @Test
+    fun repeatingUpNextSkipsExistingVideosAndKeepsTheAutomaticTail() {
+        val queue = SinglePlayQueue(track("current"))
+        val tail = PlayerMediaItem.forStreamInfoItem(track("aaaaAAAAaaa"))
+        queue.appendAutoQueued(listOf(tail))
+        val candidates = listOf(
+            track("aaaaAAAAaaa", "https://music.youtube.com/watch?v=aaaaAAAAaaa"),
+            track("bbbbBBBBbbb"),
+            track("bbbbBBBBbbb", "https://www.youtube.com/watch?v=bbbbBBBBbbb"),
+        )
+
+        assertEquals(1, QueueRecommendations.appendUpNext(queue, listOf(candidates)))
+        assertEquals(0, QueueRecommendations.appendUpNext(queue, listOf(candidates)))
+        assertEquals(listOf("current", "aaaaAAAAaaa", "bbbbBBBBbbb"), queue.streams.map { it.title })
+        assertEquals(tail.uuid, queue.getItem(1)?.uuid)
+        assertEquals(0, queue.index)
     }
 
     private fun track(id: String, url: String = "https://youtu.be/$id"): StreamInfoItem =

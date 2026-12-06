@@ -111,8 +111,7 @@ public final class PlayQueueActivity extends AppCompatActivity
         final View upNext = m.findItem(R.id.action_add_from_up_next).getActionView();
         if (upNext != null) {
             final PlayQueueUpNextActionBinding action = PlayQueueUpNextActionBinding.bind(upNext);
-            action.addFromCurrent.setEnabled(ready);
-            action.addFromOptions.setEnabled(ready);
+            action.getRoot().setEnabled(ready);
             if (ready) {
                 player.getQueueController().bindUpNextAction(action);
             }

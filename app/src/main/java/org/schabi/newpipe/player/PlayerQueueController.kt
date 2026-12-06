@@ -3,8 +3,8 @@ package org.schabi.newpipe.player
 import android.util.Log
 import android.view.View
 import android.widget.Toast
-import androidx.appcompat.widget.PopupMenu
-import androidx.appcompat.widget.TooltipCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.fragment.app.FragmentManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -31,7 +31,6 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder
 import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback
 import org.schabi.newpipe.player.playqueue.QueueRecommendations
-import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 import org.schabi.newpipe.util.ExtractorHelper
 import org.schabi.newpipe.util.StreamTypeUtil
 import java.util.concurrent.TimeUnit
@@ -114,22 +113,19 @@ class PlayerQueueController(private val player: Player) {
     }
 
     fun bindUpNextAction(binding: PlayQueueUpNextActionBinding) {
-        TooltipCompat.setTooltipText(binding.addFromCurrent, binding.addFromCurrent.contentDescription)
-        TooltipCompat.setTooltipText(binding.addFromOptions, binding.addFromOptions.contentDescription)
-        binding.addFromCurrent.setOnClickListener {
+        val button = binding.root
+        button.setOnClickListener {
             val queue = player.playQueue ?: return@setOnClickListener
-            appendUpNext(queue, currentUpNext(queue))
+            appendUpNext(queue, listOf(currentUpNext(queue)))
         }
-        binding.addFromOptions.setOnClickListener { anchor ->
-            PopupMenu(anchor.context, anchor).apply {
-                menu.add(R.string.play_queue_add_from_whole_queue)
-                setOnMenuItemClickListener {
-                    addFromWholeQueue()
-                    true
-                }
-                show()
-            }
+        button.setOnLongClickListener {
+            addFromWholeQueue()
+            true
         }
+        ViewCompat.replaceAccessibilityAction(
+            button, AccessibilityActionCompat.ACTION_LONG_CLICK,
+            button.context.getString(R.string.play_queue_add_from_whole_queue),
+        ) { view, _ -> view.performLongClick() }
     }
 
     private fun currentUpNext(queue: PlayQueue): List<StreamInfoItem> {
@@ -145,7 +141,7 @@ class PlayerQueueController(private val player: Player) {
         val current = currentUpNext(queue)
         val seeds = QueueRecommendations.additionalSeeds(queue.streams, queue.index)
         if (seeds.isEmpty()) {
-            appendUpNext(queue, current)
+            appendUpNext(queue, listOf(current))
             return
         }
         if (wholeQueueRequest.get()?.isDisposed == false) return
@@ -166,22 +162,22 @@ class PlayerQueueController(private val player: Player) {
             .toList()
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ batches ->
-                appendUpNext(queue, QueueRecommendations.mixBatches(listOf(current) + batches))
+                appendUpNext(queue, listOf(current) + batches)
             }, { error ->
                 Log.w(Player.TAG, "Could not load Up Next for the queue", error)
-                appendUpNext(queue, current)
+                appendUpNext(queue, listOf(current))
             }))
     }
 
-    private fun appendUpNext(queue: PlayQueue, items: List<StreamInfoItem>) {
+    private fun appendUpNext(queue: PlayQueue, batches: List<List<StreamInfoItem>>) {
         if (queue !== player.playQueue || queue.isDisposed) return
-        if (items.isEmpty()) {
+        val count = QueueRecommendations.appendUpNext(queue, batches)
+        if (count == 0) {
             Toast.makeText(player.context, R.string.play_queue_up_next_empty, Toast.LENGTH_SHORT).show()
             return
         }
-        queue.enqueueInOrder(SinglePlayQueue(items, 0).streams, false)
         val message = player.context.resources.getQuantityString(
-            R.plurals.play_queue_up_next_added, items.size, items.size,
+            R.plurals.play_queue_up_next_added, count, count,
         )
         Toast.makeText(player.context, message, Toast.LENGTH_SHORT).show()
     }

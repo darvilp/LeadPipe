@@ -3,19 +3,14 @@ package org.schabi.newpipe.player
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.graphics.Rect
 import android.os.IBinder
 import android.os.SystemClock
-import android.view.MotionEvent
-import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.schabi.newpipe.R
 import org.schabi.newpipe.databinding.PlayQueueUpNextActionBinding
 import org.schabi.newpipe.extractor.InfoItem.InfoType
 import org.schabi.newpipe.extractor.stream.StreamInfo
@@ -31,8 +26,7 @@ import java.lang.reflect.Proxy
 @RunWith(AndroidJUnit4::class)
 class PlayerUpNextActionTest {
     @Test
-    fun splitActionAppendsCurrentAndWholeQueueSuggestionsWithoutChangingSelection() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
+    fun tapAppendsUniqueCurrentSuggestionsAndHoldUsesTheWholeQueue() {
         val current = stream("current")
         val other = stream("other")
         val shared = stream("shared")
@@ -75,45 +69,21 @@ class PlayerUpNextActionTest {
                         val binding = PlayQueueUpNextActionBinding.inflate(activity.layoutInflater)
                         activity.setContentView(binding.root)
                         active.queueController.bindUpNextAction(binding)
-                        assertTrue(binding.addFromCurrent.performClick())
+                        assertTrue(binding.root.performClick())
                         assertEquals(listOf("current", "other", "shared", "current-only"), titles(queue))
-                        assertTrue(binding.addFromOptions.performClick())
-                    }
-
-                    val label = instrumentation.targetContext.getString(R.string.play_queue_add_from_whole_queue)
-                    val deadline = SystemClock.uptimeMillis() + 8_000
-                    var option: AccessibilityNodeInfo? = null
-                    while (option == null && SystemClock.uptimeMillis() < deadline) {
-                        val root = instrumentation.uiAutomation.rootInActiveWindow
-                        option = root?.findAccessibilityNodeInfosByText(label)?.firstOrNull {
-                            it.text?.toString() == label
-                        }
-                        if (option == null) SystemClock.sleep(100)
-                    }
-                    val bounds = Rect()
-                    checkNotNull(option).getBoundsInScreen(bounds)
-                    assertTrue("The whole-queue option should be visible", !bounds.isEmpty)
-                    val downTime = SystemClock.uptimeMillis()
-                    for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                        val event = MotionEvent.obtain(
-                            downTime, SystemClock.uptimeMillis(), action,
-                            bounds.exactCenterX(), bounds.exactCenterY(), 0,
-                        )
-                        try {
-                            instrumentation.sendPointerSync(event)
-                        } finally {
-                            event.recycle()
-                        }
+                        assertTrue(binding.root.performClick())
+                        assertEquals(listOf("current", "other", "shared", "current-only"), titles(queue))
+                        assertTrue(binding.root.performLongClick())
                     }
 
                     val addedBy = SystemClock.uptimeMillis() + 10_000
                     var observed = emptyList<String>()
-                    while (observed.size < 7 && SystemClock.uptimeMillis() < addedBy) {
+                    while (observed.size < 5 && SystemClock.uptimeMillis() < addedBy) {
                         scenario.onActivity { observed = titles(queue) }
-                        if (observed.size < 7) SystemClock.sleep(100)
+                        if (observed.size < 5) SystemClock.sleep(100)
                     }
                     assertEquals(
-                        listOf("current", "other", "shared", "current-only", "shared", "other-only", "current-only"),
+                        listOf("current", "other", "shared", "current-only", "other-only"),
                         observed,
                     )
                     scenario.onActivity { assertEquals(0, queue.index) }
