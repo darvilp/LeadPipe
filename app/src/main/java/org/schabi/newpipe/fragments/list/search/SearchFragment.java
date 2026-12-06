@@ -1,6 +1,7 @@
 package org.schabi.newpipe.fragments.list.search;
 
 import static androidx.recyclerview.widget.ItemTouchHelper.Callback.makeMovementFlags;
+import static org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory.MUSIC_ARTISTS;
 import static org.schabi.newpipe.ktx.ViewUtils.animate;
 import static org.schabi.newpipe.util.ExtractorHelper.showMetaInfoInTextView;
 
@@ -52,6 +53,7 @@ import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.Page;
 import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.StreamingService;
+import org.schabi.newpipe.extractor.channel.ChannelInfoItem;
 import org.schabi.newpipe.extractor.channel.ChannelTabInfo;
 import org.schabi.newpipe.extractor.linkhandler.ChannelTabs;
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
@@ -192,10 +194,11 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     ArrayList<Integer> userSelectedSortFilterList = null;
 
-    public static SearchFragment getMusicInstance(final String initialFilter) {
+    public static SearchFragment getMusicInstance(final String initialFilter,
+                                                  final String initialQuery) {
         final SearchFragment fragment = new SearchFragment();
         fragment.service = ServiceList.YouTube;
-        fragment.setQuery(ServiceList.YouTube.getServiceId(), "", new ArrayList<>(),
+        fragment.setQuery(ServiceList.YouTube.getServiceId(), initialQuery, new ArrayList<>(),
                 new ArrayList<>());
         final Bundle args = new Bundle();
         args.putBoolean(MusicMode.ARG_ENABLED, true);
@@ -215,6 +218,19 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             MusicMode.playTrack(requireContext(), selectedItem);
         } else {
             super.onStreamSelected(selectedItem);
+        }
+    }
+
+    @Override
+    protected void openSelectedChannel(final ChannelInfoItem selectedItem) {
+        if (selectedItem.getServiceId() == ServiceList.YouTube.getServiceId()
+                && !selectedContentFilter.isEmpty()
+                && MUSIC_ARTISTS.equals(selectedContentFilter.get(0).getName())
+                && !TextUtils.isEmpty(selectedItem.getName())) {
+            NavigationHelper.openMusicSearchFragment(getFM(), MusicMode.SONGS,
+                    selectedItem.getName());
+        } else {
+            super.openSelectedChannel(selectedItem);
         }
     }
 
