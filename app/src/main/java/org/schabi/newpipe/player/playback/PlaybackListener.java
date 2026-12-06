@@ -69,6 +69,10 @@ public interface PlaybackListener {
     @Nullable
     MediaSource sourceOf(PlayerMediaItem item, StreamInfo info);
 
+    default boolean canPrepareQueueItem(final PlayerMediaItem item) {
+        return true;
+    }
+
     /**
      * Called when the play queue can no longer be played or used.
      * Currently, this means the play queue is empty and complete.

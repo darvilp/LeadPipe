@@ -76,6 +76,7 @@ class PlayerProgressController(private val player: Player) : SeekBar.OnSeekBarCh
         }
 
         val exoPlayer = player.simpleExoPlayer
+        player.updateBufferAheadWindow()
         val currentItem = player.currentItem
 
         // Use duration of currentItem for non-live streams,

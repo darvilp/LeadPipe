@@ -119,3 +119,17 @@ adb -s <device> shell am instrument -w -e queueActivityProbe true \
 ```
 
 Require both cases to pass: the dragged first row is playing, and another row is playing. Each one-row drag must reorder once and leave the viewport at position 0. This debug regression does not replace acceptance of the signed release APK on the target phone.
+
+## Buffer ahead prototype
+
+The build flag defaults off. For a local debug playback probe with the prototype enabled, use a disposable emulator or test device.
+
+```bash
+./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest \
+  -PbufferAheadPrototype=true \
+  -Pandroid.testInstrumentationRunnerArguments.class=org.schabi.newpipe.player.BufferAheadPlaybackTest
+```
+
+The probe uses two local media endpoints with unique cache keys. It requires the second item to be cached while the first is playing. It then rejects requests for the second item and requires a fresh player to advance ten seconds without issuing another request. Run the JVM suite with the flag omitted as the baseline.
+
+For YouTube SABR acceptance, queue two finite videos and repeat in video and screen-off audio. Watch `BufferAhead` in logcat for completion of the current item's buffer and bytes stored for the next item. Interrupt the connection after preloading and confirm the second item starts and advances. Record the buffered lead, bytes preloaded, and bytes subsequently read from cache. Keep the flag off in normal distribution until the device check passes.

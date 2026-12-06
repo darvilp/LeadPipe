@@ -12,6 +12,7 @@ import com.google.android.exoplayer2.upstream.cache.CacheDataSource
 import com.google.android.exoplayer2.upstream.cache.CacheKeyFactory
 import com.google.android.exoplayer2.upstream.cache.LeastRecentlyUsedCacheEvictor
 import com.google.android.exoplayer2.upstream.cache.SimpleCache
+import org.schabi.newpipe.BuildConfig
 import java.io.File
 import java.io.IOException
 
@@ -26,6 +27,7 @@ internal class CacheFactory(
     private val transferListener: TransferListener,
     private val upstream: DataSource.Factory,
     private val cacheKeyFactory: CacheKeyFactory? = null,
+    private val bufferAheadSource: BufferAheadSession.Source? = null,
 ) : DataSource.Factory {
 
     private val cache: SimpleCache = obtainCache(context)
@@ -35,19 +37,36 @@ internal class CacheFactory(
         val upstreamSource = DefaultDataSource.Factory(context, upstream)
             .setTransferListener(transferListener)
             .createDataSource()
+        val defaultSink = CacheDataSink(cache, maxFileSize)
+        val keys = bufferAheadSource?.let { scope ->
+            val base = cacheKeyFactory ?: CacheKeyFactory.DEFAULT
+            CacheKeyFactory { request -> base.buildCacheKey(request).also(scope::onCacheAccess) }
+        } ?: cacheKeyFactory
+        val cacheEvents = bufferAheadSource?.let { scope ->
+            object : CacheDataSource.EventListener {
+                override fun onCachedBytesRead(cacheSizeBytes: Long, cachedBytesRead: Long) {
+                    if (scope.isCurrent && scope.nextWritten.get() > 0) {
+                        Log.d(TAG_PREFETCH, "Read cached bytes for preloaded item=$cachedBytesRead")
+                    }
+                }
+
+                override fun onCacheIgnored(reason: Int) = Unit
+            }
+        }
         return CacheDataSource(
             cache,
             upstreamSource,
             FileDataSource(),
-            CacheDataSink(cache, maxFileSize),
+            bufferAheadSource?.let { BufferAheadCacheSink(defaultSink, it) } ?: defaultSink,
             CACHE_FLAGS,
-            null,
-            cacheKeyFactory,
+            cacheEvents,
+            keys,
         )
     }
 
     companion object {
         private const val TAG = "CacheFactory"
+        private const val TAG_PREFETCH = "BufferAhead"
         private const val CACHE_FOLDER_NAME = "exoplayer"
         private const val CACHE_FLAGS = CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR
 
@@ -60,7 +79,11 @@ internal class CacheFactory(
             if (!cacheDir.exists()) {
                 cacheDir.mkdir()
             }
-            val evictor = LeastRecentlyUsedCacheEvictor(PlayerHelper.getPreferredCacheSize())
+            val evictor = if (BuildConfig.BUFFER_AHEAD_PROTOTYPE) {
+                BufferAheadCacheEvictor(BufferAheadSession.DISK_BYTES)
+            } else {
+                LeastRecentlyUsedCacheEvictor(PlayerHelper.getPreferredCacheSize())
+            }
             val created = try {
                 SimpleCache(cacheDir, evictor, StandaloneDatabaseProvider(context)).also {
                     Log.d(TAG, "initExoPlayerCache: cacheDir = ${cacheDir.absolutePath}")
@@ -94,5 +117,9 @@ internal class CacheFactory(
                 cache.removeResource(key)
             }
         }
+
+        @Synchronized
+        internal fun cachedPrefixLength(key: String, length: Long): Long =
+            sharedCache?.getCachedLength(key, 0, length)?.coerceAtLeast(0L) ?: 0L
     }
 }

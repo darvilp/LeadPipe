@@ -12,6 +12,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** A loopback media response gate: the real player buffers until the test releases the bytes. */
 final class GatedMediaServer implements AutoCloseable {
@@ -21,6 +23,8 @@ final class GatedMediaServer implements AutoCloseable {
     private final ExecutorService requests = Executors.newCachedThreadPool();
     private final CountDownLatch requested = new CountDownLatch(1);
     private final CountDownLatch released = new CountDownLatch(1);
+    private final AtomicBoolean rejecting = new AtomicBoolean();
+    private final AtomicInteger requestsStarted = new AtomicInteger();
 
     GatedMediaServer(final byte[] media) throws IOException {
         this(media, false);
@@ -54,6 +58,14 @@ final class GatedMediaServer implements AutoCloseable {
         released.countDown();
     }
 
+    void rejectMediaRequests() {
+        rejecting.set(true);
+    }
+
+    int requestCount() {
+        return requestsStarted.get();
+    }
+
     private void respond(final Socket socket) {
         try (Socket connection = socket) {
             connection.setSoTimeout(10000);
@@ -82,9 +94,15 @@ final class GatedMediaServer implements AutoCloseable {
                     range = true;
                 }
             }
+            requestsStarted.incrementAndGet();
             requested.countDown();
             released.await();
             final OutputStream output = connection.getOutputStream();
+            if (rejecting.get()) {
+                output.write(("HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0"
+                        + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                return;
+            }
             final String headers = "HTTP/1.1 " + (range ? "206 Partial Content" : "200 OK")
                     + "\r\nContent-Type: " + (playlist ? "application/vnd.apple.mpegurl"
                     : live ? "video/mp2t" : "video/mp4") + "\r\nAccept-Ranges: bytes\r\n"

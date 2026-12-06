@@ -12,6 +12,7 @@ import com.google.android.exoplayer2.source.MediaSource;
 
 import org.reactivestreams.Subscriber;
 import org.reactivestreams.Subscription;
+import org.schabi.newpipe.BuildConfig;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.ktx.ExceptionUtils;
 import org.schabi.newpipe.player.mediaitem.ExoMediaItems;
@@ -36,6 +37,8 @@ import java.io.UnsupportedEncodingException;
 import java.net.UnknownHostException;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -127,6 +130,7 @@ public class MediaSourceManager {
     private final CompositeDisposable loaderReactor;
     @NonNull
     private final Set<String> loadingItems;
+    private final Map<PlayerMediaItem, Disposable> speculativeLoads = new HashMap<>();
 
     @NonNull
     private final StreamInfoResolver streamInfoResolver;
@@ -207,6 +211,7 @@ public class MediaSourceManager {
 
         playQueueReactor.cancel();
         loaderReactor.dispose();
+        speculativeLoads.clear();
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -417,6 +422,19 @@ public class MediaSourceManager {
         debouncedSignal.onNext(System.currentTimeMillis());
     }
 
+    public void requestSourceLoad() {
+        speculativeLoads.entrySet().removeIf(entry -> {
+            final PlayerMediaItem item = entry.getKey();
+            if (playQueue.indexOf(item) >= 0 && playbackListener.canPrepareQueueItem(item)) {
+                return false;
+            }
+            loaderReactor.remove(entry.getValue());
+            loadingItems.remove(item.getUuid());
+            return true;
+        });
+        loadDebounced();
+    }
+
     private void loadImmediate() {
         if (DEBUG) {
             Log.d(TAG, "MediaSource - loadImmediate() called");
@@ -439,7 +457,7 @@ public class MediaSourceManager {
         if (DEBUG) {
             Log.d(TAG, "maybeLoadItem() called.");
         }
-        if (playQueue.indexOf(item) >= playlist.size()) {
+        if (playQueue.indexOf(item) >= playlist.size() || !playbackListener.canPrepareQueueItem(item)) {
             return;
         }
 
@@ -455,6 +473,9 @@ public class MediaSourceManager {
                     /* No exception handling since getLoadedMediaSource guarantees nonnull return */
                     .subscribe(mediaSource -> onMediaSourceReceived(item, mediaSource));
             loaderReactor.add(loader);
+            if (BuildConfig.BUFFER_AHEAD_PROTOTYPE && !item.equals(playQueue.getItem())) {
+                speculativeLoads.put(item, loader);
+            }
         }
     }
 
@@ -499,6 +520,7 @@ public class MediaSourceManager {
         }
 
         loadingItems.remove(item.getUuid());
+        speculativeLoads.remove(item);
 
         final int itemIndex = playQueue.indexOf(item);
         // Only update the playlist timeline for items at the current index or after.
@@ -574,6 +596,7 @@ public class MediaSourceManager {
                 && loaderReactor.size() > MAXIMUM_LOADER_SIZE) {
             loaderReactor.clear();
             loadingItems.clear();
+            speculativeLoads.clear();
         }
     }
 

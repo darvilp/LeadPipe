@@ -52,6 +52,20 @@ class PlayerDataSource(
         PlayerHelper.getProgressiveLoadIntervalBytes(context)
 
     private var nicoWebSocketClient: NicoWebSocketClient? = null
+    private val bufferAheadSource = ThreadLocal<BufferAheadSession.Source>()
+
+    @JvmName("withBufferAheadSource")
+    internal fun <T> withBufferAheadSource(
+        source: BufferAheadSession.Source,
+        resolve: java.util.function.Supplier<T>,
+    ): T {
+        bufferAheadSource.set(source)
+        return try {
+            resolve.get()
+        } finally {
+            bufferAheadSource.remove()
+        }
+    }
 
     init {
         YoutubeProgressiveDashManifestCreator.getCache()
@@ -89,10 +103,19 @@ class PlayerDataSource(
     private fun cached(
         upstream: DataSource.Factory,
         cacheKeyFactory: CacheKeyFactory? = null,
-    ): DataSource.Factory = CacheFactory(context, transferListener, upstream, cacheKeyFactory)
+    ): DataSource.Factory {
+        val scope = bufferAheadSource.get()
+        scope?.registerCacheable()
+        return CacheFactory(context, transferListener, upstream, cacheKeyFactory, scope)
+    }
 
     private fun source(headers: Map<String, String>, cache: Boolean): DataSource.Factory =
-        httpFactory(headers).let { if (cache) cached(it) else cacheless(it) }
+        httpFactory(headers).let {
+            if (cache) cached(it) else {
+                bufferAheadSource.get()?.registerUncacheable()
+                cacheless(it)
+            }
+        }
 
     /** Wraps a custom playback source in the same disk cache used by other media sources. */
     fun getCacheDataSourceFactory(
@@ -132,7 +155,10 @@ class PlayerDataSource(
     fun singleSampleFactory(
         headers: Map<String, String>,
         cache: Boolean,
-    ): SingleSampleMediaSource.Factory = SingleSampleMediaSource.Factory(source(headers, cache))
+    ): SingleSampleMediaSource.Factory {
+        val http = httpFactory(headers)
+        return SingleSampleMediaSource.Factory(if (cache) cached(http) else cacheless(http))
+    }
 
     fun liveHlsFactory(headers: Map<String, String>): HlsMediaSource.Factory =
         HlsMediaSource.Factory(source(headers, cache = false))

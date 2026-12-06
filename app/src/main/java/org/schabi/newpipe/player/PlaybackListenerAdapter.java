@@ -55,6 +55,11 @@ final class PlaybackListenerAdapter implements PlaybackListener {
     }
 
     @Override
+    public boolean canPrepareQueueItem(final PlayerMediaItem item) {
+        return player.canPrepareQueueItem(item);
+    }
+
+    @Override
     public void onPlaybackShutdown() {
         player.onPlaybackShutdown();
     }

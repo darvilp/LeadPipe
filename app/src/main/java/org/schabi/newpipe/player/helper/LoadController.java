@@ -11,12 +11,18 @@ public class LoadController extends DefaultLoadControl {
 
     // buffer ahead after a start or a seek, C.TIME_UNSET = whole buffer
     private final long earlyBufferUs;
+    private final BufferAheadSession bufferAhead;
     private boolean preloadingEnabled = true;
     private long settledSinceUs = Long.MIN_VALUE;
     private long lastPositionUs = Long.MIN_VALUE;
 
     public LoadController(final long earlyBufferUs) {
+        this(earlyBufferUs, null);
+    }
+
+    public LoadController(final long earlyBufferUs, final BufferAheadSession bufferAhead) {
         this.earlyBufferUs = earlyBufferUs;
+        this.bufferAhead = bufferAhead;
     }
 
     @Override
@@ -47,12 +53,16 @@ public class LoadController extends DefaultLoadControl {
         if (!preloadingEnabled) {
             return false;
         }
-        if (earlyBufferUs != C.TIME_UNSET && isSettling(playbackPositionUs)
+        if ((bufferAhead == null || playbackPositionUs >= 0 || !bufferAhead.managesFutureLoading())
+                && earlyBufferUs != C.TIME_UNSET && isSettling(playbackPositionUs)
                 && bufferedDurationUs >= (long) (earlyBufferUs * playbackSpeed)) {
             return false;
         }
-        return super.shouldContinueLoading(
+        final boolean normally = super.shouldContinueLoading(
                 playbackPositionUs, bufferedDurationUs, playbackSpeed);
+        return bufferAhead == null ? normally
+                : bufferAhead.shouldLoad(playbackPositionUs, bufferedDurationUs,
+                        getAllocator().getTotalBytesAllocated(), normally);
     }
 
     private boolean isSettling(final long playbackPositionUs) {

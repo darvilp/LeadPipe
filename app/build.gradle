@@ -27,6 +27,8 @@ android {
         versionCode baseVersionCode
         versionName appVersionName
         buildConfigField "boolean", "UNOFFICIAL_BUILD", "true"
+        buildConfigField "boolean", "BUFFER_AHEAD_PROTOTYPE",
+                providers.gradleProperty("bufferAheadPrototype").map { it.toBoolean() }.getOrElse(false).toString()
         multiDexEnabled true
 
         testInstrumentationRunner providers.gradleProperty("unofficialUpgradeProbe")
