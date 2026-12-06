@@ -1,0 +1,156 @@
+name: Publish approved LeadPipe .52
+
+on:
+  push:
+    branches:
+      - release/publish-leadpipe-5.6.2.52
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'darvilp/LeadPipe'
+    runs-on: ubuntu-24.04
+    env:
+      RELEASE_TAG: leadpipe/v5.6.2.52
+      ACCEPTED_COMMIT: 26444f76d5e7bc92fa268522b6acfc8e1affd3de
+      PREVIOUS_RELEASE_COMMIT: fc0b7a09a6ab5e899a570a33b62fd12972c7e49d
+      BUILD_RUN: '47612725171'
+      ARTIFACT_ID: '15972502032'
+      ARCHIVE_SHA256: 07c6488afe165dbfbb662651b441801cce68e56349a463f8a9d224b13d4531af
+      ARM64_SHA256: 954203f276c48a2848914f26f00472808578f13f733b80e2ac0ff5dc5aaa3a2a
+    steps:
+      - name: Check out the accepted candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: 26444f76d5e7bc92fa268522b6acfc8e1affd3de
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK build tools
+        run: sdkmanager "build-tools;37.0.0"
+
+      - name: Verify the accepted CI assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$ACCEPTED_COMMIT" ]]
+          git merge-base --is-ancestor "$PREVIOUS_RELEASE_COMMIT" "$ACCEPTED_COMMIT"
+          actions="repos/$GITHUB_REPOSITORY/actions"
+          gh api "$actions/runs/$BUILD_RUN" | jq -e --arg sha "$ACCEPTED_COMMIT" '
+            .head_sha == $sha and .head_branch == "candidate/leadpipe-5.6.2.52"
+            and .status == "completed" and .conclusion == "success"
+          '
+          gh api "$actions/artifacts/$ARTIFACT_ID" |
+            jq -e --arg digest "sha256:$ARCHIVE_SHA256" --arg sha "$ACCEPTED_COMMIT" --argjson run "$BUILD_RUN" '
+              .name == "leadpipe-release-assets" and (.expired | not) and .digest == $digest
+              and .workflow_run.id == $run and .workflow_run.head_sha == $sha
+            '
+          archive="$RUNNER_TEMP/accepted-leadpipe.zip"
+          if ! gh api "$actions/artifacts/$ARTIFACT_ID/zip" > "$archive" 2> "$RUNNER_TEMP/asset-download-error"; then
+            echo "Could not download the accepted CI artifact" >&2
+            exit 1
+          fi
+          printf '%s  %s\n' "$ARCHIVE_SHA256" "$archive" | sha256sum --strict -c
+          assets="$RUNNER_TEMP/accepted-leadpipe"
+          mkdir "$assets"
+          unzip -q "$archive" -d "$assets"
+          [[ "$(find "$assets" -maxdepth 1 -type f | wc -l)" == 11 ]]
+          (cd "$assets" && sha256sum --strict -c SHA256SUMS)
+          cmp release/RELEASE_NOTES.md "$assets/RELEASE_NOTES.md"
+          jq -e --arg sha "$ACCEPTED_COMMIT" --slurpfile policy release/source-manifest.json '
+            .client_commit == $sha and (del(.client_commit) == $policy[0])
+          ' "$assets/source-manifest.json"
+          for abi in armeabi-v7a arm64-v8a x86 x86_64; do
+            mapfile -t apks < <(find "$assets" -maxdepth 1 -type f -name "*-$abi.apk")
+            ((${#apks[@]} == 1))
+            name="^LeadPipe-5\.6\.2\.52-${ACCEPTED_COMMIT:0:9}-[0-9]{8}T[0-9]{6}Z-$abi\.apk$"
+            [[ "${apks[0]##*/}" =~ $name ]]
+            python3 tools/verify-unofficial-apk.py "${apks[0]}" --sdk "$ANDROID_HOME" --abi "$abi" \
+              --output-json "$RUNNER_TEMP/verified-$abi.json"
+            cmp "$RUNNER_TEMP/verified-$abi.json" "$assets/apk-manifest-$abi.json"
+          done
+          [[ "$(jq -r .sha256 "$RUNNER_TEMP/verified-arm64-v8a.json")" == "$ARM64_SHA256" ]]
+
+      - name: Promote the accepted build and publish it as Latest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          releases="$repo/releases"
+          assets="$RUNNER_TEMP/accepted-leadpipe"
+          title='LeadPipe 5.6.2.52'
+          [[ "$(gh api "$releases/latest" --jq .tag_name)" == 'leadpipe/v5.6.2.46' ]]
+          channel="$repo/git/refs/heads/unofficial/all-features"
+          channel_sha=$(gh api "$channel" --jq .object.sha)
+          [[ "$channel_sha" == "$PREVIOUS_RELEASE_COMMIT" || "$channel_sha" == "$ACCEPTED_COMMIT" ]]
+
+          # The workflow token creates the tag without starting the ordinary tag rebuild.
+          tag_ref="refs/tags/$RELEASE_TAG"
+          tag_sha=$(git ls-remote origin "$tag_ref" | cut -f1)
+          if [[ -z "$tag_sha" ]]; then
+            gh api --method POST "$repo/git/refs" -f ref="$tag_ref" -f sha="$ACCEPTED_COMMIT" >/dev/null
+          fi
+          [[ "$(gh api "$repo/git/ref/tags/$RELEASE_TAG" --jq .object.sha)" == "$ACCEPTED_COMMIT" ]]
+
+          release_id=$(gh api --paginate "$releases?per_page=100" |
+            jq -rs --arg tag "$RELEASE_TAG" '
+              [.[][] | select(.tag_name == $tag)]
+              | if length > 1 then error("Multiple releases for tag") else .[0].id // "" end
+            ')
+          if [[ -z "$release_id" ]]; then
+            sed -e '1s/ CI candidate$//' \
+              -e 's/This CI candidate enables \*\*Buffer ahead\*\* for testing\./**Buffer ahead** is enabled./' \
+              "$assets/RELEASE_NOTES.md" > "$RUNNER_TEMP/public-release-notes.md"
+            release_id=$(gh api --method POST "$releases" -f tag_name="$RELEASE_TAG" \
+              -f target_commitish="$ACCEPTED_COMMIT" -f name="$title" \
+              -F body=@"$RUNNER_TEMP/public-release-notes.md" -F draft=true -F prerelease=false \
+              -f make_latest=false --jq .id)
+          fi
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          release="$releases/$release_id"
+          gh api "$release" > "$RUNNER_TEMP/draft.json"
+          jq -e --arg tag "$RELEASE_TAG" --arg title "$title" '
+            .tag_name == $tag and .name == $title and .draft and (.prerelease | not)
+          ' "$RUNNER_TEMP/draft.json"
+          for file in "$assets"/*; do
+            name="${file##*/}"
+            expected="sha256:$(sha256sum "$file" | cut -d ' ' -f1)"
+            existing=$(jq -r --arg name "$name" '.assets[] | select(.name == $name) | .digest' "$RUNNER_TEMP/draft.json")
+            if [[ -z "$existing" ]]; then
+              gh release upload "$RELEASE_TAG" "$file" --repo "$GITHUB_REPOSITORY"
+            else
+              [[ "$existing" == "$expected" ]]
+            fi
+          done
+
+          gh api "$release" > "$RUNNER_TEMP/draft.json"
+          jq -e '.assets | length == 11 and all(.state == "uploaded")' "$RUNNER_TEMP/draft.json"
+          for file in "$assets"/*; do
+            expected="sha256:$(sha256sum "$file" | cut -d ' ' -f1)"
+            jq -e --arg name "${file##*/}" --arg digest "$expected" '
+              [.assets[] | select(.name == $name and .digest == $digest)] | length == 1
+            ' "$RUNNER_TEMP/draft.json"
+          done
+          if [[ "$channel_sha" != "$ACCEPTED_COMMIT" ]]; then
+            [[ "$(gh api "$channel" --jq .object.sha)" == "$PREVIOUS_RELEASE_COMMIT" ]]
+            gh api --method PATCH "$channel" -f sha="$ACCEPTED_COMMIT" -F force=false >/dev/null
+          fi
+          [[ "$(gh api "$channel" --jq .object.sha)" == "$ACCEPTED_COMMIT" ]]
+          [[ "$(gh api "$releases/latest" --jq .tag_name)" == 'leadpipe/v5.6.2.46' ]]
+          gh api --method PATCH "$release" -F draft=false -F prerelease=false -f make_latest=true |
+            jq -e --arg tag "$RELEASE_TAG" '
+              select(.tag_name == $tag and (.draft | not) and (.prerelease | not))
+              | {id, tag_name, published_at, html_url}
+            '
