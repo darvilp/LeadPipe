@@ -78,7 +78,9 @@ class MediaBrowserPlaybackPreparer(
             .subscribe(
                 { playQueue ->
                     clearMediaSessionError.run()
-                    NavigationHelper.playOnBackgroundPlayer(context, playQueue, playWhenReady)
+                    NavigationHelper.playOnBackgroundPlayer(
+                        context, playQueue.withMusicMode(), playWhenReady,
+                    )
                 },
                 { throwable ->
                     Log.e(TAG, "Failed to start playback of media ID [$mediaId]", throwable)
