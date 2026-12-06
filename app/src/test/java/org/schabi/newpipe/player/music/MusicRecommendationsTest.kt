@@ -3,29 +3,51 @@ package org.schabi.newpipe.player.music
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
 import org.schabi.newpipe.player.playqueue.PlayQueue
+import org.schabi.newpipe.player.playqueue.QueueRecommendations
 import org.schabi.newpipe.player.playqueue.QueueSnapshot
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 
 class MusicRecommendationsTest {
     @Test
-    fun picksAnUnqueuedSongFromTheSameArtist() {
-        val duplicate = song("aaaaAAAAaaa", "The Artist")
-        val unrelated = song("bbbbBBBBbbb", "Other Artist")
-        val next = song("ccccCCCCccc", "The Artist")
+    fun picksTheFirstUnqueuedSongEvenWhenItIsByADifferentArtist() {
+        val duplicate = song("SbROFJzWNpc", "Smile.dk")
+        val next = song("bbbbBBBBbbb", "Other Artist")
+        val sameArtist = song("ccccCCCCccc", "Smile.dk")
         val queued = listOf(PlayerMediaItem.forStreamInfoItem(
-            duplicate, "https://www.youtube.com/watch?v=aaaaAAAAaaa",
+            duplicate, "https://www.youtube.com/watch?v=SbROFJzWNpc",
         ))
 
-        assertEquals(next, MusicRecommendations.nextTrack(
-            "The Artist - Topic", listOf(duplicate, unrelated, next), queued,
-        ))
-        assertNull(MusicRecommendations.nextTrack(
-            "The Artist", listOf(duplicate, unrelated), queued,
-        ))
+        val songs = MusicRecommendations.songsFromSearch(listOf(duplicate, next, sameArtist))
+        assertEquals(next, QueueRecommendations.nextAutomatic(songs.asSequence(), queued))
+        assertNull(QueueRecommendations.nextAutomatic(sequenceOf(duplicate), queued))
+    }
+
+    @Test
+    fun musicBatchAddsSongsByDifferentArtistsAndSkipsDuplicatesAndOtherResults() {
+        val current = song("SbROFJzWNpc", "Smile.dk")
+        val queue = SinglePlayQueue(current, "https://www.youtube.com/watch?v=SbROFJzWNpc")
+            .withMusicMode()
+        val first = song("bbbbBBBBbbb", "Other Artist")
+        val second = song("ccccCCCCccc", "Two Collaborators")
+        val playlist = PlaylistInfoItem(0, "https://music.youtube.com/playlist?list=PLexample", "Mix")
+        val live = StreamInfoItem(0, "https://www.youtube.com/watch?v=ddddDDDDddd", "Live", StreamType.LIVE_STREAM)
+        val otherService = StreamInfoItem(
+            ServiceList.BiliBili.serviceId, "https://example.invalid/track", "Track", StreamType.VIDEO_STREAM,
+        )
+        val songs = MusicRecommendations.songsFromSearch(
+            listOf(playlist, live, otherService, current, first, second),
+        )
+
+        assertEquals(listOf(current, first, second), songs)
+        assertEquals(2, QueueRecommendations.appendUpNext(queue, listOf(songs)))
+        assertEquals(0, QueueRecommendations.appendUpNext(queue, listOf(songs)))
+        assertEquals(listOf("Smile.dk", "Other Artist", "Two Collaborators"), queue.streams.map { it.uploader })
     }
 
     @Test

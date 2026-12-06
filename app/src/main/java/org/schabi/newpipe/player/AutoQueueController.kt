@@ -127,7 +127,7 @@ class AutoQueueController(private val player: Player) {
         }
         if (artist.isEmpty()) return
         if (lastArtist == artist) {
-            appendMusicSuggestion(queue, artist, lastSongs)
+            appendMusicSuggestion(queue, lastSongs)
             return
         }
         musicSearch.set(
@@ -137,7 +137,7 @@ class AutoQueueController(private val player: Player) {
                     if (canAutoQueueMusic(queue, item.uuid)) {
                         lastArtist = artist
                         lastSongs = songs
-                        appendMusicSuggestion(queue, artist, lastSongs)
+                        appendMusicSuggestion(queue, songs)
                     }
                 }, { error -> Log.w(Player.TAG, "Unable to find an automatic music track", error) })
         )
@@ -148,8 +148,8 @@ class AutoQueueController(private val player: Player) {
             queue.index == queue.size() - 1 && queue.item?.uuid == seedId &&
             player.repeatMode == RepeatMode.OFF && MusicMode.autoQueueEnabled(context)
 
-    private fun appendMusicSuggestion(queue: PlayQueue, artist: String, tracks: List<StreamInfoItem>) {
-        MusicRecommendations.nextTrack(artist, tracks, queue.streams)?.let {
+    private fun appendMusicSuggestion(queue: PlayQueue, tracks: List<StreamInfoItem>) {
+        QueueRecommendations.nextAutomatic(tracks.asSequence(), queue.streams)?.let {
             queue.appendAutoQueued(MusicMode.queueFor(it).streams)
         }
     }
