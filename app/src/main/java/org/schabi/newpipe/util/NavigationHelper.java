@@ -419,8 +419,15 @@ public final class NavigationHelper {
 
     public static void openMusicSearchFragment(final FragmentManager fragmentManager,
                                                final String initialFilter) {
+        openMusicSearchFragment(fragmentManager, initialFilter, "");
+    }
+
+    public static void openMusicSearchFragment(final FragmentManager fragmentManager,
+                                               final String initialFilter,
+                                               final String initialQuery) {
         defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, SearchFragment.getMusicInstance(initialFilter))
+                .replace(R.id.fragment_holder,
+                        SearchFragment.getMusicInstance(initialFilter, initialQuery))
                 .addToBackStack(SEARCH_FRAGMENT_TAG)
                 .commit();
     }

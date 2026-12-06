@@ -509,10 +509,7 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
                         return;
                     }
                     onItemSelected(selectedItem);
-                    NavigationHelper.openChannelFragment(getFM(),
-                            selectedItem.getServiceId(),
-                            selectedItem.getUrl(),
-                            selectedItem.getName());
+                    openSelectedChannel(selectedItem);
                 } catch (final Exception e) {
                     ErrorUtil.showUiErrorSnackbar(
                             BaseListFragment.this, "Opening channel fragment", e);
@@ -659,6 +656,11 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
                 Log.d(TAG, "initItemListLoadScrollListener - " + msg);
             }
         }
+    }
+
+    protected void openSelectedChannel(final ChannelInfoItem selectedItem) {
+        NavigationHelper.openChannelFragment(getFM(), selectedItem.getServiceId(),
+                selectedItem.getUrl(), selectedItem.getName());
     }
 
     protected void openSelectedPlaylist(final PlaylistInfoItem selectedItem) {
