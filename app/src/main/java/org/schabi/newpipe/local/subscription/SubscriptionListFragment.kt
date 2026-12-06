@@ -180,10 +180,9 @@ class SubscriptionListFragment : BaseStateFragment<FeedState>() {
         val order = SubscriptionSortOrder.current(requireContext())
 
         disposables.add(
-            subscriptionManager.getSubscriptions(
+            subscriptionManager.getSubscriptionsForGroup(
                 currentGroupId = groupId,
-                filterQuery = currentQuery,
-                showOnlyUngrouped = false
+                filterQuery = currentQuery
             )
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
