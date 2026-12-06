@@ -1,3 +1,5 @@
+> नीचे दिया गया पृष्ठ NewPipe के README का अनुवाद है। [LeadPipe के दस्तावेज़](../README.md) · [LeadPipe डाउनलोड करें](https://github.com/darvilp/LeadPipe/releases/latest)
+
 <p align="center"><a href="https://newpipe.net"><img src="../assets/new_pipe_icon_5.png" width="150"></a></p> 
 <h2 align="center"><b>NewPipe</b></h2>
 <h4 align="center">Android के लिए एक ओपन सोर्स, हल्का YouTube ऐप।</h4>

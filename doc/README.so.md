@@ -1,3 +1,5 @@
+> Bogga hoose waa turjumaadda README-ga NewPipe. [Dukumentiyada LeadPipe](../README.md) · [Soo dejiso LeadPipe](https://github.com/darvilp/LeadPipe/releases/latest)
+
 <p align="center"><a href="https://newpipe.net"><img src="../assets/new_pipe_icon_5.png" width="150"></a></p> 
 <h2 align="center"><b>NewPipe</b></h2>
 <h4 align="center">App bilaash ah oo fudud looguna talagalay in Android-ka wax loogu daawado.</h4>

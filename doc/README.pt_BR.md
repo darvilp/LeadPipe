@@ -1,3 +1,5 @@
+> A página abaixo é uma tradução do README do NewPipe. [Documentação do LeadPipe](../README.md) · [Baixar o LeadPipe](https://github.com/darvilp/LeadPipe/releases/latest)
+
 <p align="center"><a href="https://newpipe.net"><img src="../assets/new_pipe_icon_5.png" width="150"></a></p> 
 
 <h2 align="center"><b>NewPipe</b></h2>
