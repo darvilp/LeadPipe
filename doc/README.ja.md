@@ -1,3 +1,5 @@
+> 以下は NewPipe の README の翻訳です。 [LeadPipe のドキュメント](../README.md) · [LeadPipe をダウンロード](https://github.com/darvilp/LeadPipe/releases/latest)
+
 <p align="center"><a href="https://newpipe.net"><img src="../assets/new_pipe_icon_5.png" width="150"></a></p> 
 <h2 align="center"><b>NewPipe</b></h2>
 <h4 align="center">自由で軽量な Android 向けストリーミングフロントエンド</h4>

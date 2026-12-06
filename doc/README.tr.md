@@ -1,3 +1,5 @@
+> Aşağıdaki sayfa NewPipe README dosyasının çevirisidir. [LeadPipe belgeleri](../README.md) · [LeadPipe’ı indir](https://github.com/darvilp/LeadPipe/releases/latest)
+
 <p align="center"><a href="https://newpipe.net"><img src="../assets/new_pipe_icon_5.png" width="150"></a></p> 
 <h2 align="center"><b>NewPipe</b></h2>
 <h4 align="center">Android için hafif ve özgür bir akış arayüzü.</h4>

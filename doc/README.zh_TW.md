@@ -1,3 +1,5 @@
+> 下方是 NewPipe README 的翻譯。 [LeadPipe 文件](../README.md) · [下載 LeadPipe](https://github.com/darvilp/LeadPipe/releases/latest)
+
 <p align="center"><a href="https://newpipe.net"><img src="../assets/new_pipe_icon_5.png" width="150"></a></p> 
 <h2 align="center"><b>NewPipe</b></h2>
 <h4 align="center">輕巧的 Android 串流前端</h4>

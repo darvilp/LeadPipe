@@ -1,3 +1,5 @@
+> La siguiente página es una traducción del README de NewPipe. [Documentación de LeadPipe](../README.md) · [Descargar LeadPipe](https://github.com/darvilp/LeadPipe/releases/latest)
+
 <p align="center"><a href="https://newpipe.net"><img src="../assets/new_pipe_icon_5.png" width="150"></a></p> 
 <h2 align="center"><b>NewPipe</b></h2>
 <h4 align="center">Una interfaz de streaming ligera y libre para Android.</h4>
