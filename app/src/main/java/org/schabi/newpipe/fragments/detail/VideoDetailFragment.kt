@@ -25,6 +25,7 @@ import org.schabi.newpipe.databinding.FragmentVideoDetailBinding
 import org.schabi.newpipe.error.ErrorInfo
 import org.schabi.newpipe.error.ReCaptchaActivity
 import org.schabi.newpipe.error.UserAction
+import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.fragments.BackPressable
 import org.schabi.newpipe.fragments.BaseStateFragment
@@ -50,6 +51,8 @@ import org.schabi.newpipe.player.helper.MainPlayerQueueActionPolicy.QueueSnapsho
 import org.schabi.newpipe.player.helper.MainPlayerQueueBrowsingPolicy
 import org.schabi.newpipe.player.helper.MainPlayerQueueBrowsingPolicy.Relation
 import org.schabi.newpipe.player.mediasession.PlayerServiceInterface
+import org.schabi.newpipe.player.music.MusicMode
+import org.schabi.newpipe.player.music.MusicRecommendations
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 import org.schabi.newpipe.util.NO_SERVICE_ID
@@ -940,11 +943,14 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         clearModeSurfaceCallback()
         playerService = null
         player = null
+        sheet?.setMusicQueue(false)
+        tabs?.updateRelatedMusicMode()
         playerView?.restoreDefaultBrightness()
     }
 
     override fun onQueueUpdate(queue: PlayQueue) {
         refreshOverlayFromPlayback(queue)
+        tabs?.updateRelatedMusicMode()
         if (pendingPlaybackQueue != null) {
             return
         }
@@ -998,6 +1004,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
             sponsorBlock.onMetadataUpdate()
         }
         val updatedPlaybackOverlay = refreshOverlayFromPlayback(queue, info)
+        tabs?.updateRelatedMusicMode()
         // A queue of several streams plays a new stream: the history entry follows it
         DetailHistory.find(queue)?.let {
             it.title = info.name
@@ -1022,10 +1029,13 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         queue: PlayQueue? = null,
         info: StreamInfo? = player?.currentStreamInfo?.orElse(null),
     ): Boolean {
-        val currentPlayer = player ?: return false
-        val activeQueue = currentPlayer.playQueue ?: queue ?: return false
-        if (currentPlayer.popupPlayerSelected() || activeQueue.isDisposed) return false
-        val item = activeQueue.item ?: return false
+        val currentPlayer = player
+        val activeQueue = (currentPlayer?.playQueue ?: queue)?.takeIf {
+            currentPlayer != null && !currentPlayer.popupPlayerSelected() && !it.isDisposed
+        }
+        val item = activeQueue?.item
+        sheet?.setMusicQueue(item != null && activeQueue.isMusicMode)
+        if (item == null) return false
         val content = MiniPlayerContent.from(item, info)
         sheet?.updateOverlayData(content.title, content.uploader, content.thumbnailUrl)
         return true
@@ -1044,6 +1054,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         pendingMainModeRequest = 0
         clearModeSurfaceCallback()
         sheet?.setPlayPauseImage(false)
+        sheet?.setMusicQueue(false)
         vm.currentInfo?.let { sheet?.updateOverlayData(it.name, it.uploaderName, it.thumbnailUrl) }
     }
 
@@ -1113,6 +1124,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         pendingPlaybackQueue = null
         vm.setInitialData(0, null, "", null)
         vm.currentInfo = null
+        sheet?.setMusicQueue(false)
         sheet?.updateOverlayData(null, null, null)
     }
 
@@ -1138,6 +1150,19 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         override val serviceId get() = vm.serviceId
         override val isLoading get() = this@VideoDetailFragment.isLoading.get()
         override val isFullscreen get() = player?.isFullscreen == true
+
+        override fun relatedMusicArtist(info: StreamInfo): String? {
+            val queue = player?.playQueue?.takeIf { it.isMusicMode && !it.isDisposed } ?: return null
+            val item = queue.item ?: return null
+            if (item.serviceId != info.serviceId) return null
+            if (item.serviceId != ServiceList.YouTube.serviceId) {
+                return "".takeIf { item.url == info.url || item.url == info.originalUrl }
+            }
+            if (MusicMode.canonicalUrl(item.url) != MusicMode.canonicalUrl(info.url)) return null
+            return MusicRecommendations.artistName(item.uploader).ifEmpty {
+                MusicRecommendations.artistName(info.uploaderName)
+            }
+        }
 
         override var savedSheetState: Int
             get() = sheetStateToSave

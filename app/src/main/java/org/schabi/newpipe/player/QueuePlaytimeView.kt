@@ -1,9 +1,13 @@
 package org.schabi.newpipe.player
 
 import android.content.Context
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ImageSpan
 import android.util.AttributeSet
 import android.util.Log
 import androidx.appcompat.widget.AppCompatTextView
+import androidx.appcompat.content.res.AppCompatResources
 import com.google.android.exoplayer2.ExoPlayer
 import com.google.android.exoplayer2.Player as PlaybackPlayer
 import io.reactivex.rxjava3.core.Flowable
@@ -23,6 +27,7 @@ class QueuePlaytimeView(context: Context, attrs: AttributeSet?) : AppCompatTextV
     private var playtime: QueuePlaytime? = null
     private var lastTime: QueuePlaytime.Estimate? = null
     private var lastShowingRemaining = false
+    private var lastMusicMode = false
     private var fullyLoaded = true
     private var totalLabel = ""
 
@@ -127,7 +132,8 @@ class QueuePlaytimeView(context: Context, attrs: AttributeSet?) : AppCompatTextV
         isFocusable = canToggle
         val showingRemaining = queueController?.showRemainingQueueTime == true
         val time = if (showingRemaining) snapshot.remaining(positionMs) else snapshot.elapsed(positionMs)
-        if (time == lastTime && showingRemaining == lastShowingRemaining) return
+        val musicMode = queue?.isMusicMode == true
+        if (time == lastTime && showingRemaining == lastShowingRemaining && musicMode == lastMusicMode) return
 
         val label = if (showingRemaining && !time.complete && time.seconds == 0L) {
             context.getString(R.string.play_queue_remaining_unknown)
@@ -140,17 +146,32 @@ class QueuePlaytimeView(context: Context, attrs: AttributeSet?) : AppCompatTextV
             context.getString(labelRes, formatDuration(time.seconds, time.complete))
         }
         val summary = context.getString(R.string.play_queue_time_summary, label, totalLabel)
-        text = summary
+        text = if (musicMode) withMusicNote(summary) else summary
+        val spokenSummary = if (musicMode) {
+            context.getString(R.string.music_queue_mode_summary, summary)
+        } else summary
         contentDescription = if (canToggle) {
             context.getString(
                 if (showingRemaining) R.string.play_queue_show_elapsed
-                else R.string.play_queue_show_remaining, summary
+                else R.string.play_queue_show_remaining, spokenSummary
             )
         } else {
-            null
+            spokenSummary.takeIf { musicMode }
         }
         lastTime = time
         lastShowingRemaining = showingRemaining
+        lastMusicMode = musicMode
+    }
+
+    private fun withMusicNote(summary: String): CharSequence {
+        val note = AppCompatResources.getDrawable(context, R.drawable.ic_music_note)?.mutate()
+            ?: return summary
+        val size = (16 * resources.displayMetrics.density).toInt()
+        note.setBounds(0, 0, size, size)
+        note.setTint(currentTextColor)
+        return SpannableStringBuilder("  ").append(summary).apply {
+            setSpan(ImageSpan(note), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
     }
 
     private fun formatDuration(seconds: Long, complete: Boolean): String =

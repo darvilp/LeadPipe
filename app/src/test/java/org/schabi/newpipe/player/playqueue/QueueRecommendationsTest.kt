@@ -78,6 +78,20 @@ class QueueRecommendationsTest {
         assertEquals(0, queue.index)
     }
 
+    @Test
+    fun musicBatchFindsUnqueuedSongsAfterTenPreviouslyQueuedResults() {
+        val queued = List(10) { track("queued-$it") }
+        val queue = SinglePlayQueue(queued, 0).withMusicMode()
+        val next = List(12) {
+            val id = "newSong" + it.toString().padStart(4, '0')
+            track(id, "https://music.youtube.com/watch?v=$id")
+        }
+
+        assertEquals(10, QueueRecommendations.appendUpNext(queue, listOf(queued + next)))
+        assertEquals(next.take(10).map { it.name }, queue.streams.drop(10).map { it.title })
+        assertEquals("https://www.youtube.com/watch?v=newSong0000", queue.getItem(10)?.url)
+    }
+
     private fun track(id: String, url: String = "https://youtu.be/$id"): StreamInfoItem =
         StreamInfoItem(0, url, id, StreamType.VIDEO_STREAM)
 }

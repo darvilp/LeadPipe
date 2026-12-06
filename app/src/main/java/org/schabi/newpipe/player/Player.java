@@ -1716,6 +1716,10 @@ public final class Player {
         return autoQueueController;
     }
 
+    public void onMusicAutoQueuePreferenceChanged() {
+        autoQueueController.onMusicAutoQueuePreferenceChanged();
+    }
+
     @NonNull
     PlayerQueueController getQueueController() {
         return queueController;

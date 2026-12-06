@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.tabs.TabLayout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -86,10 +87,55 @@ class DetailTabsLifecycleTest {
         }
     }
 
+    @Test
+    fun switchingQueueModeReplacesOnlyTheNextTab() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
+                val tabsKey = activity.getString(R.string.video_tabs_key)
+                val previous = prefs.getStringSet(tabsKey, null)
+                prefs.edit().putStringSet(tabsKey, setOf("related", "description")).apply()
+                val fragment = Fragment(R.layout.fragment_empty)
+                val manager = activity.supportFragmentManager
+                manager.beginTransaction().add(android.R.id.content, fragment).commitNow()
+                val state = DetailTabsState()
+                val info = StreamInfo(ServiceList.YouTube.serviceId, "fixture",
+                    "https://example.invalid/video", "Fixture").apply {
+                    setSupportRelatedItems(true)
+                }
+                val host = TestHost(info)
+                val controller = DetailTabsController(
+                    fragment, ViewPager2(activity), TabLayout(activity), null, state, host)
+                try {
+                    controller.showInfo(info)
+                    val before = state.tabs.associate { it.tab to it.itemId }
+                    host.artist = "Artist"
+                    controller.updateRelatedMusicMode()
+                    val music = state.tabs.associate { it.tab to it.itemId }
+                    assertEquals("Artist", state.relatedMusicArtist)
+                    assertNotEquals(before[DetailTab.RELATED], music[DetailTab.RELATED])
+                    assertEquals(before[DetailTab.DESCRIPTION], music[DetailTab.DESCRIPTION])
+
+                    host.artist = null
+                    controller.updateRelatedMusicMode()
+                    assertNull(state.relatedMusicArtist)
+                    assertEquals(music[DetailTab.DESCRIPTION],
+                        state.tabs.single { it.tab == DetailTab.DESCRIPTION }.itemId)
+                } finally {
+                    controller.release()
+                    manager.beginTransaction().remove(fragment).commitNow()
+                    prefs.edit().putStringSet(tabsKey, previous).apply()
+                }
+            }
+        }
+    }
+
     private class TestHost(override val currentInfo: StreamInfo) :
         DetailTabsController.Host {
         override val serviceId get() = currentInfo.serviceId
         override val isFullscreen = false
+        var artist: String? = null
+        override fun relatedMusicArtist(info: StreamInfo) = artist
         var listenerRequests = 0
             private set
 

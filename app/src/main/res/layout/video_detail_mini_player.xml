@@ -48,18 +48,37 @@
             tools:ignore="RtlHardcoded"
             tools:text="The Video Title LONG very LONVideo Title LONG very LONG" />
 
-        <org.schabi.newpipe.views.NewPipeTextView
-            android:id="@+id/overlay_channel_text_view"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="marquee"
-            android:fadingEdge="horizontal"
-            android:marqueeRepeatLimit="marquee_forever"
-            android:scrollHorizontally="true"
-            android:singleLine="true"
-            android:textAppearance="?android:attr/textAppearanceSmall"
-            android:textSize="@dimen/video_item_search_uploader_text_size"
-            tools:text="The Video Artist  LONG very LONG very Long" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/overlay_music_mode"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="4dp"
+                android:contentDescription="@string/music_queue_mode"
+                android:visibility="gone"
+                app:srcCompat="@drawable/ic_music_note"
+                app:tint="?android:attr/textColorSecondary" />
+
+            <org.schabi.newpipe.views.NewPipeTextView
+                android:id="@+id/overlay_channel_text_view"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="marquee"
+                android:fadingEdge="horizontal"
+                android:marqueeRepeatLimit="marquee_forever"
+                android:scrollHorizontally="true"
+                android:singleLine="true"
+                android:textAppearance="?android:attr/textAppearanceSmall"
+                android:textSize="@dimen/video_item_search_uploader_text_size"
+                tools:text="The Video Artist  LONG very LONG very Long" />
+
+        </LinearLayout>
 
     </LinearLayout>
 

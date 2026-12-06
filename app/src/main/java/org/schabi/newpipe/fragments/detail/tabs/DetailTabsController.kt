@@ -58,6 +58,7 @@ class DetailTabsController(
         val serviceId: Int
         val currentInfo: StreamInfo?
         val isFullscreen: Boolean
+        fun relatedMusicArtist(info: StreamInfo): String? = null
         fun configureSponsorBlockEditor(editor: SponsorBlockFragment)
     }
 
@@ -176,11 +177,31 @@ class DetailTabsController(
     fun showInfo(info: StreamInfo) {
         state.generation++
         state.settings = currentSettings()
+        state.relatedMusicArtist = host.relatedMusicArtist(info)
         state.tabs = buildTabs(info)
         submit()
         pager.visibility = View.VISIBLE
         updateRelatedPanel(info)
         updateTabLayoutVisibility()
+    }
+
+    fun updateRelatedMusicMode() {
+        val info = host.currentInfo ?: return
+        if (state.infoUrl != info.url) return
+        val artist = host.relatedMusicArtist(info)
+        if (state.relatedMusicArtist == artist) return
+        state.relatedMusicArtist = artist
+        if (relatedPanel != null) {
+            updateRelatedPanel(info)
+        } else if (state.tabs.any { it.tab == DetailTab.RELATED }) {
+            val id = itemIdOf(DetailTab.RELATED, ++state.generation)
+            state.tabs = state.tabs.map { spec ->
+                if (spec.tab == DetailTab.RELATED) {
+                    TabSpec(DetailTab.RELATED, id) { RelatedItemsFragment.getInstance(info, artist) }
+                } else spec
+            }
+            submit()
+        }
     }
 
     fun showError() {
@@ -500,7 +521,8 @@ class DetailTabsController(
         }
         if (DetailTab.RELATED.prefValue in enabled && relatedPanel == null
             && (info == null || info.isSupportRelatedItems)) {
-            add(DetailTab.RELATED) { RelatedItemsFragment.getInstance(it) }
+            val artist = state.relatedMusicArtist
+            add(DetailTab.RELATED) { RelatedItemsFragment.getInstance(it, artist) }
         }
         if (DetailTab.DESCRIPTION.prefValue in enabled) {
             add(DetailTab.DESCRIPTION) { DescriptionFragment(it) }
@@ -519,7 +541,8 @@ class DetailTabsController(
             || (DetailTab.RELATED.prefValue in state.settings.orEmpty()
                     && info.isSupportRelatedItems)) {
             childFm.beginTransaction()
-                .replace(R.id.relatedItemsLayout, RelatedItemsFragment.getInstance(info))
+                .replace(R.id.relatedItemsLayout,
+                    RelatedItemsFragment.getInstance(info, state.relatedMusicArtist))
                 .commitAllowingStateLoss()
             panel.visibility = if (host.isFullscreen) View.GONE else View.VISIBLE
         }

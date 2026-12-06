@@ -31,11 +31,18 @@ internal object QueueRecommendations {
     fun appendUpNext(queue: PlayQueue, batches: List<List<StreamInfoItem>>): Int =
         synchronized(queue) {
             val alreadyQueued = queue.streams.mapTo(HashSet()) { key(it.serviceId, it.url) }
-            val additions = (0 until UP_NEXT_BATCH_SIZE).asSequence()
+            val depth = batches.maxOfOrNull { it.size } ?: 0
+            val additions = (0 until depth).asSequence()
                 .flatMap { index -> batches.asSequence().mapNotNull { it.getOrNull(index) } }
                 .filter { alreadyQueued.add(key(it.serviceId, it.url)) }
                 .take(UP_NEXT_BATCH_SIZE)
-                .map { PlayerMediaItem.forStreamInfoItem(it) }
+                .map {
+                    if (queue.isMusicMode && it.serviceId == ServiceList.YouTube.serviceId) {
+                        PlayerMediaItem.forStreamInfoItem(it, MusicMode.canonicalUrl(it.url))
+                    } else {
+                        PlayerMediaItem.forStreamInfoItem(it)
+                    }
+                }
                 .toList()
             queue.appendSuggestionsInOrder(additions)
             additions.size

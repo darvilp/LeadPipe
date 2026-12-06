@@ -16,12 +16,24 @@ public class RelatedItemInfo extends ListInfo<InfoItem> {
     }
 
     public static RelatedItemInfo getInfo(final StreamInfo info) {
+        return getInfo(info, info.getRelatedItems());
+    }
+
+    public static RelatedItemInfo getInfo(final StreamInfo info,
+                                          final List<? extends InfoItem> items) {
         final ListLinkHandler handler = new ListLinkHandler(
                 info.getOriginalUrl(), info.getUrl(), info.getId(), Collections.emptyList(), null);
         final RelatedItemInfo relatedItemInfo = new RelatedItemInfo(
                 info.getServiceId(), handler, info.getName());
-        final List<InfoItem> relatedItems = new ArrayList<>(info.getRelatedItems());
-        relatedItemInfo.setRelatedItems(relatedItems);
+        relatedItemInfo.setRelatedItems(new ArrayList<>(items));
         return relatedItemInfo;
+    }
+
+    public RelatedItemInfo withItems(final List<? extends InfoItem> items) {
+        final ListLinkHandler handler = new ListLinkHandler(getOriginalUrl(), getUrl(), getId(),
+                Collections.emptyList(), null);
+        final RelatedItemInfo result = new RelatedItemInfo(getServiceId(), handler, getName());
+        result.setRelatedItems(new ArrayList<>(items));
+        return result;
     }
 }

@@ -152,6 +152,16 @@ public abstract class PlayQueue implements Serializable {
         return musicMode;
     }
 
+    /** Changes recommendation mode, replacing only a pending automatic suggestion. */
+    public synchronized boolean changeMusicMode(final boolean enabled) {
+        if (disposed || musicMode == enabled) {
+            return false;
+        }
+        musicMode = enabled;
+        removeUnplayedAutomaticTail();
+        return true;
+    }
+
     /*//////////////////////////////////////////////////////////////////////////
     // Playlist actions
     //////////////////////////////////////////////////////////////////////////*/
@@ -474,7 +484,7 @@ public abstract class PlayQueue implements Serializable {
         broadcast(new AppendEvent(streams.size() - amount, amount));
     }
 
-    private void removeUnplayedAutomaticTail() {
+    public synchronized void removeUnplayedAutomaticTail() {
         final int lastIndex = streams.size() - 1;
         if (lastIndex > getIndex() && streams.get(lastIndex).getUuid().equals(autoQueuedUuid)) {
             remove(lastIndex);

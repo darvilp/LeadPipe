@@ -17,6 +17,7 @@ import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.QueueItemMenuUtil
 import org.schabi.newpipe.R
 import org.schabi.newpipe.databinding.PlayQueueUpNextActionBinding
+import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.fragments.OnScrollBelowItemsListener
@@ -25,6 +26,7 @@ import org.schabi.newpipe.info_list.StreamSegmentItem
 import org.schabi.newpipe.ktx.AnimationType
 import org.schabi.newpipe.ktx.animate
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
+import org.schabi.newpipe.player.music.MusicRecommendations
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.PlayQueueAdapter
 import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder
@@ -50,7 +52,7 @@ class PlayerQueueController(private val player: Player) {
     private var segmentsAdapter: StreamSegmentAdapter? = null
     private var itemTouchHelper: ItemTouchHelper? = null
     private var removalSnackbar: Snackbar? = null
-    private val wholeQueueRequest = SerialDisposable()
+    private val upNextRequest = SerialDisposable()
 
     private var queueVisible = false
     private var segmentsVisible = false
@@ -73,7 +75,7 @@ class PlayerQueueController(private val player: Player) {
     }
 
     fun disposeAdapters() {
-        wholeQueueRequest.set(null)
+        upNextRequest.set(null)
         dismissRemovalUndo()
         player.binding?.itemsListHeaderDuration?.clearQueue()
         queueAdapter?.let {
@@ -114,18 +116,37 @@ class PlayerQueueController(private val player: Player) {
 
     fun bindUpNextAction(binding: PlayQueueUpNextActionBinding) {
         val button = binding.root
-        button.setOnClickListener {
-            val queue = player.playQueue ?: return@setOnClickListener
-            appendUpNext(queue, listOf(currentUpNext(queue)))
-        }
+        button.setOnClickListener { addUpNext(false) }
         button.setOnLongClickListener {
-            addFromWholeQueue()
+            addUpNext(true)
             true
         }
         ViewCompat.replaceAccessibilityAction(
             button, AccessibilityActionCompat.ACTION_LONG_CLICK,
             button.context.getString(R.string.play_queue_add_from_whole_queue),
         ) { view, _ -> view.performLongClick() }
+    }
+
+    fun toggleMusicQueueMode() {
+        val queue = player.playQueue ?: return
+        if (!queue.changeMusicMode(!queue.isMusicMode)) return
+        upNextRequest.set(null)
+        player.queueCheckpoint.request()
+        if (queueVisible) updateQueueTime()
+        player.notifyQueueUpdateToListeners()
+        player.autoQueueController.refreshRecommendation()
+    }
+
+    private fun addUpNext(wholeQueue: Boolean) {
+        val queue = player.playQueue ?: return
+        if (queue.isDisposed) return
+        if (queue.isMusicMode) {
+            addSongs(queue, wholeQueue)
+        } else if (wholeQueue) {
+            addFromWholeQueue(queue)
+        } else {
+            appendUpNext(queue, listOf(currentUpNext(queue)))
+        }
     }
 
     private fun currentUpNext(queue: PlayQueue): List<StreamInfoItem> {
@@ -135,37 +156,61 @@ class PlayerQueueController(private val player: Player) {
         return QueueRecommendations.upNextBatch(info)
     }
 
-    private fun addFromWholeQueue() {
-        val queue = player.playQueue ?: return
-        if (queue.isDisposed) return
+    private fun addFromWholeQueue(queue: PlayQueue) {
         val current = currentUpNext(queue)
         val seeds = QueueRecommendations.additionalSeeds(queue.streams, queue.index)
         if (seeds.isEmpty()) {
             appendUpNext(queue, listOf(current))
             return
         }
-        if (wholeQueueRequest.get()?.isDisposed == false) return
+        requestUpNext(queue, seeds, listOf(current)) { seed ->
+            Single.defer { ExtractorHelper.getStreamInfo(seed.serviceId, seed.url, false) }
+                .subscribeOn(Schedulers.io())
+                .timeout(8, TimeUnit.SECONDS)
+                .map(QueueRecommendations::upNextBatch)
+        }
+    }
 
+    private fun addSongs(queue: PlayQueue, wholeQueue: Boolean) {
+        val current = queue.item ?: return
+        val artist = if (current.serviceId == ServiceList.YouTube.serviceId) {
+            MusicRecommendations.artistName(current.uploader).ifEmpty {
+                val metadata = player.currentMetadata?.takeIf { it.uuid == current.uuid }
+                MusicRecommendations.artistName(metadata?.uploader)
+            }
+        } else ""
+        val otherItems = if (wholeQueue) queue.streams.filter { it.uuid != current.uuid } else emptyList()
+        val artists = MusicRecommendations.artistsForBatch(artist, otherItems)
+        if (artists.isEmpty()) {
+            appendUpNext(queue, emptyList())
+            return
+        }
+        requestUpNext(queue, artists, emptyList(), MusicRecommendations::searchSongs)
+    }
+
+    private fun <T : Any> requestUpNext(
+        queue: PlayQueue,
+        seeds: List<T>,
+        initial: List<List<StreamInfoItem>>,
+        load: (T) -> Single<List<StreamInfoItem>>,
+    ) {
+        if (upNextRequest.get()?.isDisposed == false) return
+        val musicMode = queue.isMusicMode
         Toast.makeText(player.context, R.string.play_queue_loading_up_next, Toast.LENGTH_SHORT).show()
-        wholeQueueRequest.set(Flowable.fromIterable(seeds)
+        upNextRequest.set(Flowable.fromIterable(seeds)
             .concatMapEager { seed ->
-                Single.defer { ExtractorHelper.getStreamInfo(seed.serviceId, seed.url, false) }
-                    .subscribeOn(Schedulers.io())
-                    .timeout(8, TimeUnit.SECONDS)
-                    .map(QueueRecommendations::upNextBatch)
-                    .onErrorReturn {
-                        Log.d(Player.TAG, "Could not load Up Next for a queue entry", it)
-                        emptyList()
-                    }
-                    .toFlowable()
+                load(seed).onErrorReturn {
+                    Log.d(Player.TAG, "Could not load Up Next for a queue entry", it)
+                    emptyList()
+                }.toFlowable()
             }
             .toList()
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ batches ->
-                appendUpNext(queue, listOf(current) + batches)
+                if (queue.isMusicMode == musicMode) appendUpNext(queue, initial + batches)
             }, { error ->
                 Log.w(Player.TAG, "Could not load Up Next for the queue", error)
-                appendUpNext(queue, listOf(current))
+                if (queue.isMusicMode == musicMode) appendUpNext(queue, initial)
             }))
     }
 
@@ -173,7 +218,9 @@ class PlayerQueueController(private val player: Player) {
         if (queue !== player.playQueue || queue.isDisposed) return
         val count = QueueRecommendations.appendUpNext(queue, batches)
         if (count == 0) {
-            Toast.makeText(player.context, R.string.play_queue_up_next_empty, Toast.LENGTH_SHORT).show()
+            val emptyMessage = if (queue.isMusicMode) R.string.music_up_next_empty
+                else R.string.play_queue_up_next_empty
+            Toast.makeText(player.context, emptyMessage, Toast.LENGTH_SHORT).show()
             return
         }
         val message = player.context.resources.getQuantityString(

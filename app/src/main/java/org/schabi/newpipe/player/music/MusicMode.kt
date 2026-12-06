@@ -37,8 +37,10 @@ object MusicMode {
         PreferenceManager.getDefaultSharedPreferences(context).getBoolean(AUTO_QUEUE_KEY, true)
 
     fun setAutoQueueEnabled(context: Context, enabled: Boolean) {
+        if (autoQueueEnabled(context) == enabled) return
         PreferenceManager.getDefaultSharedPreferences(context)
             .edit().putBoolean(AUTO_QUEUE_KEY, enabled).apply()
+        PlayerHolder.getInstance().player?.onMusicAutoQueuePreferenceChanged()
     }
 
     @JvmStatic

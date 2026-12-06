@@ -66,6 +66,9 @@ class DetailTabsState {
     /** URL of the stream the tabs were built for, null for the loading placeholders. */
     var infoUrl: String? = null
 
+    /** Artist used by the Next panel for a playing Music queue. */
+    var relatedMusicArtist: String? = null
+
     /** The settings the tabs were built with, to detect changes when coming back. */
     var settings: Set<String>? = null
 

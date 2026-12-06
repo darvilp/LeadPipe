@@ -919,6 +919,9 @@
 <string name="music_search">Search music</string>
 <string name="music_queue_empty">Start a track to open the play queue.</string>
 <string name="music_auto_queue">Auto-enqueue music</string>
+<string name="music_queue_mode">Music mode</string>
+<string name="music_queue_mode_summary">Music mode, %1$s</string>
+<string name="music_up_next_empty">No new song suggestions</string>
 <string name="auto_background_play_summary">Play in background automatically when clicking an item in a local playlist</string>
 <string name="download_all">Download all</string>
 <string name="download_all_message">Please make sure you have selected the download folder and granted access, otherwise download will fail. Existed files will not be overwritten. If audio can not be downloaded separately, the corresponding video will be downloaded.</string>

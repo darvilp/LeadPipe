@@ -2,6 +2,7 @@ package org.schabi.newpipe.fragments.list.videos;
 
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -18,11 +19,15 @@ import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
+import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.fragments.list.BaseListInfoFragment;
 import org.schabi.newpipe.info_list.ItemViewMode;
 import org.schabi.newpipe.ktx.ViewUtils;
+import org.schabi.newpipe.player.music.MusicMode;
+import org.schabi.newpipe.player.music.MusicRecommendations;
 import org.schabi.newpipe.util.RelatedItemInfo;
 
+import java.util.Collections;
 import java.util.Queue;
 import java.util.function.Supplier;
 
@@ -30,6 +35,7 @@ import io.reactivex.rxjava3.core.Single;
 
 public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, RelatedItemInfo>
         implements SharedPreferences.OnSharedPreferenceChangeListener {
+    private static final String MUSIC_ARTIST = "music_artist";
     private RelatedItemInfo relatedItemInfo;
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -38,9 +44,15 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
 
     private RelatedItemsHeaderBinding headerBinding;
 
-    public static RelatedItemsFragment getInstance(final StreamInfo info) {
+    public static RelatedItemsFragment getInstance(final StreamInfo info,
+                                                    @Nullable final String musicArtist) {
         final RelatedItemsFragment instance = new RelatedItemsFragment();
-        instance.setInitialData(info);
+        final Bundle args = new Bundle();
+        args.putString(MUSIC_ARTIST, musicArtist);
+        instance.setArguments(args);
+        instance.setInitialData(info.getServiceId(), info.getUrl(), info.getName());
+        instance.relatedItemInfo = musicArtist == null ? RelatedItemInfo.getInfo(info)
+                : RelatedItemInfo.getInfo(info, Collections.emptyList());
         return instance;
     }
 
@@ -66,6 +78,17 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
     }
 
     @Override
+    protected void initViews(final View rootView, final Bundle savedInstanceState) {
+        super.initViews(rootView, savedInstanceState);
+        infoListAdapter.setMusicQueue(musicArtist() != null);
+    }
+
+    @Nullable
+    private String musicArtist() {
+        return getArguments() == null ? null : getArguments().getString(MUSIC_ARTIST);
+    }
+
+    @Override
     protected Supplier<View> getListHeaderSupplier() {
         if (relatedItemInfo == null || relatedItemInfo.getRelatedItems() == null) {
             return null;
@@ -76,11 +99,17 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
 
         final SharedPreferences pref = PreferenceManager
                 .getDefaultSharedPreferences(requireContext());
-        final boolean autoplay = pref.getBoolean(getString(R.string.auto_queue_key), false);
-        headerBinding.autoplaySwitch.setChecked(autoplay);
-        headerBinding.autoplaySwitch.setOnCheckedChangeListener((compoundButton, b) ->
-                PreferenceManager.getDefaultSharedPreferences(requireContext()).edit()
-                        .putBoolean(getString(R.string.auto_queue_key), b).apply());
+        final boolean music = musicArtist() != null;
+        if (music) {
+            headerBinding.autoplaySwitch.setText(R.string.music_auto_queue);
+            headerBinding.autoplaySwitch.setChecked(MusicMode.INSTANCE.autoQueueEnabled(requireContext()));
+            headerBinding.autoplaySwitch.setOnCheckedChangeListener((button, enabled) ->
+                    MusicMode.INSTANCE.setAutoQueueEnabled(requireContext(), enabled));
+        } else {
+            headerBinding.autoplaySwitch.setChecked(pref.getBoolean(getString(R.string.auto_queue_key), false));
+            headerBinding.autoplaySwitch.setOnCheckedChangeListener((button, enabled) ->
+                    pref.edit().putBoolean(getString(R.string.auto_queue_key), enabled).apply());
+        }
 
         return headerBinding::getRoot;
     }
@@ -96,7 +125,16 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
 
     @Override
     protected Single<RelatedItemInfo> loadResult(final boolean forceLoad) {
-        return Single.fromCallable(() -> relatedItemInfo);
+        final String artist = musicArtist();
+        if (artist == null) {
+            return Single.fromCallable(() -> relatedItemInfo);
+        }
+        return MusicRecommendations.songsForPanel(artist, relatedItemInfo.getUrl())
+                .map(relatedItemInfo::withItems)
+                .onErrorReturn(error -> {
+                    Log.d(TAG, "Could not load related songs", error);
+                    return relatedItemInfo;
+                });
     }
 
     @Override
@@ -113,9 +151,31 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
 
         if (headerBinding != null) {
             headerBinding.getRoot().setVisibility(View.VISIBLE);
+            if (musicArtist() != null) {
+                headerBinding.nextLabel.setText(result.getRelatedItems().isEmpty()
+                        ? R.string.music_up_next_empty : R.string.exo_controls_next_description);
+            }
         }
         ViewUtils.slideUp(requireView(), 120, 96, 0.06f);
 
+    }
+
+    @Override
+    public void showEmptyState() {
+        if (musicArtist() != null) {
+            hideLoading();
+        } else {
+            super.showEmptyState();
+        }
+    }
+
+    @Override
+    protected void onStreamSelected(final StreamInfoItem item) {
+        if (musicArtist() != null) {
+            MusicMode.playTrack(requireContext(), item);
+        } else {
+            super.onStreamSelected(item);
+        }
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -131,13 +191,6 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
     public void onCreateOptionsMenu(@NonNull final Menu menu,
                                     @NonNull final MenuInflater inflater) {
         // Nothing to do - override parent
-    }
-
-    private void setInitialData(final StreamInfo info) {
-        super.setInitialData(info.getServiceId(), info.getUrl(), info.getName());
-        if (this.relatedItemInfo == null) {
-            this.relatedItemInfo = RelatedItemInfo.getInfo(info);
-        }
     }
 
     @Override
@@ -156,9 +209,9 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
     public void onSharedPreferenceChanged(final SharedPreferences sharedPreferences,
                                           final String s) {
         if (headerBinding != null) {
-            headerBinding.autoplaySwitch.setChecked(
-                    sharedPreferences.getBoolean(
-                            getString(R.string.auto_queue_key), false));
+            headerBinding.autoplaySwitch.setChecked(musicArtist() != null
+                    ? MusicMode.INSTANCE.autoQueueEnabled(requireContext())
+                    : sharedPreferences.getBoolean(getString(R.string.auto_queue_key), false));
         }
     }
 

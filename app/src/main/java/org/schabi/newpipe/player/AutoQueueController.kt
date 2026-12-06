@@ -4,9 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
-import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.disposables.SerialDisposable
-import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.StreamInfo
@@ -17,8 +15,6 @@ import org.schabi.newpipe.player.music.MusicRecommendations
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.QueueRecommendations
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
-import org.schabi.newpipe.util.ExtractorHelper
-import java.util.concurrent.TimeUnit.SECONDS
 
 /**
  * Owns the auto-queue feature: appending the next related stream when the queue is about to run
@@ -104,6 +100,20 @@ class AutoQueueController(private val player: Player) {
         lastSongs = emptyList()
     }
 
+    fun refreshRecommendation() {
+        cancelEnqueueTimer()
+        clearMusicSearch()
+        player.currentStreamInfo.ifPresent { maybeAutoQueueNextStream(it, false) }
+    }
+
+    fun onMusicAutoQueuePreferenceChanged() {
+        val queue = player.playQueue?.takeIf { it.isMusicMode } ?: return
+        if (!MusicMode.autoQueueEnabled(context)) {
+            queue.removeUnplayedAutomaticTail()
+        }
+        refreshRecommendation()
+    }
+
     private fun maybeAutoQueueMusic(queue: PlayQueue, info: StreamInfo) {
         val item = queue.item ?: return
         if (musicQueue === queue && musicSeedId == item.uuid) return
@@ -121,19 +131,12 @@ class AutoQueueController(private val player: Player) {
             return
         }
         musicSearch.set(
-            Single.defer {
-                ExtractorHelper.searchFor(
-                    ServiceList.YouTube.serviceId, artist, listOf(MusicMode.filter(MusicMode.SONGS)),
-                    emptyList(),
-                )
-            }
-                .subscribeOn(Schedulers.io())
-                .timeout(8, SECONDS)
+            MusicRecommendations.searchSongs(artist)
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe({ result ->
+                .subscribe({ songs ->
                     if (canAutoQueueMusic(queue, item.uuid)) {
                         lastArtist = artist
-                        lastSongs = result.relatedItems.filterIsInstance<StreamInfoItem>()
+                        lastSongs = songs
                         appendMusicSuggestion(queue, artist, lastSongs)
                     }
                 }, { error -> Log.w(Player.TAG, "Unable to find an automatic music track", error) })
@@ -141,7 +144,7 @@ class AutoQueueController(private val player: Player) {
     }
 
     private fun canAutoQueueMusic(queue: PlayQueue, seedId: String): Boolean =
-        player.playQueue === queue && !queue.isDisposed && queue.isComplete &&
+        player.playQueue === queue && queue.isMusicMode && !queue.isDisposed && queue.isComplete &&
             queue.index == queue.size() - 1 && queue.item?.uuid == seedId &&
             player.repeatMode == RepeatMode.OFF && MusicMode.autoQueueEnabled(context)
 

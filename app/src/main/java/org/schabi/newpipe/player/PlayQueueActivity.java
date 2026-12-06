@@ -108,6 +108,8 @@ public final class PlayQueueActivity extends AppCompatActivity
                 .setVisible(!org.schabi.newpipe.util.DeviceUtils.isTv(this));
         final boolean ready = player != null && player.isModeSwitchReady();
         final PlayQueue queue = player == null ? null : player.getPlayQueue();
+        m.findItem(R.id.action_music_queue_mode).setEnabled(ready)
+                .setChecked(queue != null && queue.isMusicMode());
         final View upNext = m.findItem(R.id.action_add_from_up_next).getActionView();
         if (upNext != null) {
             final PlayQueueUpNextActionBinding action = PlayQueueUpNextActionBinding.bind(upNext);
@@ -156,6 +158,11 @@ public final class PlayQueueActivity extends AppCompatActivity
             return true;
         } else if (item.getItemId() == R.id.action_cast_pipepipe) {
             org.schabi.newpipe.cast.CastDialogs.INSTANCE.open(this);
+            return true;
+        } else if (item.getItemId() == R.id.action_music_queue_mode) {
+            if (player != null && player.isModeSwitchReady()) {
+                player.getQueueController().toggleMusicQueueMode();
+            }
             return true;
         } else if (item.getItemId() == R.id.action_switch_main) {
             NavigationHelper.switchPlayerMode(this, player, PlayerService.PlayerType.VIDEO);

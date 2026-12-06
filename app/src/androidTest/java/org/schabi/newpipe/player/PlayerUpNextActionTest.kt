@@ -69,6 +69,11 @@ class PlayerUpNextActionTest {
                         val binding = PlayQueueUpNextActionBinding.inflate(activity.layoutInflater)
                         activity.setContentView(binding.root)
                         active.queueController.bindUpNextAction(binding)
+                        // These fixtures have video recommendations and no music artist.
+                        active.queueController.toggleMusicQueueMode()
+                        assertTrue(binding.root.performClick())
+                        assertEquals(listOf("current", "other"), titles(queue))
+                        active.queueController.toggleMusicQueueMode()
                         assertTrue(binding.root.performClick())
                         assertEquals(listOf("current", "other", "shared", "current-only"), titles(queue))
                         assertTrue(binding.root.performClick())

@@ -135,6 +135,10 @@ class MiniPlayerSheetController(
             if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow)
     }
 
+    fun setMusicQueue(active: Boolean) {
+        overlay.overlayMusicMode.visibility = if (active) View.VISIBLE else View.GONE
+    }
+
     /**
      * For Android TV: moves the focus to the main fragment, or to the player otherwise.
      */
