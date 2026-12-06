@@ -1,4 +1,6 @@
-# LeadPipe 5.6.2.51 CI candidate
+# LeadPipe 5.6.2.52 CI candidate
+
+Music auto-enqueue, **Add from Up Next**, and the **Next** panel now accept songs by different artists from YouTube Music Songs search. Automatic additions still skip tracks already in the queue.
 
 Try the Music prototype from **Settings → Appearance → Content of main page → Add → Music**.
 
@@ -10,7 +12,7 @@ Try the Music prototype from **Settings → Appearance → Content of main page 
 - Automatic suggestions skip entries already in the queue. Explicit enqueues can add the same entry again.
 - YouTube album headers show the generated **Album** label in place of **I-albhamu**.
 - When SponsorBlock is enabled and a track has **Music: Non-Music Section** markers, a Music queue skips those sections automatically.
-- **Auto-enqueue music** extends a Music queue with unqueued songs by the current artist from YouTube Music search. The Music tab has a switch for this setting and an entry point to the existing play queue.
+- **Auto-enqueue music** extends a Music queue with unqueued songs from YouTube Music search, using the current artist as the search term. The Music tab has a switch for this setting and an entry point to the existing play queue.
 - The current Music queue restores paused in the background player after an app restart.
 - The mini-player follows the active track when background playback advances while another video's details are open.
 - Opening a YouTube Music artist result shows a Songs search for that artist.

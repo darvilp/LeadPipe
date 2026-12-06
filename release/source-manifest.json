@@ -1,7 +1,7 @@
 {
   "channel": "unofficial/all-features",
   "client_repository": "https://github.com/darvilp/LeadPipe.git",
-  "integration_commit": "a4fa350264c9dbd31cf9a840f18a1a9582beb5f7",
+  "integration_commit": "0be789d9a01d487ed9c3002eaa7c2fa80bc9f2a6",
   "upstream_release": "v5.6.2",
   "upstream_client_commit": "bd446b967f91cc71d32bf66ddc1f436666144735",
   "upstream_sync": {
@@ -16,7 +16,7 @@
   "compile_sdk": 37,
   "build_tools": "37.0.0",
   "application_id": "InfinityLoop1309.NewPipeEnhanced.debug.allfeatures",
-  "version_name": "5.6.2.51",
-  "base_version_code": 1158,
+  "version_name": "5.6.2.52",
+  "base_version_code": 1159,
   "signer_sha256": "2bb91a5aa3f4c2f2c8d5edba770f14c7cd10619fb737439a1ba7bf868468ed91"
 }
