@@ -436,6 +436,9 @@ public final class Player {
         if (!exoPlayerIsNull()) {
             simpleExoPlayer.removeListener(exoPlayerEventAdapter);
             exoPlayerEventAdapter = null;
+            if (audioReactor != null) {
+                audioReactor.dispose();
+            }
             simpleExoPlayer.stop();
             simpleExoPlayer.release();
         }
@@ -444,9 +447,6 @@ public final class Player {
         }
         if (playQueue != null) {
             playQueue.dispose();
-        }
-        if (audioReactor != null) {
-            audioReactor.dispose();
         }
         if (playQueueManager != null) {
             playQueueManager.dispose();

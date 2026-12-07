@@ -41,6 +41,7 @@ import androidx.media.MediaBrowserServiceCompat;
 import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector;
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.databinding.PlayerBinding;
+import org.schabi.newpipe.player.helper.AudioPlaybackDiagnostics;
 import org.schabi.newpipe.player.mediabrowser.MediaBrowserImpl;
 import org.schabi.newpipe.player.mediabrowser.MediaBrowserPlaybackPreparer;
 import org.schabi.newpipe.player.mediasession.PlayerServiceInterface;
@@ -229,6 +230,9 @@ public final class PlayerServiceForAuto extends MediaBrowserServiceCompat implem
     }
 
     private void onCarPlaybackEnded() {
+        if (DEBUG) {
+            AudioPlaybackDiagnostics.record("car playback ended on connection transition");
+        }
         mediaBrowserPlaybackPreparer.dispose();
         if (player != null) {
             player.pause();

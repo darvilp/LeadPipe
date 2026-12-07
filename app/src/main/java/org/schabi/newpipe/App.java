@@ -15,6 +15,7 @@ import androidx.car.app.connection.CarConnection;
 import androidx.core.app.NotificationChannelCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.Observer;
 import androidx.multidex.MultiDexApplication;
 import androidx.preference.PreferenceManager;
 
@@ -28,6 +29,7 @@ import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.downloader.Downloader;
 import org.schabi.newpipe.extractor.services.youtube.YoutubeApiDecoder;
 import org.schabi.newpipe.ktx.ExceptionUtils;
+import org.schabi.newpipe.player.helper.AudioPlaybackDiagnostics;
 import org.schabi.newpipe.plugin.PluginManager;
 import org.schabi.newpipe.settings.NewPipeSettings;
 import org.schabi.newpipe.settings.ScheduledBackupWorker;
@@ -77,6 +79,12 @@ public class App extends MultiDexApplication {
     private static App app;
 
     private final CarConnectionState carConnectionState = new CarConnectionState();
+    private final Observer<Integer> carConnectionObserver = connectionType -> {
+        if (BuildConfig.DEBUG) {
+            AudioPlaybackDiagnostics.record("car connection type=" + connectionType);
+        }
+        carConnectionState.onChanged(connectionType);
+    };
     private LiveData<Integer> carConnectionType;
 
     @NonNull
@@ -123,7 +131,7 @@ public class App extends MultiDexApplication {
         // Initialize Android Auto component state based on preference
         DeviceUtils.updateAndroidAutoComponentState(this);
         carConnectionType = new CarConnection(this).getType();
-        carConnectionType.observeForever(carConnectionState);
+        carConnectionType.observeForever(carConnectionObserver);
 
         NewPipe.init(getDownloader(),
             Localization.getPreferredLocalization(this),
@@ -239,7 +247,7 @@ public class App extends MultiDexApplication {
         super.onTerminate();
         PicassoHelper.terminate();
         if (carConnectionType != null) {
-            carConnectionType.removeObserver(carConnectionState);
+            carConnectionType.removeObserver(carConnectionObserver);
         }
     }
 

@@ -13,8 +13,10 @@ import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper;
 import org.schabi.newpipe.local.feed.notifications.NotificationWorker;
+import org.schabi.newpipe.player.helper.AudioPlaybackDiagnostics;
 import org.schabi.newpipe.sync.DebugSync;
 import org.schabi.newpipe.util.PicassoHelper;
+import org.schabi.newpipe.util.external_communication.ShareUtils;
 
 import java.util.Optional;
 
@@ -78,6 +80,10 @@ public class DebugSettingsFragment extends BasePreferenceFragment {
     public void onCreatePreferences(final Bundle savedInstanceState, final String rootKey) {
         addPreferencesFromResourceRegistry();
         setupSyncServerPreference();
+        requirePreference(R.string.copy_audio_diagnostics_key).setOnPreferenceClickListener(pref -> {
+            ShareUtils.copyToClipboard(requireContext(), AudioPlaybackDiagnostics.copyableTrace());
+            return true;
+        });
 
         final Preference allowHeapDumpingPreference =
                 findPreference(getString(R.string.allow_heap_dumping_key));
