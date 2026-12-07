@@ -19,6 +19,7 @@ import com.google.android.exoplayer2.Player as PlaybackPlayer
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -143,7 +144,7 @@ class DurableQueueRestartTest {
             ) {
                 connection.onChanged(CarConnection.CONNECTION_TYPE_PROJECTION)
             }
-            assertTrue(player.service is PlayerServiceForAuto)
+            val service = player.service as PlayerServiceForAuto
             onMain { player.play() }
             await("The car player is past the restored position") {
                 player.isPlaying && player.currentPosition >= 5200L
@@ -152,7 +153,8 @@ class DurableQueueRestartTest {
                 val position = player.currentPosition
                 connection.onChanged(CarConnection.CONNECTION_TYPE_NOT_CONNECTED)
                 assertFalse(player.playWhenReady)
-                assertTrue(player.exoPlayerIsNull())
+                assertFalse(player.isPlaying)
+                assertNull(service.player)
                 assertEquals(PlayerService::class.java, DeviceUtils.getPlayerServiceClass())
                 position
             }
