@@ -148,6 +148,7 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
                 infoListAdapter.setFooterSupplier(null);
             }
             showListFooter(hasMoreItems());
+            resumePagingIfNotFilled();
             return;
         }
         hideLoading();
@@ -156,6 +157,20 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         }
         installFilterFooter();
         showListFooter(true);
+    }
+
+    /** Filtering can leave a page that doesn't fill the screen, so no scroll event follows. */
+    private void resumePagingIfNotFilled() {
+        if (itemsList == null || localFilterActive) {
+            return;
+        }
+        itemsList.post(() -> {
+            if (itemsList != null && !localFilterActive && hasMoreItems()
+                    && !isLoading.get() && !manualFilterContinuation
+                    && !itemsList.canScrollVertically(1)) {
+                loadMoreItems();
+            }
+        });
     }
 
     private boolean hasContentFilterNote() {
