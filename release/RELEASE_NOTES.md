@@ -2,7 +2,7 @@
 
 ## Features
 
-- **Sort subscriptions** by name, most subscribers, or recently added. The same choice applies to the main subscriptions list and group channel lists. Recent order uses the time of addition to the local list, so imported channels follow their import order.
+- **Sort subscriptions** by name, most subscribers, or recently added. The same choice applies to the main subscriptions list and group channel lists. Recent order uses local insertion order, so imported channels follow their import order.
 - **SponsorBlock Hook/Greetings** is available for YouTube in category settings and the segment editor. You can mark or skip reported hooks, and submit a Hook/Greetings segment with start and end times. Playback detection starts disabled.
 
 ## Fixes
