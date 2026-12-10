@@ -12,6 +12,8 @@ import androidx.annotation.Nullable;
 
 import androidx.fragment.app.FragmentContainerView;
 import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
+
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.extractor.Page;
 import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
@@ -93,24 +95,37 @@ public class CommentReplyFragment extends StateSaverFragment implements BackPres
         final ImageButton backButton = view.findViewById(R.id.backButton);
         backButton.setOnClickListener(v -> onBackPressed());
 
-        final CommentsFragment commentsFragment = CommentsFragment.getInstance(
-                serviceId, url, name, comment
-        );
-        getChildFragmentManager().beginTransaction()
-                .add(R.id.commentFragment, commentsFragment).commit();
-
         int marginStart = getResources().getDimensionPixelSize(R.dimen.video_item_search_avatar_left_margin);
         FragmentContainerView commentReplyFragment = view.findViewById(R.id.commentReplyFragment);
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) commentReplyFragment.getLayoutParams();
         params.setMarginStart(marginStart);
         commentReplyFragment.setLayoutParams(params);
 
-        final CommentsFragment commentsReplyFragment = CommentsFragment.getInstance(
-                serviceId, url, name, replies
-        );
-        getChildFragmentManager().beginTransaction()
-                .add(R.id.commentReplyFragment, commentsReplyFragment).commit();
         return view;
+    }
+
+    @Override
+    public void onViewCreated(@NonNull final View view, @Nullable final Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        // FragmentManager restores these children and their list state on recreation.
+        final FragmentManager children = getChildFragmentManager();
+        final boolean needsComment = children.findFragmentById(R.id.commentFragment) == null;
+        final boolean needsReplies = children.findFragmentById(R.id.commentReplyFragment) == null;
+        if (!needsComment && !needsReplies) {
+            return;
+        }
+
+        final FragmentTransaction transaction = children.beginTransaction().setReorderingAllowed(true);
+        if (needsComment) {
+            transaction.add(R.id.commentFragment,
+                    CommentsFragment.getInstance(serviceId, url, name, comment));
+        }
+        if (needsReplies) {
+            transaction.add(R.id.commentReplyFragment,
+                    CommentsFragment.getInstance(serviceId, url, name, replies));
+        }
+        transaction.commit();
     }
 
     protected void setInitialData(final int sid, final String u, final String title,
