@@ -12,11 +12,28 @@ import androidx.preference.SwitchPreference;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.settings.custom.EditColorPreference;
+import org.schabi.newpipe.util.InfoCache;
+import org.schabi.newpipe.util.ServiceHelper;
 
 public class SponsorBlockCategoriesSettingsFragment extends BasePreferenceFragment {
+    private final SharedPreferences.OnSharedPreferenceChangeListener hookPreferenceChange =
+            (preferences, key) -> {
+                if (getString(R.string.sponsor_block_category_hook_key).equals(key)) {
+                    ServiceHelper.refreshSponsorBlockSettings(requireContext());
+                    InfoCache.getInstance().clearCache();
+                }
+            };
+
     @Override
-    public void onCreate(@Nullable final Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    public void onStart() {
+        super.onStart();
+        defaultPreferences.registerOnSharedPreferenceChangeListener(hookPreferenceChange);
+    }
+
+    @Override
+    public void onStop() {
+        defaultPreferences.unregisterOnSharedPreferenceChangeListener(hookPreferenceChange);
+        super.onStop();
     }
 
     @Override
