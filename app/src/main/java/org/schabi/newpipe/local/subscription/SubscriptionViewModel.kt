@@ -49,23 +49,13 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
         return searchQuery.value ?: ""
     }
 
-    private fun applyFilter(subscriptions: List<Group>, query: String?) {
-        if (query.isNullOrBlank()) {
-            filteredSubscriptionsLiveData.value = subscriptions
-            return
+    private fun applyFilter(subscriptions: List<ChannelItem>, query: String?) {
+        val lowercaseQuery = query.orEmpty().lowercase()
+        val filtered = if (lowercaseQuery.isBlank()) subscriptions else subscriptions.filter {
+            it.infoItem.name.lowercase().contains(lowercaseQuery)
         }
-
-        val lowercaseQuery = query.lowercase()
-        val filteredList = subscriptions.filter { group ->
-            when (group) {
-                is ChannelItem -> {
-                    group.infoItem.name.lowercase().contains(lowercaseQuery)
-                }
-                else -> true // Keep other items
-            }
-        }
-
-        filteredSubscriptionsLiveData.value = filteredList
+        filteredSubscriptionsLiveData.value = SubscriptionSortOrder.current(getApplication())
+            .sort(filtered)
     }
 
 
@@ -94,7 +84,7 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
     }
 
     sealed class SubscriptionState {
-        data class LoadedState(val subscriptions: List<Group>) : SubscriptionState()
+        data class LoadedState(val subscriptions: List<ChannelItem>) : SubscriptionState()
         data class ErrorState(val error: Throwable? = null) : SubscriptionState()
     }
 }
