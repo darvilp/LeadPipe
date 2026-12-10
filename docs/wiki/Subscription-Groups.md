@@ -1,5 +1,3 @@
-# Subscription Groups
-
 In LeadPipe, channel groups make separate feeds from your subscriptions. Use **Configure content** to choose which types a group shows. A channel exception lets one or more channels in the group use a different selection.
 
 This walkthrough makes a **Tech** group that shows regular videos from all its channels and livestreams from **Studio Live**. The screenshots show LeadPipe 5.6.0.24 with sample subscriptions.
@@ -40,6 +38,10 @@ Tap the **Tech** card to open the feed. In this example it shows regular videos 
 ## Change or remove an exception
 
 Press and hold the group card and reopen **Configure content**. Tap the exception to change which channels it applies to. Deselecting a channel restores its group default. Use the delete button next to the exception to restore the default for every channel on that rule. Tap **OK** on each screen to save.
+
+## Browse while the feed refreshes
+
+Tap the refresh icon and keep scrolling or opening videos. When you open a feed during a refresh, LeadPipe can show its saved items while it loads new ones. The header shows refresh progress. If a refresh fails and the feed has saved items, those items stay visible.
 
 ## If an item is missing
 

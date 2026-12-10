@@ -1,23 +1,16 @@
-# LeadPipe 5.6.2.52 CI candidate
+# LeadPipe 5.6.2.52
 
-Music auto-enqueue, **Add from Up Next**, and the **Next** panel now accept songs by different artists from YouTube Music Songs search. Automatic additions still skip tracks already in the queue.
+## Features
 
-Try the Music prototype from **Settings → Appearance → Content of main page → Add → Music**.
+- **Music mode** adds audio-first YouTube Music search, with shortcuts for Songs, Albums, Artists, and Playlists. Enable the tab under **Settings → Appearance → Content of main page → Add → Music**. A music note marks a Music queue. You can change the current queue's mode from its menu, and Android Auto uses Music mode when starting a fresh queue. [Music Mode guide](https://github.com/darvilp/LeadPipe/wiki/Music-Mode)
+- **Song suggestions** in Music mode use the YouTube Music Songs filter for **Next**, **Auto-enqueue music**, and **Add from Up Next**. They can include songs by different artists. SponsorBlock skips reported **Music: Non-Music Section** segments when enabled.
+- **Add from Up Next** appends a batch of suggestions from the current track. Hold it to draw from across the queue. These batches and automatic suggestions skip existing entries. Regular enqueue allows intentional repeats.
+- **Quick Enqueue for albums and playlists** inserts a batch in listed order. Tap to append it or hold to put it immediately after the playing item. [Play Queue and Playback guide](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback)
+- **Buffer ahead** can preload the start of the next item once the current finite item is fully buffered. It is enabled in the published `.52` APKs.
 
-- Search YouTube Music for songs, albums, artists, or playlists. Tap a song to start background audio from the list. Albums offer **Play all** and **Shuffle**.
-- The toolbar search opens YouTube Music with Songs selected when the Music tab is active.
-- The Music tab has shortcuts for Songs, Albums, Artists, and Playlists.
-- Tap quick enqueue on an album or playlist to append its tracks in order. Hold to put the tracks immediately after the playing item.
-- **Add from Up Next** sits next to **Add to playlist**. Tap to add suggestions from the current item, or hold to draw suggestions from across the queue.
-- Automatic suggestions skip entries already in the queue. Explicit enqueues can add the same entry again.
-- YouTube album headers show the generated **Album** label in place of **I-albhamu**.
-- When SponsorBlock is enabled and a track has **Music: Non-Music Section** markers, a Music queue skips those sections automatically.
-- **Auto-enqueue music** extends a Music queue with unqueued songs from YouTube Music search, using the current artist as the search term. The Music tab has a switch for this setting and an entry point to the existing play queue.
-- The current Music queue restores paused in the background player after an app restart.
-- The mini-player follows the active track when background playback advances while another video's details are open.
-- Opening a YouTube Music artist result shows a Songs search for that artist.
-- A music note marks Music queues in the player and miniplayer. Use **Music mode** in the play queue overflow menu to change the current queue's mode.
-- In Music mode, the **Next** panel and **Add from Up Next** draw from YouTube Music Songs. Starting a new queue in Android Auto defaults to Music mode.
-- This CI candidate enables **Buffer ahead** for testing. It can preload the start of the next item once the current item is fully buffered.
+## Fixes
+
+- Keep the mini-player title and thumbnail tied to the active track as background playback advances while another video's details are open.
+- Show the generated **Album** label in place of **I-albhamu** on YouTube albums.
 
 Built on LeadPipe 5.6.2.46 and PipePipe v5.6.2. This build uses the existing signing certificate and Room schema 903.

@@ -6,6 +6,18 @@ The release application ID is `InfinityLoop1309.NewPipeEnhanced.debug.allfeature
 
 The welcome and upgrade messages are bundled with the app in [Android string resources](../app/src/main/res/values/strings.xml). The upgrade dialog links to the fork’s tag for the installed version. Put version-specific details in [RELEASE_NOTES.md](RELEASE_NOTES.md) before building a release.
 
+## User documentation
+
+Use **Features** for new user capabilities or controls and **Fixes** for repaired or restored behavior. Keep both comparison tables in the README and the wiki. Mark the difference between a fix shipped in PipePipe and one still on its development branch. Give a feature a wiki walkthrough when users need setup steps, several controls, or an explanation of how the behavior changes across screens. Use a comparison row or a section in an existing guide for a small control or automatic improvement.
+
+The source copies of the public [wiki](https://github.com/darvilp/LeadPipe/wiki) pages live in [docs/wiki](../docs/wiki). Publish updates to the wiki's own Git repository and verify its page links. The landing README on `dev` and the maintained release branch README should match on user-visible features and fixes. The published tag remains the exact source for that APK.
+
+## Upstream sync decisions
+
+### Browsing the feed during refresh
+
+During the next upstream sync that includes the fix for [PipePipe #2730](https://github.com/InfinityLoop1308/PipePipe/issues/2730), retain LeadPipe's feed behavior. Keep the visible list interactive, load saved items when the feed is opened or recreated during a refresh, and update the snapshot if the watched-items filter changes. Keep the header progress and retain visible items with a snackbar when the refresh fails. Test these cases with a populated feed and check the first refresh of an empty feed separately. Upstream's [UI change](https://github.com/InfinityLoop1308/PipePipeClient/commit/7cdb1ff77b96b98e3e4bd141a46cc1b7ba91648a) and the refresh worker and database changes can be evaluated independently.
+
 ## Versioning
 
 Use a four-part LeadPipe version `major.minor.patch.release`. The first three numbers match the PipePipe base. Increase the fourth number for each new LeadPipe release and carry it across upstream syncs, for example `5.6.0.24`, `5.6.0.25`, then `5.7.0.26`. Record the exact PipePipe tag and commit in the source manifest, including a beta suffix if the base is a beta. Mention the exact base in the release notes.
@@ -122,7 +134,7 @@ Require both cases to pass: the dragged first row is playing, and another row is
 
 ## Buffer ahead prototype
 
-The build flag defaults off. For a local debug playback probe with the prototype enabled, use a disposable emulator or test device.
+The build flag defaults off. The published .52 APKs were built with it enabled. For a local debug playback probe with the prototype enabled, use a disposable emulator or test device.
 
 ```bash
 ./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest \
