@@ -375,6 +375,10 @@ public final class SponsorBlockHelper {
                         defaultValue);
                 break;
             case HOOK:
+                if (!prefs.getBoolean(context.getString(R.string.sponsor_block_category_hook_key),
+                        false)) {
+                    return SponsorBlockSecondaryMode.DISABLED;
+                }
                 key = prefs.getString(
                         context.getString(R.string.sponsor_block_category_hook_mode_key),
                         defaultValue);
