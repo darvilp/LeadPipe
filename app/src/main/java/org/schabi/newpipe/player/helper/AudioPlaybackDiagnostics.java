@@ -73,13 +73,15 @@ public final class AudioPlaybackDiagnostics implements AnalyticsListener {
 
     @Override
     public void onEvents(@NonNull final Player eventPlayer, @NonNull final Events events) {
-        if (events.containsAny(Player.EVENT_PLAYBACK_STATE_CHANGED,
-                Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_IS_PLAYING_CHANGED,
-                Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_VOLUME_CHANGED,
-                Player.EVENT_PLAYBACK_SUPPRESSION_REASON_CHANGED)) {
+        if (events.containsAny(AnalyticsListener.EVENT_PLAYBACK_STATE_CHANGED,
+                AnalyticsListener.EVENT_PLAY_WHEN_READY_CHANGED,
+                AnalyticsListener.EVENT_IS_PLAYING_CHANGED,
+                AnalyticsListener.EVENT_MEDIA_ITEM_TRANSITION,
+                AnalyticsListener.EVENT_VOLUME_CHANGED,
+                AnalyticsListener.EVENT_PLAYBACK_SUPPRESSION_REASON_CHANGED)) {
             snapshot("player state");
         }
-        if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
+        if (events.contains(AnalyticsListener.EVENT_IS_PLAYING_CHANGED)) {
             scheduleSample();
         }
     }
