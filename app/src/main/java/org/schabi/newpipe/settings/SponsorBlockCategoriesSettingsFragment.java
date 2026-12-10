@@ -23,6 +23,9 @@ public class SponsorBlockCategoriesSettingsFragment extends BasePreferenceFragme
     public void onCreatePreferences(final Bundle savedInstanceState, final String rootKey) {
         addPreferencesFromResourceRegistry();
 
+        final SwitchPreference hookCategoryPreference =
+                findPreference(getString(R.string.sponsor_block_category_hook_key));
+
         final Preference allOnPreference =
                 findPreference(getString(R.string.sponsor_block_category_all_on_key));
         allOnPreference.setOnPreferenceClickListener(p -> {
@@ -54,6 +57,7 @@ public class SponsorBlockCategoriesSettingsFragment extends BasePreferenceFragme
             nonMusicCategoryPreference.setChecked(true);
             previewCategoryPreference.setChecked(true);
             fillerCategoryPreference.setChecked(true);
+            hookCategoryPreference.setChecked(true);
 
             return true;
         });
@@ -89,6 +93,7 @@ public class SponsorBlockCategoriesSettingsFragment extends BasePreferenceFragme
             nonMusicCategoryPreference.setChecked(false);
             previewCategoryPreference.setChecked(false);
             fillerCategoryPreference.setChecked(false);
+            hookCategoryPreference.setChecked(false);
 
             return true;
         });
@@ -131,6 +136,9 @@ public class SponsorBlockCategoriesSettingsFragment extends BasePreferenceFragme
                         setColorPreference(editor,
                                 R.string.sponsor_block_category_filler_color_key,
                                 R.color.filler_segment);
+                        setColorPreference(editor,
+                                R.string.sponsor_block_category_hook_color_key,
+                                R.color.hook_segment);
                         setColorPreference(editor,
                                 R.string.sponsor_block_category_pending_color_key,
                                 R.color.pending_segment);

@@ -28,6 +28,7 @@ import org.schabi.newpipe.fragments.StateSaverFragment;
 import org.schabi.newpipe.util.SponsorBlockHelper;
 import org.schabi.newpipe.util.SponsorBlockMode;
 
+import java.util.List;
 import java.util.Queue;
 
 public class SponsorBlockFragment
@@ -352,30 +353,20 @@ public class SponsorBlockFragment
             return;
         }
 
+        final List<SponsorBlockCategory> categories = List.of(
+                SponsorBlockCategory.SPONSOR, SponsorBlockCategory.INTRO,
+                SponsorBlockCategory.OUTRO, SponsorBlockCategory.INTERACTION,
+                SponsorBlockCategory.HIGHLIGHT, SponsorBlockCategory.SELF_PROMO,
+                SponsorBlockCategory.NON_MUSIC, SponsorBlockCategory.PREVIEW,
+                SponsorBlockCategory.FILLER, SponsorBlockCategory.HOOK);
+        final String[] labels = categories.stream()
+                .map(category -> SponsorBlockHelper.convertCategoryToFriendlyName(context, category))
+                .toArray(String[]::new);
         final AlertDialog.Builder builder = new AlertDialog.Builder(context);
         builder.setTitle(R.string.sponsor_block_select_a_category);
         builder.setNegativeButton(R.string.cancel, (dialog, which) -> dialog.dismiss());
-        builder.setItems(new String[]{
-                SponsorBlockHelper.convertCategoryToFriendlyName(
-                        context, SponsorBlockCategory.SPONSOR),
-                SponsorBlockHelper.convertCategoryToFriendlyName(
-                        context, SponsorBlockCategory.INTRO),
-                SponsorBlockHelper.convertCategoryToFriendlyName(
-                        context, SponsorBlockCategory.OUTRO),
-                SponsorBlockHelper.convertCategoryToFriendlyName(
-                        context, SponsorBlockCategory.INTERACTION),
-                SponsorBlockHelper.convertCategoryToFriendlyName(
-                        context, SponsorBlockCategory.HIGHLIGHT),
-                SponsorBlockHelper.convertCategoryToFriendlyName(
-                        context, SponsorBlockCategory.SELF_PROMO),
-                SponsorBlockHelper.convertCategoryToFriendlyName(
-                        context, SponsorBlockCategory.NON_MUSIC),
-                SponsorBlockHelper.convertCategoryToFriendlyName(
-                        context, SponsorBlockCategory.PREVIEW),
-                SponsorBlockHelper.convertCategoryToFriendlyName(
-                        context, SponsorBlockCategory.FILLER)
-        }, (dialog, which) -> {
-            final SponsorBlockCategory category = SponsorBlockCategory.values()[which];
+        builder.setItems(labels, (dialog, which) -> {
+            final SponsorBlockCategory category = categories.get(which);
             final SponsorBlockAction action = category == SponsorBlockCategory.HIGHLIGHT
                     ? SponsorBlockAction.POI
                     : SponsorBlockAction.SKIP;
