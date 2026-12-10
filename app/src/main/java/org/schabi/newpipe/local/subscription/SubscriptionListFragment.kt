@@ -108,6 +108,7 @@ class SubscriptionListFragment : BaseStateFragment<FeedState>() {
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateOptionsMenu(menu, inflater)
         inflater.inflate(R.menu.menu_subscription_list, menu)
+        inflater.inflate(R.menu.menu_subscription_sort, menu)
 
         val searchItem = menu.findItem(R.id.action_search)
         searchView = searchItem?.actionView as? SearchView
@@ -132,6 +133,12 @@ class SubscriptionListFragment : BaseStateFragment<FeedState>() {
                 setQuery(currentQuery, false)
             }
         }
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId != R.id.action_sort_subscriptions) return super.onOptionsItemSelected(item)
+        SubscriptionSortOrder.showDialog(requireContext(), ::loadSubscriptions)
+        return true
     }
 
     private fun setupActionBar() {
@@ -170,6 +177,7 @@ class SubscriptionListFragment : BaseStateFragment<FeedState>() {
 
     private fun loadSubscriptions() {
         disposables.clear()
+        val order = SubscriptionSortOrder.current(requireContext())
 
         disposables.add(
             subscriptionManager.getSubscriptions(
@@ -188,7 +196,7 @@ class SubscriptionListFragment : BaseStateFragment<FeedState>() {
                                 ChannelItem.ItemVersion.MINI
                             )
                         }
-                        updateSubscriptions(channelItems)
+                        updateSubscriptions(order.sort(channelItems))
                     },
                     { error ->
                         Toast.makeText(

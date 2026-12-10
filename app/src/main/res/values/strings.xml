@@ -1259,6 +1259,9 @@
 <string name="sort_duration_ascending">Duration (ascending)</string>
 <string name="sort_duration_descending">Duration (descending)</string>
 <string name="sort_name_ascending">Name (ascending)</string>
+<string name="subscription_sort_title">Sort subscriptions</string>
+<string name="subscription_sort_subscribers">Most subscribers</string>
+<string name="subscription_sort_recently_added">Recently added</string>
 <string name="sort_name_descending">Name (descending)</string>
 <string name="list_control_pages_title">Play buttons on list pages</string>
 <string name="list_control_pages_summary">Pages that show the background / play all / popup buttons</string>

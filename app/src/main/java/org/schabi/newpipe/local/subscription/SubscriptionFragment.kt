@@ -136,9 +136,18 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateOptionsMenu(menu, inflater)
+        inflater.inflate(R.menu.menu_subscription_sort, menu)
 
         activity.supportActionBar?.setDisplayShowTitleEnabled(true)
         activity.supportActionBar?.setTitle(R.string.tab_subscriptions)
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId != R.id.action_sort_subscriptions) return super.onOptionsItemSelected(item)
+        SubscriptionSortOrder.showDialog(requireContext()) {
+            viewModel.updateSearchQuery(viewModel.getCurrentSearchQuery())
+        }
+        return true
     }
 
     private fun setupBroadcastReceiver() {
@@ -363,12 +372,10 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
         when (result) {
             is SubscriptionState.LoadedState -> {
                 result.subscriptions.forEach {
-                    if (it is ChannelItem) {
-                        it.gesturesListener = listenerChannelItem
-                        it.itemVersion = when {
-                            shouldUseGridLayout -> ChannelItem.ItemVersion.GRID
-                            else -> ChannelItem.ItemVersion.MINI
-                        }
+                    it.gesturesListener = listenerChannelItem
+                    it.itemVersion = when {
+                        shouldUseGridLayout -> ChannelItem.ItemVersion.GRID
+                        else -> ChannelItem.ItemVersion.MINI
                     }
                 }
 
