@@ -17,6 +17,7 @@ import androidx.appcompat.app.AlertDialog;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.FragmentSponsorBlockBinding;
+import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockAction;
 import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockCategory;
 import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockSegment;
@@ -27,17 +28,20 @@ import org.schabi.newpipe.util.SponsorBlockMode;
 import org.schabi.newpipe.util.SponsorBlockTime;
 import org.schabi.newpipe.util.StreamTypeUtil;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Queue;
 import java.util.UUID;
 
 public class SponsorBlockFragment extends StateSaverFragment
         implements CompoundButton.OnCheckedChangeListener, SponsorBlockSegmentListAdapterListener {
-    private static final SponsorBlockCategory[] CATEGORIES = {
+    private static final List<SponsorBlockCategory> COMMON_CATEGORIES = List.of(
         SponsorBlockCategory.SPONSOR, SponsorBlockCategory.INTRO, SponsorBlockCategory.OUTRO,
         SponsorBlockCategory.INTERACTION, SponsorBlockCategory.HIGHLIGHT,
         SponsorBlockCategory.SELF_PROMO, SponsorBlockCategory.NON_MUSIC,
         SponsorBlockCategory.PREVIEW, SponsorBlockCategory.FILLER
-    };
+    );
+    private final List<SponsorBlockCategory> categories = new ArrayList<>(COMMON_CATEGORIES);
     private StreamInfo streamInfo;
     private FragmentSponsorBlockBinding binding;
     private Integer markedStartTime;
@@ -98,14 +102,20 @@ public class SponsorBlockFragment extends StateSaverFragment
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.yes, (d, w) -> clearPendingSegment()).show());
         binding.sponsorBlockControlsSubmitSegment.setOnClickListener(v -> submit());
-        final String[] names = new String[CATEGORIES.length];
-        for (int i = 0; i < names.length; i++) {
-            names[i] = SponsorBlockHelper.convertCategoryToFriendlyName(requireContext(), CATEGORIES[i]);
+        categories.clear();
+        categories.addAll(COMMON_CATEGORIES);
+        if (streamInfo != null && streamInfo.getServiceId() == ServiceList.YouTube.getServiceId()) {
+            // Append to preserve saved draft indices for existing categories.
+            categories.add(SponsorBlockCategory.HOOK);
         }
-        final ArrayAdapter<String> categories = new ArrayAdapter<>(requireContext(),
+        final String[] names = new String[categories.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = SponsorBlockHelper.convertCategoryToFriendlyName(requireContext(), categories.get(i));
+        }
+        final ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
                 android.R.layout.simple_spinner_item, names);
-        categories.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        binding.segmentCategory.setAdapter(categories);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        binding.segmentCategory.setAdapter(adapter);
         setSponsorBlockMode(currentMode);
         return binding.getRoot();
     }
@@ -123,6 +133,9 @@ public class SponsorBlockFragment extends StateSaverFragment
             draftId = state.getString("draftId", draftId);
             startInput = state.getString("startInput");
             endInput = state.getString("endInput");
+        }
+        if (categoryIndex < 0 || categoryIndex >= categories.size()) {
+            categoryIndex = 0;
         }
         binding.segmentCategory.setSelection(categoryIndex);
         binding.segmentCategory.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -212,7 +225,7 @@ public class SponsorBlockFragment extends StateSaverFragment
     }
 
     private boolean isHighlight() {
-        return CATEGORIES[categoryIndex] == SponsorBlockCategory.HIGHLIGHT;
+        return categories.get(categoryIndex) == SponsorBlockCategory.HIGHLIGHT;
     }
 
     @Nullable
@@ -357,7 +370,7 @@ public class SponsorBlockFragment extends StateSaverFragment
             return;
         }
         listener.onRequestSubmitPendingSegment(streamInfo.getServiceId(), streamInfo.getUrl(), new SponsorBlockSegment("", markedStartTime,
-                isHighlight() ? markedStartTime : markedEndTime, CATEGORIES[categoryIndex],
+                isHighlight() ? markedStartTime : markedEndTime, categories.get(categoryIndex),
                 isHighlight() ? SponsorBlockAction.POI : SponsorBlockAction.SKIP,
                 streamInfo.getServiceId()));
     }
