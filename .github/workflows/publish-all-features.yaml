@@ -31,6 +31,7 @@ on:
       - candidate/leadpipe-5.6.2.49
       - candidate/leadpipe-5.6.2.50
       - candidate/leadpipe-5.6.2.52
+      - candidate/leadpipe-5.6.2.53
       - feat/sponsorblock-server-urls
     tags:
       - leadpipe/v*
@@ -43,7 +44,7 @@ jobs:
     name: Build and verify LeadPipe APKs
     runs-on: ubuntu-24.04
     env:
-      ORG_GRADLE_PROJECT_bufferAheadPrototype: ${{ github.ref == 'refs/heads/candidate/leadpipe-5.6.2.52' && 'true' || 'false' }}
+      ORG_GRADLE_PROJECT_bufferAheadPrototype: ${{ (github.ref == 'refs/heads/candidate/leadpipe-5.6.2.52' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.53') && 'true' || 'false' }}
     steps:
       - name: Checkout client
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -151,14 +152,14 @@ jobs:
           if-no-files-found: error
 
       - name: Enable emulator acceleration
-        if: github.ref == 'refs/heads/candidate/leadpipe-5.6.2.52'
+        if: (github.ref == 'refs/heads/candidate/leadpipe-5.6.2.52' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.53')
         shell: bash
         run: |
           test -c /dev/kvm
           sudo chown "$USER" /dev/kvm
 
-      - name: Exercise Music and queue actions on Android
-        if: github.ref == 'refs/heads/candidate/leadpipe-5.6.2.52'
+      - name: Run Android regression tests
+        if: (github.ref == 'refs/heads/candidate/leadpipe-5.6.2.52' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.53')
         uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808 # v2
         with:
           api-level: 35
@@ -169,10 +170,10 @@ jobs:
             cd PipePipeClient &&
             ./gradlew --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process
             :app:connectedDebugAndroidTest
-            -Pandroid.testInstrumentationRunnerArguments.class=org.schabi.newpipe.fragments.list.search.MusicTabSearchTest,org.schabi.newpipe.info_list.PlaylistQuickEnqueueTest,org.schabi.newpipe.player.PlayerUpNextActionTest,org.schabi.newpipe.player.BufferAheadPlaybackTest,org.schabi.newpipe.player.mediabrowser.MediaBrowserPlaybackPreparerTest,org.schabi.newpipe.fragments.detail.tabs.DetailTabsLifecycleTest,org.schabi.newpipe.player.PlayerEnqueueModeTest,org.schabi.newpipe.player.playqueue.PlayQueueInsertNextTest
+            -Pandroid.testInstrumentationRunnerArguments.class=${{ github.ref == 'refs/heads/candidate/leadpipe-5.6.2.53' && 'org.schabi.newpipe.fragments.list.comments.CommentReplyRestorationTest,org.schabi.newpipe.fragments.detail.SponsorBlockSubmissionTest' || 'org.schabi.newpipe.fragments.list.search.MusicTabSearchTest,org.schabi.newpipe.info_list.PlaylistQuickEnqueueTest,org.schabi.newpipe.player.PlayerUpNextActionTest,org.schabi.newpipe.player.BufferAheadPlaybackTest,org.schabi.newpipe.player.mediabrowser.MediaBrowserPlaybackPreparerTest,org.schabi.newpipe.fragments.detail.tabs.DetailTabsLifecycleTest,org.schabi.newpipe.player.PlayerEnqueueModeTest,org.schabi.newpipe.player.playqueue.PlayQueueInsertNextTest' }}
 
       - name: Upload Android test reports
-        if: always() && github.ref == 'refs/heads/candidate/leadpipe-5.6.2.52'
+        if: always() && (github.ref == 'refs/heads/candidate/leadpipe-5.6.2.52' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.53')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: leadpipe-android-test-reports
