@@ -14,6 +14,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.player.PlayerIntentConstants
 import org.schabi.newpipe.player.PlayerService.PlayerType
 import org.schabi.newpipe.player.helper.PlayerHolder
+import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 import org.schabi.newpipe.util.DeviceUtils
@@ -89,7 +90,15 @@ object MusicMode {
     }
 
     @JvmStatic
-    fun playAlbum(context: Context, queue: PlayQueue, shuffle: Boolean) {
+    fun playSongs(context: Context, songs: List<StreamInfoItem>) {
+        val first = songs.firstOrNull() ?: return
+        val queue = queueFor(first)
+        queue.append(songs.drop(1).map { PlayerMediaItem.forStreamInfoItem(it, canonicalUrl(it.url)) })
+        playQueue(context, queue, false)
+    }
+
+    @JvmStatic
+    fun playQueue(context: Context, queue: PlayQueue, shuffle: Boolean) {
         if (queue.isEmpty) return
         val play = {
             if (shuffle) {

@@ -1,6 +1,7 @@
 package org.schabi.newpipe.fragments.list.search
 
 import android.content.Context
+import android.view.View
 import android.widget.EditText
 import android.widget.PopupMenu
 import androidx.preference.PreferenceManager
@@ -23,8 +24,11 @@ import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
+import org.schabi.newpipe.extractor.search.SearchInfo
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory.MUSIC_ALBUMS
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory.MUSIC_ARTISTS
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.fragments.MainFragment
 import org.schabi.newpipe.fragments.MusicFragment
 import org.schabi.newpipe.info_list.InfoListAdapter
@@ -74,12 +78,29 @@ class MusicTabSearchTest {
                         val input = activity.findViewById<EditText>(R.id.toolbar_search_edit_text)
                         assertEquals(artist.name, input.text.toString())
 
+                        val playSongs = search.requireView().findViewById<View>(R.id.artist_play_songs)
+                        assertEquals(View.GONE, playSongs.visibility)
+                        val handler = ServiceList.YouTube.searchQHFactory.fromQuery(
+                            artist.name, listOf(MusicMode.filter(MusicMode.SONGS)), emptyList(),
+                        )
+                        val track = StreamInfoItem(
+                            artist.serviceId, "https://music.youtube.com/watch?v=bbbbBBBBbbb",
+                            "Song", StreamType.VIDEO_STREAM,
+                        ).apply { uploaderId = artist.uploaderId }
+                        val result = SearchInfo(artist.serviceId, handler, artist.name).apply {
+                            metaInfo = emptyList()
+                            relatedItems = listOf(track)
+                        }
+                        search.handleResult(result)
+                        assertEquals(View.VISIBLE, playSongs.visibility)
+
                         search.onSearchFilterSelected(
                             SearchFilterDialog.YOUTUBE_MUSIC_SERVICE_ID,
                             MusicMode.filter(MUSIC_ALBUMS).identifier,
                             arrayListOf(),
                         )
                         assertEquals(MUSIC_ALBUMS, search.selectedContentFilter.single().name)
+                        assertEquals(View.GONE, playSongs.visibility)
                         assertEquals(artist.name, input.text.toString())
                         assertTrue(manager.popBackStackImmediate())
                         assertSame(artists, manager.findFragmentById(R.id.fragment_holder))

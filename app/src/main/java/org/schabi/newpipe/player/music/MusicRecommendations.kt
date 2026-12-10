@@ -48,6 +48,30 @@ internal object MusicRecommendations {
 
     /** Keep playable tracks in the order returned by YouTube Music's Songs filter. */
     fun songsFromSearch(items: List<InfoItem>): List<StreamInfoItem> =
+        playableSongs(items).take(MAX_SONGS_PER_SEARCH).toList()
+
+    @JvmStatic
+    fun songsFromArtist(
+        items: List<InfoItem>,
+        name: String,
+        artistId: String?,
+    ): List<StreamInfoItem> {
+        val artist = artistName(name)
+        return playableSongs(items)
+            .filter { track ->
+                val uploaderId = track.uploaderId
+                if (!artistId.isNullOrBlank() && !uploaderId.isNullOrBlank()) {
+                    artistId == uploaderId
+                } else {
+                    artist.isNotEmpty() && artistName(track.uploaderName).equals(artist, ignoreCase = true)
+                }
+            }
+            .distinctBy { MusicMode.canonicalUrl(it.url) }
+            .take(MAX_SONGS_PER_SEARCH)
+            .toList()
+    }
+
+    private fun playableSongs(items: List<InfoItem>): Sequence<StreamInfoItem> =
         items.asSequence()
             .filterIsInstance<StreamInfoItem>()
             .filter { track ->
@@ -55,6 +79,4 @@ internal object MusicRecommendations {
                     (track.streamType == StreamType.VIDEO_STREAM ||
                         track.streamType == StreamType.AUDIO_STREAM)
             }
-            .take(MAX_SONGS_PER_SEARCH)
-            .toList()
 }

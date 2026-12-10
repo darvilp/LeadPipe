@@ -923,6 +923,7 @@
 <string name="auto_background_play_title">Music Player Mode</string>
 <string name="music_tab">Music</string>
 <string name="music_search">Search music</string>
+<string name="music_play_songs">Play songs</string>
 <string name="music_queue_empty">Start a track to open the play queue.</string>
 <string name="music_auto_queue">Auto-enqueue music</string>
 <string name="music_queue_mode">Music mode</string>

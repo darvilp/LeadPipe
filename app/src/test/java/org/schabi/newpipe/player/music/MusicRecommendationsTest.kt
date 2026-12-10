@@ -15,6 +15,33 @@ import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 
 class MusicRecommendationsTest {
     @Test
+    fun artistSongsUseTheArtistIdWithANameFallbackAndKeepSearchOrder() {
+        val artistId = "UC-artist"
+        val differentArtist = song("aaaaAAAAaaa", "Smile.dk").apply { uploaderId = "UC-other" }
+        val first = song("bbbbBBBBbbb", "Credited Display Name").apply { uploaderId = artistId }
+        val duplicate = StreamInfoItem(0, "https://www.youtube.com/watch?v=bbbbBBBBbbb", "Duplicate",
+            StreamType.VIDEO_STREAM).apply { uploaderId = artistId }
+        val fallback = song("ccccCCCCccc", "SMILE.DK - Topic")
+        val cover = song("ddddDDDDddd", "Other Artist")
+
+        assertEquals(
+            listOf(first, fallback),
+            MusicRecommendations.songsFromArtist(
+                listOf(differentArtist, first, duplicate, cover, fallback), "Smile.dk", artistId,
+            ),
+        )
+    }
+
+    @Test
+    fun artistSongsApplyTheLimitAfterFilteringAndDeduplicating() {
+        val unrelated = (0..26).map { song("other%06d".format(it), "Other Artist") }
+        val artistSongs = (0..28).map { song("track%06d".format(it), "Artist") }
+        val items = unrelated + List(26) { artistSongs.first() } + artistSongs.drop(1)
+
+        assertEquals(artistSongs.take(25), MusicRecommendations.songsFromArtist(items, "Artist", null))
+    }
+
+    @Test
     fun picksTheFirstUnqueuedSongEvenWhenItIsByADifferentArtist() {
         val duplicate = song("SbROFJzWNpc", "Smile.dk")
         val next = song("bbbbBBBBbbb", "Other Artist")

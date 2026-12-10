@@ -395,7 +395,7 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
 
         playlistControlBinding.playlistCtrlPlayAllButton.setOnClickListener(view -> {
             if (isMusicMode()) {
-                MusicMode.playAlbum(requireContext(), getPlayQueue(), false);
+                MusicMode.playQueue(requireContext(), getPlayQueue(), false);
             } else {
                 NavigationHelper.playOnMainPlayer(activity, getPlayQueue());
             }
@@ -410,7 +410,7 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
             playlistControlBinding.playlistCtrlPlayBgLabel
                     .setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
             playlistControlBinding.playlistCtrlPlayBgButton.setOnClickListener(view ->
-                    MusicMode.playAlbum(requireContext(), getPlayQueue(), true));
+                    MusicMode.playQueue(requireContext(), getPlayQueue(), true));
         }
 
         playlistControlBinding.getRoot().setEnqueueOnLongPress(this::getPlayQueue);

@@ -71,6 +71,7 @@ import org.schabi.newpipe.ktx.AnimationType;
 import org.schabi.newpipe.ktx.ExceptionUtils;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.player.music.MusicMode;
+import org.schabi.newpipe.player.music.MusicRecommendations;
 import org.schabi.newpipe.settings.NewPipeSettings;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.DeviceUtils;
@@ -100,6 +101,8 @@ import io.reactivex.rxjava3.subjects.PublishSubject;
 public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.InfoItemsPage<?>>
         implements BackPressable, SearchFilterLogic.Callback, SearchFilterDialog.Callback {
     private static final String ARG_MUSIC_FILTER = "music_filter";
+    private static final String ARG_ARTIST_NAME = "music_artist_name";
+    private static final String ARG_ARTIST_ID = "music_artist_id";
     private static final String YOUTUBE_MUSIC_FILTER_PREFIX = "music_";
     private static final String SEARCH_FILTER_LAST_SERVICE_KEY = "search_filter_last_service";
     private static final String SEARCH_FILTER_LAST_UI_SERVICE_KEY_PREFIX =
@@ -207,6 +210,13 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         return fragment;
     }
 
+    public static SearchFragment getMusicArtistInstance(final ChannelInfoItem artist) {
+        final SearchFragment fragment = getMusicInstance(MusicMode.SONGS, artist.getName());
+        fragment.requireArguments().putString(ARG_ARTIST_NAME, artist.getName());
+        fragment.requireArguments().putString(ARG_ARTIST_ID, artist.getUploaderId());
+        return fragment;
+    }
+
     private boolean isMusicMode() {
         return getArguments() != null && getArguments().getBoolean(MusicMode.ARG_ENABLED);
     }
@@ -227,8 +237,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 && !selectedContentFilter.isEmpty()
                 && MUSIC_ARTISTS.equals(selectedContentFilter.get(0).getName())
                 && !TextUtils.isEmpty(selectedItem.getName())) {
-            NavigationHelper.openMusicSearchFragment(getFM(), MusicMode.SONGS,
-                    selectedItem.getName());
+            NavigationHelper.openMusicArtistSongs(getFM(), selectedItem);
         } else {
             super.openSelectedChannel(selectedItem);
         }
@@ -242,6 +251,23 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         } else {
             super.openSelectedPlaylist(selectedItem);
         }
+    }
+
+    private List<StreamInfoItem> getArtistSongs() {
+        final Bundle args = getArguments();
+        final String artist = args == null ? null : args.getString(ARG_ARTIST_NAME);
+        if (artist == null || !artist.equals(searchString) || !artist.equals(lastSearchedString)
+                || selectedContentFilter.isEmpty()
+                || !MusicMode.SONGS.equals(selectedContentFilter.get(0).getName())) {
+            return Collections.emptyList();
+        }
+        return MusicRecommendations.songsFromArtist(infoListAdapter.getItemsList(), artist,
+                args.getString(ARG_ARTIST_ID));
+    }
+
+    private void updateArtistPlayButton() {
+        searchBinding.artistPlaySongs.setVisibility(getArtistSongs().isEmpty()
+                ? View.GONE : View.VISIBLE);
     }
 
     public static SearchFragment getInstance(final int serviceId, final String searchString) {
@@ -380,6 +406,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         super.onViewCreated(rootView, savedInstanceState);
         showSearchOnStart();
         initSearchListeners();
+        searchBinding.artistPlaySongs.setOnClickListener(view ->
+                MusicMode.playSongs(requireContext(), getArtistSongs()));
+        updateArtistPlayButton();
 
         if (!TextUtils.isEmpty(searchString) && infoListAdapter.getItemsList().isEmpty()) {
             searchEditText.setText(searchString);
@@ -1252,6 +1281,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
         if (serviceChanged || !TextUtils.isEmpty(currentQuery)) {
             search(currentQuery);
+        } else {
+            updateArtistPlayButton();
         }
     }
 
@@ -1545,9 +1576,16 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     //////////////////////////////////////////////////////////////////////////*/
 
     @Override
+    public void showLoading() {
+        super.showLoading();
+        searchBinding.artistPlaySongs.setVisibility(View.GONE);
+    }
+
+    @Override
     public void hideLoading() {
         super.hideLoading();
         showListFooter(false);
+        updateArtistPlayButton();
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -1657,11 +1695,13 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         }
         super.handleNextItems(result);
         updateFilterStatus(result.getFilteredCount(), result.getItems().isEmpty(), false);
+        updateArtistPlayButton();
     }
 
     @Override
     public void handleError() {
         super.handleError();
+        searchBinding.artistPlaySongs.setVisibility(View.GONE);
         hideSuggestionsPanel();
         hideKeyboardSearch();
     }
