@@ -109,6 +109,7 @@ public class PlayerService extends Service implements PlayerServiceInterface {
 
         ThemeHelper.setTheme(this);
         createView();
+        App.getApp().getCarConnectionState().setPhonePlayerStop(this::stopService);
     }
 
     private void createView() {
@@ -136,7 +137,7 @@ public class PlayerService extends Service implements PlayerServiceInterface {
             return START_NOT_STICKY;
         }
         if (Intent.ACTION_MEDIA_BUTTON.equals(intent.getAction())
-                && player.getPlayQueue() == null) {
+                && (player == null || player.getPlayQueue() == null)) {
             // Player is not working, no need to process media button's action
             return START_NOT_STICKY;
         }
@@ -205,6 +206,7 @@ public class PlayerService extends Service implements PlayerServiceInterface {
 
     @Override
     public void onDestroy() {
+        App.getApp().getCarConnectionState().setPhonePlayerStop(null);
         if (DEBUG) {
             Log.d(TAG, "destroy() called");
         }

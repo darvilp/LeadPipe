@@ -12,6 +12,8 @@ def signingKeyAlias = System.getenv("KEY_ALIAS")
 def signingKeyPassword = System.getenv("KEY_PASSWORD")
 def baseVersionCode = 1160
 def appVersionName = "5.6.2.53"
+def androidAutoDiagnostics = providers.gradleProperty("androidAutoDiagnostics")
+        .map { it.toBoolean() }.getOrElse(false)
 def abiCodes = ['armeabi-v7a': 1, 'x86': 2, 'x86_64': 3, 'arm64-v8a': 4]
 def stableBuildConfigVersionCode =
         (100 * baseVersionCode) + abiCodes['armeabi-v7a']
@@ -70,8 +72,11 @@ android {
         debug {
             debuggable true
 
-            applicationIdSuffix ".debug.allfeatures"
-            resValue "string", "app_name", "LeadPipe"
+            applicationIdSuffix androidAutoDiagnostics ? ".debug.allfeatures.aadiag" : ".debug.allfeatures"
+            if (androidAutoDiagnostics) {
+                versionNameSuffix "-aa-debug"
+            }
+            resValue "string", "app_name", androidAutoDiagnostics ? "LeadPipe AA Debug" : "LeadPipe"
         }
 
         release {

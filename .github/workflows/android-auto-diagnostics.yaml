@@ -1,0 +1,116 @@
+name: Android Auto diagnostics
+
+on:
+  push:
+    branches:
+      - ci/android-auto-diagnostics
+
+permissions:
+  contents: read
+
+jobs:
+  debug:
+    name: Build and test Android Auto debug APK
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout LeadPipe
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: PipePipeClient
+
+      - name: Read pinned extractor source
+        id: source
+        shell: bash
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path("PipePipeClient/release/source-manifest.json").read_text())
+          repository = manifest["extractor_repository"].removeprefix("https://github.com/").removesuffix(".git")
+          print(f"extractor_repository={repository}")
+          print(f"extractor_commit={manifest['extractor_commit']}")
+          PY
+
+      - name: Checkout extractor
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: ${{ steps.source.outputs.extractor_repository }}
+          ref: ${{ steps.source.outputs.extractor_commit }}
+          path: PipePipeExtractor
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          java-version: 25
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: Build and run unit tests
+        working-directory: PipePipeClient
+        run: >-
+          ./gradlew --no-configuration-cache --max-workers=2
+          -Pkotlin.compiler.execution.strategy=in-process -PandroidAutoDiagnostics=true
+          :app:assembleDebug :app:testDebugUnitTest
+
+      - name: Verify debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_tools="$ANDROID_HOME/build-tools/37.0.0"
+          mapfile -t apks < <(find PipePipeClient/app/build/outputs/apk/debug -name '*-arm64-v8a-debug.apk')
+          (("${#apks[@]}" == 1))
+          cp "${apks[0]}" LeadPipe-AA-Debug-arm64-v8a.apk
+          "$sdk_tools/apksigner" verify --print-certs LeadPipe-AA-Debug-arm64-v8a.apk
+          badging=$("$sdk_tools/aapt" dump badging LeadPipe-AA-Debug-arm64-v8a.apk)
+          grep -F "package: name='InfinityLoop1309.NewPipeEnhanced.debug.allfeatures.aadiag'" <<< "$badging"
+          grep -F "application-label:'LeadPipe AA Debug'" <<< "$badging"
+          grep -Fx "application-debuggable" <<< "$badging"
+          grep -F "native-code: 'arm64-v8a'" <<< "$badging"
+          sha256sum LeadPipe-AA-Debug-arm64-v8a.apk | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload ARM64 debug APK
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          path: LeadPipe-AA-Debug-arm64-v8a.apk
+          archive: false
+          if-no-files-found: error
+
+      - name: Enable emulator acceleration
+        run: |
+          test -c /dev/kvm
+          sudo chown "$USER" /dev/kvm
+
+      - name: Test ducking and Android Auto disconnect on an emulator
+        uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808 # v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: >-
+            cd PipePipeClient &&
+            ./gradlew --no-configuration-cache --max-workers=2
+            -Pkotlin.compiler.execution.strategy=in-process -PandroidAutoDiagnostics=true
+            :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.durableRestartProbe=true
+            '-Pandroid.testInstrumentationRunnerArguments.class=org.schabi.newpipe.player.helper.AudioReactorTest,org.schabi.newpipe.player.DurableQueueRestartTest#androidAutoDisconnectStopsPlaybackAndSavesTheQueuePosition'
+
+      - name: Upload emulator reports
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: android-auto-test-reports
+          path: |
+            PipePipeClient/app/build/outputs/androidTest-results/connected/
+            PipePipeClient/app/build/reports/androidTests/connected/
+          if-no-files-found: ignore

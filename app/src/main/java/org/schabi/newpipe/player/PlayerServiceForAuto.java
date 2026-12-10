@@ -41,6 +41,7 @@ import androidx.media.MediaBrowserServiceCompat;
 import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector;
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.databinding.PlayerBinding;
+import org.schabi.newpipe.player.helper.AudioPlaybackDiagnostics;
 import org.schabi.newpipe.player.mediabrowser.MediaBrowserImpl;
 import org.schabi.newpipe.player.mediabrowser.MediaBrowserPlaybackPreparer;
 import org.schabi.newpipe.player.mediasession.PlayerServiceInterface;
@@ -118,6 +119,7 @@ public final class PlayerServiceForAuto extends MediaBrowserServiceCompat implem
                 }
         );
         sessionConnector.setPlaybackPreparer(mediaBrowserPlaybackPreparer);
+        App.getApp().getCarConnectionState().setCarPlayerStop(this::onCarPlaybackEnded);
     }
 
     private void createView() {
@@ -145,7 +147,7 @@ public final class PlayerServiceForAuto extends MediaBrowserServiceCompat implem
             return START_NOT_STICKY;
         }
         if (Intent.ACTION_MEDIA_BUTTON.equals(intent.getAction())
-                && player.getPlayQueue() == null) {
+                && (player == null || player.getPlayQueue() == null)) {
             // Player is not working, no need to process media button's action
             return START_NOT_STICKY;
         }
@@ -214,6 +216,7 @@ public final class PlayerServiceForAuto extends MediaBrowserServiceCompat implem
 
     @Override
     public void onDestroy() {
+        App.getApp().getCarConnectionState().setCarPlayerStop(null);
         if (DEBUG) {
             Log.d(TAG, "destroy() called");
         }
@@ -224,6 +227,18 @@ public final class PlayerServiceForAuto extends MediaBrowserServiceCompat implem
         mediaBrowserPlaybackPreparer.dispose();
         mediaSession.release();
         mediaBrowserImpl.dispose();
+    }
+
+    private void onCarPlaybackEnded() {
+        if (DEBUG) {
+            AudioPlaybackDiagnostics.record("car playback ended on connection transition");
+        }
+        mediaBrowserPlaybackPreparer.dispose();
+        if (player != null) {
+            player.pause();
+            // Stop while the media browser may still be bound. Cleanup saves the queue and position.
+            stopService();
+        }
     }
 
     private void cleanup() {
