@@ -31,6 +31,7 @@ import org.schabi.newpipe.databinding.ActivityPlayerQueueControlBinding;
 import org.schabi.newpipe.databinding.PlayQueueUpNextActionBinding;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.fragments.OnScrollBelowItemsListener;
+import org.schabi.newpipe.player.event.DetailPlayerEvents;
 import org.schabi.newpipe.player.event.PlayerEventListener;
 import org.schabi.newpipe.player.helper.PlaybackParameterDialog;
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem;
@@ -54,6 +55,11 @@ public final class PlayQueueActivity extends AppCompatActivity
 
     private boolean serviceBound;
     private ServiceConnection serviceConnection;
+    private final DetailPlayerEvents.Listener playerStarted = event -> {
+        if (event == DetailPlayerEvents.Event.PlayerStarted.INSTANCE) {
+            connectOrShowSavedQueue();
+        }
+    };
 
     private boolean seeking;
 
@@ -95,6 +101,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     @Override
     protected void onStart() {
         super.onStart();
+        DetailPlayerEvents.addListener(playerStarted);
         if (player == null) {
             setQueueContentVisible(false);
         }
@@ -235,6 +242,7 @@ public final class PlayQueueActivity extends AppCompatActivity
 
     @Override
     protected void onStop() {
+        DetailPlayerEvents.removeListener(playerStarted);
         unbind();
         super.onStop();
     }

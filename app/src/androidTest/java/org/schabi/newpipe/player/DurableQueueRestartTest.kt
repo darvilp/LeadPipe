@@ -183,7 +183,7 @@ class DurableQueueRestartTest {
             onMain {
                 val main = ActivityLifecycleMonitorRegistry.getInstance()
                     .getActivitiesInStage(Stage.RESUMED).filterIsInstance<MainActivity>().single()
-                val menu = main.findViewById<NavigationView>(R.id.navigation).menu
+                val menu = main.findViewById<NavigationView>(R.id.drawer_layout).menu
                 val queueItem = (0 until menu.size()).map(menu::getItem)
                     .single { it.title.toString() == queueTitle }
                 assertTrue(menu.performIdentifierAction(queueItem.itemId, 0))
@@ -197,7 +197,7 @@ class DurableQueueRestartTest {
             }
             val queueScreen = checkNotNull(screen)
             onMain {
-                assertNull(queueScreen.player)
+                assertNull(queueScreen.player?.playQueue)
                 assertTrue(queueScreen.findViewById<View>(R.id.restore_saved_queue).performClick())
             }
             await("The saved Music queue is attached and paused at its saved position") {
@@ -434,22 +434,45 @@ class DurableQueueRestartTest {
             assertSame(engine, player.simpleExoPlayer)
             assertFalse(player.playWhenReady)
             assertEquals(fullscreenPosition, player.currentPosition)
-            player.queueController.onQueueClicked()
         }
-        await("The inline queue offers to open the full queue") {
-            player.binding.itemsListOpenFullQueue.isShown
-        }
-        onMain { assertTrue(player.binding.itemsListOpenFullQueue.performClick()) }
-        await("The inline shortcut opens the full queue for the same player") {
-            ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
-                .filterIsInstance<PlayQueueActivity>().any { it.player === player }
-        }
-        onMain {
-            assertSame(queue, player.playQueue)
-            assertSame(engine, player.simpleExoPlayer)
-            player.service.stopService()
-            ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
-                .filterIsInstance<PlayQueueActivity>().forEach { it.finish() }
+    }
+
+    @Test
+    fun theInlineQueueOpensTheFullQueueWithoutReplacingPlayback() {
+        requireProbe()
+        val expected = snapshot.copy(originalOrder = null)
+        val queue = checkNotNull(PlayQueue.restore(expected))
+        val player = startOfflineQueue(queue, PlayerService.PlayerType.AUDIO)
+        try {
+            onMain {
+                val main = ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(Stage.RESUMED).filterIsInstance<MainActivity>().single()
+                NavigationHelper.switchPlayerMode(main, player, PlayerService.PlayerType.VIDEO, false)
+            }
+            await("Main player is attached to the expanded details") {
+                player.videoPlayerSelected() && player.parentActivity?.let(::detailsAreExpanded) == true
+            }
+            val engine = onMain { player.simpleExoPlayer }
+            onMain { player.queueController.onQueueClicked() }
+            await("The inline queue offers to open the full queue") {
+                player.binding.itemsListOpenFullQueue.isShown
+            }
+            onMain { assertTrue(player.binding.itemsListOpenFullQueue.performClick()) }
+            await("The inline shortcut opens the full queue for the same player") {
+                ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                    .filterIsInstance<PlayQueueActivity>().any { it.player === player }
+            }
+            onMain {
+                assertSame(queue, player.playQueue)
+                assertSame(engine, player.simpleExoPlayer)
+                assertFalse(player.playWhenReady)
+            }
+        } finally {
+            onMain {
+                player.service.stopService()
+                ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                    .filterIsInstance<PlayQueueActivity>().forEach { it.finish() }
+            }
         }
     }
 
