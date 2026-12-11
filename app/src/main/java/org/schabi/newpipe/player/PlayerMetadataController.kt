@@ -116,6 +116,7 @@ class PlayerMetadataController(private val player: Player) {
         // So does a live resolution override: the tracks of the next item are unrelated.
         player.liveQualityController.resetForNewVideo()
 
+        player.mediaSessionManager?.setPlayer(player)
         player.thumbnailController.initThumbnail(info.thumbnailUrl)
         player.historyController.registerStreamViewed()
         player.layoutController.updateStreamRelatedViews()
@@ -128,8 +129,6 @@ class PlayerMetadataController(private val player: Player) {
         player.progressController.resetPreviewThumbnails(info.previewFrames)
 
         NotificationUtil.getInstance().createNotificationIfNeededAndUpdate(player, false)
-
-        player.mediaSessionManager?.setPlayer(player)
 
         player.notifyMetadataUpdateToListeners()
 

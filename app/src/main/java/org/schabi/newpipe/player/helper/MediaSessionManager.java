@@ -237,6 +237,10 @@ public class MediaSessionManager {
         this.player = player;
     }
 
+    public void refreshArtwork() {
+        sessionConnector.invalidateMediaSessionMetadata();
+    }
+
     private MediaMetadataCompat buildMediaMetadata() {
         if (DEBUG) {
             Log.d(TAG, "buildMediaMetadata called");

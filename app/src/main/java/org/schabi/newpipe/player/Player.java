@@ -419,6 +419,7 @@ public final class Player {
     //region Destroy and recovery
 
     void destroyPlayer() {
+        thumbnailController.clearThumbnail();
         if (bufferAhead != null) {
             bufferAhead.invalidate();
         }
@@ -480,8 +481,6 @@ public final class Player {
 
         historyController.clear();
         progressController.stopProgressLoop();
-        PicassoHelper.cancelTag(PicassoHelper.PLAYER_THUMBNAIL_TAG); // cancel thumbnail loading
-
         if (binding != null) {
             binding.endScreen.setImageBitmap(null);
         }
@@ -894,6 +893,7 @@ public final class Player {
 
     void clearCurrentMediaItems() {
         metadataController.clearCurrentMediaItems();
+        thumbnailController.clearThumbnail();
     }
 
     void setCurrentItem(@Nullable final PlayerMediaItem item) {

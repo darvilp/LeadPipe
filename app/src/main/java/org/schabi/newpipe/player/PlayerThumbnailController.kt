@@ -8,7 +8,6 @@ import android.util.Log
 import com.squareup.picasso.Picasso
 import com.squareup.picasso.Target
 import org.schabi.newpipe.R
-import org.schabi.newpipe.extractor.utils.Utils.isNullOrEmpty
 import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.PicassoHelper
 
@@ -22,19 +21,24 @@ import org.schabi.newpipe.util.PicassoHelper
 class PlayerThumbnailController(private val player: Player) {
 
     private var currentThumbnail: Bitmap? = null
+    // Picasso keeps weak references to Targets while requests are in flight.
+    private var thumbnailTarget: Target? = null
 
     fun initThumbnail(url: String?) {
+        clearThumbnail()
         if (Player.DEBUG) {
             Log.d(Player.TAG, "Thumbnail - initThumbnail() called with url = ["
                 + (url ?: "null") + "]")
         }
-        if (isNullOrEmpty(url)) {
+        if (url.isNullOrBlank() || !PicassoHelper.getShouldLoadImages()) {
+            player.mediaSessionManager?.refreshArtwork()
             return
         }
 
-        // scale down the notification thumbnail for performance
-        PicassoHelper.loadScaledDownThumbnail(player.context, url, true).into(object : Target {
+        val target = object : Target {
             override fun onBitmapLoaded(bitmap: Bitmap, from: Picasso.LoadedFrom) {
+                if (thumbnailTarget !== this) return
+                thumbnailTarget = null
                 if (Player.DEBUG) {
                     Log.d(
                         Player.TAG, "Thumbnail - onLoadingComplete() called with: url = [$url"
@@ -52,25 +56,38 @@ class PlayerThumbnailController(private val player: Player) {
                 } else {
                     bitmap.copy(bitmap.config ?: Bitmap.Config.ARGB_8888, false)
                 }
-                NotificationUtil.getInstance()
-                    .createNotificationIfNeededAndUpdate(player, false)
-                // there is a new thumbnail, so changed the end screen thumbnail, too.
+                publishArtwork()
                 updateEndScreenThumbnail()
             }
 
             override fun onBitmapFailed(e: Exception?, errorDrawable: Drawable?) {
+                if (thumbnailTarget !== this) return
+                thumbnailTarget = null
                 Log.e(Player.TAG, "Thumbnail - onBitmapFailed() called with: url = [$url]", e)
                 currentThumbnail = null
-                NotificationUtil.getInstance()
-                    .createNotificationIfNeededAndUpdate(player, false)
+                publishArtwork()
             }
 
             override fun onPrepareLoad(placeHolderDrawable: Drawable?) {
+                player.mediaSessionManager?.refreshArtwork()
                 if (Player.DEBUG) {
                     Log.d(Player.TAG, "Thumbnail - onLoadingStarted() called with: url = [$url]")
                 }
             }
-        })
+        }
+        thumbnailTarget = target
+        PicassoHelper.loadScaledDownThumbnail(player.context, url, true).into(target)
+    }
+
+    fun clearThumbnail() {
+        thumbnailTarget?.let(PicassoHelper::cancelRequest)
+        thumbnailTarget = null
+        currentThumbnail = null
+    }
+
+    private fun publishArtwork() {
+        player.mediaSessionManager?.refreshArtwork()
+        NotificationUtil.getInstance().createNotificationIfNeededAndUpdate(player, false)
     }
 
     /**
