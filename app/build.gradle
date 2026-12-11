@@ -10,7 +10,7 @@ def keyPath = System.getenv("KEY_PATH")
 def keyStorePassword = System.getenv("KEY_STORE_PASSWORD")
 def signingKeyAlias = System.getenv("KEY_ALIAS")
 def signingKeyPassword = System.getenv("KEY_PASSWORD")
-def baseVersionCode = 1162
+def baseVersionCode = 1163
 def appVersionName = "5.6.2.55"
 def androidAutoDiagnostics = providers.gradleProperty("androidAutoDiagnostics")
         .map { it.toBoolean() }.getOrElse(false)
