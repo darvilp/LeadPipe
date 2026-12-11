@@ -42,7 +42,7 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun updateSearchQuery(query: String?) {
-        searchQuery.value = query
+        searchQuery.value = query.orEmpty()
     }
 
     fun getCurrentSearchQuery(): String {

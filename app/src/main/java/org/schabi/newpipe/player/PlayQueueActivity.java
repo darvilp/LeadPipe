@@ -615,12 +615,9 @@ public final class PlayQueueActivity extends AppCompatActivity
                                  final int bufferPercent) {
         queueControlBinding.queuePlaytime.update(player);
 
-        // Set buffer progress
+        queueControlBinding.seekBar.setMax(duration);
         queueControlBinding.seekBar.setSecondaryProgress((int) (queueControlBinding.seekBar.getMax()
                 * ((float) bufferPercent / 100)));
-
-        // Set Duration
-        queueControlBinding.seekBar.setMax(duration);
         queueControlBinding.endTime.setText(Localization.getDurationString(duration / 1000));
 
         // Set current time if not seeking
@@ -634,11 +631,16 @@ public final class PlayQueueActivity extends AppCompatActivity
             queueControlBinding.liveSync.setClickable(!player.isLiveEdge());
         }
 
-        // this will make sure progressCurrentTime has the same width as progressEndTime
+        // Keep the elapsed time visible for live streams and before the first layout pass.
         final ViewGroup.LayoutParams currentTimeParams =
                 queueControlBinding.currentTime.getLayoutParams();
-        currentTimeParams.width = queueControlBinding.endTime.getWidth();
-        queueControlBinding.currentTime.setLayoutParams(currentTimeParams);
+        final int endWidth = queueControlBinding.endTime.getWidth();
+        final int width = queueControlBinding.endTime.getVisibility() == View.VISIBLE && endWidth > 0
+                ? endWidth : ViewGroup.LayoutParams.WRAP_CONTENT;
+        if (currentTimeParams.width != width) {
+            currentTimeParams.width = width;
+            queueControlBinding.currentTime.setLayoutParams(currentTimeParams);
+        }
     }
 
     @Override

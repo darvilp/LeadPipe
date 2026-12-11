@@ -31,7 +31,6 @@ android {
         buildConfigField "boolean", "UNOFFICIAL_BUILD", "true"
         buildConfigField "boolean", "BUFFER_AHEAD_PROTOTYPE",
                 providers.gradleProperty("bufferAheadPrototype").map { it.toBoolean() }.getOrElse(false).toString()
-        multiDexEnabled true
 
         testInstrumentationRunner providers.gradleProperty("unofficialUpgradeProbe")
                 .map { it.toBoolean() }.getOrElse(false)
@@ -177,9 +176,6 @@ ext {
     stethoVersion = '1.6.0'
 }
 
-afterEvaluate {
-}
-
 dependencies {
 /** Desugaring **/
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
@@ -209,7 +205,6 @@ dependencies {
     implementation "androidx.lifecycle:lifecycle-viewmodel:${androidxLifecycleVersion}"
     implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
     implementation 'androidx.media:media:1.8.0'
-    implementation 'androidx.multidex:multidex:2.0.1'
     implementation 'androidx.preference:preference:1.2.1'
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation "androidx.room:room-runtime:${androidxRoomVersion}"

@@ -26,6 +26,7 @@ class PlayerThumbnailController(private val player: Player) {
 
     fun initThumbnail(url: String?) {
         clearThumbnail()
+        player.binding.endScreen.setImageBitmap(null)
         if (Player.DEBUG) {
             Log.d(Player.TAG, "Thumbnail - initThumbnail() called with url = ["
                 + (url ?: "null") + "]")

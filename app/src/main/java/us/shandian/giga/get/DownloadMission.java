@@ -273,7 +273,7 @@ public class DownloadMission extends Mission {
             conn.setRequestProperty("Range", "bytes=" + probe + "-" + probe);
         } else if (rangeStart >= 0) {
             String req = "bytes=" + rangeStart + "-";
-            if (rangeEnd > 0) req += rangeEnd;
+            if (rangeEnd >= 0) req += rangeEnd;
 
             conn.setRequestProperty("Range", req);
         }
@@ -370,10 +370,11 @@ public class DownloadMission extends Mission {
         }
 
         if (err instanceof IOException) {
-            if (err.getMessage().contains("Permission denied")) {
+            final String message = Objects.toString(err.getMessage(), "");
+            if (message.contains("Permission denied")) {
                 code = ERROR_PERMISSION_DENIED;
                 err = null;
-            } else if (err.getMessage().contains("ENOSPC")) {
+            } else if (message.contains("ENOSPC")) {
                 code = ERROR_INSUFFICIENT_STORAGE;
                 err = null;
             } else if (!storage.canWrite()) {
@@ -528,7 +529,7 @@ public class DownloadMission extends Mission {
             threads = new Thread[Math.min(threadCount, remainingBlocks)];
 
             for (int i = 0; i < threads.length; i++) {
-                threads[i] = runAsync(i + 1, new DownloadRunnable(this, i));
+                threads[i] = runAsync(i + 1, new DownloadRunnable(this, i + 1));
             }
         }
     }
