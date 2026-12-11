@@ -1,14 +1,10 @@
-# LeadPipe 5.6.2.54
+# LeadPipe 5.6.2.55
 
 ## Features
 
-- **Sort subscriptions** by name, most subscribers, or recently added in the main subscription list and group channel lists. Recently added uses local insertion order, so imported channels follow their import order.
-- **SponsorBlock Hook/Greetings** is available for YouTube. Enable it in SponsorBlock category settings to mark or skip reported hooks. You can also submit a Hook/Greetings segment from the editor. Playback detection starts disabled.
+- **Play songs from an artist** in Music search. Plays up to 25 unique matching tracks in search order as background audio, with the existing queue options.
+- **Open Play queue from the drawer** or from the in-player queue panel. The mini-player queue button has a larger touch target. The full queue can restore a saved queue paused when playback has stopped.
+- **Hold the mini-player X to stop and clear the queue** after confirmation. A regular tap stops playback and keeps the saved queue.
+- **Icons for queue actions** appear in toolbar and item menus and in the video-details dialog for playing now, appending, or replacing the queue.
 
-## Fixes
-
-- **Android Auto** stops car playback and saves the queue position when projection disconnects. This prevents the active car session from continuing through the phone speaker.
-- **Audio focus** restores the previous player volume after temporary ducking and preserves intentional mutes.
-- **Comment replies** retain a single parent comment and reply list when Android recreates the screen after rotation. Back returns to the original comments.
-
-This release includes Buffer ahead and uses the existing LeadPipe signing certificate and Room schema 903.
+Based on PipePipe v5.6.2. This candidate includes Buffer ahead and uses the existing LeadPipe signing certificate and Room schema 903.
