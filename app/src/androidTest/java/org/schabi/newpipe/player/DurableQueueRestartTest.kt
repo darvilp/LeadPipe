@@ -38,6 +38,7 @@ import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.stream.VideoStream
 import org.schabi.newpipe.player.helper.PlayerHolder
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
+import org.schabi.newpipe.player.playqueue.DurableQueueStore
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.QueueFile
 import org.schabi.newpipe.player.playqueue.QueueSnapshot
@@ -46,7 +47,9 @@ import org.schabi.newpipe.util.InfoCache
 import org.schabi.newpipe.util.KEY_URL
 import org.schabi.newpipe.util.NavigationHelper
 import java.io.File
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 
 /** Run seed, force-stop/reboot, then restore on an isolated emulator. */
 @RunWith(AndroidJUnit4::class)
@@ -174,6 +177,9 @@ class DurableQueueRestartTest {
     fun drawerRestoresTheSavedQueueWithoutStartingPlayback() {
         requireProbe()
         val expected = snapshot.copy(musicMode = true)
+        val writesFinished = CountDownLatch(1)
+        DurableQueueStore.afterPendingWrites { writesFinished.countDown() }
+        assertTrue(writesFinished.await(5, TimeUnit.SECONDS))
         assertTrue(file.write(expected))
         cacheMedia()
         launchMain(launcher = false)
@@ -189,13 +195,16 @@ class DurableQueueRestartTest {
                 assertTrue(menu.performIdentifierAction(queueItem.itemId, 0))
             }
             var screen: PlayQueueActivity? = null
-            await("Queue screen offers to restore the saved queue") {
+            await("Drawer opens the queue screen", 15_000) {
                 screen = ActivityLifecycleMonitorRegistry.getInstance()
                     .getActivitiesInStage(Stage.RESUMED).filterIsInstance<PlayQueueActivity>()
                     .firstOrNull()
-                screen?.findViewById<View>(R.id.restore_saved_queue)?.isShown == true
+                screen != null
             }
             val queueScreen = checkNotNull(screen)
+            await("Queue screen offers to restore the saved queue", 15_000) {
+                queueScreen.findViewById<View>(R.id.restore_saved_queue).isShown
+            }
             onMain {
                 assertNull(queueScreen.player?.playQueue)
                 assertTrue(queueScreen.findViewById<View>(R.id.restore_saved_queue).performClick())
@@ -441,8 +450,8 @@ class DurableQueueRestartTest {
     fun theInlineQueueOpensTheFullQueueWithoutReplacingPlayback() {
         requireProbe()
         val expected = snapshot.copy(originalOrder = null)
-        val queue = checkNotNull(PlayQueue.restore(expected))
-        val player = startOfflineQueue(queue, PlayerService.PlayerType.AUDIO)
+        val player = startOfflineQueue(checkNotNull(PlayQueue.restore(expected)),
+            PlayerService.PlayerType.AUDIO)
         try {
             onMain {
                 val main = ActivityLifecycleMonitorRegistry.getInstance()
@@ -452,6 +461,7 @@ class DurableQueueRestartTest {
             await("Main player is attached to the expanded details") {
                 player.videoPlayerSelected() && player.parentActivity?.let(::detailsAreExpanded) == true
             }
+            val queue = onMain { checkNotNull(player.playQueue) }
             val engine = onMain { player.simpleExoPlayer }
             onMain { player.queueController.onQueueClicked() }
             await("The inline queue offers to open the full queue") {
@@ -580,8 +590,8 @@ class DurableQueueRestartTest {
         return task.get()
     }
 
-    private fun await(message: String, condition: () -> Boolean) {
-        val deadline = SystemClock.elapsedRealtime() + 120_000
+    private fun await(message: String, timeoutMs: Long = 120_000, condition: () -> Boolean) {
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
         do {
             var ready = false
             instrumentation.runOnMainSync { ready = condition() }

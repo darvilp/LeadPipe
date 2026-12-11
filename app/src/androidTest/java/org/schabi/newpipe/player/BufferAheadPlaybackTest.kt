@@ -69,6 +69,11 @@ class BufferAheadPlaybackTest {
                     try {
                         assertTrue(first.awaitRequest())
                         assertEquals(0, next.requestCount())
+                        await("full queue screen connects to the two-item player") {
+                            var connected = false
+                            queueScreen.onActivity { connected = it.player?.playQueue?.size() == 2 }
+                            connected
+                        }
                         first.release()
                         next.release()
                         await("next item cached while the first is playing") {
