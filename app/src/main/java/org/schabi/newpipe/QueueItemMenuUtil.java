@@ -6,9 +6,9 @@ import static org.schabi.newpipe.util.external_communication.ShareUtils.shareTex
 import android.content.Context;
 import android.view.ContextThemeWrapper;
 import android.view.View;
-import android.widget.PopupMenu;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.fragment.app.FragmentManager;
 
 import org.schabi.newpipe.database.stream.model.StreamEntity;
@@ -36,6 +36,7 @@ public final class QueueItemMenuUtil {
 
         final PopupMenu popupMenu = new PopupMenu(themeWrapper, view);
         popupMenu.inflate(R.menu.menu_play_queue_item);
+        popupMenu.setForceShowIcon(true);
         popupMenu.getMenu().findItem(R.id.menu_item_move_to_play_next)
                 .setVisible(onMoveToPlayNext != null);
 

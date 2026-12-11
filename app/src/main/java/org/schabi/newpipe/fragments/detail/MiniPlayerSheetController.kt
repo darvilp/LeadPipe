@@ -5,7 +5,10 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import androidx.appcompat.widget.Toolbar
+import androidx.appcompat.widget.TooltipCompat
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import com.google.android.material.appbar.AppBarLayout
@@ -16,6 +19,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.fragments.list.comments.CommentReplyFragment
 import org.schabi.newpipe.fragments.list.comments.CommentsFragment
 import org.schabi.newpipe.player.Player
+import org.schabi.newpipe.player.QueueClearDialog
 import org.schabi.newpipe.player.helper.PlayerHelper
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.PicassoHelper
@@ -257,6 +261,20 @@ class MiniPlayerSheetController(
         overlay.overlayMetadataLayout.setOnLongClickListener(openChannel)
         overlay.overlayPlayPauseButton.setOnClickListener { host.onPlayPauseClicked() }
         overlay.overlayCloseButton.setOnClickListener { hide() }
+        overlay.overlayCloseButton.setOnLongClickListener {
+            QueueClearDialog.show(activity, { host.player }) {
+                if (fragment.view === binding.root && state == BottomSheetBehavior.STATE_COLLAPSED) {
+                    hide()
+                }
+            }
+        }
+        ViewCompat.replaceAccessibilityAction(overlay.overlayCloseButton,
+            AccessibilityActionCompat.ACTION_LONG_CLICK,
+            fragment.getString(R.string.play_queue_stop_and_clear)) { view, _ ->
+            view.isLongClickable && view.performLongClick()
+        }
+        TooltipCompat.setTooltipText(overlay.overlayPlayQueueButton,
+            fragment.getString(R.string.title_activity_play_queue))
         overlay.overlayPlayQueueButton.setOnClickListener {
             if (host.player != null) {
                 activity.startActivity(NavigationHelper.getPlayQueueActivityIntent(activity))
@@ -360,6 +378,7 @@ class MiniPlayerSheetController(
         overlay.overlayButtonsLayout.isClickable = enable
         overlay.overlayPlayPauseButton.isClickable = enable
         overlay.overlayCloseButton.isClickable = enable
+        overlay.overlayCloseButton.isLongClickable = enable
         overlay.overlayPlayQueueButton.isClickable = enable
     }
 

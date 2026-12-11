@@ -381,6 +381,11 @@
 <string name="conferences">Conferences</string>
 <!-- Play Queue -->
 <string name="title_activity_play_queue">Play queue</string>
+<string name="play_queue_open_full">Open full queue</string>
+<string name="play_queue_empty">The play queue is empty.</string>
+<string name="play_queue_saved">Your previous queue is saved.</string>
+<string name="play_queue_restore">Restore saved queue</string>
+<string name="play_queue_stop_and_clear">Stop and clear queue</string>
 <string name="play_queue_elapsed_time">Elapsed %1$s</string>
 <string name="play_queue_remaining_time">Remaining %1$s</string>
 <string name="play_queue_loaded_remaining_time">Loaded remaining %1$s</string>

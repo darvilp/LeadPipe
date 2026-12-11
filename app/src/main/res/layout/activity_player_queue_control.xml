@@ -27,6 +27,34 @@
 
     </com.google.android.material.appbar.AppBarLayout>
 
+    <LinearLayout
+        android:id="@+id/queue_empty_state"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <org.schabi.newpipe.views.NewPipeTextView
+            android:id="@+id/queue_empty_message"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/play_queue_empty"
+            android:textAppearance="?android:attr/textAppearanceMedium" />
+
+        <Button
+            android:id="@+id/restore_saved_queue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="48dp"
+            android:text="@string/play_queue_restore"
+            android:textAllCaps="false"
+            android:visibility="gone" />
+    </LinearLayout>
+
     <org.schabi.newpipe.player.QueuePlaytimeView
         android:id="@+id/queue_playtime"
         android:layout_width="match_parent"

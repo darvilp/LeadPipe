@@ -14,7 +14,9 @@ import android.view.SurfaceHolder
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.FrameLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
@@ -838,9 +840,18 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         val choices = arrayOf(getString(R.string.main_player_queue_action_play_now),
             getString(R.string.main_player_queue_action_add_to_end),
             getString(R.string.main_player_queue_action_replace))
+        val icons = intArrayOf(R.drawable.ic_playlist_play, R.drawable.ic_queue_add,
+            R.drawable.ic_replace_queue)
+        val rows = object : ArrayAdapter<String>(requireActivity(), R.layout.queue_action_dialog_row, choices) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                return (super.getView(position, convertView, parent) as TextView).apply {
+                    setCompoundDrawablesRelativeWithIntrinsicBounds(icons[position], 0, 0, 0)
+                }
+            }
+        }
         AlertDialog.Builder(requireActivity())
             .setTitle(R.string.main_player_queue_action_title)
-            .setItems(choices) { _, index ->
+            .setAdapter(rows) { _, index ->
                 handleMainPlayerQueueAction(MainPlayerQueueActionPolicy.actionAt(index), info, snapshot)
             }
             .setNegativeButton(R.string.cancel, null)

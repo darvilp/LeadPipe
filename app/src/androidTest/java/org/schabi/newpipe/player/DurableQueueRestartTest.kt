@@ -9,6 +9,7 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.car.app.connection.CarConnection
 import androidx.core.content.ContextCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,6 +18,7 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.google.android.exoplayer2.Player as PlaybackPlayer
 import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.navigation.NavigationView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -166,6 +168,112 @@ class DurableQueueRestartTest {
         } finally {
             onMain { connection.onChanged(CarConnection.CONNECTION_TYPE_NOT_CONNECTED) }
         }
+    }
+
+    @Test
+    fun drawerRestoresTheSavedQueueWithoutStartingPlayback() {
+        requireProbe()
+        val expected = snapshot.copy(musicMode = true)
+        assertTrue(file.write(expected))
+        cacheMedia()
+        launchMain(launcher = false)
+
+        try {
+            val queueTitle = context.getString(R.string.title_activity_play_queue)
+            onMain {
+                val main = ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(Stage.RESUMED).filterIsInstance<MainActivity>().single()
+                val menu = main.findViewById<NavigationView>(R.id.navigation).menu
+                val queueItem = (0 until menu.size()).map(menu::getItem)
+                    .single { it.title.toString() == queueTitle }
+                assertTrue(menu.performIdentifierAction(queueItem.itemId, 0))
+            }
+            var screen: PlayQueueActivity? = null
+            await("Queue screen offers to restore the saved queue") {
+                screen = ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(Stage.RESUMED).filterIsInstance<PlayQueueActivity>()
+                    .firstOrNull()
+                screen?.findViewById<View>(R.id.restore_saved_queue)?.isShown == true
+            }
+            val queueScreen = checkNotNull(screen)
+            onMain {
+                assertNull(queueScreen.player)
+                assertTrue(queueScreen.findViewById<View>(R.id.restore_saved_queue).performClick())
+            }
+            await("The saved Music queue is attached and paused at its saved position") {
+                val player = queueScreen.player ?: return@await false
+                player.isPrepared && player.currentPosition == expected.positionMs &&
+                    !player.playWhenReady && player.playQueue?.isMusicMode == true &&
+                    player.playQueue?.ids() == expected.entries.map { it.uuid } &&
+                    player.repeatMode == RepeatMode.ALL && player.playQueue?.isShuffled == true &&
+                    queueScreen.findViewById<View>(R.id.play_queue).isShown
+            }
+        } finally {
+            onMain {
+                PlayerHolder.getInstance().player?.service?.stopService()
+                ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                    .filterIsInstance<PlayQueueActivity>().forEach { it.finish() }
+            }
+        }
+    }
+
+    @Test
+    fun miniPlayerCloseKeepsTheQueueAndHoldingCloseCanClearIt() {
+        requireProbe()
+        val expected = snapshot.copy(originalOrder = null)
+        val firstPlayer = startOfflineQueue(checkNotNull(PlayQueue.restore(expected)),
+            PlayerService.PlayerType.AUDIO)
+        val closeButton = awaitMiniPlayerClose()
+        onMain { assertTrue(closeButton.performClick()) }
+        await("Tapping close stops playback and retains the queue") {
+            PlayerHolder.getInstance().player !== firstPlayer && file.read()?.let {
+                it.selectedId == expected.selectedId && it.entries.map { entry -> entry.uuid } ==
+                    expected.entries.map { entry -> entry.uuid }
+            } == true
+        }
+
+        val player = startOfflineQueue(checkNotNull(PlayQueue.restore(expected)),
+            PlayerService.PlayerType.AUDIO)
+        val reopenedClose = awaitMiniPlayerClose()
+        onMain { assertTrue(reopenedClose.performLongClick()) }
+        clickClearDialogButton(android.R.string.cancel)
+        onMain {
+            assertSame(player, PlayerHolder.getInstance().player)
+            assertTrue(reopenedClose.performLongClick())
+        }
+        clickClearDialogButton(R.string.clear)
+        await("Holding close and confirming clears the durable queue") {
+            PlayerHolder.getInstance().player == null && file.read() == QueueSnapshot.EMPTY
+        }
+    }
+
+    private fun awaitMiniPlayerClose(): View {
+        var close: View? = null
+        await("Mini-player close button is visible") {
+            close = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                .filterIsInstance<MainActivity>().singleOrNull()
+                ?.findViewById(R.id.overlay_close_button)
+            close?.isShown == true && close?.isClickable == true
+        }
+        return checkNotNull(close)
+    }
+
+    private fun clickClearDialogButton(label: Int) {
+        val automation = instrumentation.uiAutomation
+        val title = context.getString(R.string.play_queue_stop_and_clear)
+        val text = context.getString(label)
+        val deadline = SystemClock.elapsedRealtime() + 10_000
+        do {
+            val root = automation.rootInActiveWindow
+            if (root?.findAccessibilityNodeInfosByText(title)?.isNotEmpty() == true) {
+                val button = root.findAccessibilityNodeInfosByText(text).firstOrNull {
+                    it.isClickable && text.equals(it.text?.toString(), ignoreCase = true)
+                }
+                if (button?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
+            }
+            SystemClock.sleep(100)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        throw AssertionError("Couldn't click $text in the queue clear confirmation")
     }
 
     @Test
@@ -326,6 +434,22 @@ class DurableQueueRestartTest {
             assertSame(engine, player.simpleExoPlayer)
             assertFalse(player.playWhenReady)
             assertEquals(fullscreenPosition, player.currentPosition)
+            player.queueController.onQueueClicked()
+        }
+        await("The inline queue offers to open the full queue") {
+            player.binding.itemsListOpenFullQueue.isShown
+        }
+        onMain { assertTrue(player.binding.itemsListOpenFullQueue.performClick()) }
+        await("The inline shortcut opens the full queue for the same player") {
+            ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                .filterIsInstance<PlayQueueActivity>().any { it.player === player }
+        }
+        onMain {
+            assertSame(queue, player.playQueue)
+            assertSame(engine, player.simpleExoPlayer)
+            player.service.stopService()
+            ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                .filterIsInstance<PlayQueueActivity>().forEach { it.finish() }
         }
     }
 

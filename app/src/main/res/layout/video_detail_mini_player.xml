@@ -95,7 +95,7 @@
 
         <ImageButton
                 android:id="@+id/overlay_play_queue_button"
-                android:layout_width="40dp"
+                android:layout_width="48dp"
                 android:layout_height="match_parent"
                 android:background="?attr/selectableItemBackground"
                 android:contentDescription="@string/title_activity_play_queue"
@@ -120,10 +120,11 @@
             android:layout_width="40dp"
             android:layout_height="match_parent"
             android:background="?attr/selectableItemBackground"
+            android:contentDescription="@string/stop"
             android:padding="10dp"
             android:scaleType="center"
             app:srcCompat="@drawable/ic_close"
-            tools:ignore="ContentDescription,RtlHardcoded" />
+            tools:ignore="RtlHardcoded" />
 
     </LinearLayout>
 

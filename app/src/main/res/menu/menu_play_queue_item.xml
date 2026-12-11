@@ -3,23 +3,30 @@
 
     <item
         android:id="@+id/menu_item_move_to_play_next"
+        android:icon="@drawable/ic_next"
         android:title="@string/play_queue_move_to_play_next" />
     <item
         android:id="@+id/menu_item_remove"
+        android:icon="@drawable/ic_delete"
         android:title="@string/play_queue_remove" />
     <item
         android:id="@+id/menu_item_details"
+        android:icon="@drawable/ic_info_outline"
         android:title="@string/play_queue_stream_detail" />
     <item
         android:id="@+id/menu_item_append_playlist"
+        android:icon="@drawable/ic_playlist_add"
         android:title="@string/add_to_playlist" />
     <item
         android:id="@+id/menu_item_channel_details"
+        android:icon="@drawable/ic_person"
         android:title="@string/show_channel_details" />
     <item
         android:id="@+id/menu_item_share"
+        android:icon="@drawable/ic_share"
         android:title="@string/share" />
     <item
         android:id="@+id/menu_item_download"
+        android:icon="@drawable/ic_file_download"
         android:title="@string/download" />
 </menu>

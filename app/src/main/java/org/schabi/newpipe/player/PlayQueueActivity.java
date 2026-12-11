@@ -3,6 +3,7 @@ package org.schabi.newpipe.player;
 import static org.schabi.newpipe.player.helper.PlayerHelper.formatSpeed;
 import static org.schabi.newpipe.util.Localization.assureCorrectAppLanguage;
 
+import android.annotation.SuppressLint;
 import android.content.*;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -18,6 +19,7 @@ import android.widget.Toast;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.view.menu.MenuBuilder;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.recyclerview.widget.ItemTouchHelper;
 
@@ -32,6 +34,7 @@ import org.schabi.newpipe.fragments.OnScrollBelowItemsListener;
 import org.schabi.newpipe.player.event.PlayerEventListener;
 import org.schabi.newpipe.player.helper.PlaybackParameterDialog;
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem;
+import org.schabi.newpipe.player.playqueue.DurableQueueStore;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueAdapter;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder;
@@ -85,14 +88,34 @@ public final class PlayQueueActivity extends AppCompatActivity
         }
 
         serviceConnection = getServiceConnection();
-        bind();
+        setQueueContentVisible(false);
+        queueControlBinding.restoreSavedQueue.setOnClickListener(view -> restoreSavedQueue());
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        if (player == null) {
+            setQueueContentVisible(false);
+        }
+        connectOrShowSavedQueue();
+    }
+
+    @Override
+    protected void onNewIntent(final Intent intent) {
+        super.onNewIntent(intent);
+        connectOrShowSavedQueue();
+    }
+
+    @Override
+    @SuppressLint("RestrictedApi")
     public boolean onCreateOptionsMenu(final Menu m) {
         this.menu = m;
         getMenuInflater().inflate(R.menu.menu_play_queue, m);
         getMenuInflater().inflate(R.menu.menu_play_queue_bg, m);
+        if (m instanceof MenuBuilder) {
+            ((MenuBuilder) m).setOptionalIconsVisible(true);
+        }
         onMaybeMuteChanged();
         // to avoid null reference
         if (player != null) {
@@ -108,6 +131,10 @@ public final class PlayQueueActivity extends AppCompatActivity
                 .setVisible(!org.schabi.newpipe.util.DeviceUtils.isTv(this));
         final boolean ready = player != null && player.isModeSwitchReady();
         final PlayQueue queue = player == null ? null : player.getPlayQueue();
+        m.findItem(R.id.action_append_playlist).setVisible(ready);
+        m.findItem(R.id.action_playback_speed).setVisible(ready);
+        m.findItem(R.id.action_mute).setVisible(ready);
+        m.findItem(R.id.action_add_from_up_next).setVisible(ready);
         m.findItem(R.id.action_music_queue_mode).setEnabled(ready)
                 .setChecked(queue != null && queue.isMusicMode());
         final View upNext = m.findItem(R.id.action_add_from_up_next).getActionView();
@@ -122,11 +149,11 @@ public final class PlayQueueActivity extends AppCompatActivity
                 .setEnabled(ready && queue != null && queue.getIndex() > 0);
         m.findItem(R.id.action_clear_queue).setEnabled(ready);
         m.findItem(R.id.action_switch_popup).setEnabled(ready)
-                .setVisible(player == null || !player.popupPlayerSelected());
+                .setVisible(ready && !player.popupPlayerSelected());
         m.findItem(R.id.action_switch_main).setEnabled(ready)
-                .setVisible(player == null || !player.videoPlayerSelected());
+                .setVisible(ready && !player.videoPlayerSelected());
         m.findItem(R.id.action_switch_background).setEnabled(ready)
-                .setVisible(player == null || !player.audioPlayerSelected());
+                .setVisible(ready && !player.audioPlayerSelected());
         return super.onPrepareOptionsMenu(m);
     }
 
@@ -139,7 +166,7 @@ public final class PlayQueueActivity extends AppCompatActivity
             NavigationHelper.openSettings(this);
             return true;
         } else if (item.getItemId() == R.id.action_clear_queue) {
-            confirmClearQueue();
+            QueueClearDialog.show(this, () -> player);
             return true;
         } else if (item.getItemId() == R.id.action_remove_before_current) {
             confirmRemoveBeforeCurrent();
@@ -177,31 +204,6 @@ public final class PlayQueueActivity extends AppCompatActivity
         return super.onOptionsItemSelected(item);
     }
 
-    private void confirmClearQueue() {
-        final Player active = player;
-        if (active == null) {
-            return;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.clear_play_queue)
-                .setMessage(R.string.clear_play_queue_confirmation)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.clear, (dialog, which) -> {
-                    if (player != active) {
-                        return;
-                    }
-                    active.getQueueCheckpoint().clear(cleared -> {
-                        if (cleared) {
-                            active.service.stopService();
-                        } else if (player == active) {
-                            Toast.makeText(this, R.string.clear_play_queue_failed,
-                                    Toast.LENGTH_SHORT).show();
-                        }
-                    });
-                })
-                .show();
-    }
-
     private void confirmRemoveBeforeCurrent() {
         final Player active = player;
         if (active == null || !active.isModeSwitchReady()) {
@@ -232,23 +234,79 @@ public final class PlayQueueActivity extends AppCompatActivity
     }
 
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
+    protected void onStop() {
         unbind();
+        super.onStop();
     }
 
     ////////////////////////////////////////////////////////////////////////////
     // Service Connection
     ////////////////////////////////////////////////////////////////////////////
 
-    private void bind() {
+    private boolean bind() {
+        if (serviceBound) {
+            return true;
+        }
         final Intent bindIntent = new Intent(this, DeviceUtils.getPlayerServiceClass());
         bindIntent.setAction(PlayerIntentConstants.BIND_PLAYER_HOLDER_ACTION);
-        final boolean success = bindService(bindIntent, serviceConnection, BIND_AUTO_CREATE);
-        if (!success) {
-            unbindService(serviceConnection);
+        serviceBound = bindService(bindIntent, serviceConnection, 0);
+        return serviceBound;
+    }
+
+    private void connectOrShowSavedQueue() {
+        if (!bind()) {
+            showInactiveQueue();
         }
-        serviceBound = success;
+    }
+
+    private void restoreSavedQueue() {
+        queueControlBinding.restoreSavedQueue.setEnabled(false);
+        DurableQueueStore.restorePaused(this, started -> {
+            if (!isFinishing() && !isDestroyed() && (!started || !bind())) {
+                showInactiveQueue();
+            }
+        });
+    }
+
+    private void showInactiveQueue() {
+        setQueueContentVisible(false);
+        queueControlBinding.restoreSavedQueue.setVisibility(View.GONE);
+        queueControlBinding.queueEmptyMessage.setText(R.string.play_queue_empty);
+        invalidateOptionsMenu();
+        DurableQueueStore.hasSavedQueue(this, saved -> {
+            if (!isFinishing() && !isDestroyed()
+                    && queueControlBinding.queueEmptyState.getVisibility() == View.VISIBLE) {
+                queueControlBinding.queueEmptyMessage.setText(saved
+                        ? R.string.play_queue_saved : R.string.play_queue_empty);
+                queueControlBinding.restoreSavedQueue.setEnabled(saved);
+                queueControlBinding.restoreSavedQueue.setVisibility(saved ? View.VISIBLE : View.GONE);
+            }
+        });
+    }
+
+    private void setQueueContentVisible(final boolean visible) {
+        final int visibility = visible ? View.VISIBLE : View.GONE;
+        queueControlBinding.queueEmptyState.setVisibility(visible ? View.GONE : View.VISIBLE);
+        queueControlBinding.queuePlaytime.setVisibility(visibility);
+        queueControlBinding.playQueue.setVisibility(visibility);
+        queueControlBinding.metadata.setVisibility(visibility);
+        queueControlBinding.progressBar.setVisibility(visibility);
+        queueControlBinding.playbackControls.setVisibility(visibility);
+        if (!visible) {
+            queueControlBinding.seekDisplay.setVisibility(View.GONE);
+        }
+    }
+
+    private boolean showConnectedQueue() {
+        if (player == null || player.getPlayQueue() == null || player.getPlayQueue().isEmpty()
+                || player.getPlayQueueAdapter() == null || player.exoPlayerIsNull()) {
+            return false;
+        }
+        if (queueControlBinding.queueEmptyState.getVisibility() == View.VISIBLE) {
+            setQueueContentVisible(true);
+            buildComponents();
+        }
+        return true;
     }
 
     private void unbind() {
@@ -278,9 +336,8 @@ public final class PlayQueueActivity extends AppCompatActivity
             @Override
             public void onServiceDisconnected(final ComponentName name) {
                 Log.d(TAG, "Player service is disconnected");
-                queueControlBinding.queuePlaytime.clearQueue();
-                player = null;
-                invalidateOptionsMenu();
+                unbind();
+                showInactiveQueue();
             }
 
             @Override
@@ -295,17 +352,16 @@ public final class PlayQueueActivity extends AppCompatActivity
                     player = ((PlayerServiceForAuto.LocalBinder) service).getService().getPlayer();
                 }
 
-                if (player == null || player.getPlayQueue() == null
-                        || player.getPlayQueueAdapter() == null || player.exoPlayerIsNull()) {
+                if (player == null) {
                     unbind();
-                    finish();
-                } else {
-                    buildComponents();
-                    if (player != null) {
-                        player.setActivityListener(PlayQueueActivity.this);
-                        invalidateOptionsMenu();
-                    }
+                    showInactiveQueue();
+                    return;
                 }
+                if (!showConnectedQueue()) {
+                    showInactiveQueue();
+                }
+                player.setActivityListener(PlayQueueActivity.this);
+                invalidateOptionsMenu();
             }
         };
     }
@@ -536,6 +592,7 @@ public final class PlayQueueActivity extends AppCompatActivity
 
     @Override
     public void onQueueUpdate(final PlayQueue queue) {
+        showConnectedQueue();
         queueControlBinding.queuePlaytime.update(player);
         invalidateOptionsMenu();
     }
@@ -608,7 +665,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     @Override
     public void onServiceStopped() {
         unbind();
-        finish();
+        showInactiveQueue();
     }
 
     ////////////////////////////////////////////////////////////////////////////
