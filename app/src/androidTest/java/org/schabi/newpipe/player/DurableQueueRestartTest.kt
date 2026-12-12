@@ -204,6 +204,10 @@ class DurableQueueRestartTest {
                 connection.onChanged(CarConnection.CONNECTION_TYPE_PROJECTION)
             }
             val service = player.service as PlayerServiceForAuto
+            onMain {
+                assertEquals(service.mediaSession.sessionToken,
+                    checkNotNull(player.mediaSessionManager).sessionToken)
+            }
             resumeWithMediaButtonWithoutFocus(player)
             await("The car player is past the restored position") {
                 player.isPlaying && player.currentPosition >= 5200L

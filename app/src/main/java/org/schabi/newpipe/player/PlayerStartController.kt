@@ -372,6 +372,8 @@ class PlayerStartController(private val player: Player) {
 
         player.playQueue = queue
         queue.init()
+        // Binding the Android Auto browser alone must not activate a second, empty session.
+        player.setupMediaSession()
         val restoredItem = if (restoring) queue.item else null
         player.historyController.deferViewFor(restoredItem)
         player.sourceController.sourceSwitchRecoveryItem = restoredItem
@@ -384,7 +386,6 @@ class PlayerStartController(private val player: Player) {
         val playQueue = player.playQueue
         if (playQueue != null) {
             player.simpleExoPlayer.setShuffleModeEnabled(playQueue.isShuffled)
-            player.setupMediaSession()
         }
 
         player.setRepeatMode(repeatMode)

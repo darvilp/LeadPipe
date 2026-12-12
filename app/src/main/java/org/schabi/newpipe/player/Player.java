@@ -357,7 +357,6 @@ public final class Player {
 
 
         audioReactor = new AudioReactor(context, simpleExoPlayer);
-        setupMediaSession();
 
         broadcastReceiverController.register();
 
@@ -455,6 +454,7 @@ public final class Player {
         if (mediaSessionManager != null) {
             mediaSessionManager.dispose();
             mediaSessionManager = null;
+            playerMediaSession = null;
         }
 
         queueController.disposeAdapters();
