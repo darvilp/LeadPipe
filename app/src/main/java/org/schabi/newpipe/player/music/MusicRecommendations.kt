@@ -53,7 +53,6 @@ internal object MusicRecommendations {
     fun songsFromSearch(items: List<InfoItem>): List<StreamInfoItem> =
         playableSongs(items).take(MAX_SONGS_PER_SEARCH).toList()
 
-    @JvmStatic
     fun songsFromArtist(
         items: List<InfoItem>,
         name: String,
@@ -70,11 +69,10 @@ internal object MusicRecommendations {
                 }
             }
             .distinctBy { MusicMode.canonicalUrl(it.url) }
-            .take(MAX_SONGS_PER_SEARCH)
             .toList()
     }
 
-    private fun playableSongs(items: List<InfoItem>): Sequence<StreamInfoItem> =
+    fun playableSongs(items: List<InfoItem>): Sequence<StreamInfoItem> =
         items.asSequence()
             .filterIsInstance<StreamInfoItem>()
             .filter { track ->

@@ -147,6 +147,10 @@
             android:id="@+id/playlist_control"
             layout="@layout/playlist_control" />
 
+        <include
+            android:id="@+id/artist_controls"
+            layout="@layout/artist_controls" />
+
     </LinearLayout>
 
 </RelativeLayout>

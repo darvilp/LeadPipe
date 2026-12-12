@@ -59,9 +59,11 @@ import org.schabi.newpipe.util.external_communication.TextLinkifier;
 
 import java.io.IOException;
 import java.net.UnknownHostException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 
 import io.reactivex.rxjava3.core.Maybe;
 import io.reactivex.rxjava3.core.Single;
@@ -313,6 +315,43 @@ public final class ExtractorHelper {
         checkServiceId(serviceId);
         return Single.fromCallable(() ->
                 PlaylistInfo.getMoreItems(NewPipe.getService(serviceId), url, nextPage));
+    }
+
+    public static Single<List<StreamInfoItem>> getPlaylistTracks(final int serviceId,
+                                                                 final String url) {
+        return Single.defer(() -> getPlaylistInfo(serviceId, url, false)).flatMap(playlist ->
+                // An endless mix is only a finite batch if we stop after its first page.
+                collectPages(playlist.getRelatedItems(),
+                        playlist.getStreamCount() == ListExtractor.ITEM_COUNT_INFINITE
+                                ? null : playlist.getNextPage(),
+                        page -> getMorePlaylistItems(serviceId, playlist.getUrl(), page)));
+    }
+
+    public static Single<List<InfoItem>> getChannelTabItems(final int serviceId,
+                                                            final ListLinkHandler tab) {
+        return getChannelTab(serviceId, tab, false).flatMap(info ->
+                collectPages(info.getRelatedItems(), info.getNextPage(),
+                        page -> getMoreChannelTabItems(serviceId, tab, page)));
+    }
+
+    /** Follow continuations on the caller's I/O worker until the request is cancelled. */
+    private static <T extends InfoItem> Single<List<T>> collectPages(
+            final List<T> first, @Nullable final Page continuation,
+            final Function<Page, Single<InfoItemsPage<T>>> more) {
+        return Single.create(emitter -> {
+            try {
+                final List<T> items = new ArrayList<>(first);
+                Page next = continuation;
+                while (Page.isValid(next) && !emitter.isDisposed()) {
+                    final InfoItemsPage<T> page = more.apply(next).blockingGet();
+                    items.addAll(page.getItems());
+                    next = page.getNextPage();
+                }
+                emitter.onSuccess(items);
+            } catch (final Exception error) {
+                emitter.tryOnError(error);
+            }
+        });
     }
 
     public static Single<KioskInfo> getKioskInfo(final int serviceId, final String url,

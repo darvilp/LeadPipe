@@ -57,7 +57,6 @@ import org.schabi.newpipe.extractor.channel.ChannelInfoItem;
 import org.schabi.newpipe.extractor.channel.ChannelTabInfo;
 import org.schabi.newpipe.extractor.linkhandler.ChannelTabs;
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
-import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.search.SearchExtractor;
 import org.schabi.newpipe.extractor.search.SearchInfo;
@@ -71,7 +70,6 @@ import org.schabi.newpipe.ktx.AnimationType;
 import org.schabi.newpipe.ktx.ExceptionUtils;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.player.music.MusicMode;
-import org.schabi.newpipe.player.music.MusicRecommendations;
 import org.schabi.newpipe.settings.NewPipeSettings;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.DeviceUtils;
@@ -101,9 +99,6 @@ import io.reactivex.rxjava3.subjects.PublishSubject;
 public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.InfoItemsPage<?>>
         implements BackPressable, SearchFilterLogic.Callback, SearchFilterDialog.Callback {
     private static final String ARG_MUSIC_FILTER = "music_filter";
-    private static final String ARG_ARTIST_NAME = "music_artist_name";
-    private static final String ARG_ARTIST_ID = "music_artist_id";
-    private static final String ARG_ARTIST_URL = "music_artist_url";
     private static final String YOUTUBE_MUSIC_FILTER_PREFIX = "music_";
     private static final String SEARCH_FILTER_LAST_SERVICE_KEY = "search_filter_last_service";
     private static final String SEARCH_FILTER_LAST_UI_SERVICE_KEY_PREFIX =
@@ -211,72 +206,23 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         return fragment;
     }
 
-    public static SearchFragment getMusicArtistInstance(final ChannelInfoItem artist) {
-        final String artistName = MusicRecommendations.artistName(artist.getName());
-        final SearchFragment fragment = getMusicInstance(MusicMode.SONGS, artistName);
-        fragment.requireArguments().putString(ARG_ARTIST_NAME, artistName);
-        fragment.requireArguments().putString(ARG_ARTIST_ID, artist.getUploaderId());
-        fragment.requireArguments().putString(ARG_ARTIST_URL, artist.getUrl());
-        return fragment;
-    }
-
-    private boolean isMusicMode() {
-        return getArguments() != null && getArguments().getBoolean(MusicMode.ARG_ENABLED);
-    }
-
     @Override
     protected void onStreamSelected(final StreamInfoItem selectedItem) {
         if (isMusicMode()) {
             hideKeyboardSearch();
-            MusicMode.playTrack(requireContext(), selectedItem);
-        } else {
-            super.onStreamSelected(selectedItem);
         }
+        super.onStreamSelected(selectedItem);
     }
 
     @Override
     protected void openSelectedChannel(final ChannelInfoItem selectedItem) {
         if (selectedItem.getServiceId() == ServiceList.YouTube.getServiceId()
                 && !selectedContentFilter.isEmpty()
-                && MUSIC_ARTISTS.equals(selectedContentFilter.get(0).getName())
-                && !TextUtils.isEmpty(selectedItem.getName())) {
-            NavigationHelper.openMusicArtistSongs(getFM(), selectedItem);
+                && MUSIC_ARTISTS.equals(selectedContentFilter.get(0).getName())) {
+            NavigationHelper.openMusicArtist(getFM(), selectedItem);
         } else {
             super.openSelectedChannel(selectedItem);
         }
-    }
-
-    @Override
-    protected void openSelectedPlaylist(final PlaylistInfoItem selectedItem) {
-        if (isMusicMode()) {
-            NavigationHelper.openMusicPlaylistFragment(getFM(), selectedItem.getServiceId(),
-                    selectedItem.getUrl(), selectedItem.getName());
-        } else {
-            super.openSelectedPlaylist(selectedItem);
-        }
-    }
-
-    private boolean isArtistSearch() {
-        final Bundle args = getArguments();
-        final String artist = args == null ? null : args.getString(ARG_ARTIST_NAME);
-        return artist != null && artist.equals(searchString) && !selectedContentFilter.isEmpty()
-                && MusicMode.SONGS.equals(selectedContentFilter.get(0).getName());
-    }
-
-    private List<StreamInfoItem> getArtistSongs() {
-        if (!isArtistSearch() || !searchString.equals(lastSearchedString)) {
-            return Collections.emptyList();
-        }
-        return MusicRecommendations.songsFromArtist(infoListAdapter.getItemsList(), searchString,
-                requireArguments().getString(ARG_ARTIST_ID));
-    }
-
-    private void updateArtistActions() {
-        searchBinding.artistPlaySongs.setVisibility(getArtistSongs().isEmpty()
-                ? View.GONE : View.VISIBLE);
-        searchBinding.artistChannel.setVisibility(isArtistSearch()
-                && !TextUtils.isEmpty(requireArguments().getString(ARG_ARTIST_URL))
-                ? View.VISIBLE : View.GONE);
     }
 
     public static SearchFragment getInstance(final int serviceId, final String searchString) {
@@ -415,13 +361,6 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         super.onViewCreated(rootView, savedInstanceState);
         showSearchOnStart();
         initSearchListeners();
-        searchBinding.artistPlaySongs.setOnClickListener(view ->
-                MusicMode.playSongs(requireContext(), getArtistSongs()));
-        searchBinding.artistChannel.setOnClickListener(view ->
-                NavigationHelper.openChannelFragment(getFM(), serviceId,
-                        requireArguments().getString(ARG_ARTIST_URL), searchString));
-        updateArtistActions();
-
         if (!TextUtils.isEmpty(searchString) && infoListAdapter.getItemsList().isEmpty()) {
             searchEditText.setText(searchString);
             search(searchString);
@@ -544,7 +483,6 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     @Override
     protected void initViews(final View rootView, final Bundle savedInstanceState) {
         infoListAdapter.setResolveShortsUploaders(!isMusicMode());
-        infoListAdapter.setMusicQueue(isMusicMode());
         super.initViews(rootView, savedInstanceState);
 
         searchBinding.suggestionsList.setAdapter(suggestionListAdapter);
@@ -1293,8 +1231,6 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
         if (serviceChanged || !TextUtils.isEmpty(currentQuery)) {
             search(currentQuery);
-        } else {
-            updateArtistActions();
         }
     }
 
@@ -1588,16 +1524,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     //////////////////////////////////////////////////////////////////////////*/
 
     @Override
-    public void showLoading() {
-        super.showLoading();
-        updateArtistActions();
-    }
-
-    @Override
     public void hideLoading() {
         super.hideLoading();
         showListFooter(false);
-        updateArtistActions();
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -1707,13 +1636,11 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         }
         super.handleNextItems(result);
         updateFilterStatus(result.getFilteredCount(), result.getItems().isEmpty(), false);
-        updateArtistActions();
     }
 
     @Override
     public void handleError() {
         super.handleError();
-        searchBinding.artistPlaySongs.setVisibility(View.GONE);
         hideSuggestionsPanel();
         hideKeyboardSearch();
     }

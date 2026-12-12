@@ -931,7 +931,16 @@
 <string name="auto_background_play_title">Music Player Mode</string>
 <string name="music_tab">Music</string>
 <string name="music_search">Search music</string>
-<string name="music_play_songs">Play songs</string>
+<string name="artist_play_albums">Play albums</string>
+<string name="artist_enqueue_albums">Enqueue albums</string>
+<string name="artist_album_order">In order</string>
+<string name="artist_shuffle_albums">Shuffle albums</string>
+<string name="artist_loading">Loading tracks…</string>
+<string name="artist_load_failed">Couldn’t load tracks for this artist.</string>
+<plurals name="artist_skipped_albums">
+    <item quantity="one">Skipped %d unavailable album.</item>
+    <item quantity="other">Skipped %d unavailable albums.</item>
+</plurals>
 <string name="music_queue_empty">Start a track to open the play queue.</string>
 <string name="music_auto_queue">Auto-enqueue music</string>
 <string name="music_manage_pins">Pin playlists to Music and Android Auto</string>

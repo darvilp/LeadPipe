@@ -89,12 +89,11 @@ object MusicMode {
         }
     }
 
-    @JvmStatic
-    fun playSongs(context: Context, songs: List<StreamInfoItem>) {
-        val first = songs.firstOrNull() ?: return
+    internal fun queueFor(songs: List<StreamInfoItem>): PlayQueue? {
+        val first = songs.firstOrNull() ?: return null
         val queue = queueFor(first)
         queue.append(songs.drop(1).map { PlayerMediaItem.forStreamInfoItem(it, canonicalUrl(it.url)) })
-        playQueue(context, queue, false)
+        return queue
     }
 
     @JvmStatic

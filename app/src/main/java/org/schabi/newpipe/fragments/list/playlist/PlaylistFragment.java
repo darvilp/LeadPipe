@@ -112,19 +112,6 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
         return instance;
     }
 
-    private boolean isMusicMode() {
-        return getArguments() != null && getArguments().getBoolean(MusicMode.ARG_ENABLED);
-    }
-
-    @Override
-    protected void onStreamSelected(final StreamInfoItem selectedItem) {
-        if (isMusicMode()) {
-            MusicMode.playTrack(requireContext(), selectedItem);
-        } else {
-            super.onStreamSelected(selectedItem);
-        }
-    }
-
     public PlaylistFragment() {
         super(UserAction.REQUESTED_PLAYLIST);
     }
@@ -166,7 +153,6 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
     @Override
     protected void initViews(final View rootView, final Bundle savedInstanceState) {
         super.initViews(rootView, savedInstanceState);
-        infoListAdapter.setMusicQueue(isMusicMode());
         infoListAdapter.setUseMiniVariant(true);
     }
 

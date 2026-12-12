@@ -104,6 +104,7 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
     private FragmentChannelVideosBinding channelBinding;
     private ChannelHeaderBinding headerBinding;
     private PlaylistControlBinding playlistControlBinding;
+    private ArtistControls artistControls;
     private ImageButton addToGroupButton;
 
     public static ChannelVideosFragment getInstance(@NonNull final ChannelInfo channelInfo) {
@@ -211,6 +212,15 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
     public void onViewCreated(@NonNull final View rootView, final Bundle savedInstanceState) {
         super.onViewCreated(rootView, savedInstanceState);
         showContentNotSupportedIfNeeded();
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (artistControls != null) {
+            artistControls.cancel();
+            artistControls = null;
+        }
+        super.onDestroyView();
     }
 
     @Override
@@ -690,7 +700,8 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
         // A Featured page may consist entirely of playlists.
         final boolean hasStreams = infoListAdapter.getItemsList().stream()
                 .anyMatch(StreamInfoItem.class::isInstance);
-        playlistControlBinding.getRoot().setVisibility(hasStreams ? View.VISIBLE : View.GONE);
+        playlistControlBinding.getRoot().setVisibility(
+                hasStreams && !isMusicMode() ? View.VISIBLE : View.GONE);
 
         channelContentNotSupported = false;
         for (final Throwable throwable : result.getErrors()) {
@@ -707,6 +718,14 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
         }
         updateSubscription(result);
         monitorSubscription(result);
+
+        if (isMusicMode()) {
+            if (artistControls != null) {
+                artistControls.cancel();
+            }
+            artistControls = new ArtistControls(headerBinding.artistControls, result);
+            return;
+        }
 
         playlistControlBinding.playlistCtrlPlayAllButton
                 .setOnClickListener(view -> NavigationHelper

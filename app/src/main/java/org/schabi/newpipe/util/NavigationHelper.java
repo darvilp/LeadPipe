@@ -420,19 +420,17 @@ public final class NavigationHelper {
 
     public static void openMusicSearchFragment(final FragmentManager fragmentManager,
                                                final String initialFilter) {
-        openMusicSearchFragment(fragmentManager, SearchFragment.getMusicInstance(initialFilter, ""));
-    }
-
-    public static void openMusicArtistSongs(final FragmentManager fragmentManager,
-                                            final ChannelInfoItem artist) {
-        openMusicSearchFragment(fragmentManager, SearchFragment.getMusicArtistInstance(artist));
-    }
-
-    private static void openMusicSearchFragment(final FragmentManager fragmentManager,
-                                                final SearchFragment fragment) {
         defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, fragment)
+                .replace(R.id.fragment_holder, SearchFragment.getMusicInstance(initialFilter, ""))
                 .addToBackStack(SEARCH_FRAGMENT_TAG)
+                .commit();
+    }
+
+    public static void openMusicArtist(final FragmentManager fragmentManager,
+                                       final ChannelInfoItem artist) {
+        defaultTransaction(fragmentManager)
+                .replace(R.id.fragment_holder, ChannelFragment.getMusicInstance(artist))
+                .addToBackStack(null)
                 .commit();
     }
 

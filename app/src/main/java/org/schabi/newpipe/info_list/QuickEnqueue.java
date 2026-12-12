@@ -14,6 +14,7 @@ import org.schabi.newpipe.extractor.stream.StreamType;
 import org.schabi.newpipe.player.music.MusicMode;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
+import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 
 import java.util.function.Consumer;
@@ -55,7 +56,7 @@ public final class QuickEnqueue {
             return null;
         }
         final PlaylistQuickEnqueue playlist = new PlaylistQuickEnqueue(row.getContext(),
-                PlaylistQuickEnqueue.remoteTracks(serviceId, url), musicQueue);
+                ExtractorHelper.getPlaylistTracks(serviceId, url), musicQueue);
         return new QuickEnqueue(playlist::enqueue);
     }
 
