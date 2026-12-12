@@ -1,12 +1,16 @@
 package org.schabi.newpipe.fragments.detail.tabs
 
+import android.os.Bundle
 import android.widget.CompoundButton
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.tabs.TabLayout
+import io.reactivex.rxjava3.plugins.RxJavaPlugins
+import io.reactivex.rxjava3.schedulers.TestScheduler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -18,9 +22,55 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.fragments.list.sponsorblock.SponsorBlockFragment
+import org.schabi.newpipe.fragments.list.videos.RelatedItemsFragment
 
 @RunWith(AndroidJUnit4::class)
 class DetailTabsLifecycleTest {
+    @Test
+    fun musicNextTabRestoresWithoutStateSaverObjects() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val manager = activity.supportFragmentManager
+                val info = StreamInfo(ServiceList.YouTube.serviceId, "aaaaaaaaaaa",
+                    "https://www.youtube.com/watch?v=aaaaaaaaaaa", "Song")
+                val original = RelatedItemsFragment.getInstance(info, "Cartoons")
+                val originalArgs = Bundle(original.requireArguments())
+                val previous = RxJavaPlugins.getIoSchedulerHandler()
+                val scheduler = TestScheduler()
+                RxJavaPlugins.setIoSchedulerHandler { scheduler }
+                try {
+                    original.setUseDefaultStateSaving(false)
+                    manager.beginTransaction().add(android.R.id.content, original).commitNow()
+                    val saved = manager.saveFragmentInstanceState(original)
+                    manager.beginTransaction().remove(original).commitNow()
+
+                    // Cover old installs with only the artist in arguments, and a new
+                    // fragment recreated from just its arguments.
+                    val legacy = RelatedItemsFragment().apply {
+                        arguments = Bundle().apply { putString("music_artist", "Cartoons") }
+                        setInitialSavedState(saved)
+                    }
+                    val fresh = RelatedItemsFragment().apply {
+                        arguments = originalArgs
+                    }
+                    for (tab in listOf(legacy, fresh)) {
+                        manager.beginTransaction().add(android.R.id.content, tab).commitNow()
+                        assertEquals(info.url, tab.url)
+                        assertEquals(info.serviceId, tab.serviceId)
+                        val list = tab.requireView().findViewById<RecyclerView>(R.id.items_list)
+                        val adapter = requireNotNull(list.adapter)
+                        val header = adapter.createViewHolder(list, adapter.getItemViewType(0))
+                        val toggle = header.itemView.findViewById<CompoundButton>(R.id.autoplay_switch)
+                        assertEquals(activity.getString(R.string.music_auto_queue), toggle.text.toString())
+                        manager.beginTransaction().remove(tab).commitNow()
+                    }
+                } finally {
+                    RxJavaPlugins.setIoSchedulerHandler(previous)
+                }
+            }
+        }
+    }
+
     @Test
     fun retainedSponsorBlockTabUsesTheCurrentHost() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->

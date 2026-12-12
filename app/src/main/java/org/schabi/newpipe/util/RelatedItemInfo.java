@@ -19,6 +19,16 @@ public class RelatedItemInfo extends ListInfo<InfoItem> {
         return getInfo(info, info.getRelatedItems());
     }
 
+    public static RelatedItemInfo empty(final int serviceId, final String id,
+                                        final String url, final String name) {
+        final String link = url == null ? "" : url;
+        final RelatedItemInfo result = new RelatedItemInfo(serviceId,
+                new ListLinkHandler(link, link, id, Collections.emptyList(), null),
+                name == null ? "" : name);
+        result.setRelatedItems(Collections.emptyList());
+        return result;
+    }
+
     public static RelatedItemInfo getInfo(final StreamInfo info,
                                           final List<? extends InfoItem> items) {
         final ListLinkHandler handler = new ListLinkHandler(
