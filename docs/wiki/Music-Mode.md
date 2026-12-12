@@ -4,7 +4,11 @@ Music mode gives YouTube an audio-first search and play queue. It is available i
 
 1. Open **Settings → Appearance → Content of main page → Add → Music**.
 2. Open the **Music** tab. Use **Songs**, **Albums**, **Artists**, or **Playlists** to start a search. The toolbar search starts in **YouTube Music → Songs** from this tab, and you can change the search type from the filter dialog.
-3. Tap a song to start background audio. An artist result opens a Songs search for that artist. Open an album for **Play All** in album order or **Shuffle**.
+3. Tap a song to start background audio. An artist result opens a Songs search for that artist. Tap **Show channel details** to open their YouTube channel. Open an album for **Play All** in album order or **Shuffle**.
+
+## Explore Topic channels
+
+Open a channel such as **Artist – Topic** from YouTube search, or use **Show channel details** from a Music artist search. If the channel has a Home page and no Videos tab, **Featured** shows the videos, playlists and stations from the first page in YouTube’s order. **Play All** queues individual videos. Open a playlist or station separately to browse it.
 
 If a background Music queue is already playing, tapping another song plays it next and switches to it immediately. Selecting the current song resumes it. When starting from another kind of active queue, choose **Add to end of queue** or **Replace queue and play**. Use the small enqueue button to keep the current track playing while you add to the queue.
 

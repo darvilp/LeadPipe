@@ -79,6 +79,8 @@ class MusicTabSearchTest {
                         assertEquals(artist.name, input.text.toString())
 
                         val playSongs = search.requireView().findViewById<View>(R.id.artist_play_songs)
+                        val channel = search.requireView().findViewById<View>(R.id.artist_channel)
+                        assertEquals(View.VISIBLE, channel.visibility)
                         assertEquals(View.GONE, playSongs.visibility)
                         val handler = ServiceList.YouTube.searchQHFactory.fromQuery(
                             artist.name, listOf(MusicMode.filter(MusicMode.SONGS)), emptyList(),
@@ -101,6 +103,7 @@ class MusicTabSearchTest {
                         )
                         assertEquals(MUSIC_ALBUMS, search.selectedContentFilter.single().name)
                         assertEquals(View.GONE, playSongs.visibility)
+                        assertEquals(View.GONE, channel.visibility)
                         assertEquals(artist.name, input.text.toString())
                         assertTrue(manager.popBackStackImmediate())
                         assertSame(artists, manager.findFragmentById(R.id.fragment_holder))

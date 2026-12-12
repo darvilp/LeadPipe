@@ -649,6 +649,12 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
     }
 
     @Override
+    protected List<? extends InfoItem> initialItems(final ChannelInfo result) {
+        return result.getFeaturedItems().isEmpty()
+                ? result.getRelatedItems() : result.getFeaturedItems();
+    }
+
+    @Override
     public void handleResult(@NonNull final ChannelInfo result) {
         super.handleResult(result);
 
@@ -681,13 +687,10 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
             headerBinding.subChannelTitleView.setVisibility(View.GONE);
         }
 
-        // PlaylistControls should be visible only if there is some item in
-        // infoListAdapter other than header
-        if (infoListAdapter.getItemCount() != 1) {
-            playlistControlBinding.getRoot().setVisibility(View.VISIBLE);
-        } else {
-            playlistControlBinding.getRoot().setVisibility(View.GONE);
-        }
+        // A Featured page may consist entirely of playlists.
+        final boolean hasStreams = infoListAdapter.getItemsList().stream()
+                .anyMatch(StreamInfoItem.class::isInstance);
+        playlistControlBinding.getRoot().setVisibility(hasStreams ? View.VISIBLE : View.GONE);
 
         channelContentNotSupported = false;
         for (final Throwable throwable : result.getErrors()) {

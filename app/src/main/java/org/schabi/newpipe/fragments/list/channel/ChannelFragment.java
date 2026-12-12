@@ -322,8 +322,10 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                 showEmptyState();
                 binding.errorContentNotSupported.setVisibility(View.VISIBLE);
             } else {
-                tabAdapter.addFragment(
-                        ChannelVideosFragment.getInstance(currentInfo), "Videos");
+                binding.errorContentNotSupported.setVisibility(View.GONE);
+                tabAdapter.addFragment(ChannelVideosFragment.getInstance(currentInfo),
+                        getString(currentInfo.getFeaturedItems().isEmpty()
+                                ? R.string.channel_tab_videos : R.string.featured));
 
                 final Context context = getContext();
                 final SharedPreferences preferences = PreferenceManager

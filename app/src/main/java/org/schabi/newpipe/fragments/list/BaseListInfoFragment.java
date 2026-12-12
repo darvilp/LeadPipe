@@ -254,17 +254,18 @@ public abstract class BaseListInfoFragment<I extends InfoItem, L extends ListInf
         name = result.getName();
         setTitle(name);
 
-        final List<I> visible = visibleItems(result.getRelatedItems());
+        final List<? extends InfoItem> items = initialItems(result);
+        final List<? extends InfoItem> visible = visibleItems(items);
         if (infoListAdapter.getItemsList().isEmpty()) {
             infoListAdapter.addInfoItemList(visible);
             showListFooter(hasMoreItems());
             if (visible.isEmpty() && result.getFilteredCount() == 0
-                    && result.getRelatedItems().isEmpty() && !hasMoreItems()
+                    && items.isEmpty() && !hasMoreItems()
                     && !(result instanceof ChannelInfo && infoListAdapter.getItemCount() == 1)) {
                 showEmptyState();
             }
         }
-        final int hidden = result.getFilteredCount() + result.getRelatedItems().size()
+        final int hidden = result.getFilteredCount() + items.size()
                 - visible.size();
         updateFilterStatus(hidden, infoListAdapter.getItemsList().isEmpty(), true);
 
@@ -285,7 +286,11 @@ public abstract class BaseListInfoFragment<I extends InfoItem, L extends ListInf
     // Utils
     //////////////////////////////////////////////////////////////////////////*/
 
-    private List<I> visibleItems(final List<I> items) {
+    protected List<? extends InfoItem> initialItems(final L result) {
+        return result.getRelatedItems();
+    }
+
+    private <T extends InfoItem> List<T> visibleItems(final List<T> items) {
         if (items == null) {
             return java.util.Collections.emptyList();
         }

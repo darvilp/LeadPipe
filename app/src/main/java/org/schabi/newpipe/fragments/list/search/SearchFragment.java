@@ -103,6 +103,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     private static final String ARG_MUSIC_FILTER = "music_filter";
     private static final String ARG_ARTIST_NAME = "music_artist_name";
     private static final String ARG_ARTIST_ID = "music_artist_id";
+    private static final String ARG_ARTIST_URL = "music_artist_url";
     private static final String YOUTUBE_MUSIC_FILTER_PREFIX = "music_";
     private static final String SEARCH_FILTER_LAST_SERVICE_KEY = "search_filter_last_service";
     private static final String SEARCH_FILTER_LAST_UI_SERVICE_KEY_PREFIX =
@@ -214,6 +215,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         final SearchFragment fragment = getMusicInstance(MusicMode.SONGS, artist.getName());
         fragment.requireArguments().putString(ARG_ARTIST_NAME, artist.getName());
         fragment.requireArguments().putString(ARG_ARTIST_ID, artist.getUploaderId());
+        fragment.requireArguments().putString(ARG_ARTIST_URL, artist.getUrl());
         return fragment;
     }
 
@@ -253,21 +255,27 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         }
     }
 
-    private List<StreamInfoItem> getArtistSongs() {
+    private boolean isArtistSearch() {
         final Bundle args = getArguments();
         final String artist = args == null ? null : args.getString(ARG_ARTIST_NAME);
-        if (artist == null || !artist.equals(searchString) || !artist.equals(lastSearchedString)
-                || selectedContentFilter.isEmpty()
-                || !MusicMode.SONGS.equals(selectedContentFilter.get(0).getName())) {
-            return Collections.emptyList();
-        }
-        return MusicRecommendations.songsFromArtist(infoListAdapter.getItemsList(), artist,
-                args.getString(ARG_ARTIST_ID));
+        return artist != null && artist.equals(searchString) && !selectedContentFilter.isEmpty()
+                && MusicMode.SONGS.equals(selectedContentFilter.get(0).getName());
     }
 
-    private void updateArtistPlayButton() {
+    private List<StreamInfoItem> getArtistSongs() {
+        if (!isArtistSearch() || !searchString.equals(lastSearchedString)) {
+            return Collections.emptyList();
+        }
+        return MusicRecommendations.songsFromArtist(infoListAdapter.getItemsList(), searchString,
+                requireArguments().getString(ARG_ARTIST_ID));
+    }
+
+    private void updateArtistActions() {
         searchBinding.artistPlaySongs.setVisibility(getArtistSongs().isEmpty()
                 ? View.GONE : View.VISIBLE);
+        searchBinding.artistChannel.setVisibility(isArtistSearch()
+                && !TextUtils.isEmpty(requireArguments().getString(ARG_ARTIST_URL))
+                ? View.VISIBLE : View.GONE);
     }
 
     public static SearchFragment getInstance(final int serviceId, final String searchString) {
@@ -408,7 +416,10 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         initSearchListeners();
         searchBinding.artistPlaySongs.setOnClickListener(view ->
                 MusicMode.playSongs(requireContext(), getArtistSongs()));
-        updateArtistPlayButton();
+        searchBinding.artistChannel.setOnClickListener(view ->
+                NavigationHelper.openChannelFragment(getFM(), serviceId,
+                        requireArguments().getString(ARG_ARTIST_URL), searchString));
+        updateArtistActions();
 
         if (!TextUtils.isEmpty(searchString) && infoListAdapter.getItemsList().isEmpty()) {
             searchEditText.setText(searchString);
@@ -1282,7 +1293,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         if (serviceChanged || !TextUtils.isEmpty(currentQuery)) {
             search(currentQuery);
         } else {
-            updateArtistPlayButton();
+            updateArtistActions();
         }
     }
 
@@ -1578,14 +1589,14 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     @Override
     public void showLoading() {
         super.showLoading();
-        searchBinding.artistPlaySongs.setVisibility(View.GONE);
+        updateArtistActions();
     }
 
     @Override
     public void hideLoading() {
         super.hideLoading();
         showListFooter(false);
-        updateArtistPlayButton();
+        updateArtistActions();
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -1695,7 +1706,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         }
         super.handleNextItems(result);
         updateFilterStatus(result.getFilteredCount(), result.getItems().isEmpty(), false);
-        updateArtistPlayButton();
+        updateArtistActions();
     }
 
     @Override
