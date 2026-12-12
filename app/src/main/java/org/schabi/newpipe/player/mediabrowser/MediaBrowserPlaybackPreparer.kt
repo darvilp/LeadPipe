@@ -167,15 +167,16 @@ class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
             .map { info -> PlaylistPlayQueue(info, trackIndex(info.relatedItems, index, url)) }
     }
 
-    private fun extractPlayQueueFromMediaId(mediaId: String): Single<PlayQueue> {
-        try {
+    // Parsing and service lookup can both fail before an extractor returns its Single.
+    private fun extractPlayQueueFromMediaId(mediaId: String): Single<PlayQueue> =
+        Single.defer {
             val mediaIdUri = Uri.parse(mediaId)
             val path = ArrayList(mediaIdUri.pathSegments)
             if (path.isEmpty()) {
                 throw parseError(mediaId)
             }
 
-            return when (/*val uriType = */path.removeAt(0)) {
+            when (path.removeAt(0)) {
                 ID_BOOKMARKS -> extractPlayQueueFromPlaylistMediaId(
                     mediaId,
                     path,
@@ -192,10 +193,7 @@ class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
 
                 else -> throw parseError(mediaId)
             }
-        } catch (e: ContentNotAvailableException) {
-            return Single.error(e)
         }
-    }
 
     @Throws(ContentNotAvailableException::class)
     private fun extractPlayQueueFromPlaylistMediaId(

@@ -147,6 +147,7 @@ class MusicBrowserTest {
         val entries = db.playlistStreamDAO()
         entries.insert(PlaylistStreamEntity(playlist, first, 0))
         entries.insert(PlaylistStreamEntity(playlist, second, 1))
+        await { children(ID_BOOKMARKS).size == 1 }
         val folder = children(ID_BOOKMARKS).single().mediaId!!
         val cached = children(folder).last().mediaId!!
 
@@ -214,7 +215,8 @@ class MusicBrowserTest {
     @Test
     fun malformedMediaIdsFailWithoutStartingPlayback() {
         browser.onLoadChildren("playlists/local/invalid").test().assertError { true }
-        for (id in listOf("history/invalid", "item/unknown/0?url=x", "item/stream/invalid?url=x")) {
+        for (id in listOf("history/invalid", "item/unknown/0?url=x", "item/stream/invalid?url=x",
+            "item/stream/-1?url=x", "playlists/url/-1?url=x")) {
             instrumentation.runOnMainSync { preparer.onPrepareFromMediaId(id, true, null) }
             await { errors.isNotEmpty() }
             errors.remove()
