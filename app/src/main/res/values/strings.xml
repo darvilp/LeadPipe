@@ -944,6 +944,14 @@
 <string name="music_queue_empty">Start a track to open the play queue.</string>
 <string name="music_auto_queue">Auto-enqueue music</string>
 <string name="music_manage_pins">Pin playlists to Music and Android Auto</string>
+<string name="all_music">All Music</string>
+<string name="all_music_shuffle">Shuffle all music</string>
+<string name="all_music_enqueue">Enqueue all music</string>
+<string name="all_music_failed">Couldn’t load tracks from your music playlists.</string>
+<plurals name="all_music_skipped">
+    <item quantity="one">Skipped %d empty or unavailable playlist.</item>
+    <item quantity="other">Skipped %d empty or unavailable playlists.</item>
+</plurals>
 <string name="playlist_filter_music">Music &amp; Auto</string>
 <string name="playlist_filter_music_empty">No music playlists yet. In All, tap the TV icon to add a playlist to Music and Android Auto.</string>
 <string name="playlist_filter_video_empty">No video playlists. In All, tap a music note to switch a playlist to video.</string>

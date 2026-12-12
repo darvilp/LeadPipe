@@ -17,18 +17,23 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.schabi.newpipe.R
 import org.schabi.newpipe.database.AppDatabase
 import org.schabi.newpipe.database.history.model.StreamHistoryEntity
 import org.schabi.newpipe.database.playlist.model.PlaylistEntity
 import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity
 import org.schabi.newpipe.database.playlist.model.PlaylistStreamEntity
 import org.schabi.newpipe.database.stream.model.StreamEntity
+import org.schabi.newpipe.extractor.InfoItem.InfoType
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
+import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.player.PlayerIntentConstants
 import org.schabi.newpipe.player.music.MusicPlaylists
 import org.schabi.newpipe.player.playqueue.PlayQueue
+import org.schabi.newpipe.util.InfoCache
 import org.schabi.newpipe.util.SerializedCache
 import java.time.OffsetDateTime
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -125,7 +130,8 @@ class MusicBrowserTest {
         queue.dispose()
 
         instrumentation.runOnMainSync { MusicPlaylists.save(context, lists) }
-        await { children(ID_MUSIC).size == 2 }
+        await { children(ID_MUSIC).size == 3 }
+        assertEquals(ID_ALL_MUSIC, children(ID_MUSIC).first().mediaId)
         db.playlistDAO().deletePlaylist(local)
         await { children(ID_MUSIC).size == 1 }
         assertEquals("Remote", children(ID_MUSIC).single().description.title)
@@ -155,13 +161,81 @@ class MusicBrowserTest {
         instrumentation.runOnMainSync { MusicPlaylists.toggle(context, local) }
         await { children(ID_MUSIC).singleOrNull()?.description?.title == "Road" }
         instrumentation.runOnMainSync { MusicPlaylists.toggle(context, remote) }
-        await { children(ID_MUSIC).size == 2 }
+        await { children(ID_MUSIC).size == 3 }
+        assertEquals(ID_ALL_MUSIC, children(ID_SUGGESTED).first().mediaId)
         instrumentation.runOnMainSync { MusicPlaylists.toggle(context, local) }
         await { children(ID_SUGGESTED).singleOrNull()?.description?.title == "Favorites" }
         assertEquals(listOf("Favorites", "Road"), children(ID_BOOKMARKS).map { it.description.title })
         instrumentation.runOnMainSync { MusicPlaylists.toggle(context, remote) }
         await { children(ID_MUSIC).isEmpty() }
         assertEquals(2, children(ID_BOOKMARKS).size)
+        assertTrue(starts.isEmpty())
+    }
+
+    @Test
+    fun allMusicResolvesCurrentPinsInSavedOrderWithoutDuplicatingTracks() {
+        fun addLocal(name: String, index: Long, vararg songs: String) {
+            val id = db.playlistDAO().insert(PlaylistEntity(name, "", index))
+            songs.forEachIndexed { position, song ->
+                val stream = db.streamDAO().insert(StreamEntity(
+                    serviceId = 0, url = "https://www.youtube.com/watch?v=$song", title = song,
+                    streamType = StreamType.AUDIO_STREAM, duration = 60, uploader = "Artist",
+                ))
+                db.playlistStreamDAO().insert(PlaylistStreamEntity(id, stream, position))
+            }
+        }
+        addLocal("Unpinned", 0, "aaaaAAAAaaa")
+        addLocal("Road", 1, "ccccCCCCccc", "bbbbBBBBbbb")
+        addLocal("Empty", 3)
+        val url = "https://www.youtube.com/playlist?list=OLAK5uy_allmusicfixture"
+        db.playlistRemoteDAO().insert(PlaylistRemoteEntity(0, "Album", url, "", "Artist", 2L, 2L))
+        val pins = MusicPlaylists.observe(context, db).blockingFirst().all.filterNot {
+            it.orderingName == "Unpinned"
+        }
+        instrumentation.runOnMainSync { MusicPlaylists.save(context, pins) }
+        await { children(ID_MUSIC).size == 3 }
+        val items = children(ID_MUSIC)
+        assertEquals(listOf(context.getString(R.string.all_music), "Road", "Album"),
+            items.map { it.description.title })
+        assertEquals(items.map { it.mediaId }, children(ID_SUGGESTED).map { it.mediaId })
+        assertTrue(items.all { it.isPlayable })
+        assertEquals(4, children(ID_BOOKMARKS).size)
+        val action = items.first().mediaId!!
+        instrumentation.runOnMainSync { preparer.onPrepareFromMediaId(action, false, null) }
+        assertTrue(starts.isEmpty())
+
+        val album = PlaylistInfo::class.java.getDeclaredConstructor(
+            Int::class.javaPrimitiveType, ListLinkHandler::class.java, String::class.java,
+        ).apply { isAccessible = true }
+            .newInstance(0, ServiceList.YouTube.playlistLHFactory.fromUrl(url), "Album")
+        album.relatedItems = listOf(track, StreamInfoItem(
+            0, "https://www.youtube.com/watch?v=ddddDDDDddd", "Last", StreamType.VIDEO_STREAM,
+        ))
+        val cache = InfoCache.getInstance()
+        cache.putInfo(0, url, album, InfoType.PLAYLIST)
+        try {
+            instrumentation.runOnMainSync { preparer.onPrepareFromMediaId(action, true, null) }
+            val queue = startedQueue()
+            assertTrue(queue.isMusicMode)
+            assertEquals(listOf("ccccCCCCccc", "bbbbBBBBbbb", "Last"), queue.streams.map { it.title })
+            queue.dispose()
+        } finally {
+            cache.removeInfo(0, url, InfoType.PLAYLIST)
+        }
+
+        // A car may keep the old shortcut after its rows change.
+        instrumentation.runOnMainSync { MusicPlaylists.save(context, pins.filterNot { it is PlaylistRemoteEntity }) }
+        await { children(ID_MUSIC).singleOrNull()?.description?.title == "Road" }
+        instrumentation.runOnMainSync { preparer.onPrepareFromMediaId(action, true, null) }
+        val localOnly = startedQueue()
+        assertEquals(listOf("ccccCCCCccc", "bbbbBBBBbbb"), localOnly.streams.map { it.title })
+        localOnly.dispose()
+        instrumentation.runOnMainSync {
+            MusicPlaylists.save(context, emptyList())
+            preparer.onPrepareFromMediaId(action, true, null)
+        }
+        await { errors.isNotEmpty() }
+        errors.remove()
         assertTrue(starts.isEmpty())
     }
 
@@ -245,7 +319,7 @@ class MusicBrowserTest {
     @Test
     fun malformedMediaIdsFailWithoutStartingPlayback() {
         browser.onLoadChildren("playlists/local/invalid").test().assertError { true }
-        for (id in listOf("history/invalid", "item/unknown/0?url=x", "item/stream/invalid?url=x",
+        for (id in listOf("history/invalid", "$ID_ROOT/music/unknown", "item/unknown/0?url=x", "item/stream/invalid?url=x",
             "item/stream/-1?url=x", "playlists/url/-1?url=x")) {
             instrumentation.runOnMainSync { preparer.onPrepareFromMediaId(id, true, null) }
             await { errors.isNotEmpty() }

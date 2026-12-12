@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="8dp"
+    android:visibility="gone">
+
+    <Button
+        android:id="@+id/all_music_play"
+        style="@style/Widget.AppCompat.Button.Borderless"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:drawablePadding="12dp"
+        android:gravity="start|center_vertical"
+        android:minHeight="48dp"
+        android:text="@string/all_music"
+        android:textAllCaps="false"
+        app:drawableStartCompat="@drawable/ic_play_arrow" />
+
+    <ImageButton
+        android:id="@+id/all_music_shuffle"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/all_music_shuffle"
+        app:srcCompat="@drawable/ic_shuffle" />
+
+    <ImageButton
+        android:id="@+id/all_music_enqueue"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/all_music_enqueue"
+        app:srcCompat="@drawable/ic_playlist_add" />
+
+    <ProgressBar
+        android:id="@+id/all_music_progress"
+        style="?android:attr/progressBarStyleSmall"
+        android:layout_width="48dp"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/loading_playlist_tracks"
+        android:visibility="gone" />
+
+    <ImageButton
+        android:id="@+id/all_music_cancel"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/cancel"
+        android:visibility="gone"
+        app:srcCompat="@drawable/ic_close" />
+</LinearLayout>

@@ -61,9 +61,12 @@ object MusicMode {
         }
     }
 
+    private fun playbackUrl(track: StreamInfoItem) =
+        if (track.serviceId == ServiceList.YouTube.serviceId) canonicalUrl(track.url) else track.url
+
     @JvmStatic
     fun queueFor(track: StreamInfoItem): PlayQueue =
-        SinglePlayQueue(track, canonicalUrl(track.url)).withMusicMode()
+        SinglePlayQueue(track, playbackUrl(track)).withMusicMode()
 
     @JvmStatic
     fun playTrack(context: Context, track: StreamInfoItem) {
@@ -89,10 +92,16 @@ object MusicMode {
         }
     }
 
-    internal fun queueFor(songs: List<StreamInfoItem>): PlayQueue? {
+    internal fun queueFor(songs: List<StreamInfoItem>, deduplicate: Boolean = false): PlayQueue? {
         val first = songs.firstOrNull() ?: return null
-        val queue = queueFor(first)
-        queue.append(songs.drop(1).map { PlayerMediaItem.forStreamInfoItem(it, canonicalUrl(it.url)) })
+        val firstUrl = playbackUrl(first)
+        val queue = SinglePlayQueue(first, firstUrl).withMusicMode()
+        val seen = if (deduplicate) hashSetOf(first.serviceId to firstUrl) else null
+        queue.append(songs.asSequence().drop(1).mapNotNull { track ->
+            val url = playbackUrl(track)
+            if (seen != null && !seen.add(track.serviceId to url)) null
+            else PlayerMediaItem.forStreamInfoItem(track, url)
+        }.toList())
         return queue
     }
 

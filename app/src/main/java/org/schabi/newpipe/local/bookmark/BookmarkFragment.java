@@ -35,9 +35,11 @@ import org.schabi.newpipe.database.LocalItem;
 import org.schabi.newpipe.database.playlist.PlaylistLocalItem;
 import org.schabi.newpipe.database.playlist.PlaylistMetadataEntry;
 import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity;
+import org.schabi.newpipe.databinding.AllMusicControlsBinding;
 import org.schabi.newpipe.databinding.DialogEditTextBinding;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.UserAction;
+import org.schabi.newpipe.fragments.AllMusicControls;
 import org.schabi.newpipe.fragments.BackPressable;
 import org.schabi.newpipe.local.BaseLocalListFragment;
 import org.schabi.newpipe.local.LocalItemListAdapter.PlaylistFilter;
@@ -88,6 +90,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     private ToolbarFilterHelper filterHelper;
     private int playlistFilterId = R.id.playlist_filter_all;
     private ChipGroup playlistFilters;
+    private AllMusicControls allMusic;
     private TextView filterEmpty;
     private boolean hasTextFilter;
 
@@ -150,6 +153,8 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
         itemListAdapter.setUseItemHandle(true);
         playlistFilters = rootView.findViewById(R.id.playlist_filters);
+        allMusic = new AllMusicControls(AllMusicControlsBinding.bind(
+                rootView.findViewById(R.id.all_music_controls)));
         filterEmpty = rootView.findViewById(R.id.playlist_filter_empty);
         playlistFilters.setOnCheckedStateChangeListener((group, ids) -> {
             playlistFilterId = group.getCheckedChipId();
@@ -165,6 +170,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     @Override
     protected void onSelectionChanged() {
         if (playlistFilters != null) {
+            updateAllMusic();
             playlistFilters.setAlpha(selection.isActive() ? 0.5f : 1.0f);
             for (int i = 0; i < playlistFilters.getChildCount(); i++) {
                 playlistFilters.getChildAt(i).setEnabled(!selection.isActive());
@@ -181,7 +187,14 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         }
     }
 
+    private void updateAllMusic() {
+        final boolean show = playlistFilterId == R.id.playlist_filter_music
+                && !hasTextFilter && !selection.isActive();
+        allMusic.showFor(show ? itemListAdapter.getCurrentItemsList() : Collections.emptyList());
+    }
+
     private void updateFilterEmptyState() {
+        updateAllMusic();
         if (itemListAdapter.getItemsList().isEmpty()
                 || !itemListAdapter.getCurrentItemsList().isEmpty()) {
             filterEmpty.setVisibility(View.GONE);
@@ -322,6 +335,8 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
         databaseSubscription = null;
         itemTouchHelper = null;
+        allMusic.cancel();
+        allMusic = null;
         playlistFilters = null;
         filterEmpty = null;
         hasTextFilter = false;

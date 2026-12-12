@@ -58,7 +58,7 @@ class MediaBrowserImpl @JvmOverloads constructor(
         var hadPins = false
         disposables.add(
             playlists.subscribe({
-                val hasPins = it.pinned.any(::canPlayPlaylist)
+                val hasPins = it.playablePins.isNotEmpty()
                 if (hadPins != hasPins) notifyChildrenChanged.accept(ID_ROOT)
                 hadPins = hasPins
                 notifyChildrenChanged.accept(ID_SUGGESTED)
@@ -120,28 +120,27 @@ class MediaBrowserImpl @JvmOverloads constructor(
 
             if (path.isEmpty() || parentId == ID_SUGGESTED) {
                 return playlists.firstOrError().map { lists ->
-                    val pins = lists.pinned.filter(::canPlayPlaylist)
+                    val pins = lists.playablePins
                     if (parentId == ID_SUGGESTED && pins.isNotEmpty()) {
-                        return@map pins.map { createPlaylistMediaItem(it, pinned = true, playAll = true) }
+                        return@map musicItems(pins)
                     }
                     buildList {
                         if (pins.isNotEmpty()) {
-                            add(createRootMediaItem(ID_MUSIC, context.getString(R.string.music_tab),
+                            add(createMenuItem(ID_MUSIC, context.getString(R.string.music_tab),
                                 R.drawable.ic_music_note))
                         }
-                        add(createRootMediaItem(ID_BOOKMARKS, context.getString(R.string.playlists),
+                        add(createMenuItem(ID_BOOKMARKS, context.getString(R.string.playlists),
                             R.drawable.ic_bookmark_white))
-                        add(createRootMediaItem(ID_HISTORY, context.getString(R.string.action_history),
+                        add(createMenuItem(ID_HISTORY, context.getString(R.string.action_history),
                             R.drawable.ic_history_white))
                     }
                 }
             }
 
             when (/*val uriType = */path.removeAt(0)) {
-                ID_MUSIC -> return playlists.firstOrError().map { lists ->
-                    lists.pinned.filter(::canPlayPlaylist).map {
-                        createPlaylistMediaItem(it, pinned = true, playAll = true)
-                    }
+                ID_MUSIC -> {
+                    if (path.isNotEmpty()) throw parseError(parentId)
+                    return playlists.firstOrError().map { musicItems(it.playablePins) }
                 }
                 ID_BOOKMARKS -> {
                     if (path.isEmpty()) {
@@ -171,14 +170,23 @@ class MediaBrowserImpl @JvmOverloads constructor(
         }
     }
 
-    private fun createRootMediaItem(
-        mediaId: String?,
-        folderName: String?,
-        @DrawableRes iconResId: Int
+    private fun musicItems(pins: List<PlaylistLocalItem>) = buildList {
+        if (pins.size > 1) {
+            add(createMenuItem(ID_ALL_MUSIC, context.getString(R.string.all_music),
+                R.drawable.ic_play_arrow, playable = true))
+        }
+        pins.forEach { add(createPlaylistMediaItem(it, pinned = true, playAll = true)) }
+    }
+
+    private fun createMenuItem(
+        mediaId: String,
+        title: String,
+        @DrawableRes iconResId: Int,
+        playable: Boolean = false,
     ): MediaBrowserCompat.MediaItem {
         val builder = MediaDescriptionCompat.Builder()
         builder.setMediaId(mediaId)
-        builder.setTitle(folderName)
+        builder.setTitle(title)
         val resources = context.resources
         builder.setIconUri(
             Uri.Builder()
@@ -192,19 +200,13 @@ class MediaBrowserImpl @JvmOverloads constructor(
         val extras = Bundle()
         extras.putString(
             MediaConstants.DESCRIPTION_EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE,
-            context.getString(R.string.app_name)
+            context.getString(if (playable) R.string.music_pinned_playlists else R.string.app_name)
         )
         builder.setExtras(extras)
         return MediaBrowserCompat.MediaItem(
             builder.build(),
-            MediaBrowserCompat.MediaItem.FLAG_BROWSABLE
+            if (playable) MediaBrowserCompat.MediaItem.FLAG_PLAYABLE else MediaBrowserCompat.MediaItem.FLAG_BROWSABLE
         )
-    }
-
-    private fun canPlayPlaylist(item: PlaylistLocalItem) = when (item) {
-        is PlaylistMetadataEntry -> item.streamCount > 0
-        is PlaylistRemoteEntity -> item.streamCount != 0L
-        else -> false
     }
 
     private fun createPlaylistMediaItem(

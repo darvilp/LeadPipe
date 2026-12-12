@@ -24,9 +24,11 @@ import org.schabi.newpipe.util.ServiceHelper
 
 class MusicFragment : Fragment(R.layout.fragment_music) {
     private var playlists: Disposable? = null
+    private var allMusic: AllMusicControls? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentMusicBinding.bind(view)
+        allMusic = AllMusicControls(binding.allMusicControls)
         val context = requireContext()
         val searchFilters = binding.musicSearchFilters
         val touchTarget = DeviceUtils.dpToPx(48, context)
@@ -71,6 +73,7 @@ class MusicFragment : Fragment(R.layout.fragment_music) {
                 binding.musicManagePins.isEnabled = true
                 binding.musicManagePins.setOnClickListener { MusicPlaylistPicker.show(context, lists.all) }
                 binding.musicPlaylists.isVisible = lists.pinned.isNotEmpty()
+                allMusic?.showFor(lists.pinned)
                 adapter.clearStreamItemList()
                 adapter.addItems(lists.pinned)
             }, { Log.e("MusicFragment", "Cannot load music playlists", it) })
@@ -79,6 +82,8 @@ class MusicFragment : Fragment(R.layout.fragment_music) {
     override fun onDestroyView() {
         playlists?.dispose()
         playlists = null
+        allMusic?.cancel()
+        allMusic = null
         super.onDestroyView()
     }
 }

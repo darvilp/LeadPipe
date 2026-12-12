@@ -17,9 +17,17 @@ import org.schabi.newpipe.local.playlist.RemotePlaylistManager
 /** Pins follow the saved playlist order and metadata. Local and remote IDs can overlap. */
 class MusicPlaylists private constructor(val all: List<PlaylistLocalItem>, pins: Set<String>) {
     val pinned = all.filter { key(it) in pins }
+    val playablePins = pinned.filter(::canPlay)
 
     companion object {
         const val PINS_KEY = "leadpipe_music_playlist_pins"
+
+        internal fun canPlay(item: PlaylistLocalItem) = when (item) {
+            is PlaylistMetadataEntry -> item.streamCount > 0
+            // Remote counts can be unknown or infinite.
+            is PlaylistRemoteEntity -> item.streamCount != 0L
+            else -> false
+        }
 
         internal fun key(item: PlaylistLocalItem): String = when (item) {
             is PlaylistMetadataEntry -> "local:${item.uid}"

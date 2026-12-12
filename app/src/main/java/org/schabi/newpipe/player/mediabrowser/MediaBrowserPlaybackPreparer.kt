@@ -20,6 +20,7 @@ import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager
+import org.schabi.newpipe.player.music.AllMusic
 import org.schabi.newpipe.player.music.MusicMode
 import org.schabi.newpipe.player.music.MusicRecommendations
 import org.schabi.newpipe.player.playqueue.ChannelPlayQueue
@@ -170,6 +171,11 @@ class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
     // Parsing and service lookup can both fail before an extractor returns its Single.
     private fun extractPlayQueueFromMediaId(mediaId: String): Single<PlayQueue> =
         Single.defer {
+            if (mediaId == ID_ALL_MUSIC) {
+                return@defer AllMusic.load(context, database).map {
+                    it.queue ?: throw ContentNotAvailableException("No playable music playlists")
+                }
+            }
             val mediaIdUri = Uri.parse(mediaId)
             val path = ArrayList(mediaIdUri.pathSegments)
             if (path.isEmpty()) {
