@@ -26,11 +26,11 @@ internal object MusicRecommendations {
             .take(MAX_ARTISTS)
             .toList()
 
-    fun searchSongs(artist: String): Single<List<StreamInfoItem>> {
-        if (artist.isBlank()) return Single.just(emptyList())
+    fun searchSongs(query: String): Single<List<StreamInfoItem>> {
+        if (query.isBlank()) return Single.just(emptyList())
         return Single.defer {
             ExtractorHelper.searchFor(
-                ServiceList.YouTube.serviceId, artist, listOf(MusicMode.filter(MusicMode.SONGS)),
+                ServiceList.YouTube.serviceId, query, listOf(MusicMode.filter(MusicMode.SONGS)),
                 emptyList(),
             )
         }.subscribeOn(Schedulers.io())

@@ -17,6 +17,12 @@
         app:showAsAction="ifRoom" />
 
     <item
+        android:id="@+id/action_music_pins"
+        android:icon="@drawable/ic_music_note"
+        android:title="@string/music_manage_pins"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_multi_select"
         android:title="@string/multi_select"
         app:showAsAction="never" />

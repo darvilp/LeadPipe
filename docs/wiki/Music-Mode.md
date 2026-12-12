@@ -8,6 +8,16 @@ Music mode gives YouTube an audio-first search and play queue. It is available i
 
 If a background Music queue is already playing, tapping another song plays it next and switches to it immediately. Selecting the current song resumes it. When starting from another kind of active queue, choose **Add to end of queue** or **Replace queue and play**. Use the small enqueue button to keep the current track playing while you add to the queue.
 
+## Pin playlists for Music and Android Auto
+
+Choose **Pin playlists to Music and Android Auto** on the Music tab or in the **Bookmarked Playlists** menu. Check any local or bookmarked playlists and tap **OK**. Uncheck a playlist to unpin it without deleting it. Pins follow your saved playlist order.
+
+Open a pinned playlist on your phone and choose **Play All** or **Shuffle** to start a Music queue. Adding it to an existing queue keeps that queue’s mode.
+
+On Android Auto, **Music** appears first when you have playable pins. Tap a playlist there to play from the beginning. To pick a track instead, open **Playlists**. Pinned lists come first there too. Head units that request suggestions can also show these shortcuts.
+
+Android Auto searches YouTube Music songs. Browsing results keeps playback unchanged. A direct voice request to play a song starts the first playable result.
+
 ## Tell which queue you are using
 
 A music note identifies a Music queue in the mini-player and queue controls. Open the **Play Queue** overflow menu and use **Music mode** to change the active queue's mode. Changing mode keeps the entries you already queued. Adding an item to an existing queue keeps that queue's mode. When Android Auto starts a new queue, it uses Music mode. A saved Music queue restores paused after an app restart.

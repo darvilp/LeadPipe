@@ -15,16 +15,18 @@ import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
+import org.schabi.newpipe.database.AppDatabase
 import org.schabi.newpipe.extractor.InfoItem.InfoType
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
-import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager
+import org.schabi.newpipe.player.music.MusicMode
+import org.schabi.newpipe.player.music.MusicRecommendations
 import org.schabi.newpipe.player.playqueue.ChannelPlayQueue
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
-import org.schabi.newpipe.util.ChannelTabHelper
 import org.schabi.newpipe.util.ExtractorHelper
 import org.schabi.newpipe.util.NavigationHelper
 import java.util.function.BiConsumer
@@ -44,13 +46,14 @@ import java.util.function.Consumer
  * `MediaSessionConnector`'s `onPlay()` method calls this class'  [onPrepare] instead of
  * `player.prepare()` if the playback preparer is not null, but we want the original behavior
  */
-class MediaBrowserPlaybackPreparer(
+class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
     private val context: Context,
     private val setMediaSessionError: BiConsumer<String, Int>, // error string, error code
     private val clearMediaSessionError: Runnable,
     private val onPrepare: Consumer<Boolean>,
+    private val searchSongs: (String) -> Single<List<StreamInfoItem>> = MusicRecommendations::searchSongs,
+    private val database: AppDatabase = NewPipeDatabase.getInstance(context),
 ) : PlaybackPreparer {
-    private val database = NewPipeDatabase.getInstance(context)
     private var disposable: Disposable? = null
 
     fun dispose() {
@@ -59,10 +62,11 @@ class MediaBrowserPlaybackPreparer(
 
     //region Overrides
     override fun getSupportedPrepareActions(): Long {
-        return PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID
+        return PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID or PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH
     }
 
     override fun onPrepare(playWhenReady: Boolean) {
+        dispose()
         onPrepare.accept(playWhenReady)
     }
 
@@ -71,26 +75,39 @@ class MediaBrowserPlaybackPreparer(
             Log.d(TAG, "onPrepareFromMediaId($mediaId, $playWhenReady, $extras)")
         }
 
-        disposable?.dispose()
-        disposable = extractPlayQueueFromMediaId(mediaId)
+        dispose()
+        // We advertise play actions only. A prepare-only request must never start audio.
+        if (!playWhenReady) return
+        play(extractPlayQueueFromMediaId(mediaId), resumePlayback = true)
+    }
+
+    override fun onPrepareFromSearch(query: String, playWhenReady: Boolean, extras: Bundle?) {
+        dispose()
+        if (!playWhenReady || query.isBlank()) return
+        play(searchSongs(query.trim()).map { songs ->
+            val first = songs.firstOrNull() ?: throw ContentNotAvailableException("No matching songs")
+            MusicMode.queueFor(first)
+        }, resumePlayback = false)
+    }
+
+    private fun play(request: Single<PlayQueue>, resumePlayback: Boolean) {
+        disposable = request
             .subscribeOn(Schedulers.io())
+            .map { queue ->
+                if (queue.isEmpty) throw ContentNotAvailableException("Empty playlist")
+                queue.withMusicMode()
+            }
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe(
                 { playQueue ->
                     clearMediaSessionError.run()
-                    NavigationHelper.playOnBackgroundPlayer(
-                        context, playQueue.withMusicMode(), playWhenReady,
-                    )
+                    NavigationHelper.playOnBackgroundPlayer(context, playQueue, resumePlayback)
                 },
                 { throwable ->
-                    Log.e(TAG, "Failed to start playback of media ID [$mediaId]", throwable)
+                    Log.e(TAG, "Failed to start Android Auto playback", throwable)
                     onPrepareError()
                 }
             )
-    }
-
-    override fun onPrepareFromSearch(query: String, playWhenReady: Boolean, extras: Bundle?) {
-        onUnsupportedError()
     }
 
     override fun onPrepareFromUri(uri: Uri, playWhenReady: Boolean, extras: Bundle?) {
@@ -182,8 +199,8 @@ class MediaBrowserPlaybackPreparer(
                 if (path.size != 2) {
                     throw parseError(mediaId)
                 }
-                val playlistId = path[0].toLong()
-                val index = path[1].toInt()
+                val playlistId = path[0].toLongOrNull() ?: throw parseError(mediaId)
+                val index = if (path[1] == ID_PLAY_ALL) 0 else path[1].toIntOrNull() ?: throw parseError(mediaId)
                 return if (playlistType == ID_LOCAL)
                     extractLocalPlayQueue(playlistId, index)
                 else

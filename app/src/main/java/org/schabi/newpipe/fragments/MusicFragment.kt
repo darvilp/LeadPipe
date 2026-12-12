@@ -1,17 +1,30 @@
 package org.schabi.newpipe.fragments
 
 import android.os.Bundle
+import android.util.Log
 import android.view.View
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import com.google.android.material.chip.Chip
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
+import io.reactivex.rxjava3.disposables.Disposable
 import org.schabi.newpipe.R
+import org.schabi.newpipe.database.LocalItem
+import org.schabi.newpipe.database.playlist.PlaylistMetadataEntry
+import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity
 import org.schabi.newpipe.databinding.FragmentMusicBinding
+import org.schabi.newpipe.local.LocalItemListAdapter
 import org.schabi.newpipe.player.music.MusicMode
+import org.schabi.newpipe.player.music.MusicPlaylists
+import org.schabi.newpipe.plugin.MissingPluginHelper
 import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.NavigationHelper
+import org.schabi.newpipe.util.OnClickGesture
 import org.schabi.newpipe.util.ServiceHelper
 
 class MusicFragment : Fragment(R.layout.fragment_music) {
+    private var playlists: Disposable? = null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentMusicBinding.bind(view)
         val context = requireContext()
@@ -34,5 +47,36 @@ class MusicFragment : Fragment(R.layout.fragment_music) {
         binding.musicAutoQueue.setOnCheckedChangeListener { _, enabled ->
             MusicMode.setAutoQueueEnabled(requireContext(), enabled)
         }
+
+        val adapter = LocalItemListAdapter(context)
+        binding.musicPlaylists.adapter = adapter
+        adapter.setSelectedListener(object : OnClickGesture<LocalItem>() {
+            override fun selected(item: LocalItem) {
+                val manager = requireActivity().supportFragmentManager
+                when (item) {
+                    is PlaylistMetadataEntry ->
+                        NavigationHelper.openLocalPlaylistFragment(manager, item.uid, item.name)
+                    is PlaylistRemoteEntity -> {
+                        if (MissingPluginHelper.interceptIfMissing(requireActivity(), item.serviceId)) return
+                        NavigationHelper.openMusicPlaylistFragment(manager, item.serviceId, item.url, item.name)
+                    }
+                }
+            }
+        })
+        playlists = MusicPlaylists.observe(context)
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ lists ->
+                binding.musicManagePins.isEnabled = true
+                binding.musicManagePins.setOnClickListener { MusicPlaylistPicker.show(context, lists.all) }
+                binding.musicPlaylists.isVisible = lists.pinned.isNotEmpty()
+                adapter.clearStreamItemList()
+                adapter.addItems(lists.pinned)
+            }, { Log.e("MusicFragment", "Cannot load music playlists", it) })
+    }
+
+    override fun onDestroyView() {
+        playlists?.dispose()
+        playlists = null
+        super.onDestroyView()
     }
 }

@@ -932,6 +932,10 @@
 <string name="music_play_songs">Play songs</string>
 <string name="music_queue_empty">Start a track to open the play queue.</string>
 <string name="music_auto_queue">Auto-enqueue music</string>
+<string name="music_manage_pins">Pin playlists to Music and Android Auto</string>
+<string name="music_pinned_playlists">Pinned playlists</string>
+<string name="music_pins_no_playlists">Create a local playlist or bookmark a playlist first.</string>
+<string name="music_pin_label">%1$s · %2$s</string>
 <string name="music_queue_mode">Music mode</string>
 <string name="music_queue_mode_summary">Music mode, %1$s</string>
 <string name="music_up_next_empty">No new song suggestions</string>

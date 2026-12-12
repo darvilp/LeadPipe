@@ -1,7 +1,6 @@
 package org.schabi.newpipe.local.bookmark;
 
 import static org.schabi.newpipe.util.ThemeHelper.shouldUseGridLayout;
-import org.schabi.newpipe.plugin.MissingPluginHelper;
 
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -37,11 +36,14 @@ import org.schabi.newpipe.databinding.DialogEditTextBinding;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.fragments.BackPressable;
+import org.schabi.newpipe.fragments.MusicPlaylistPicker;
 import org.schabi.newpipe.local.BaseLocalListFragment;
 import org.schabi.newpipe.local.holder.LocalBookmarkPlaylistItemHolder;
 import org.schabi.newpipe.local.holder.RemoteBookmarkPlaylistItemHolder;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
+import org.schabi.newpipe.player.music.MusicPlaylists;
+import org.schabi.newpipe.plugin.MissingPluginHelper;
 import org.schabi.newpipe.util.DebounceSavable;
 import org.schabi.newpipe.util.DebounceSaver;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -168,11 +170,13 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
                             entry.getServiceId())) {
                         return;
                     }
-                    NavigationHelper.openPlaylistFragment(
-                            fragmentManager,
-                            entry.getServiceId(),
-                            entry.getUrl(),
-                            entry.getName());
+                    if (MusicPlaylists.isPinned(requireContext(), entry)) {
+                        NavigationHelper.openMusicPlaylistFragment(fragmentManager,
+                                entry.getServiceId(), entry.getUrl(), entry.getName());
+                    } else {
+                        NavigationHelper.openPlaylistFragment(fragmentManager,
+                                entry.getServiceId(), entry.getUrl(), entry.getName());
+                    }
                 }
             }
 
@@ -364,6 +368,10 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
     @Override
     public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
+        if (item.getItemId() == R.id.action_music_pins) {
+            MusicPlaylistPicker.show(requireContext(), itemListAdapter.getItemsList());
+            return true;
+        }
         if (item.getItemId() == R.id.action_multi_select) {
             selection.enter();
             return true;
