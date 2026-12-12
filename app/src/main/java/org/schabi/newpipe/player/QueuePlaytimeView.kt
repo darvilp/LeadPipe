@@ -46,8 +46,12 @@ class QueuePlaytimeView(context: Context, attrs: AttributeSet?) : AppCompatTextV
                     PlaybackPlayer.EVENT_POSITION_DISCONTINUITY,
                     PlaybackPlayer.EVENT_MEDIA_ITEM_TRANSITION,
                     PlaybackPlayer.EVENT_TIMELINE_CHANGED,
+                    PlaybackPlayer.EVENT_PLAYBACK_PARAMETERS_CHANGED,
+                    PlaybackPlayer.EVENT_IS_PLAYING_CHANGED,
+                    PlaybackPlayer.EVENT_REPEAT_MODE_CHANGED,
                 )
             ) {
+                lastTime = null
                 render()
             }
         }
@@ -145,7 +149,11 @@ class QueuePlaytimeView(context: Context, attrs: AttributeSet?) : AppCompatTextV
             }
             context.getString(labelRes, formatDuration(time.seconds, time.complete))
         }
-        val summary = context.getString(R.string.play_queue_time_summary, label, totalLabel)
+        val finish = if (showingRemaining && fullyLoaded && time.complete) {
+            context.finishTime(exoPlayer, time.seconds * 1000)
+        } else null
+        val secondLabel = finish?.let { context.getString(R.string.playback_finishes_at, it) } ?: totalLabel
+        val summary = context.getString(R.string.play_queue_time_summary, label, secondLabel)
         text = if (musicMode) withMusicNote(summary) else summary
         val spokenSummary = if (musicMode) {
             context.getString(R.string.music_queue_mode_summary, summary)

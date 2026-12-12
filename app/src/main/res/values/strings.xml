@@ -147,6 +147,8 @@
 <string name="duration_live">Live</string>
 <string name="playback_duration_unavailable" translatable="false">--:--</string>
 <string name="playback_remaining_time" translatable="false">−%1$s</string>
+<string name="playback_finishes_at">Ends around %1$s</string>
+<string name="playback_time_and_finish" translatable="false">%1$s\n≈ %2$s</string>
 <string name="playback_show_remaining_time">Total duration %1$s. Show time remaining</string>
 <string name="playback_show_total_duration">Time remaining %1$s. Show total duration</string>
 <string name="downloads">Downloads</string>

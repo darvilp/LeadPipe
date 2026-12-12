@@ -985,6 +985,11 @@ public final class Player {
                   @NonNull final com.google.android.exoplayer2.Player.Events events) {
         updateBufferAheadWindow();
         metadataController.onEvents(exoPlayer, events);
+        if (events.containsAny(ExoPlayer.EVENT_IS_PLAYING_CHANGED,
+                ExoPlayer.EVENT_PLAYBACK_PARAMETERS_CHANGED, ExoPlayer.EVENT_REPEAT_MODE_CHANGED)
+                && !exoPlayerIsNull() && binding != null) {
+            transportController.updatePlaybackEndTime(exoPlayer.getCurrentPosition());
+        }
     }
 
     void onTracksChanged(@NonNull final Tracks tracks) {

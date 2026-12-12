@@ -345,18 +345,24 @@ class PlayerTransportController(private val player: Player) {
             Localization.getDurationString(timeMs / 1000)
         }
         val context = endTime.context
-        val text = if (showRemainingTime) {
+        val finish = if (showRemainingTime) context.finishTime(player.simpleExoPlayer, remainingMs) else null
+        val mediaTime = if (showRemainingTime) {
             context.getString(R.string.playback_remaining_time, time)
         } else {
             time
         }
+        val text = finish?.let { context.getString(R.string.playback_time_and_finish, mediaTime, it) }
+            ?: mediaTime
         if (endTime.text != text) {
             endTime.text = text
         }
+        val spokenTime = finish?.let {
+            context.getString(R.string.play_queue_time_summary, time, context.getString(R.string.playback_finishes_at, it))
+        } ?: time
         val description = context.getString(
             if (showRemainingTime) R.string.playback_show_total_duration
             else R.string.playback_show_remaining_time,
-            time
+            spokenTime
         )
         if (endTime.contentDescription != description) {
             endTime.contentDescription = description

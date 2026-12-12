@@ -37,6 +37,10 @@ Tap the playtime summary above the queue to switch between elapsed and remaining
 
 Tap the time on the right of the player's seek bar to toggle the current video's total duration and remaining media time.
 
+While playing, the remaining-time displays also estimate when the current item or queue will finish at your playback speed. For example, 45 minutes of media at 1.5× takes about 30 minutes. The queue estimate covers the items currently queued. It updates when you add songs or change speed. Silence skipping and SponsorBlock can make playback finish earlier.
+
+The estimate disappears when playback pauses, repeat is on or the current item is live. A queue also needs to be fully loaded with known remaining durations.
+
 ## Buffer ahead
 
 The [5.6.2.52 release](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.52) includes Buffer ahead. Once a finite item has finished buffering, LeadPipe can preload the start of the next queued item. This can help during a weak connection. It works automatically in builds that enable it. Use **Download** if you need a complete copy for offline playback.
