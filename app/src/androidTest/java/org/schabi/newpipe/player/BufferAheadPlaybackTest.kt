@@ -2,7 +2,10 @@ package org.schabi.newpipe.player
 
 import android.content.Context
 import android.os.SystemClock
+import android.view.View
+import android.widget.ProgressBar
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -16,6 +19,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.MainActivity
+import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.InfoItem.InfoType
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.ServiceList
@@ -69,19 +73,26 @@ class BufferAheadPlaybackTest {
                     try {
                         assertTrue(first.awaitRequest())
                         assertEquals(0, next.requestCount())
-                        await("full queue screen connects to the two-item player") {
+                        await("both queue bars stay hidden until the first item buffers") {
                             var connected = false
-                            queueScreen.onActivity { connected = it.player?.playQueue?.size() == 2 }
+                            queueScreen.onActivity {
+                                connected = it.player?.playQueue?.size() == 2 &&
+                                    it.bufferBar(0)?.visibility == View.GONE &&
+                                    it.bufferBar(1)?.visibility == View.GONE
+                            }
                             connected
                         }
                         first.release()
                         next.release()
-                        await("next item cached while the first is playing") {
+                        await("only the next item shows buffered progress while the first plays") {
                             val fullyCached = CacheFactory.cachedPrefixLength(nextKey, fileLength) == fileLength
                             var playingFirst = false
                             queueScreen.onActivity {
                                 val engine = it.player?.simpleExoPlayer
+                                val nextBar = it.bufferBar(1)
                                 playingFirst = engine?.isPlaying == true && engine.currentMediaItemIndex == 0
+                                    && it.bufferBar(0)?.visibility == View.GONE
+                                    && nextBar?.isShown == true && nextBar.progress > 0
                             }
                             fullyCached && playingFirst
                         }
@@ -99,6 +110,10 @@ class BufferAheadPlaybackTest {
             infos.forEach { cache.removeInfo(it.serviceId, it.url, InfoType.STREAM) }
         }
     }
+
+    private fun PlayQueueActivity.bufferBar(row: Int): ProgressBar? =
+        findViewById<RecyclerView>(R.id.play_queue).findViewHolderForAdapterPosition(row)
+            ?.itemView?.findViewById(R.id.itemBufferBar)
 
     private fun verifyCachedPlayback(context: Context, url: String, key: String) {
         lateinit var player: ExoPlayer

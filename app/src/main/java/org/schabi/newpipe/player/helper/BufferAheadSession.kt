@@ -72,6 +72,20 @@ internal class BufferAheadSession(
     fun managesFutureLoading(): Boolean = canExtendCurrent(window.current) &&
         loading?.eligible == true
 
+    /** ExoPlayer's total includes the unplayed tail of the current item. */
+    fun nextBufferPercent(
+        mediaId: String, durationMs: Long, remainingMs: Long, totalBufferedMs: Long,
+    ): Int {
+        val active = window
+        if (!active.complete || mediaId != active.next || !canExtendCurrent(active.current) ||
+            sources[mediaId]?.eligible != true || durationMs <= 0 || remainingMs < 0 ||
+            totalBufferedMs <= remainingMs
+        ) return 0
+
+        val bufferedMs = totalBufferedMs - remainingMs
+        return (100.0 * bufferedMs / durationMs).toInt().coerceIn(1, 100)
+    }
+
     internal inner class Source(val id: String, private val finite: Boolean) {
         val keys = ConcurrentHashMap.newKeySet<String>()
         val nextWritten = AtomicLong()

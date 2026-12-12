@@ -394,6 +394,7 @@
 <string name="play_queue_show_elapsed">%1$s. Show elapsed queue time.</string>
 <string name="play_queue_show_remaining">%1$s. Show remaining queue time.</string>
 <string name="play_queue_total_time">Total %1$s</string>
+<string name="play_queue_next_buffer">Next item buffer progress</string>
 <string name="play_queue_loaded_time">Loaded total %1$s</string>
 <string name="play_queue_total_unknown">Total unknown</string>
 <string name="play_queue_time_summary">%1$s · %2$s</string>

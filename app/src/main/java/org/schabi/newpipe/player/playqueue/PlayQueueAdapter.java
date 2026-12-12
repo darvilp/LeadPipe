@@ -54,11 +54,14 @@ public class PlayQueueAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
 
     private static final int ITEM_VIEW_TYPE_ID = 0;
     private static final int FOOTER_VIEW_TYPE_ID = 1;
+    private static final Object BUFFER_PAYLOAD = new Object();
 
     private final PlayQueueItemBuilder playQueueItemBuilder;
     private final PlayQueue playQueue;
     private List<PlayerMediaItem> displayedItems = Collections.emptyList();
     private int displayedSelection = RecyclerView.NO_POSITION;
+    private int bufferedRow = RecyclerView.NO_POSITION;
+    private int bufferedPercent;
     private boolean showFooter = false;
     private View footer = null;
 
@@ -113,6 +116,14 @@ public class PlayQueueAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
         synchronized (playQueue) {
             nextItems = Collections.unmodifiableList(new ArrayList<>(playQueue.getStreams()));
             nextSelection = nextItems.isEmpty() ? RecyclerView.NO_POSITION : playQueue.getIndex();
+        }
+
+        // Clear the old holder before RecyclerView moves it to another position.
+        if (bufferedRow != RecyclerView.NO_POSITION && (previousSelection != nextSelection
+                || !previousItems.get(previousSelection).equals(nextItems.get(nextSelection))
+                || bufferedRow >= nextItems.size()
+                || !previousItems.get(bufferedRow).equals(nextItems.get(bufferedRow)))) {
+            setNextBuffer(RecyclerView.NO_POSITION, 0);
         }
 
         // Queue events are delivered after mutations. Publish one row snapshot and notify
@@ -219,6 +230,27 @@ public class PlayQueueAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
         return displayedItems;
     }
 
+    /** Update only the bar. Rebinding the whole row would restart thumbnail loading. */
+    public void setNextBuffer(final int index, final int percent) {
+        final int row = percent > 0 && index >= 0 && index < displayedItems.size()
+                && displayedSelection == playQueue.getIndex() && index != displayedSelection
+                && displayedItems.get(index).equals(playQueue.getItem(index))
+                ? index : RecyclerView.NO_POSITION;
+        final int progress = row == RecyclerView.NO_POSITION ? 0 : percent;
+        if (row == bufferedRow && progress == bufferedPercent) {
+            return;
+        }
+        final int previous = bufferedRow;
+        bufferedRow = row;
+        bufferedPercent = progress;
+        if (previous != RecyclerView.NO_POSITION && previous != row) {
+            notifyItemChanged(previous, BUFFER_PAYLOAD);
+        }
+        if (row != RecyclerView.NO_POSITION) {
+            notifyItemChanged(row, BUFFER_PAYLOAD);
+        }
+    }
+
     int queueIndexForRow(final int position) {
         if (position < 0 || position >= displayedItems.size()) {
             return RecyclerView.NO_POSITION;
@@ -264,6 +296,16 @@ public class PlayQueueAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
     }
 
     @Override
+    public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, final int position,
+                                 @NonNull final List<Object> payloads) {
+        if (holder instanceof PlayQueueItemHolder item && payloads.contains(BUFFER_PAYLOAD)) {
+            item.setBufferPercent(position == bufferedRow ? bufferedPercent : 0);
+        } else {
+            onBindViewHolder(holder, position);
+        }
+    }
+
+    @Override
     public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder,
                                  final int position) {
         if (holder instanceof PlayQueueItemHolder) {
@@ -272,6 +314,7 @@ public class PlayQueueAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
 
             // Build the list item
             playQueueItemBuilder.buildStreamInfoItem(itemHolder, item);
+            itemHolder.setBufferPercent(position == bufferedRow ? bufferedPercent : 0);
 
             // Check if the current item should be selected/highlighted
             itemHolder.itemView.setSelected(position == displayedSelection);

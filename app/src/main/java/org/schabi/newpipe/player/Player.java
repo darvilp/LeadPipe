@@ -248,6 +248,7 @@ public final class Player {
 
     private PlayerDataSource dataSource;
     @Nullable private final BufferAheadSession bufferAhead;
+    private final Timeline.Window nextBufferWindow = new Timeline.Window();
 
 
 
@@ -1339,15 +1340,20 @@ public final class Player {
         if (bufferAhead == null || playQueue == null || exoPlayerIsNull()) {
             return;
         }
+        final PlayQueueAdapter adapter = getPlayQueueAdapter();
         final PlayerMediaItem current = playQueue.getItem();
         if (current == null) {
             bufferAhead.setWindow(null, null, false);
+            if (adapter != null) {
+                adapter.setNextBuffer(C.INDEX_UNSET, 0);
+            }
             return;
         }
         final MediaItem playing = simpleExoPlayer.getCurrentMediaItem();
         final boolean sameItem = playing != null && current.getUuid().equals(playing.mediaId);
-        final PlayerMediaItem next = sameItem && getRepeatMode() != RepeatMode.ONE
-                ? playQueue.getItem(simpleExoPlayer.getNextMediaItemIndex()) : null;
+        final int nextIndex = sameItem && getRepeatMode() != RepeatMode.ONE
+                ? simpleExoPlayer.getNextMediaItemIndex() : C.INDEX_UNSET;
+        final PlayerMediaItem next = playQueue.getItem(nextIndex);
         final boolean complete = sameItem && isCurrentFullyBuffered();
         if (bufferAhead.setWindow(current.getUuid(), next == null ? null : next.getUuid(), complete)) {
             if (complete && next != null && bufferAhead.canExtendCurrent(current.getUuid())) {
@@ -1357,6 +1363,18 @@ public final class Player {
             if (playQueueManager != null) {
                 playQueueManager.requestSourceLoad();
             }
+        }
+        if (adapter != null) {
+            int percent = 0;
+            if (complete && next != null) {
+                // The player timeline can briefly lag behind a queue edit. Match the slot ID.
+                simpleExoPlayer.getCurrentTimeline().getWindow(nextIndex, nextBufferWindow);
+                percent = bufferAhead.nextBufferPercent(nextBufferWindow.mediaItem.mediaId,
+                        nextBufferWindow.getDurationMs(),
+                        simpleExoPlayer.getDuration() - simpleExoPlayer.getCurrentPosition(),
+                        simpleExoPlayer.getTotalBufferedDuration());
+            }
+            adapter.setNextBuffer(nextIndex, percent);
         }
     }
 
