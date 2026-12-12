@@ -1,3 +1,5 @@
+Open **Play queue** from the mini-player to see what’s playing and what comes next. The steps below apply to [5.6.2.54](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.54) unless marked as [5.6.2.60 test build](https://github.com/darvilp/LeadPipe/blob/4d3a9802984a3b49a12f914668f682345078b7c1/release/RELEASE_NOTES.md).
+
 ## Add items without leaving your screen
 
 - Tap the small enqueue button on a video, album, or playlist row to append it. Press and hold to put it immediately after the playing item. A finite album or playlist is inserted as one batch in its listed order. For an endless Mix, quick enqueue takes the first page.
@@ -9,6 +11,12 @@
 Open another video's details while the current queue plays. When LeadPipe asks what to do with an active queue, choose **Play now and keep queue**, **Add to end of queue**, or **Replace queue and play** as available. Use the **Switch to Main**, **Switch to Background**, or **Switch to Popup** actions to move a session and keep the queue, position, and play/pause state.
 
 Tap the title bar in the full Play Queue screen or in fullscreen to open the playing video's details. You can also expand the mini-player from other screens.
+
+### Keep listening when you press Home
+
+Check **Settings → Player → Minimize on app switch**. Select **Minimize to background player** to keep listening when you leave the main video player. **None** pauses playback. **Minimize to popup player** moves the video to a floating window.
+
+**5.6.2.60 test build.** For a Music queue playing in the main player, LeadPipe tries to keep the current song buffered across Home and return. When video and audio share one file, keeping it open can use extra data and battery until that track ends. To request audio-only playback, use **Switch to Background**. Regular video queues retain their usual data-saving behavior.
 
 ## Add a batch of suggestions
 
@@ -31,12 +39,23 @@ In a [Music queue](https://github.com/darvilp/LeadPipe/wiki/Music-Mode), the sam
 
 Reopen LeadPipe after a restart to restore the saved queue paused at its saved position. Use **Play** to resume.
 
+### Open, stop or clear in 5.6.2.60
+
+The test build also lets you open **Play queue** from the navigation drawer or choose **Open full queue** in the player’s queue panel.
+
+- Tap **×** on the mini-player to stop. Choose **Restore saved queue** in the full queue to bring it back paused.
+- Hold **×** and confirm **Stop and clear queue** to discard the saved queue too. Cancel to keep listening.
+
 ## Read the time displays
 
 Tap the playtime summary above the queue to switch between elapsed and remaining media time. Elapsed time counts entries before the current item at their full durations, plus the current position. Partially loaded queues show totals for loaded items. A plus sign means the displayed value is a lower bound because a duration is unknown. These figures show media time at 1× speed.
 
 Tap the time on the right of the player's seek bar to toggle the current video's total duration and remaining media time.
 
+**5.6.2.60 test build.** In remaining-time view, the approximate finish time uses your playback speed. For example, 45 minutes of media at 1.5× takes about 30 minutes. The estimate can change when you add tracks, skip segments or change speed. It disappears while paused, with repeat on or during a live stream. A queue estimate also needs a fully loaded queue with known remaining durations.
+
 ## Buffer ahead
 
-The [5.6.2.52 release](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.52) includes Buffer ahead. Once a finite item has finished buffering, LeadPipe can preload the start of the next queued item. This can help during a weak connection. It works automatically in builds that enable it. Use **Download** if you need a complete copy for offline playback.
+Once the current item is fully buffered, LeadPipe can preload the start of the next one. This happens automatically in .54 and .60 when both items are finite and support caching. Memory and cache limits can restrict how much loads. Use **Download** for a complete offline copy.
+
+**5.6.2.60 test build.** Watch the thin bar on the **next item’s thumbnail** in the queue. It estimates how much of that track is buffered. The current player’s seek bar still describes the current track. The next bar appears only after some of the next track has buffered and its duration is known. You won’t see it with repeat-one, during a live stream or when there’s no eligible next item.

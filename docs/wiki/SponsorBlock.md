@@ -1,3 +1,13 @@
+## Mark or skip hooks and greetings
+
+[LeadPipe 5.6.2.54](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.54) supports **Hook/Greetings** on YouTube. This category covers a video’s opening hook or greeting. Detection starts off.
+
+1. Open **Settings → SponsorBlock** and enable SponsorBlock.
+2. Open **SponsorBlock Categories**. Under **Hook/Greetings**, switch on **Enable**.
+3. Choose a **Skip Mode**. **Automatic** skips the reported segment, **Manual** lets you decide and **Highlight Only** marks it on the seek bar. For manual skipping, turn on **Show manual buttons** in SponsorBlock settings.
+
+The video needs a submitted segment for that category. To add one, choose **Hook/Greetings** in the editor and check the boundaries before submitting.
+
 ## Edit a segment
 
 1. Open a supported video and select its **SponsorBlock** tab. Choose the segment category in the editor.

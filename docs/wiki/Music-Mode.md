@@ -1,27 +1,75 @@
-Music mode gives YouTube an audio-first search and play queue. It is available in [LeadPipe 5.6.2.52](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.52).
+Use **Music** to search YouTube Music and play songs in the background. Start here for [5.6.2.54](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.54). The playlist switch and artist album controls appear in the [5.6.2.60 test build](https://github.com/darvilp/LeadPipe/blob/4d3a9802984a3b49a12f914668f682345078b7c1/release/RELEASE_NOTES.md). [All Music](#all-music-in-development) is in development.
 
 ## Find and play music
 
 1. Open **Settings → Appearance → Content of main page → Add → Music**.
-2. Open the **Music** tab. Use **Songs**, **Albums**, **Artists**, or **Playlists** to start a search. The toolbar search starts in **YouTube Music → Songs** from this tab, and you can change the search type from the filter dialog.
-3. Tap a song to start background audio. An artist result opens a Songs search for that artist. Open an album for **Play All** in album order or **Shuffle**.
+2. On **Music**, tap **Songs**, **Albums**, **Artists** or **Playlists**. The toolbar search on this tab starts in **YouTube Music → Songs**.
+3. Tap a song for background playback. Open an album and choose **Play All** for its listed order or **Shuffle** to mix the tracks.
 
-If a background Music queue is already playing, tapping another song plays it next and switches to it immediately. Selecting the current song resumes it. When starting from another kind of active queue, choose **Add to end of queue** or **Replace queue and play**. Use the small enqueue button to keep the current track playing while you add to the queue.
+If a Music queue is playing in the Background player, tapping a different song puts it next and switches to it immediately. Tapping the current song resumes it. To keep listening while you add something, tap the small enqueue button. Hold it to put the selection next.
+
+If LeadPipe asks what to do with a queue, **Add to end of queue** keeps the current session. **Replace queue and play** starts the new selection.
 
 ## Tell which queue you are using
 
-A music note identifies a Music queue in the mini-player and queue controls. Open the **Play Queue** overflow menu and use **Music mode** to change the active queue's mode. Changing mode keeps the entries you already queued. Adding an item to an existing queue keeps that queue's mode. When Android Auto starts a new queue, it uses Music mode. A saved Music queue restores paused after an app restart.
+A note in the mini-player or queue controls identifies a **Music queue**. Three similar controls affect different parts of playback.
+
+| Control | What changes |
+| --- | --- |
+| **Play queue → ⋮ → Music mode** | Changes suggestions for the current queue. Existing tracks stay in place. The queue keeps this setting when restored. |
+| **Settings → Player → Music Player Mode** | Starts background playback when you tap an item in a local playlist. **Random Order** can shuffle that playback. This preference alone leaves the queue’s recommendation mode unchanged. |
+| **Switch to Background**, **Switch to Main** or **Switch to Popup** | Changes the player used for the same queue. A Music queue can also play video in the main player. |
+
+New [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto) queues use Music mode. Appending to an existing queue keeps its mode. If you want song suggestions for a queue you already have, turn on **Music mode** in that queue.
 
 ## Get more songs
 
 | Control | What it does |
 | --- | --- |
-| **Next** on the playing item's details | Shows YouTube Music song suggestions. |
-| **Auto-enqueue music** | Adds another song when you reach the last track in the Music queue. You can turn it off on the Music tab or next to the **Next** list. |
-| **Add from Up Next** in the play queue | Tap to add a batch seeded by the current track. Press and hold to also look for songs based on other queued items. |
+| **Next** on the playing item’s details | Shows YouTube Music song suggestions. |
+| **Auto-enqueue music** | Adds another song at the end of a Music queue. Turn it off on the Music tab or beside the **Next** list to stop after the tracks you chose. |
+| **Add from Up Next** in the queue | Tap for a batch based on the current song. Hold to include suggestions based on other queued items. |
 
-Music suggestions use the YouTube Music **Songs** filter. The current artist seeds the search, and results can include songs by other artists. Automatic additions and **Add from Up Next** skip entries already in the queue. You can still deliberately add a duplicate with the regular enqueue controls.
+Suggestions use the artist’s name to search **Songs** and can include other artists. Automatic additions and **Add from Up Next** skip tracks already in the queue. You can enqueue a repeat yourself.
 
-When **SponsorBlock** is enabled, Music queues automatically skip reported **Music: Non-Music Section** segments. A song needs submitted markers for this to work.
+With [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock) enabled, Music queues automatically skip reported **Music: Non-Music Section** segments when markers are available.
 
-See [Play Queue and Playback](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback) for ordered album enqueue, queue editing, and playback controls.
+## Pin playlists for Music and Android Auto
+
+**5.6.2.60 test build.** Open **Bookmarked Playlists**. You can use local playlists and bookmarks to online playlists.
+
+1. Choose **All**. Tap the **TV** on a playlist thumbnail to change it to a **music note**. Tap the note to return it to video. This keeps the tracks and the saved playlist.
+2. Select **Music & Auto** to see your pins or **Video** to see the other lists. Name search works within the selected filter. If a row disappears after switching it, look under **All**.
+3. For several lists at once, open **Music → Pin playlists to Music and Android Auto**.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/refs/heads/unofficial/all-features/docs/wiki/images/music/playlist-modes.png" alt="All filter with a music note on Road and a TV on Favorites" width="320">
+
+*In this example, Road is pinned. Tapping the TV on Favorites adds it to Music too.*
+
+Start a new Music queue with **Play All**, **Shuffle** or quick enqueue on a pinned list. In a pinned local playlist, tapping a track starts there even if **Music Player Mode** is off. [Android Auto shortcuts](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#music-shortcuts-and-search) let you start a list or browse individual tracks.
+
+## Play an artist’s albums
+
+In .54, selecting an **Artists** result runs a Songs search using the artist’s name. Common names can return unrelated tracks.
+
+In **5.6.2.60**, search **Music → Artists** for **Cartoons** and tap the Danish group’s result. LeadPipe opens the selected channel directly, in this case **Cartoons - Topic**. Back returns to the artist results.
+
+- Choose **Play All** to start a new Music queue or **Enqueue** to append.
+- Choose **In order** for the channel’s release order as listed. **Shuffle albums** changes the order of whole albums and preserves the track order within each one. For individual tracks, use **Shuffle** in the play queue.
+- Tap an album cover to open just that album. You can cancel a bulk load before it changes playback.
+
+LeadPipe looks for the artist’s releases and can fall back to albums on **Featured**. Available controls depend on the channel’s content. In regular YouTube search you can also open Topic channels. When a channel has a Home page and no Videos tab, **Featured** shows its first page of videos, playlists and stations.
+
+If **Search inside** returns nothing, try the track name under **Music → Songs** or open an album on **Featured**. In .60, channel search can check recent upload titles when YouTube returns an empty result. Some Topic channels have no public uploads list to check.
+
+## All Music in development
+
+**All Music is absent from .54 and .60.** In builds with this feature, pin at least two playlists with tracks. Look above the pins on **Music** or under **Bookmarked Playlists → Music & Auto**. Clear any name search and exit multi-select to see the controls.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/refs/heads/unofficial/all-features/docs/wiki/images/music/all-music.png" alt="Music and Auto filter with an All Music play button, shuffle and enqueue above two pinned lists" width="320">
+
+Tap **All Music** to play, tap **Shuffle** to mix tracks, or tap the enqueue button to append. Hold enqueue to put the batch next. While tracks load, tap **×** to cancel. In the car, tap **All Music** at the top of **Music**.
+
+Each request reads the current pins in saved playlist order, keeps track order within each list and uses the first occurrence of a repeated track. For example, combining `A, B` with `B, C` gives you `A, B, C`. Tracks already in an active queue can still repeat when you append the selection. Editing the pins leaves an active queue alone.
+
+Online playlists load only when you request playback or enqueue. They share a 15-second loading window. A slow or unavailable list can be skipped while the others play. Endless mixes contribute their first page. The phone reports skipped lists. The original playlists stay separate.

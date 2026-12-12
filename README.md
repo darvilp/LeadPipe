@@ -1,16 +1,24 @@
 # LeadPipe
 
-LeadPipe is an independently maintained Android streaming app based on PipePipe. It adds an audio-first Music mode, more control over the play queue, and subscription feed filters.
+LeadPipe is an independently maintained Android streaming app based on PipePipe. Search YouTube Music, keep a queue playing while you browse, and choose which uploads appear in each subscription group.
 
-- [Download LeadPipe](https://github.com/darvilp/LeadPipe/releases/latest) for the latest APKs, release notes, and exact source manifests. Installed copies can check for updates from **About** or **Settings → Updates**.
-- Read the wiki guides for [Music Mode](https://github.com/darvilp/LeadPipe/wiki/Music-Mode), [Play Queue and Playback](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback), [Subscription Groups](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups), and [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock).
-- [Report a LeadPipe issue](https://github.com/darvilp/LeadPipe/issues) on the fork's issue tracker.
+**[Download LeadPipe](https://github.com/darvilp/LeadPipe/releases/latest)** · [User guides](https://github.com/darvilp/LeadPipe/wiki) · [Report an issue](https://github.com/darvilp/LeadPipe/issues)
 
-LeadPipe uses four-part versions. In [LeadPipe 5.6.2.52](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.52), `5.6.2` identifies the PipePipe base and `52` is the LeadPipe release number. The counter keeps increasing across PipePipe updates. See the [versioning policy](release/README.md#versioning).
+## Install or update
+
+- **First install** — LeadPipe runs on Android 7.0 or later. Open the release’s **Assets** and select the APK for your device. Most recent Android phones use `arm64-v8a`. The release also includes `armeabi-v7a`, `x86` and `x86_64` APKs, checksums and source manifests.
+- **Already installed** — Check for updates in **About** or **Settings → Updates**. Install over your existing LeadPipe app to keep your settings and playlists. The updater follows published releases.
+- **Version numbers** — In [5.6.2.54](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.54), `5.6.2` is the PipePipe base and `54` is the LeadPipe release number. The last number keeps increasing across PipePipe updates. See the [versioning policy](release/README.md#versioning).
+
+## User guides
+
+[Music Mode](https://github.com/darvilp/LeadPipe/wiki/Music-Mode) · [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto) · [Play Queue and Playback](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback) · [Subscription Groups](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups) · [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock)
+
+**Testing a newer build?** The [5.6.2.60 test build](https://github.com/darvilp/LeadPipe/blob/4d3a9802984a3b49a12f914668f682345078b7c1/release/RELEASE_NOTES.md) includes [Music & Auto playlist pins](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto), artist album playback, song search in the car, finish-time estimates and a next-track buffer bar. [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music-in-development) is a separate development feature, absent from both .54 and .60.
 
 ## LeadPipe and PipePipe
 
-This compares [LeadPipe 5.6.2.52](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.52) with its published PipePipe 5.6.2 base. The [wiki comparison](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) also tracks upstream fixes.
+These tables compare [LeadPipe 5.6.2.54](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.54) with [PipePipe 5.6.2](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.6.2). The [wiki comparison](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) also covers related changes on PipePipe’s development branch.
 
 ### Features
 
@@ -29,9 +37,11 @@ This compares [LeadPipe 5.6.2.52](https://github.com/darvilp/LeadPipe/releases/t
 | Undo a queue removal | Tap **Undo** after swiping away an entry or choosing **Remove** to put it back beside its previous neighbors. | Swipe or use the item menu to remove an entry. |
 | Remove before current | Use the Play Queue menu to remove every entry before the current one after confirming the count. | Swipe or use the item menu to remove individual entries. |
 | Move to play next | Long-press an existing queue entry and choose **Move to play next**. | Drag a queued entry to change its position. |
-| [Buffer ahead](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#buffer-ahead) | In .52, LeadPipe can preload the start of the next item after fully buffering the current finite item. | Uses its regular playback buffer. |
+| [Buffer ahead](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#buffer-ahead) | LeadPipe can preload the next track once the current one is fully buffered. Both items need a known duration and support for caching. | Uses its regular playback buffer. |
+| [Sort subscriptions](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#sort-subscriptions) | Sort the main list and group channel lists by name, subscriber count or when you added the channel. | Channels are listed alphabetically. |
 | [Subscription-group content](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups) | Choose videos, Shorts and live streams for each group, with per-channel overrides. | Subscription groups organize channels. |
 | [SponsorBlock editing](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#edit-a-segment) | Edit exact segment times and keep unfinished drafts tied to their video while browsing. | Enter exact segment times in the editor for the current video. |
+| [Hook/Greetings](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#mark-or-skip-hooks-and-greetings) | Mark, skip or submit YouTube greetings and opening hooks. Detection starts off. | No separate Hook/Greetings category. |
 | [SponsorBlock servers](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#choose-a-server) | Set separate HTTPS server URLs for YouTube and BiliBili in SponsorBlock settings. Leave either field blank to use its default server. | Each service uses its default SponsorBlock server. |
 | Check for updates | Check from **About** or **Settings → Updates**. | Check from **Settings → Updates**. |
 | Error reports | Copy a formatted report with the device make and model, build details and report orientation, or open the LeadPipe bug form to add reproduction steps. | Reports include app and Android versions, request details and the stack trace. |
@@ -40,23 +50,26 @@ This compares [LeadPipe 5.6.2.52](https://github.com/darvilp/LeadPipe/releases/t
 
 | Fix | What changed | Upstream status |
 | --- | --- | --- |
-| Browse the feed during refresh | Scroll and open saved items while the feed refreshes. Cached items also remain available when you open the feed mid-refresh or when a refresh fails. | Independent [upstream implementation](https://github.com/InfinityLoop1308/PipePipeClient/commit/7cdb1ff77b96b98e3e4bd141a46cc1b7ba91648a) on dev, planned for [5.7.0](https://github.com/InfinityLoop1308/PipePipe/issues/2730#issuecomment-7570965061). |
+| [Android Auto disconnect](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#connect-and-play) | Stops the active car session and saves the queue position when projection disconnects, so audio stays off the phone speaker. | LeadPipe fix. |
+| [Audio focus](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons) | Restores the previous volume after temporary ducking and preserves a deliberate mute. | LeadPipe fix. |
+| Comment replies after rotation | Restores one parent comment and one reply list. Back returns to the original comments. | LeadPipe fix. |
+| Browse the feed during refresh | Scroll and open saved items while the feed refreshes. Cached items also remain available when you open the feed mid-refresh or when a refresh fails. | [Upstream dev](https://github.com/InfinityLoop1308/PipePipeClient/commit/7cdb1ff77b96b98e3e4bd141a46cc1b7ba91648a) also keeps the feed visible during refresh. |
 | Comment sorting | Restores the available YouTube and BiliBili comment orders in a compact dropdown. | Upstream restored sorting on [dev](https://github.com/InfinityLoop1308/PipePipeClient/commit/497efcf48b60e42f40a0bd0796add0e52a511c30). |
 | Mini-player track details | Keeps the title and thumbnail tied to the playing track when the queue advances while another video’s details are open. | LeadPipe fix. |
 | YouTube Mix and album labels | Corrects generated Zulu Mix labels and the Zulu prefix on generated album titles. | LeadPipe fix. |
 | Plugin withdrawals | Prevents one plugin repository from withdrawing a version installed from a different repository. | LeadPipe fix. |
-| Experimental UI thumbnails | Fixes thumbnails that could stay blank in search and other lists until you scrolled away and back. | LeadPipe fix. Upstream PR [#136](https://github.com/InfinityLoop1308/PipePipeClient/pull/136) closed without merging. |
+| Experimental UI thumbnails | Fixes thumbnails that could stay blank in search and other lists until you scrolled away and back. | [#136](https://github.com/InfinityLoop1308/PipePipeClient/pull/136) closed without merging. Upstream later [removed the experimental UI on dev](https://github.com/InfinityLoop1308/PipePipeClient/commit/d76e6800da4903bca40c583a08916690ef0952a6). |
 | Crash when pressing Home during playback | Keeps video-detail tabs from crashing when leaving the app mid-playback. | LeadPipe [PR #131](https://github.com/InfinityLoop1308/PipePipeClient/pull/131) closed without merging. Upstream addressed it in its [details refactor revert](https://github.com/InfinityLoop1308/PipePipeClient/commit/efde5863b6b5c429c3ebb3232a847225d0b7062f). |
-| Queue and playlist dragging | Keeps the list steady and prevents extra reorders when dragging near the edges. | **Merged upstream** in PipePipe 5.6.0 [#118](https://github.com/InfinityLoop1308/PipePipeClient/pull/118) |
-| Long comments with links | Tap the text to collapse a long comment, including replies. Links remain tappable. | LeadPipe fix |
-| Play Queue in landscape | Fixes a crash opening the full queue in landscape and shows elapsed and total playtime above the list. | LeadPipe fix |
-| Rapid swipe and Undo | Fixes a crash in the queue list during rapid removals and Undo. | LeadPipe fix |
-| DNS failures while loading a video | Retries temporary DNS failures when loading video details. The queue can keep the upcoming video pending through a short outage and resume when its stream becomes available. | LeadPipe fix |
-| YouTube Shorts uploaders | Shows the channel name when available and looks up missing bylines on visible Shorts search results. | LeadPipe fix |
+| Queue and playlist dragging | Keeps the list steady and prevents extra reorders when dragging near the edges. | **Merged upstream** in PipePipe 5.6.0 [#118](https://github.com/InfinityLoop1308/PipePipeClient/pull/118). |
+| Long comments with links | Tap the text to collapse a long comment, including replies. Links remain tappable. | LeadPipe fix. |
+| Play Queue in landscape | Fixes a crash opening the full queue in landscape and shows elapsed and total playtime above the list. | LeadPipe fix. |
+| Rapid swipe and Undo | Fixes a crash in the queue list during rapid removals and Undo. | LeadPipe fix. |
+| DNS failures while loading a video | Retries temporary DNS failures when loading video details. The queue can keep the upcoming video pending through a short outage and resume when its stream becomes available. | [Upstream dev](https://github.com/InfinityLoop1308/PipePipeClient/commit/1b1dafec286f98a6f97130e8137de55ee7721c15) also retries failed DNS lookups for asynchronous requests. |
+| YouTube Shorts uploaders | Shows the channel name when available and looks up missing bylines on visible Shorts search results. | LeadPipe fix. |
 
 ## Build and release
 
-The [release branch](https://github.com/darvilp/LeadPipe/tree/unofficial/all-features) holds the maintained LeadPipe client. Use the source manifest attached to a release to check out its exact client and extractor revisions. From the release checkout, run `python3 tools/release.py --check` to verify signing, toolchain and source pins, then `python3 tools/release.py` to build a signed candidate. See the [release runbook](release/README.md) for details.
+Use the [maintained client branch](https://github.com/darvilp/LeadPipe/tree/unofficial/all-features) for development. To reproduce a particular APK, use the exact client and extractor commits from the release’s `source-manifest.json`. See the [Gradle options](doc/gradle.md) for debug builds and the [release runbook](release/README.md) for signed candidates. The release entry point is `python3 tools/release.py`. Add `--check` to run preflight only.
 
 ## Upstream projects and license
 

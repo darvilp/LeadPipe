@@ -1,8 +1,22 @@
 In LeadPipe, channel groups make separate feeds from your subscriptions. Use **Configure content** to choose which types a group shows. A channel exception lets one or more channels in the group use a different selection.
 
+## Sort subscriptions
+
+In [5.6.2.54](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.54), open **Subscriptions** or a group’s channel list. Tap the sort icon or open **⋮ → Sort subscriptions**. The choice applies to both lists.
+
+| Order | How it works |
+| --- | --- |
+| **Name (ascending)** | Lists channels alphabetically. |
+| **Most subscribers** | Uses saved subscriber counts, with unknown counts last. |
+| **Recently added** | Shows the most recent additions to this installation first. Imported channels follow their import order. |
+
+Sorting changes the channel list. To control which uploads appear in a feed, use **Configure content**.
+
+## Set up a group feed
+
 This walkthrough makes a **Tech** group that shows regular videos from all its channels and livestreams from **Studio Live**. The screenshots show LeadPipe 5.6.0.24 with sample subscriptions.
 
-## 1. Create a group
+### 1. Create a group
 
 Open **Subscriptions** and tap **New** under **Channel groups**. Name the group **Tech**. Tap **Select subscriptions**, pick the channels you want in its feed, and tap **OK**.
 
@@ -10,13 +24,13 @@ To start with a group you already have, press and hold its card.
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/88af3d387fa3b0a424b81f59f55853faa2b2d954/docs/wiki/images/subscription-groups/01-channel-groups.png" alt="Subscriptions screen with the New card under Channel groups" width="400">
 
-## 2. Set the group default
+### 2. Set the group default
 
 Tap **Configure content** in the group editor. Under **Default content**, leave **Videos** checked and turn off **Shorts** and **Live**. Every channel in the group follows this default unless it has an exception.
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/88af3d387fa3b0a424b81f59f55853faa2b2d954/docs/wiki/images/subscription-groups/02-group-default.png" alt="Content rules screen with Videos checked and Shorts and Live unchecked" width="400">
 
-## 3. Make an exception for one channel
+### 3. Make an exception for one channel
 
 Tap **Add channel exception**, choose **Videos, Live**, and tap **OK**. Select **Studio Live** on the next screen, then tap **OK** again.
 
@@ -25,7 +39,7 @@ Tap **Add channel exception**, choose **Videos, Live**, and tap **OK**. Select *
 
 An exception sets the full list of types for that channel. Choose **Videos, Live** to keep its regular videos and add livestreams. Choosing **Live** alone shows only its livestreams. A channel can have different rules in another group.
 
-## 4. Save and open the feed
+### 4. Save and open the feed
 
 Under **Channel exceptions**, check that the rule shows **Videos, Live** and one channel. Tap **OK**, then **Create** to save the new group. If you opened an existing group, tap **OK** in the group editor to save it.
 
