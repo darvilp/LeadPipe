@@ -1,4 +1,4 @@
-# LeadPipe 5.6.2.59
+# LeadPipe 5.6.2.60
 
 ## Features
 
@@ -14,6 +14,8 @@
 
 ## Fixes
 
+- **Music queues** keep the current song buffered when you press Home and return to the main player. When audio and video share a file, keeping it open can use more data and battery until the song ends. Regular video queues and the Background player keep their existing behavior.
+- **The Next tab** can reopen after Android restores the screen even if the cached recommendations are gone.
 - **Quick enqueue** starts a new queue in the saved playlist’s mode. Adding tracks to an existing queue keeps its current mode.
 - **YouTube labels** display Topic and Favorites in English on artist pages and saved Favorites playlists. Custom playlist titles stay unchanged.
 - **Android Auto** follows the selected song after a playlist reorder. Deleted songs and playlists return an error instead of starting another track or leaving the request pending. History works without artwork and plays a repeated entry once.
