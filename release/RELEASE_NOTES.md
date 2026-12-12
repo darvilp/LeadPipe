@@ -1,8 +1,8 @@
-# LeadPipe changes since 5.6.2.54
+# LeadPipe 5.6.2.61
 
 ## Features
 
-- **[All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music-in-development)** combines two or more playable Music playlists in saved order and keeps the first occurrence of each track. Start it from Android Auto’s **Music** section, or play, shuffle or enqueue from **Music** or **Bookmarked Playlists → Music & Auto** on the phone. This feature was added after the .60 test build.
+- **[All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music)** combines two or more playable Music playlists in saved order and keeps the first occurrence of each track. Start it from Android Auto’s **Music** section, or play, shuffle or enqueue from **Music** or **Bookmarked Playlists → Music & Auto** on the phone.
 - **Music and video playlists** switch with one tap on the TV or music note on a saved playlist thumbnail. Filter Bookmarked Playlists by **All**, **Music & Auto** or **Video**. Existing pins carry over, and the Music tab still lets you change several playlists at once.
 - **[Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto)** offers one-tap Music playlists and suggestions. Open **Playlists** to pick a track. Search uses YouTube Music songs. Browsing leaves playback alone, while a direct play request starts the first playable result.
 - **[Artist search](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#play-an-artists-albums)** in Music opens the selected artist’s channel directly. Choose **Play All** or **Enqueue** to play albums in order or shuffle the albums while keeping the tracks on each album in order.
@@ -28,4 +28,4 @@
 - **Previous** skips removed entries and no longer repeats the current track after shuffling. Reopening the queue clears stale rows, and live streams keep the elapsed time visible.
 - **Shared links** handle malformed query parameters, Google redirects and YouTube Music links across device languages.
 
-Based on PipePipe v5.6.2. This candidate includes Buffer ahead and uses the existing LeadPipe signing certificate and Room schema 903.
+Based on PipePipe v5.6.2. This release includes Buffer ahead and uses the existing LeadPipe signing certificate and Room schema 903.
