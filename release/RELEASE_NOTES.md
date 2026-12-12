@@ -1,18 +1,21 @@
-# LeadPipe 5.6.2.58
+# LeadPipe 5.6.2.59
 
 ## Features
 
-- **Pin playlists to Music and Android Auto** from the Music tab or Bookmarked Playlists. Playable pins appear first in Auto and can be started with one tap. Android Auto search uses YouTube Music songs.
-- **Topic channels** show a Featured list of videos, playlists and stations when YouTube supplies a Home page and no Videos tab. In Music, select an artist and tap **Show channel details** to browse their channel.
+- **Music and video playlists** switch with one tap on the TV or music note on a saved playlist thumbnail. Filter Bookmarked Playlists by **All**, **Music & Auto** or **Video**. Existing pins carry over, and the Music tab still lets you change several playlists at once.
+- **Android Auto** puts playable Music playlists first and offers them as suggestions. Android Auto search uses YouTube Music songs.
+- **Artist search** in Music opens the selected artist’s channel directly. Choose **Play All** or **Enqueue** to play albums in order or shuffle the albums while keeping the tracks on each album in order.
+- **Topic channels** show a Featured list of videos, playlists and stations when YouTube supplies a Home page and no Videos tab.
 - **Next item buffering** appears as a progress bar on the next queue thumbnail when Buffer ahead is active.
 - **Estimated finish times** reflect playback speed in the remaining-time displays for the current item and a fully loaded queue.
-- **Play songs from an artist** in Music search. Plays up to 25 unique matching tracks in search order as background audio, with the existing queue options.
 - **Open Play queue from the drawer** or from the in-player queue panel. The mini-player queue button has a larger touch target. The full queue can restore a saved queue paused when playback has stopped.
 - **Hold the mini-player X to stop and clear the queue** after confirmation. A regular tap stops playback and keeps the saved queue.
 - **Icons for queue actions** appear in toolbar and item menus and in the video-details dialog for playing now, appending, or replacing the queue.
 
 ## Fixes
 
+- **Quick enqueue** starts a new queue in the saved playlist’s mode. Adding tracks to an existing queue keeps its current mode.
+- **YouTube labels** display Topic and Favorites in English on artist pages and saved Favorites playlists. Custom playlist titles stay unchanged.
 - **Android Auto** follows the selected song after a playlist reorder. Deleted songs and playlists return an error instead of starting another track or leaving the request pending. History works without artwork and plays a repeated entry once.
 - **Channel search** reads results from more YouTube layouts and checks recent upload titles when a search returns nothing. Channels without a public uploads playlist can still return an empty search.
 - **YouTube Music stations** keep their playlist links when no starting video is provided.
