@@ -1,7 +1,11 @@
-# LeadPipe 5.6.2.57
+# LeadPipe 5.6.2.58
 
 ## Features
 
+- **Pin playlists to Music and Android Auto** from the Music tab or Bookmarked Playlists. Playable pins appear first in Auto and can be started with one tap. Android Auto search uses YouTube Music songs.
+- **Topic channels** show a Featured list of videos, playlists and stations when YouTube supplies a Home page and no Videos tab. In Music, select an artist and tap **Show channel details** to browse their channel.
+- **Next item buffering** appears as a progress bar on the next queue thumbnail when Buffer ahead is active.
+- **Estimated finish times** reflect playback speed in the remaining-time displays for the current item and a fully loaded queue.
 - **Play songs from an artist** in Music search. Plays up to 25 unique matching tracks in search order as background audio, with the existing queue options.
 - **Open Play queue from the drawer** or from the in-player queue panel. The mini-player queue button has a larger touch target. The full queue can restore a saved queue paused when playback has stopped.
 - **Hold the mini-player X to stop and clear the queue** after confirmation. A regular tap stops playback and keeps the saved queue.
@@ -9,6 +13,9 @@
 
 ## Fixes
 
+- **Android Auto** follows the selected song after a playlist reorder. Deleted songs and playlists return an error instead of starting another track or leaving the request pending. History works without artwork and plays a repeated entry once.
+- **Channel search** reads results from more YouTube layouts and checks recent upload titles when a search returns nothing. Channels without a public uploads playlist can still return an empty search.
+- **YouTube Music stations** keep their playlist links when no starting video is provided.
 - **Media buttons** now reach the active Android Auto or phone player when Android sends a fallback Play or Pause command. You can leave **Require audio focus** off.
 - **Android Auto Now Playing artwork** updates when the current track's thumbnail loads, including after playback has already started.
 - **Downloads** retry interrupted transfers and preserve completed tracks when a server ignores a resume request. Older download histories retain file sizes over 2 GB after an upgrade.
