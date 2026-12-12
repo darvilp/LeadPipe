@@ -212,8 +212,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     }
 
     public static SearchFragment getMusicArtistInstance(final ChannelInfoItem artist) {
-        final SearchFragment fragment = getMusicInstance(MusicMode.SONGS, artist.getName());
-        fragment.requireArguments().putString(ARG_ARTIST_NAME, artist.getName());
+        final String artistName = MusicRecommendations.artistName(artist.getName());
+        final SearchFragment fragment = getMusicInstance(MusicMode.SONGS, artistName);
+        fragment.requireArguments().putString(ARG_ARTIST_NAME, artistName);
         fragment.requireArguments().putString(ARG_ARTIST_ID, artist.getUploaderId());
         fragment.requireArguments().putString(ARG_ARTIST_URL, artist.getUrl());
         return fragment;

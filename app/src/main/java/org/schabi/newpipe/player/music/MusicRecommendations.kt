@@ -4,6 +4,7 @@ import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
@@ -15,7 +16,9 @@ internal object MusicRecommendations {
     private const val MAX_ARTISTS = 5
     private const val MAX_SONGS_PER_SEARCH = 25
 
-    fun artistName(name: String?) = name.orEmpty().trim().removeSuffix(" - Topic").trim()
+    @JvmStatic
+    fun artistName(name: String?): String = YoutubeParsingHelper
+        .normalizeYoutubeChannelName(name.orEmpty().trim()).removeSuffix(" - Topic").trim()
 
     fun artistsForBatch(currentArtist: String, otherItems: List<PlayerMediaItem>): List<String> =
         (sequenceOf(currentArtist) + otherItems.asSequence()

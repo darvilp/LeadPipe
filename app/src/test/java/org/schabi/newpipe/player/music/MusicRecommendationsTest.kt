@@ -15,6 +15,17 @@ import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 
 class MusicRecommendationsTest {
     @Test
+    fun cachedZuluTopicNamesStillMatchTheArtist() {
+        val cached = song("aaaaAAAAaaa", "Cartoons - Isihloko")
+        assertEquals("Cartoons", MusicRecommendations.artistName(cached.uploaderName))
+        assertEquals(listOf(cached), MusicRecommendations.songsFromArtist(
+            listOf(cached), "Cartoons - Topic", null,
+        ))
+        assertEquals("Isihloko", MusicRecommendations.artistName("Isihloko"))
+        assertEquals("Cartoons - Isihloko Live", MusicRecommendations.artistName("Cartoons - Isihloko Live"))
+    }
+
+    @Test
     fun artistSongsUseTheArtistIdWithANameFallbackAndKeepSearchOrder() {
         val artistId = "UC-artist"
         val differentArtist = song("aaaaAAAAaaa", "Smile.dk").apply { uploaderId = "UC-other" }
