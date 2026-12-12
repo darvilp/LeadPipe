@@ -1,9 +1,9 @@
-Open **Play queue** from the mini-player to see what’s playing and what comes next. The steps below apply to [5.6.2.54](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.54) unless marked as [5.6.2.60 test build](https://github.com/darvilp/LeadPipe/blob/4d3a9802984a3b49a12f914668f682345078b7c1/release/RELEASE_NOTES.md).
+Open **Play queue** from the mini-player to see what’s playing and what comes next.
 
 ## Add items without leaving your screen
 
 - Tap the small enqueue button on a video, album, or playlist row to append it. Press and hold to put it immediately after the playing item. A finite album or playlist is inserted as one batch in its listed order. For an endless Mix, quick enqueue takes the first page.
-- With an empty queue, Quick Enqueue from regular browsing starts playback in the mini-player on the current screen. To start audio-first playback from Music search, tap the song itself.
+- With an empty queue, Quick Enqueue from regular browsing starts playback in the mini-player on the current screen. Quick enqueue on a saved playlist starts a new queue in that playlist’s mode. Appending keeps the active queue’s mode. To start audio-first playback from Music search, tap the song itself.
 - The usual **Enqueue** actions are also available in row menus. You can long-press **Background**, **Popup**, or a playback button in a list header to append while keeping your current player mode.
 
 ## Browse, switch players, or open details
@@ -16,7 +16,7 @@ Tap the title bar in the full Play Queue screen or in fullscreen to open the pla
 
 Check **Settings → Player → Minimize on app switch**. Select **Minimize to background player** to keep listening when you leave the main video player. **None** pauses playback. **Minimize to popup player** moves the video to a floating window.
 
-**5.6.2.60 test build.** For a Music queue playing in the main player, LeadPipe tries to keep the current song buffered across Home and return. When video and audio share one file, keeping it open can use extra data and battery until that track ends. To request audio-only playback, use **Switch to Background**. Regular video queues retain their usual data-saving behavior.
+For a Music queue playing in the main player, LeadPipe tries to keep the current song buffered across Home and return. When video and audio share one file, keeping it open can use extra data and battery until that track ends. To request audio-only playback, use **Switch to Background**. Regular video queues retain their usual data-saving behavior.
 
 ## Add a batch of suggestions
 
@@ -39,9 +39,9 @@ In a [Music queue](https://github.com/darvilp/LeadPipe/wiki/Music-Mode), the sam
 
 Reopen LeadPipe after a restart to restore the saved queue paused at its saved position. Use **Play** to resume.
 
-### Open, stop or clear in 5.6.2.60
+### Open, stop or clear the queue
 
-The test build also lets you open **Play queue** from the navigation drawer or choose **Open full queue** in the player’s queue panel.
+Open **Play queue** from the navigation drawer or choose **Open full queue** in the player’s queue panel.
 
 - Tap **×** on the mini-player to stop. Choose **Restore saved queue** in the full queue to bring it back paused.
 - Hold **×** and confirm **Stop and clear queue** to discard the saved queue too. Cancel to keep listening.
@@ -52,10 +52,10 @@ Tap the playtime summary above the queue to switch between elapsed and remaining
 
 Tap the time on the right of the player's seek bar to toggle the current video's total duration and remaining media time.
 
-**5.6.2.60 test build.** In remaining-time view, the approximate finish time uses your playback speed. For example, 45 minutes of media at 1.5× takes about 30 minutes. The estimate can change when you add tracks, skip segments or change speed. It disappears while paused, with repeat on or during a live stream. A queue estimate also needs a fully loaded queue with known remaining durations.
+In remaining-time view, the approximate finish time uses your playback speed. For example, 45 minutes of media at 1.5× takes about 30 minutes. The estimate can change when you add tracks, skip segments or change speed. It disappears while paused, with repeat on or during a live stream. A queue estimate also needs a fully loaded queue with known remaining durations.
 
 ## Buffer ahead
 
-Once the current item is fully buffered, LeadPipe can preload the start of the next one. This happens automatically in .54 and .60 when both items are finite and support caching. Memory and cache limits can restrict how much loads. Use **Download** for a complete offline copy.
+Once the current item is fully buffered, LeadPipe can preload the start of the next one. This happens automatically when both items are finite and support caching. Memory and cache limits can restrict how much loads. Use **Download** for a complete offline copy.
 
-**5.6.2.60 test build.** Watch the thin bar on the **next item’s thumbnail** in the queue. It estimates how much of that track is buffered. The current player’s seek bar still describes the current track. The next bar appears only after some of the next track has buffered and its duration is known. You won’t see it with repeat-one, during a live stream or when there’s no eligible next item.
+Watch the thin bar on the **next item’s thumbnail** in the queue. It estimates how much of that track is buffered. The current player’s seek bar still describes the current track. The next bar appears only after some of the next track has buffered and its duration is known. You won’t see it with repeat-one, during a live stream or when there’s no eligible next item.

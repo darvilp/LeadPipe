@@ -1,4 +1,4 @@
-Use **Music** to search YouTube Music and play songs in the background. Start here for [5.6.2.54](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.54). The playlist switch and artist album controls appear in the [5.6.2.60 test build](https://github.com/darvilp/LeadPipe/blob/4d3a9802984a3b49a12f914668f682345078b7c1/release/RELEASE_NOTES.md). [All Music](#all-music-in-development) is in development.
+Use **Music** to search YouTube Music, play an artist’s albums or combine your pinned playlists with [All Music](#all-music).
 
 ## Find and play music
 
@@ -36,7 +36,7 @@ With [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock) enabl
 
 ## Pin playlists for Music and Android Auto
 
-**5.6.2.60 test build.** Open **Bookmarked Playlists**. You can use local playlists and bookmarks to online playlists.
+Open **Bookmarked Playlists**. You can use local playlists and bookmarks to online playlists.
 
 1. Choose **All**. Tap the **TV** on a playlist thumbnail to change it to a **music note**. Tap the note to return it to video. This keeps the tracks and the saved playlist.
 2. Select **Music & Auto** to see your pins or **Video** to see the other lists. Name search works within the selected filter. If a row disappears after switching it, look under **All**.
@@ -50,9 +50,7 @@ Start a new Music queue with **Play All**, **Shuffle** or quick enqueue on a pin
 
 ## Play an artist’s albums
 
-In .54, selecting an **Artists** result runs a Songs search using the artist’s name. Common names can return unrelated tracks.
-
-In **5.6.2.60**, search **Music → Artists** for **Cartoons** and tap the Danish group’s result. LeadPipe opens the selected channel directly, in this case **Cartoons - Topic**. Back returns to the artist results.
+Search **Music → Artists** for **Cartoons** and tap the Danish group’s result. LeadPipe opens the selected channel directly, in this case **Cartoons - Topic**. Back returns to the artist results.
 
 - Choose **Play All** to start a new Music queue or **Enqueue** to append.
 - Choose **In order** for the channel’s release order as listed. **Shuffle albums** changes the order of whole albums and preserves the track order within each one. For individual tracks, use **Shuffle** in the play queue.
@@ -60,11 +58,11 @@ In **5.6.2.60**, search **Music → Artists** for **Cartoons** and tap the Danis
 
 LeadPipe looks for the artist’s releases and can fall back to albums on **Featured**. Available controls depend on the channel’s content. In regular YouTube search you can also open Topic channels. When a channel has a Home page and no Videos tab, **Featured** shows its first page of videos, playlists and stations.
 
-If **Search inside** returns nothing, try the track name under **Music → Songs** or open an album on **Featured**. In .60, channel search can check recent upload titles when YouTube returns an empty result. Some Topic channels have no public uploads list to check.
+If **Search inside** returns nothing, try the track name under **Music → Songs** or open an album on **Featured**. Channel search can check recent upload titles when YouTube returns an empty result. Some Topic channels have no public uploads list to check.
 
-## All Music in development
+## All Music
 
-**All Music is absent from .54 and .60.** In builds with this feature, pin at least two playlists with tracks. Look above the pins on **Music** or under **Bookmarked Playlists → Music & Auto**. Clear any name search and exit multi-select to see the controls.
+Pin at least two playlists with tracks to play them as one queue. Look above the pins on **Music** or under **Bookmarked Playlists → Music & Auto**. Clear any name search and exit multi-select to see the controls.
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/refs/heads/unofficial/all-features/docs/wiki/images/music/all-music.png" alt="Music and Auto filter with an All Music play button, shuffle and enqueue above two pinned lists" width="320">
 

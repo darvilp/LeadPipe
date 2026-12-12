@@ -2,7 +2,7 @@ In LeadPipe, channel groups make separate feeds from your subscriptions. Use **C
 
 ## Sort subscriptions
 
-In [5.6.2.54](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.54), open **Subscriptions** or a group’s channel list. Tap the sort icon or open **⋮ → Sort subscriptions**. The choice applies to both lists.
+In [5.6.2.61](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.61), open **Subscriptions** or a group’s channel list. Tap the sort icon or open **⋮ → Sort subscriptions**. The choice applies to both lists.
 
 | Order | How it works |
 | --- | --- |

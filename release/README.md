@@ -140,7 +140,7 @@ Require both cases to pass: the dragged first row is playing, and another row is
 
 ## Buffer ahead prototype
 
-The Gradle property defaults to off. The published 5.6.2.52 and 5.6.2.54 APKs enabled Buffer ahead. The [release workflow](../.github/workflows/publish-all-features.yaml) selects specific branch and tag names through `ORG_GRADLE_PROJECT_bufferAheadPrototype`. When preparing a candidate with this feature, check both names in that revision’s workflow. For the same behavior in a local signed build, set `ORG_GRADLE_PROJECT_bufferAheadPrototype=true` in the environment of `python3 tools/release.py`.
+The Gradle property defaults to off. The published 5.6.2.52, 5.6.2.54 and 5.6.2.61 APKs enabled Buffer ahead. The [release workflow](../.github/workflows/publish-all-features.yaml) selects specific branch and tag names through `ORG_GRADLE_PROJECT_bufferAheadPrototype`. When preparing a candidate with this feature, check both names in that revision’s workflow. For the same behavior in a local signed build, set `ORG_GRADLE_PROJECT_bufferAheadPrototype=true` in the environment of `python3 tools/release.py`.
 
 For a local debug playback probe with the feature enabled, use a disposable emulator or test device.
 

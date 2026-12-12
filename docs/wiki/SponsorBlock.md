@@ -1,6 +1,6 @@
 ## Mark or skip hooks and greetings
 
-[LeadPipe 5.6.2.54](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.54) supports **Hook/Greetings** on YouTube. This category covers a video’s opening hook or greeting. Detection starts off.
+[LeadPipe 5.6.2.61](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.61) supports **Hook/Greetings** on YouTube. This category covers a video’s opening hook or greeting. Detection starts off.
 
 1. Open **Settings → SponsorBlock** and enable SponsorBlock.
 2. Open **SponsorBlock Categories**. Under **Hook/Greetings**, switch on **Enable**.
