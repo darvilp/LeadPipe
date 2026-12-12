@@ -27,6 +27,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
 
+import com.google.android.exoplayer2.C;
 import com.google.android.exoplayer2.Timeline;
 
 import org.junit.After;
@@ -46,6 +47,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamType;
 import org.schabi.newpipe.extractor.stream.VideoStream;
 import org.schabi.newpipe.player.PlayerService.PlayerType;
+import org.schabi.newpipe.player.event.DetailPlayerEvents;
 import org.schabi.newpipe.player.helper.PlayerHolder;
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
@@ -64,6 +66,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
 /** Production service and queue activity, with cached metadata and synthetic local media. */
@@ -84,6 +87,8 @@ public class PlayerModeSwitchingTest {
             final String tabs = context.getString(R.string.video_tabs_key);
             final String selectedTab = context.getString(R.string.stream_info_selected_tab_key);
             for (final String key : Arrays.asList(sponsor, tabs, selectedTab,
+                    context.getString(R.string.require_audio_focus_key),
+                    context.getString(R.string.minimize_on_exit_key),
                     context.getString(R.string.always_start_from_beginning_key),
                     context.getString(R.string.start_main_player_fullscreen_key),
                     context.getString(R.string.rotate_fullscreen_to_video_orientation_key),
@@ -734,6 +739,69 @@ public class PlayerModeSwitchingTest {
             assertEquals("Unknown duration must not erase recovery",
                     7000, player.getPlayQueue().getRecoveryPosition(player.getPlayQueue().getItem()));
         });
+    }
+
+    @Test
+    public void musicVideoKeepsBufferedSourceAcrossHomeAndReturn() throws Exception {
+        final Context context = instrumentation.getTargetContext();
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putBoolean(context.getString(R.string.require_audio_focus_key), false)
+                .putString(context.getString(R.string.minimize_on_exit_key),
+                        context.getString(R.string.minimize_on_exit_background_key)).commit();
+        start(PlayerType.VIDEO, true, false);
+        final Player player = activity.player;
+        final PlayQueue queue = player.getPlayQueue();
+        instrumentation.runOnMainSync(() -> {
+            queue.changeMusicMode(true);
+            player.simpleExoPlayer.setVolume(0f);
+            player.simpleExoPlayer.play();
+            DetailPlayerEvents.detailResumed();
+        });
+        await(() -> player.isPlaying() && !player.isAudioOnly()
+                && player.getCurrentMetadata() != null
+                && player.getCurrentMetadata().getMaybeQuality().isPresent(),
+                "Playing video with embedded audio and a separate M4A alternative");
+        final Object manager = field(player, "playQueueManager");
+        final AtomicInteger interruptions = new AtomicInteger();
+        final com.google.android.exoplayer2.Player.Listener monitor =
+                new com.google.android.exoplayer2.Player.Listener() {
+                    @Override
+                    public void onIsPlayingChanged(final boolean playing) {
+                        if (!playing) {
+                            interruptions.incrementAndGet();
+                        }
+                    }
+                };
+        instrumentation.runOnMainSync(() -> player.simpleExoPlayer.addListener(monitor));
+        final long[] before = new long[1];
+        for (int i = 0; i < 3; i++) {
+            for (final boolean hidden : new boolean[]{true, false}) {
+                instrumentation.runOnMainSync(() -> before[0] = player.getCurrentPosition());
+                if (hidden) {
+                    DetailPlayerEvents.detailStopped();
+                } else {
+                    DetailPlayerEvents.detailResumed();
+                }
+                await(() -> player.isAudioOnly() == hidden
+                        && player.getCurrentPosition() > before[0] + 100, "Playback advances");
+                instrumentation.runOnMainSync(() -> {
+                    assertSame(queue, player.getPlayQueue());
+                    assertSame(manager, field(player, "playQueueManager"));
+                    assertEquals(PlayerType.VIDEO, player.getPlayerType());
+                    final Set<Integer> disabled = player.getTrackSelector().getParameters()
+                            .disabledTrackTypes;
+                    assertFalse(disabled.contains(C.TRACK_TYPE_VIDEO));
+                    assertFalse(disabled.contains(C.TRACK_TYPE_AUDIO));
+                    final PlayerMediaItem audioOnly = PlayerMediaItem.forStreamInfo(
+                            player.getCurrentStreamInfo().orElseThrow());
+                    assertEquals(!hidden, player.getSourceController()
+                            .needsVideoForPreload(audioOnly));
+                });
+            }
+        }
+        instrumentation.runOnMainSync(() -> player.simpleExoPlayer.removeListener(monitor));
+        assertEquals("No playback stops while the picture is hidden or restored",
+                0, interruptions.get());
     }
 
     @Test

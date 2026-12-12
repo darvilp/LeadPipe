@@ -73,6 +73,11 @@ public interface PlaybackListener {
         return true;
     }
 
+    /** Whether a buffered item was resolved without video while the player was hidden. */
+    default boolean needsVideoForPreload(@NonNull final PlayerMediaItem tag) {
+        return false;
+    }
+
     /**
      * Called when the play queue can no longer be played or used.
      * Currently, this means the play queue is empty and complete.

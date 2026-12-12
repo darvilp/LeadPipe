@@ -1329,14 +1329,15 @@ public final class Player {
                 || item.equals(sourceController.getSourceSwitchRecoveryItem()))
                 && recoveryPosition != PlayQueue.RECOVERY_UNSET
                 ? recoveryPosition : 0;
+        final boolean audioOnly = isAudioOnly && !sourceController.keepSabrVideo(info);
         if (bufferAhead == null) {
-            return sourceResolver.resolve(playerType, isAudioOnly, info, initialPositionMs,
+            return sourceResolver.resolve(playerType, audioOnly, info, initialPositionMs,
                     startupTraceId);
         }
         final BufferAheadSession.Source scope = bufferAhead.source(item.getUuid(),
                 !StreamTypeUtil.isLiveStream(info.getStreamType()) && info.getDuration() > 0);
         final MediaSource resolved = dataSource.withBufferAheadSource(scope,
-                () -> sourceResolver.resolve(playerType, isAudioOnly, info, initialPositionMs,
+                () -> sourceResolver.resolve(playerType, audioOnly, info, initialPositionMs,
                         startupTraceId));
         return resolved == null ? null : scope.wrap(resolved);
     }
