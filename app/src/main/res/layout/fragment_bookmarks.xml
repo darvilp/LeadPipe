@@ -5,13 +5,52 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/playlist_filters"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="10dp"
+        android:theme="@style/Theme.MaterialComponents.DayNight.Bridge"
+        app:chipSpacingHorizontal="6dp"
+        app:selectionRequired="true"
+        app:singleSelection="true">
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/playlist_filter_all"
+            style="@style/PlaylistFilterChip"
+            android:text="@string/all" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/playlist_filter_music"
+            style="@style/PlaylistFilterChip"
+            android:text="@string/playlist_filter_music"
+            app:chipIcon="@drawable/ic_music_note" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/playlist_filter_video"
+            style="@style/PlaylistFilterChip"
+            android:text="@string/video"
+            app:chipIcon="@drawable/ic_tv" />
+    </com.google.android.material.chip.ChipGroup>
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/items_list"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_below="@id/playlist_filters"
         android:scrollbars="vertical"
         app:layoutManager="LinearLayoutManager"
         tools:listitem="@layout/list_playlist_mini_item" />
+
+    <TextView
+        android:id="@+id/playlist_filter_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/playlist_filters"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:padding="24dp"
+        android:visibility="gone" />
 
     <!--ERROR PANEL-->
     <include

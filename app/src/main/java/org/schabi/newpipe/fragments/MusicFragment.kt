@@ -49,6 +49,8 @@ class MusicFragment : Fragment(R.layout.fragment_music) {
         }
 
         val adapter = LocalItemListAdapter(context)
+        adapter.setQuickEnqueueEnabled(true)
+        adapter.setPlaylistFilter(LocalItemListAdapter.PlaylistFilter.ALL)
         binding.musicPlaylists.adapter = adapter
         adapter.setSelectedListener(object : OnClickGesture<LocalItem>() {
             override fun selected(item: LocalItem) {
@@ -58,7 +60,7 @@ class MusicFragment : Fragment(R.layout.fragment_music) {
                         NavigationHelper.openLocalPlaylistFragment(manager, item.uid, item.name)
                     is PlaylistRemoteEntity -> {
                         if (MissingPluginHelper.interceptIfMissing(requireActivity(), item.serviceId)) return
-                        NavigationHelper.openMusicPlaylistFragment(manager, item.serviceId, item.url, item.name)
+                        NavigationHelper.openMusicPlaylistFragment(manager, item.serviceId, item.url, item.orderingName)
                     }
                 }
             }

@@ -2,6 +2,7 @@ package org.schabi.newpipe.player.music
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import io.reactivex.rxjava3.core.BackpressureStrategy
 import io.reactivex.rxjava3.core.Flowable
@@ -18,7 +19,7 @@ class MusicPlaylists private constructor(val all: List<PlaylistLocalItem>, pins:
     val pinned = all.filter { key(it) in pins }
 
     companion object {
-        private const val KEY = "leadpipe_music_playlist_pins"
+        const val PINS_KEY = "leadpipe_music_playlist_pins"
 
         internal fun key(item: PlaylistLocalItem): String = when (item) {
             is PlaylistMetadataEntry -> "local:${item.uid}"
@@ -27,11 +28,22 @@ class MusicPlaylists private constructor(val all: List<PlaylistLocalItem>, pins:
         }
 
         internal fun read(context: Context): Set<String> =
-            PreferenceManager.getDefaultSharedPreferences(context).getStringSet(KEY, null).orEmpty()
+            PreferenceManager.getDefaultSharedPreferences(context).getStringSet(PINS_KEY, null).orEmpty()
 
         internal fun save(context: Context, items: List<PlaylistLocalItem>) {
-            val selected = items.mapTo(mutableSetOf(), ::key)
-            PreferenceManager.getDefaultSharedPreferences(context).edit().putStringSet(KEY, selected).apply()
+            savePins(context, items.mapTo(mutableSetOf(), ::key))
+        }
+
+        /** A filtered list may omit other pinned playlists. Only change this row's key. */
+        fun toggle(context: Context, item: PlaylistLocalItem) {
+            val pins = read(context).toMutableSet()
+            val id = key(item)
+            if (!pins.add(id)) pins.remove(id)
+            savePins(context, pins)
+        }
+
+        private fun savePins(context: Context, pins: Set<String>) {
+            PreferenceManager.getDefaultSharedPreferences(context).edit { putStringSet(PINS_KEY, pins) }
         }
 
         @JvmStatic
@@ -47,7 +59,7 @@ class MusicPlaylists private constructor(val all: List<PlaylistLocalItem>, pins:
             val preferences = PreferenceManager.getDefaultSharedPreferences(context)
             val selections = Flowable.create<Set<String>>({ emitter ->
                 val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-                    if (key == null || key == KEY) emitter.onNext(read(context))
+                    if (key == null || key == PINS_KEY) emitter.onNext(read(context))
                 }
                 preferences.registerOnSharedPreferenceChangeListener(listener)
                 emitter.setCancellable { preferences.unregisterOnSharedPreferenceChangeListener(listener) }

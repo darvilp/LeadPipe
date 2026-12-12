@@ -24,7 +24,7 @@
 
     <org.schabi.newpipe.views.NewPipeTextView
         android:id="@+id/itemStreamCountView"
-        android:layout_width="45dp"
+        android:layout_width="48dp"
         android:layout_height="match_parent"
         android:layout_alignTop="@id/itemThumbnailView"
         android:layout_alignRight="@id/itemThumbnailView"

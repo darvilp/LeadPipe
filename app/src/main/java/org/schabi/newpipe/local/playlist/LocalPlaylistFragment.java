@@ -965,6 +965,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             return;
         }
 
+        musicPlaylist = MusicPlaylists.isLocalPinned(requireContext(), playlistId);
+        itemListAdapter.setMusicQueue(musicPlaylist);
         itemListAdapter.addItems(result);
         if (itemsListState != null) {
             itemsList.getLayoutManager().onRestoreInstanceState(itemsListState);
@@ -972,7 +974,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
         setStreamCountAndOverallDuration(itemListAdapter.getItemsList());
 
-        musicPlaylist = MusicPlaylists.isLocalPinned(requireContext(), playlistId);
         playlistControlBinding.playlistCtrlPlayAllButton.setOnClickListener(view -> {
             if (musicPlaylist) {
                 MusicMode.playQueue(activity, getPlayQueue(), false);

@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.LocalItem;
+import org.schabi.newpipe.database.playlist.PlaylistLocalItem;
 import org.schabi.newpipe.database.playlist.PlaylistStreamEntry;
 import org.schabi.newpipe.database.stream.StreamStatisticsEntry;
 import org.schabi.newpipe.database.stream.model.StreamStateEntity;
@@ -22,6 +23,7 @@ import org.schabi.newpipe.info_list.ItemViewMode;
 import org.schabi.newpipe.info_list.QuickEnqueue;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.local.holder.*;
+import org.schabi.newpipe.player.music.MusicPlaylists;
 import org.schabi.newpipe.util.*;
 
 import java.time.format.DateTimeFormatter;
@@ -32,6 +34,7 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import static org.schabi.newpipe.util.ThemeHelper.isGrid;
@@ -93,6 +96,29 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
     @Nullable
     private SelectionState selectionState;
     private boolean quickEnqueueEnabled;
+    private boolean musicQueue;
+
+    public enum PlaylistFilter { ALL, MUSIC, VIDEO }
+    // Null on screens that reuse playlist rows for another purpose, e.g. adding a stream.
+    @Nullable
+    private PlaylistFilter playlistFilter;
+
+    public void setMusicQueue(final boolean musicQueue) {
+        this.musicQueue = musicQueue;
+    }
+
+    public void setPlaylistFilter(@NonNull final PlaylistFilter filter) {
+        playlistFilter = filter;
+        filter(currentFilterText);
+    }
+
+    public void refreshPlaylistModes() {
+        if (playlistFilter == PlaylistFilter.ALL) {
+            notifySelectionChanged();
+        } else {
+            filter(currentFilterText);
+        }
+    }
 
     public void setQuickEnqueueEnabled(final boolean enabled) {
         quickEnqueueEnabled = enabled;
@@ -151,20 +177,28 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
         } else {
             holder.itemView.setForeground(null);
         }
+        final PlaylistModeToggle mode = playlistFilter != null
+                && item instanceof PlaylistLocalItem playlist
+                ? new PlaylistModeToggle(playlist, MusicPlaylists.isPinned(
+                        holder.itemView.getContext(), playlist), quickEnqueueEnabled) : null;
+        final boolean music = mode != null && mode.getMusic();
         final QuickEnqueue enqueue = quickEnqueueEnabled ? switch (item) {
             case PlaylistStreamEntry entry -> QuickEnqueue.actionFor(holder.itemView,
-                    entry.getStreamEntity().toStreamInfoItem());
+                    entry.getStreamEntity().toStreamInfoItem(), musicQueue);
             case StreamStatisticsEntry entry -> QuickEnqueue.actionFor(holder.itemView,
                     entry.getStreamEntity().toStreamInfoItem());
             case PlaylistMetadataEntry entry -> QuickEnqueue.actionForLocalPlaylist(holder.itemView,
-                    entry.uid);
+                    entry.uid, music);
             case PlaylistRemoteEntity entry -> QuickEnqueue.actionForPlaylist(holder.itemView,
-                    entry.getServiceId(), entry.getUrl(), false);
+                    entry.getServiceId(), entry.getUrl(), music);
             default -> null;
         } : null;
         if (holder instanceof ComposeLocalItemHolder composeHolder) {
-            composeHolder.setQuickEnqueueAction(enqueue);
+            composeHolder.setRowActions(enqueue, mode);
         } else {
+            if (mode != null) {
+                mode.bind(holder.itemView.findViewById(R.id.itemStreamCountView));
+            }
             QuickEnqueue.bind(holder.itemView, enqueue);
         }
     }
@@ -210,10 +244,12 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
 
         if (index != -1) {
             localItems.remove(index);
-            if(isFilterEnabled){
-                int localIndex = filteredItems.indexOf(data);
+            if (isFilterEnabled) {
+                final int localIndex = filteredItems.indexOf(data);
+                if (localIndex >= 0) {
                     filteredItems.remove(localIndex);
                     notifyItemRemoved(localIndex + (header == null ? 0 : 1));
+                }
             } else {
                 notifyItemRemoved(index + (header != null ? 1 : 0));
             }
@@ -546,57 +582,48 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
         };
     }
 
-    public void filter(String text) {
+    public void filter(final String text) {
         currentFilterText = text;
-        isFilterEnabled = !text.isEmpty();
-        filteredItems.clear();
-        if (text.isEmpty()) {
-            filteredItems.addAll(localItems);
-        } else {
-            for (LocalItem item : localItems) {
-                // cast item to PlaylistStreamEntry or StreamStatisticsEntry
-                if(item instanceof PlaylistStreamEntry) {
-                    if (((PlaylistStreamEntry)item).getStreamEntity().getTitle().toLowerCase().contains(text.toLowerCase())) {
-                        filteredItems.add(item);
-                    } else if (((PlaylistStreamEntry)item).getStreamEntity().getUploader().toLowerCase().contains(text.toLowerCase())) {
-                        filteredItems.add(item);
-                    }
-                } else if (item instanceof PlaylistMetadataEntry) {
-                    if (((PlaylistMetadataEntry) item).name.toLowerCase().contains(text.toLowerCase())) {
-                        filteredItems.add(item);
-                    }
-                } else if (item instanceof PlaylistRemoteEntity) {
-                    final String name = ((PlaylistRemoteEntity) item).getName();
-                    if (name != null && name.toLowerCase().contains(text.toLowerCase())) {
-                        filteredItems.add(item);
-                    }
-                } else if(item instanceof StreamStatisticsEntry) {
-                    if (((StreamStatisticsEntry) item).getStreamEntity().getTitle().toLowerCase().contains(text.toLowerCase())) {
-                        filteredItems.add(item);
-                    } else if (((StreamStatisticsEntry) item).getStreamEntity().getUploader().toLowerCase().contains(text.toLowerCase())) {
-                        filteredItems.add(item);
-                    }
-                }
-            }
-        }
+        reapplyFilter();
         notifyDataSetChanged();
     }
 
     public void clearFilter() {
-        isFilterEnabled = false;
-        currentFilterText = "";
-        filteredItems.clear();
-        filteredItems.addAll(localItems);
-        notifyDataSetChanged();
+        filter("");
     }
 
     private void reapplyFilter() {
-        if (isFilterEnabled && !currentFilterText.isEmpty()) {
-            filter(currentFilterText);
-        } else {
-            filteredItems.clear();
-            filteredItems.addAll(localItems);
+        final boolean byMode = playlistFilter != null && playlistFilter != PlaylistFilter.ALL;
+        final String query = currentFilterText.toLowerCase(Locale.ROOT);
+        isFilterEnabled = byMode || !query.isEmpty();
+        filteredItems.clear();
+        if (!isFilterEnabled) {
+            return;
         }
+        for (final LocalItem item : localItems) {
+            if (byMode && item instanceof PlaylistLocalItem playlist
+                    && MusicPlaylists.isPinned(localItemBuilder.getContext(), playlist)
+                            != (playlistFilter == PlaylistFilter.MUSIC)) {
+                continue;
+            }
+            if (query.isEmpty() || matchesText(item, query)) {
+                filteredItems.add(item);
+            }
+        }
+    }
+
+    private static boolean matchesText(final LocalItem item, final String query) {
+        if (item instanceof PlaylistLocalItem playlist) {
+            final String name = playlist.getOrderingName();
+            return name != null && name.toLowerCase(Locale.ROOT).contains(query);
+        }
+        final var stream = switch (item) {
+            case PlaylistStreamEntry entry -> entry.getStreamEntity();
+            case StreamStatisticsEntry entry -> entry.getStreamEntity();
+            default -> null;
+        };
+        return stream != null && (stream.getTitle().toLowerCase(Locale.ROOT).contains(query)
+                || stream.getUploader().toLowerCase(Locale.ROOT).contains(query));
     }
 
     public void sort(SortMode sortMode) {

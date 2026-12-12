@@ -20,9 +20,11 @@ You can also open Topic channels from regular YouTube search. On channels with a
 
 ## Pin playlists for Music and Android Auto
 
-Choose **Pin playlists to Music and Android Auto** on the Music tab or in the **Bookmarked Playlists** menu. Check any local or bookmarked playlists and tap **OK**. Uncheck a playlist to unpin it without deleting it. Pins follow your saved playlist order.
+Open **Bookmarked Playlists** and tap the **TV** on a playlist thumbnail. It changes to a **music note** and the playlist appears in Music and Android Auto. Tap the note to switch it back to video. Switching keeps the playlist, its tracks and its saved position.
 
-Open a pinned playlist on your phone and choose **Play All** or **Shuffle** to start a Music queue. Adding it to an existing queue keeps that queue’s mode.
+Use **All**, **Music & Auto** or **Video** to filter the list. Name search works within the selected filter. If you change a playlist’s mode and it disappears from the filter, switch to **All** to see it again. To change several playlists at once, choose **Pin playlists to Music and Android Auto** on the Music tab.
+
+On your phone, **Play All**, **Shuffle** and the enqueue shortcut start a Music queue for a playlist marked with a note. Adding tracks to an existing queue keeps that queue’s mode.
 
 On Android Auto, **Music** appears first when you have playable pins. Tap a playlist there to play from the beginning. To pick a track instead, open **Playlists**. Pinned lists come first there too. Head units that request suggestions can also show these shortcuts.
 

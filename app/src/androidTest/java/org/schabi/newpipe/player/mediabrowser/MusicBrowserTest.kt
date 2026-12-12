@@ -136,6 +136,36 @@ class MusicBrowserTest {
     }
 
     @Test
+    fun switchingOnePlaylistUpdatesAutoWithoutChangingOtherPinsOrStartingPlayback() {
+        val localId = db.playlistDAO().insert(PlaylistEntity("Road", "", 0))
+        val remoteId = db.playlistRemoteDAO().insert(
+            PlaylistRemoteEntity(
+                0, "Izintandokazi", "https://www.youtube.com/playlist?list=FLfixture123", "", "Artist", 2L,
+            ),
+        )
+        assertEquals(localId, remoteId)
+        val stream = db.streamDAO().insert(StreamEntity(
+            serviceId = 0, url = track.url, title = "Song",
+            streamType = StreamType.AUDIO_STREAM, duration = 60, uploader = "Artist",
+        ))
+        db.playlistStreamDAO().insert(PlaylistStreamEntity(localId, stream, 0))
+        val lists = MusicPlaylists.observe(context, db).blockingFirst().all
+        val local = lists.single { it !is PlaylistRemoteEntity }
+        val remote = lists.single { it is PlaylistRemoteEntity }
+        instrumentation.runOnMainSync { MusicPlaylists.toggle(context, local) }
+        await { children(ID_MUSIC).singleOrNull()?.description?.title == "Road" }
+        instrumentation.runOnMainSync { MusicPlaylists.toggle(context, remote) }
+        await { children(ID_MUSIC).size == 2 }
+        instrumentation.runOnMainSync { MusicPlaylists.toggle(context, local) }
+        await { children(ID_SUGGESTED).singleOrNull()?.description?.title == "Favorites" }
+        assertEquals(listOf("Favorites", "Road"), children(ID_BOOKMARKS).map { it.description.title })
+        instrumentation.runOnMainSync { MusicPlaylists.toggle(context, remote) }
+        await { children(ID_MUSIC).isEmpty() }
+        assertEquals(2, children(ID_BOOKMARKS).size)
+        assertTrue(starts.isEmpty())
+    }
+
+    @Test
     fun cachedTrackFollowsPlaylistEditsAndCannotPlayADifferentSongAfterRemoval() {
         val playlist = db.playlistDAO().insert(PlaylistEntity("Road", "", 1))
         fun song(name: String) = db.streamDAO().insert(StreamEntity(

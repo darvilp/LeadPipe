@@ -179,6 +179,17 @@
         <item name="android:background">@color/black_bottom_sheet_color</item>
     </style>
 
+    <style name="PlaylistFilterChip" parent="Widget.MaterialComponents.Chip.Choice">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/playlist_filter_foreground</item>
+        <item name="chipBackgroundColor">@color/playlist_filter_background</item>
+        <item name="chipIconTint">@color/playlist_filter_foreground</item>
+        <item name="chipIconSize">18dp</item>
+        <item name="chipIconVisible">true</item>
+        <item name="checkedIconVisible">false</item>
+    </style>
+
     <style name="QuickEnqueueButton">
         <item name="android:layout_width">48dp</item>
         <item name="android:layout_height">48dp</item>

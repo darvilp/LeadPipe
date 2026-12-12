@@ -60,10 +60,11 @@ public final class QuickEnqueue {
         return new QuickEnqueue(playlist::enqueue);
     }
 
-    public static QuickEnqueue actionForLocalPlaylist(final View row, final long playlistId) {
+    public static QuickEnqueue actionForLocalPlaylist(final View row, final long playlistId,
+                                                       final boolean musicQueue) {
         final Context context = row.getContext().getApplicationContext();
         final PlaylistQuickEnqueue playlist = new PlaylistQuickEnqueue(context,
-                PlaylistQuickEnqueue.localTracks(context, playlistId), false);
+                PlaylistQuickEnqueue.localTracks(context, playlistId), musicQueue);
         return new QuickEnqueue(playlist::enqueue);
     }
 
