@@ -7,11 +7,13 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.SystemClock
 import android.view.InputDevice
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.car.app.connection.CarConnection
 import androidx.core.content.ContextCompat
+import androidx.preference.PreferenceManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -36,6 +38,7 @@ import org.schabi.newpipe.extractor.stream.Description
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.stream.VideoStream
+import org.schabi.newpipe.player.helper.AudioPlaybackDiagnostics
 import org.schabi.newpipe.player.helper.PlayerHolder
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
 import org.schabi.newpipe.player.playqueue.DurableQueueStore
@@ -45,6 +48,7 @@ import org.schabi.newpipe.player.playqueue.QueueSnapshot
 import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.InfoCache
 import org.schabi.newpipe.util.KEY_URL
+import org.schabi.newpipe.util.MediaButtonReceiver
 import org.schabi.newpipe.util.NavigationHelper
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -132,6 +136,56 @@ class DurableQueueRestartTest {
     }
 
     @Test
+    fun phoneMediaButtonsResumeAndPauseWithoutAudioFocus() {
+        requireProbe()
+        val player = startOfflineQueue(
+            checkNotNull(PlayQueue.restore(snapshot.copy(originalOrder = null))),
+            PlayerService.PlayerType.AUDIO,
+        )
+        try {
+            assertTrue(player.service is PlayerService)
+            resumeWithMediaButtonWithoutFocus(player)
+            sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
+            await("Media pause reached the phone player", 10_000) { !player.playWhenReady }
+        } finally {
+            onMain { player.service.stopService() }
+        }
+    }
+
+    private fun sendMediaKey(code: Int) = onMain {
+        val intent = Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(context.packageName)
+            .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, code))
+        val receiver = context.packageManager.queryBroadcastReceivers(intent, 0).single()
+        assertEquals(MediaButtonReceiver::class.java.name, receiver.activityInfo.name)
+        MediaButtonReceiver().onReceive(context, intent)
+    }
+
+    private fun resumeWithMediaButtonWithoutFocus(player: Player) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val key = context.getString(R.string.require_audio_focus_key)
+        val original = if (prefs.contains(key)) prefs.getBoolean(key, true) else null
+        try {
+            prefs.edit().putBoolean(key, false).apply()
+            onMain {
+                assertSame(player, App.getApp().carConnectionState.activePlayer)
+                assertFalse(player.playWhenReady)
+            }
+            // The diagnostic buffer can wrap during a longer instrumentation run.
+            fun lastRequest() = AudioPlaybackDiagnostics.copyableTrace().lineSequence()
+                .lastOrNull { "focus request " in it }
+            val before = lastRequest()
+            sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
+            await("Media play reached the paused player", 10_000) { player.isPlaying }
+            val request = checkNotNull(lastRequest())
+            assertTrue(request != before && "focus request skipped by setting" in request)
+        } finally {
+            val restore = prefs.edit()
+            if (original == null) restore.remove(key) else restore.putBoolean(key, original)
+            restore.apply()
+        }
+    }
+
+    @Test
     fun androidAutoDisconnectStopsPlaybackAndSavesTheQueuePosition() {
         requireProbe()
         val carService = ComponentName(context, PlayerServiceForAuto::class.java)
@@ -150,7 +204,7 @@ class DurableQueueRestartTest {
                 connection.onChanged(CarConnection.CONNECTION_TYPE_PROJECTION)
             }
             val service = player.service as PlayerServiceForAuto
-            onMain { player.play() }
+            resumeWithMediaButtonWithoutFocus(player)
             await("The car player is past the restored position") {
                 player.isPlaying && player.currentPosition >= 5200L
             }

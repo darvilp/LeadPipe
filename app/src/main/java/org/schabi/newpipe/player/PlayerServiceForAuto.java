@@ -119,7 +119,8 @@ public final class PlayerServiceForAuto extends MediaBrowserServiceCompat implem
                 }
         );
         sessionConnector.setPlaybackPreparer(mediaBrowserPlaybackPreparer);
-        App.getApp().getCarConnectionState().setCarPlayerStop(this::onCarPlaybackEnded);
+        App.getApp().getCarConnectionState()
+                .setCarPlayer(() -> player, this::onCarPlaybackEnded);
     }
 
     private void createView() {
@@ -216,7 +217,7 @@ public final class PlayerServiceForAuto extends MediaBrowserServiceCompat implem
 
     @Override
     public void onDestroy() {
-        App.getApp().getCarConnectionState().setCarPlayerStop(null);
+        App.getApp().getCarConnectionState().setCarPlayer(null, null);
         if (DEBUG) {
             Log.d(TAG, "destroy() called");
         }

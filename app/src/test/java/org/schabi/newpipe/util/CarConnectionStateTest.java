@@ -18,8 +18,30 @@ public class CarConnectionStateTest {
 
     public CarConnectionStateTest() {
         state.setAndroidAutoEnabled(true);
-        state.setPhonePlayerStop(() -> stops.add("phone"));
-        state.setCarPlayerStop(() -> stops.add("car"));
+        state.setPhonePlayer(null, () -> stops.add("phone"));
+        state.setCarPlayer(null, () -> stops.add("car"));
+    }
+
+    @Test
+    public void mediaKeysOnlyLookUpTheCurrentServiceAndNeverFallBackToTheOldOne() {
+        final List<String> lookups = new ArrayList<>();
+        state.setPhonePlayer(() -> {
+            lookups.add("phone");
+            return null;
+        }, null);
+        state.setCarPlayer(() -> {
+            lookups.add("car");
+            return null;
+        }, null);
+
+        state.getActivePlayer();
+        state.onChanged(CONNECTION_TYPE_PROJECTION);
+        state.getActivePlayer();
+        state.setCarPlayer(null, null);
+        state.getActivePlayer();
+        state.onChanged(CONNECTION_TYPE_NOT_CONNECTED);
+        state.getActivePlayer();
+        assertEquals(List.of("phone", "car", "phone"), lookups);
     }
 
     @Test
@@ -72,8 +94,8 @@ public class CarConnectionStateTest {
 
     @Test
     public void absentServicesAreNotStartedOnAConnectionChange() {
-        state.setPhonePlayerStop(null);
-        state.setCarPlayerStop(null);
+        state.setPhonePlayer(null, null);
+        state.setCarPlayer(null, null);
         state.onChanged(CONNECTION_TYPE_PROJECTION);
         state.onChanged(CONNECTION_TYPE_NOT_CONNECTED);
 

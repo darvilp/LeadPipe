@@ -109,7 +109,8 @@ public class PlayerService extends Service implements PlayerServiceInterface {
 
         ThemeHelper.setTheme(this);
         createView();
-        App.getApp().getCarConnectionState().setPhonePlayerStop(this::stopService);
+        App.getApp().getCarConnectionState()
+                .setPhonePlayer(() -> player, this::stopService);
     }
 
     private void createView() {
@@ -206,7 +207,7 @@ public class PlayerService extends Service implements PlayerServiceInterface {
 
     @Override
     public void onDestroy() {
-        App.getApp().getCarConnectionState().setPhonePlayerStop(null);
+        App.getApp().getCarConnectionState().setPhonePlayer(null, null);
         if (DEBUG) {
             Log.d(TAG, "destroy() called");
         }
