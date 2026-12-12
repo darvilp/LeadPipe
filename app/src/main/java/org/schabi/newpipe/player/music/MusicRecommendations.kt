@@ -4,6 +4,7 @@ import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
@@ -15,7 +16,9 @@ internal object MusicRecommendations {
     private const val MAX_ARTISTS = 5
     private const val MAX_SONGS_PER_SEARCH = 25
 
-    fun artistName(name: String?) = name.orEmpty().trim().removeSuffix(" - Topic").trim()
+    @JvmStatic
+    fun artistName(name: String?): String = YoutubeParsingHelper
+        .normalizeYoutubeChannelName(name.orEmpty().trim()).removeSuffix(" - Topic").trim()
 
     fun artistsForBatch(currentArtist: String, otherItems: List<PlayerMediaItem>): List<String> =
         (sequenceOf(currentArtist) + otherItems.asSequence()
@@ -26,11 +29,11 @@ internal object MusicRecommendations {
             .take(MAX_ARTISTS)
             .toList()
 
-    fun searchSongs(artist: String): Single<List<StreamInfoItem>> {
-        if (artist.isBlank()) return Single.just(emptyList())
+    fun searchSongs(query: String): Single<List<StreamInfoItem>> {
+        if (query.isBlank()) return Single.just(emptyList())
         return Single.defer {
             ExtractorHelper.searchFor(
-                ServiceList.YouTube.serviceId, artist, listOf(MusicMode.filter(MusicMode.SONGS)),
+                ServiceList.YouTube.serviceId, query, listOf(MusicMode.filter(MusicMode.SONGS)),
                 emptyList(),
             )
         }.subscribeOn(Schedulers.io())
@@ -48,6 +51,28 @@ internal object MusicRecommendations {
 
     /** Keep playable tracks in the order returned by YouTube Music's Songs filter. */
     fun songsFromSearch(items: List<InfoItem>): List<StreamInfoItem> =
+        playableSongs(items).take(MAX_SONGS_PER_SEARCH).toList()
+
+    fun songsFromArtist(
+        items: List<InfoItem>,
+        name: String,
+        artistId: String?,
+    ): List<StreamInfoItem> {
+        val artist = artistName(name)
+        return playableSongs(items)
+            .filter { track ->
+                val uploaderId = track.uploaderId
+                if (!artistId.isNullOrBlank() && !uploaderId.isNullOrBlank()) {
+                    artistId == uploaderId
+                } else {
+                    artist.isNotEmpty() && artistName(track.uploaderName).equals(artist, ignoreCase = true)
+                }
+            }
+            .distinctBy { MusicMode.canonicalUrl(it.url) }
+            .toList()
+    }
+
+    fun playableSongs(items: List<InfoItem>): Sequence<StreamInfoItem> =
         items.asSequence()
             .filterIsInstance<StreamInfoItem>()
             .filter { track ->
@@ -55,6 +80,4 @@ internal object MusicRecommendations {
                     (track.streamType == StreamType.VIDEO_STREAM ||
                         track.streamType == StreamType.AUDIO_STREAM)
             }
-            .take(MAX_SONGS_PER_SEARCH)
-            .toList()
 }

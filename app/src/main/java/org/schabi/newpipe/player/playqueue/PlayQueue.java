@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.BackpressureStrategy;
 import io.reactivex.rxjava3.core.Flowable;
-import io.reactivex.rxjava3.subjects.BehaviorSubject;
+import io.reactivex.rxjava3.subjects.PublishSubject;
 
 /**
  * PlayQueue is responsible for keeping track of a list of streams and the index of
@@ -74,7 +74,7 @@ public abstract class PlayQueue implements Serializable {
     private String autoQueuedUuid;
     private boolean musicMode;
 
-    private transient BehaviorSubject<PlayQueueEvent> eventBroadcast;
+    private transient PublishSubject<PlayQueueEvent> eventBroadcast;
     private transient Flowable<PlayQueueEvent> broadcastReceiver;
     private transient boolean disposed = false;
     private transient Removal pendingRemoval;
@@ -82,11 +82,10 @@ public abstract class PlayQueue implements Serializable {
     PlayQueue(final int index, final List<PlayerMediaItem> startWith) {
         streams = new ArrayList<>(startWith);
 
-        if (streams.size() > index) {
-            history.add(streams.get(index));
+        queueIndex = new AtomicInteger(Math.max(0, Math.min(index, streams.size() - 1)));
+        if (!streams.isEmpty()) {
+            history.add(streams.get(getIndex()));
         }
-
-        queueIndex = new AtomicInteger(index);
     }
 
     public synchronized QueueSnapshot snapshot(final long positionMs, final int repeatMode) {
@@ -173,7 +172,8 @@ public abstract class PlayQueue implements Serializable {
      * </p>
      */
     public void init() {
-        eventBroadcast = BehaviorSubject.create();
+        disposed = false;
+        eventBroadcast = PublishSubject.create();
 
         broadcastReceiver = eventBroadcast.toFlowable(BackpressureStrategy.BUFFER)
                 .observeOn(AndroidSchedulers.mainThread())
@@ -262,11 +262,7 @@ public abstract class PlayQueue implements Serializable {
         queueIndex.set(newIndex);
 
         if (oldIndex != newIndex) {
-            final PlayerMediaItem selected = streams.get(newIndex);
-            history.add(selected);
-            if (selected.getUuid().equals(autoQueuedUuid)) {
-                autoQueuedUuid = null;
-            }
+            recordCurrent();
         }
 
         /*
@@ -417,6 +413,20 @@ public abstract class PlayQueue implements Serializable {
         }
     }
 
+    private void recordCurrent() {
+        final PlayerMediaItem current = getItem();
+        if (current == null) {
+            return;
+        }
+        // Once played, a suggestion is part of the user's playback history.
+        if (current.getUuid().equals(autoQueuedUuid)) {
+            autoQueuedUuid = null;
+        }
+        if (history.isEmpty() || !current.equals(history.get(history.size() - 1))) {
+            history.add(current);
+        }
+    }
+
     private void insertInOrder(@NonNull final List<PlayerMediaItem> items, final boolean next) {
         final int index = next ? Math.min(getIndex() + 1, streams.size()) : streams.size();
         if (backup != null) {
@@ -425,6 +435,9 @@ public abstract class PlayQueue implements Serializable {
         }
         streams.addAll(index, items);
         autoQueuedUuid = null;
+        if (index == 0) {
+            recordCurrent();
+        }
         broadcast(new InsertEvent(index, items.size()));
     }
 
@@ -481,6 +494,9 @@ public abstract class PlayQueue implements Serializable {
         }
 
         final int amount = itemList.size();
+        if (amount > 0 && amount == streams.size()) {
+            recordCurrent();
+        }
         broadcast(new AppendEvent(streams.size() - amount, amount));
     }
 
@@ -630,9 +646,6 @@ public abstract class PlayQueue implements Serializable {
         if (currentIndex > removeIndex) {
             queueIndex.decrementAndGet();
 
-        } else if (currentIndex >= size) {
-            queueIndex.set(currentIndex % (size - 1));
-
         } else if (currentIndex == removeIndex && currentIndex == size - 1) {
             queueIndex.set(0);
         }
@@ -647,9 +660,10 @@ public abstract class PlayQueue implements Serializable {
             autoQueuedUuid = null;
         }
 
-        history.remove(streams.remove(removeIndex));
-        if (currentIndex == removeIndex && streams.size() > queueIndex.get()) {
-            history.add(streams.get(queueIndex.get()));
+        streams.remove(removeIndex);
+        history.removeIf(removedItem::equals);
+        if (currentIndex == removeIndex) {
+            recordCurrent();
         }
     }
 
@@ -818,7 +832,7 @@ public abstract class PlayQueue implements Serializable {
      * <p>
      * This method first backs up the existing play queue and item being played. Then a newly
      * shuffled play queue will be generated along with currently playing item placed at the
-     * beginning of the queue. This item will also be added to the history.
+     * beginning of the queue.
      * </p>
      * <p>
      * Will emit a {@link ReorderEvent} if shuffled.
@@ -845,8 +859,6 @@ public abstract class PlayQueue implements Serializable {
         streams.remove(currentItem);
         streams.add(0, currentItem);
         queueIndex.set(0);
-
-        history.add(currentItem);
 
         broadcast(new ReorderEvent(originalIndex, 0));
     }
@@ -877,9 +889,6 @@ public abstract class PlayQueue implements Serializable {
         } else {
             queueIndex.set(0);
         }
-        if (streams.size() > queueIndex.get()) {
-            history.add(streams.get(queueIndex.get()));
-        }
 
         broadcast(new ReorderEvent(originIndex, queueIndex.get()));
     }
@@ -893,16 +902,15 @@ public abstract class PlayQueue implements Serializable {
      * @return true if history is not empty and the item can be played
      * */
     public synchronized boolean previous() {
-        if (history.size() <= 1) {
-            return false;
+        while (history.size() > 1) {
+            history.remove(history.size() - 1);
+            final int previousIndex = indexOf(history.get(history.size() - 1));
+            if (previousIndex >= 0 && previousIndex != getIndex()) {
+                setIndex(previousIndex);
+                return true;
+            }
         }
-
-        history.remove(history.size() - 1);
-
-        final PlayerMediaItem last = history.remove(history.size() - 1);
-        setIndex(indexOf(last));
-
-        return true;
+        return false;
     }
 
     /*

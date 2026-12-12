@@ -248,6 +248,7 @@ public final class Player {
 
     private PlayerDataSource dataSource;
     @Nullable private final BufferAheadSession bufferAhead;
+    private final Timeline.Window nextBufferWindow = new Timeline.Window();
 
 
 
@@ -357,7 +358,6 @@ public final class Player {
 
 
         audioReactor = new AudioReactor(context, simpleExoPlayer);
-        setupMediaSession();
 
         broadcastReceiverController.register();
 
@@ -419,6 +419,7 @@ public final class Player {
     //region Destroy and recovery
 
     void destroyPlayer() {
+        thumbnailController.clearThumbnail();
         if (bufferAhead != null) {
             bufferAhead.invalidate();
         }
@@ -454,6 +455,7 @@ public final class Player {
         if (mediaSessionManager != null) {
             mediaSessionManager.dispose();
             mediaSessionManager = null;
+            playerMediaSession = null;
         }
 
         queueController.disposeAdapters();
@@ -480,8 +482,6 @@ public final class Player {
 
         historyController.clear();
         progressController.stopProgressLoop();
-        PicassoHelper.cancelTag(PicassoHelper.PLAYER_THUMBNAIL_TAG); // cancel thumbnail loading
-
         if (binding != null) {
             binding.endScreen.setImageBitmap(null);
         }
@@ -894,6 +894,7 @@ public final class Player {
 
     void clearCurrentMediaItems() {
         metadataController.clearCurrentMediaItems();
+        thumbnailController.clearThumbnail();
     }
 
     void setCurrentItem(@Nullable final PlayerMediaItem item) {
@@ -984,6 +985,11 @@ public final class Player {
                   @NonNull final com.google.android.exoplayer2.Player.Events events) {
         updateBufferAheadWindow();
         metadataController.onEvents(exoPlayer, events);
+        if (events.containsAny(ExoPlayer.EVENT_IS_PLAYING_CHANGED,
+                ExoPlayer.EVENT_PLAYBACK_PARAMETERS_CHANGED, ExoPlayer.EVENT_REPEAT_MODE_CHANGED)
+                && !exoPlayerIsNull() && binding != null) {
+            transportController.updatePlaybackEndTime(exoPlayer.getCurrentPosition());
+        }
     }
 
     void onTracksChanged(@NonNull final Tracks tracks) {
@@ -1323,14 +1329,15 @@ public final class Player {
                 || item.equals(sourceController.getSourceSwitchRecoveryItem()))
                 && recoveryPosition != PlayQueue.RECOVERY_UNSET
                 ? recoveryPosition : 0;
+        final boolean audioOnly = isAudioOnly && !sourceController.keepSabrVideo(info);
         if (bufferAhead == null) {
-            return sourceResolver.resolve(playerType, isAudioOnly, info, initialPositionMs,
+            return sourceResolver.resolve(playerType, audioOnly, info, initialPositionMs,
                     startupTraceId);
         }
         final BufferAheadSession.Source scope = bufferAhead.source(item.getUuid(),
                 !StreamTypeUtil.isLiveStream(info.getStreamType()) && info.getDuration() > 0);
         final MediaSource resolved = dataSource.withBufferAheadSource(scope,
-                () -> sourceResolver.resolve(playerType, isAudioOnly, info, initialPositionMs,
+                () -> sourceResolver.resolve(playerType, audioOnly, info, initialPositionMs,
                         startupTraceId));
         return resolved == null ? null : scope.wrap(resolved);
     }
@@ -1339,15 +1346,20 @@ public final class Player {
         if (bufferAhead == null || playQueue == null || exoPlayerIsNull()) {
             return;
         }
+        final PlayQueueAdapter adapter = getPlayQueueAdapter();
         final PlayerMediaItem current = playQueue.getItem();
         if (current == null) {
             bufferAhead.setWindow(null, null, false);
+            if (adapter != null) {
+                adapter.setNextBuffer(C.INDEX_UNSET, 0);
+            }
             return;
         }
         final MediaItem playing = simpleExoPlayer.getCurrentMediaItem();
         final boolean sameItem = playing != null && current.getUuid().equals(playing.mediaId);
-        final PlayerMediaItem next = sameItem && getRepeatMode() != RepeatMode.ONE
-                ? playQueue.getItem(simpleExoPlayer.getNextMediaItemIndex()) : null;
+        final int nextIndex = sameItem && getRepeatMode() != RepeatMode.ONE
+                ? simpleExoPlayer.getNextMediaItemIndex() : C.INDEX_UNSET;
+        final PlayerMediaItem next = playQueue.getItem(nextIndex);
         final boolean complete = sameItem && isCurrentFullyBuffered();
         if (bufferAhead.setWindow(current.getUuid(), next == null ? null : next.getUuid(), complete)) {
             if (complete && next != null && bufferAhead.canExtendCurrent(current.getUuid())) {
@@ -1357,6 +1369,18 @@ public final class Player {
             if (playQueueManager != null) {
                 playQueueManager.requestSourceLoad();
             }
+        }
+        if (adapter != null) {
+            int percent = 0;
+            if (complete && next != null) {
+                // The player timeline can briefly lag behind a queue edit. Match the slot ID.
+                simpleExoPlayer.getCurrentTimeline().getWindow(nextIndex, nextBufferWindow);
+                percent = bufferAhead.nextBufferPercent(nextBufferWindow.mediaItem.mediaId,
+                        nextBufferWindow.getDurationMs(),
+                        simpleExoPlayer.getDuration() - simpleExoPlayer.getCurrentPosition(),
+                        simpleExoPlayer.getTotalBufferedDuration());
+            }
+            adapter.setNextBuffer(nextIndex, percent);
         }
     }
 

@@ -2,6 +2,7 @@ package org.schabi.newpipe.player.playqueue;
 
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
@@ -38,6 +39,7 @@ public class PlayQueueItemHolder extends RecyclerView.ViewHolder {
     final TextView itemAdditionalDetailsView;
 
     public final ImageView itemThumbnailView;
+    private final ProgressBar bufferBar;
     final ImageView itemHandle;
 
     public final View itemRoot;
@@ -49,6 +51,12 @@ public class PlayQueueItemHolder extends RecyclerView.ViewHolder {
         itemDurationView = v.findViewById(R.id.itemDurationView);
         itemAdditionalDetailsView = v.findViewById(R.id.itemAdditionalDetails);
         itemThumbnailView = v.findViewById(R.id.itemThumbnailView);
+        bufferBar = v.findViewById(R.id.itemBufferBar);
         itemHandle = v.findViewById(R.id.itemHandle);
+    }
+
+    void setBufferPercent(final int percent) {
+        bufferBar.setProgress(percent);
+        bufferBar.setVisibility(percent > 0 ? View.VISIBLE : View.GONE);
     }
 }

@@ -7,6 +7,48 @@ import org.junit.Test
 
 class BufferAheadSessionTest {
     @Test
+    fun nextBufferIsThePlayableTimeBeyondTheCurrentItem() {
+        val session = BufferAheadSession(512 * MIB)
+        session.source("current", true).registerCacheable()
+        session.source("next", true).registerCacheable()
+        session.setWindow("current", "next", complete = true)
+
+        assertEquals(0, session.nextBufferPercent("next", 60_000, 20_000, 20_000))
+        assertEquals(1, session.nextBufferPercent("next", 60_000, 20_000, 20_250))
+        assertEquals(25, session.nextBufferPercent("next", 60_000, 20_000, 35_000))
+        assertEquals(25, session.nextBufferPercent("next", 60_000, 10_000, 25_000))
+        assertEquals(100, session.nextBufferPercent("next", 60_000, 10_000, 71_000))
+        assertEquals(0, session.nextBufferPercent("next", -1, 10_000, 25_000))
+    }
+
+    @Test
+    fun nextBufferRequiresAnEligibleMatchingWindowEvenAfterQueueEditsAndSeeks() {
+        val session = BufferAheadSession(512 * MIB)
+        session.source("current", true).registerCacheable()
+        session.source("next", true).registerCacheable()
+        session.source("replacement", true).registerCacheable()
+        session.source("live", false).registerCacheable()
+
+        fun percent(id: String) = session.nextBufferPercent(id, 10_000, 2_000, 7_000)
+        session.setWindow("current", "next", complete = true)
+        assertEquals(50, percent("next"))
+        session.setWindow("current", "next", complete = false)
+        assertEquals(0, percent("next"))
+        session.setWindow("current", "replacement", complete = true)
+        assertEquals(0, percent("next"))
+        assertEquals(50, percent("replacement"))
+        session.setWindow("current", "current", complete = true)
+        assertEquals(0, percent("current"))
+        session.setWindow("current", "live", complete = true)
+        assertEquals(0, percent("live"))
+        session.setWindow("live", "next", complete = true)
+        assertEquals(0, percent("next"))
+        session.source("next", true).registerUncacheable()
+        session.setWindow("current", "next", complete = true)
+        assertEquals(0, percent("next"))
+    }
+
+    @Test
     fun currentLoadingStopsAtTheTimeOrDeviceMemoryLimit() {
         val session = BufferAheadSession(128 * MIB)
         val current = session.source("current", true).apply { registerCacheable() }

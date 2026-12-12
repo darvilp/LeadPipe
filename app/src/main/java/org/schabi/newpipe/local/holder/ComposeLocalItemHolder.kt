@@ -15,6 +15,7 @@ import org.schabi.newpipe.info_list.QuickEnqueue
 import org.schabi.newpipe.info_list.buildLocalItemState
 import org.schabi.newpipe.info_list.ItemViewMode
 import org.schabi.newpipe.local.LocalItemBuilder
+import org.schabi.newpipe.local.PlaylistModeToggle
 import org.schabi.newpipe.local.history.HistoryRecordManager
 import org.schabi.newpipe.util.ThemeHelper
 import java.time.format.DateTimeFormatter
@@ -37,9 +38,11 @@ class ComposeLocalItemHolder(
 
     private val composeView = itemView as ComposeView
     private val quickEnqueueAction = mutableStateOf<QuickEnqueue?>(null)
+    private val playlistMode = mutableStateOf<PlaylistModeToggle?>(null)
 
-    fun setQuickEnqueueAction(action: QuickEnqueue?) {
+    fun setRowActions(action: QuickEnqueue?, mode: PlaylistModeToggle?) {
         quickEnqueueAction.value = action
+        playlistMode.value = mode
     }
 
     override fun updateFromItem(
@@ -51,7 +54,7 @@ class ComposeLocalItemHolder(
         composeView.setContent {
             PipePipeComposeTheme(composeView.context) {
                 CommonItem(
-                    state = state,
+                    state = state.copy(playlistMode = playlistMode.value),
                     isGridLayout = ThemeHelper.isGrid(itemViewMode),
                     isCardLayout = itemViewMode == ItemViewMode.CARD,
                     showDragHandle = showDragHandle,

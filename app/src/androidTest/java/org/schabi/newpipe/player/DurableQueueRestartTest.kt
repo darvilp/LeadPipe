@@ -7,16 +7,20 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.SystemClock
 import android.view.InputDevice
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.car.app.connection.CarConnection
 import androidx.core.content.ContextCompat
+import androidx.preference.PreferenceManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.google.android.exoplayer2.Player as PlaybackPlayer
 import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.navigation.NavigationView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -34,17 +38,22 @@ import org.schabi.newpipe.extractor.stream.Description
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.stream.VideoStream
+import org.schabi.newpipe.player.helper.AudioPlaybackDiagnostics
 import org.schabi.newpipe.player.helper.PlayerHolder
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
+import org.schabi.newpipe.player.playqueue.DurableQueueStore
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.QueueFile
 import org.schabi.newpipe.player.playqueue.QueueSnapshot
 import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.InfoCache
 import org.schabi.newpipe.util.KEY_URL
+import org.schabi.newpipe.util.MediaButtonReceiver
 import org.schabi.newpipe.util.NavigationHelper
 import java.io.File
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 
 /** Run seed, force-stop/reboot, then restore on an isolated emulator. */
 @RunWith(AndroidJUnit4::class)
@@ -127,6 +136,56 @@ class DurableQueueRestartTest {
     }
 
     @Test
+    fun phoneMediaButtonsResumeAndPauseWithoutAudioFocus() {
+        requireProbe()
+        val player = startOfflineQueue(
+            checkNotNull(PlayQueue.restore(snapshot.copy(originalOrder = null))),
+            PlayerService.PlayerType.AUDIO,
+        )
+        try {
+            assertTrue(player.service is PlayerService)
+            resumeWithMediaButtonWithoutFocus(player)
+            sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
+            await("Media pause reached the phone player", 10_000) { !player.playWhenReady }
+        } finally {
+            onMain { player.service.stopService() }
+        }
+    }
+
+    private fun sendMediaKey(code: Int) = onMain {
+        val intent = Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(context.packageName)
+            .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, code))
+        val receiver = context.packageManager.queryBroadcastReceivers(intent, 0).single()
+        assertEquals(MediaButtonReceiver::class.java.name, receiver.activityInfo.name)
+        MediaButtonReceiver().onReceive(context, intent)
+    }
+
+    private fun resumeWithMediaButtonWithoutFocus(player: Player) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val key = context.getString(R.string.require_audio_focus_key)
+        val original = if (prefs.contains(key)) prefs.getBoolean(key, true) else null
+        try {
+            prefs.edit().putBoolean(key, false).apply()
+            onMain {
+                assertSame(player, App.getApp().carConnectionState.activePlayer)
+                assertFalse(player.playWhenReady)
+            }
+            // The diagnostic buffer can wrap during a longer instrumentation run.
+            fun lastRequest() = AudioPlaybackDiagnostics.copyableTrace().lineSequence()
+                .lastOrNull { "focus request " in it }
+            val before = lastRequest()
+            sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
+            await("Media play reached the paused player", 10_000) { player.isPlaying }
+            val request = checkNotNull(lastRequest())
+            assertTrue(request != before && "focus request skipped by setting" in request)
+        } finally {
+            val restore = prefs.edit()
+            if (original == null) restore.remove(key) else restore.putBoolean(key, original)
+            restore.apply()
+        }
+    }
+
+    @Test
     fun androidAutoDisconnectStopsPlaybackAndSavesTheQueuePosition() {
         requireProbe()
         val carService = ComponentName(context, PlayerServiceForAuto::class.java)
@@ -145,7 +204,11 @@ class DurableQueueRestartTest {
                 connection.onChanged(CarConnection.CONNECTION_TYPE_PROJECTION)
             }
             val service = player.service as PlayerServiceForAuto
-            onMain { player.play() }
+            onMain {
+                assertEquals(service.mediaSession.sessionToken,
+                    checkNotNull(player.mediaSessionManager).sessionToken)
+            }
+            resumeWithMediaButtonWithoutFocus(player)
             await("The car player is past the restored position") {
                 player.isPlaying && player.currentPosition >= 5200L
             }
@@ -166,6 +229,118 @@ class DurableQueueRestartTest {
         } finally {
             onMain { connection.onChanged(CarConnection.CONNECTION_TYPE_NOT_CONNECTED) }
         }
+    }
+
+    @Test
+    fun drawerRestoresTheSavedQueueWithoutStartingPlayback() {
+        requireProbe()
+        val expected = snapshot.copy(musicMode = true)
+        val writesFinished = CountDownLatch(1)
+        DurableQueueStore.afterPendingWrites { writesFinished.countDown() }
+        assertTrue(writesFinished.await(5, TimeUnit.SECONDS))
+        assertTrue(file.write(expected))
+        cacheMedia()
+        launchMain(launcher = false)
+
+        try {
+            val queueTitle = context.getString(R.string.title_activity_play_queue)
+            onMain {
+                val main = ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(Stage.RESUMED).filterIsInstance<MainActivity>().single()
+                val menu = main.findViewById<NavigationView>(R.id.drawer_layout).menu
+                val queueItem = (0 until menu.size()).map(menu::getItem)
+                    .single { it.title.toString() == queueTitle }
+                assertTrue(menu.performIdentifierAction(queueItem.itemId, 0))
+            }
+            var screen: PlayQueueActivity? = null
+            await("Drawer opens the queue screen", 15_000) {
+                screen = ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(Stage.RESUMED).filterIsInstance<PlayQueueActivity>()
+                    .firstOrNull()
+                screen != null
+            }
+            val queueScreen = checkNotNull(screen)
+            await("Queue screen offers to restore the saved queue", 15_000) {
+                queueScreen.findViewById<View>(R.id.restore_saved_queue).isShown
+            }
+            onMain {
+                assertNull(queueScreen.player?.playQueue)
+                assertTrue(queueScreen.findViewById<View>(R.id.restore_saved_queue).performClick())
+            }
+            await("The saved Music queue is attached and paused at its saved position") {
+                val player = queueScreen.player ?: return@await false
+                player.isPrepared && player.currentPosition == expected.positionMs &&
+                    !player.playWhenReady && player.playQueue?.isMusicMode == true &&
+                    player.playQueue?.ids() == expected.entries.map { it.uuid } &&
+                    player.repeatMode == RepeatMode.ALL && player.playQueue?.isShuffled == true &&
+                    queueScreen.findViewById<View>(R.id.play_queue).isShown
+            }
+        } finally {
+            onMain {
+                PlayerHolder.getInstance().player?.service?.stopService()
+                ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                    .filterIsInstance<PlayQueueActivity>().forEach { it.finish() }
+            }
+        }
+    }
+
+    @Test
+    fun miniPlayerCloseKeepsTheQueueAndHoldingCloseCanClearIt() {
+        requireProbe()
+        val expected = snapshot.copy(originalOrder = null)
+        val firstPlayer = startOfflineQueue(checkNotNull(PlayQueue.restore(expected)),
+            PlayerService.PlayerType.AUDIO)
+        val closeButton = awaitMiniPlayerClose()
+        onMain { assertTrue(closeButton.performClick()) }
+        await("Tapping close stops playback and retains the queue") {
+            PlayerHolder.getInstance().player !== firstPlayer && file.read()?.let {
+                it.selectedId == expected.selectedId && it.entries.map { entry -> entry.uuid } ==
+                    expected.entries.map { entry -> entry.uuid }
+            } == true
+        }
+
+        val player = startOfflineQueue(checkNotNull(PlayQueue.restore(expected)),
+            PlayerService.PlayerType.AUDIO)
+        val reopenedClose = awaitMiniPlayerClose()
+        onMain { assertTrue(reopenedClose.performLongClick()) }
+        clickClearDialogButton(android.R.string.cancel)
+        onMain {
+            assertSame(player, PlayerHolder.getInstance().player)
+            assertTrue(reopenedClose.performLongClick())
+        }
+        clickClearDialogButton(R.string.clear)
+        await("Holding close and confirming clears the durable queue") {
+            PlayerHolder.getInstance().player == null && file.read() == QueueSnapshot.EMPTY
+        }
+    }
+
+    private fun awaitMiniPlayerClose(): View {
+        var close: View? = null
+        await("Mini-player close button is visible") {
+            close = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                .filterIsInstance<MainActivity>().singleOrNull()
+                ?.findViewById(R.id.overlay_close_button)
+            close?.isShown == true && close?.isClickable == true
+        }
+        return checkNotNull(close)
+    }
+
+    private fun clickClearDialogButton(label: Int) {
+        val automation = instrumentation.uiAutomation
+        val title = context.getString(R.string.play_queue_stop_and_clear)
+        val text = context.getString(label)
+        val deadline = SystemClock.elapsedRealtime() + 10_000
+        do {
+            val root = automation.rootInActiveWindow
+            if (root?.findAccessibilityNodeInfosByText(title)?.isNotEmpty() == true) {
+                val button = root.findAccessibilityNodeInfosByText(text).firstOrNull {
+                    it.isClickable && text.equals(it.text?.toString(), ignoreCase = true)
+                }
+                if (button?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
+            }
+            SystemClock.sleep(100)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        throw AssertionError("Couldn't click $text in the queue clear confirmation")
     }
 
     @Test
@@ -329,6 +504,46 @@ class DurableQueueRestartTest {
         }
     }
 
+    @Test
+    fun theInlineQueueOpensTheFullQueueWithoutReplacingPlayback() {
+        requireProbe()
+        val expected = snapshot.copy(originalOrder = null)
+        val player = startOfflineQueue(checkNotNull(PlayQueue.restore(expected)),
+            PlayerService.PlayerType.AUDIO)
+        try {
+            onMain {
+                val main = ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(Stage.RESUMED).filterIsInstance<MainActivity>().single()
+                NavigationHelper.switchPlayerMode(main, player, PlayerService.PlayerType.VIDEO, false)
+            }
+            await("Main player is attached to the expanded details") {
+                player.videoPlayerSelected() && player.parentActivity?.let(::detailsAreExpanded) == true
+            }
+            val queue = onMain { checkNotNull(player.playQueue) }
+            val engine = onMain { player.simpleExoPlayer }
+            onMain { player.queueController.onQueueClicked() }
+            await("The inline queue offers to open the full queue") {
+                player.binding.itemsListOpenFullQueue.isShown
+            }
+            onMain { assertTrue(player.binding.itemsListOpenFullQueue.performClick()) }
+            await("The inline shortcut opens the full queue for the same player") {
+                ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                    .filterIsInstance<PlayQueueActivity>().any { it.player === player }
+            }
+            onMain {
+                assertSame(queue, player.playQueue)
+                assertSame(engine, player.simpleExoPlayer)
+                assertFalse(player.playWhenReady)
+            }
+        } finally {
+            onMain {
+                player.service.stopService()
+                ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                    .filterIsInstance<PlayQueueActivity>().forEach { it.finish() }
+            }
+        }
+    }
+
     private fun tap(view: View, offset: View.() -> Pair<Int, Int>) {
         val (x, y) = onMain {
             val location = IntArray(2).also(view::getLocationOnScreen)
@@ -433,8 +648,8 @@ class DurableQueueRestartTest {
         return task.get()
     }
 
-    private fun await(message: String, condition: () -> Boolean) {
-        val deadline = SystemClock.elapsedRealtime() + 120_000
+    private fun await(message: String, timeoutMs: Long = 120_000, condition: () -> Boolean) {
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
         do {
             var ready = false
             instrumentation.runOnMainSync { ready = condition() }

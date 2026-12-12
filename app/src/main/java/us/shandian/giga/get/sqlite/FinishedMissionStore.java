@@ -94,32 +94,28 @@ public class FinishedMissionStore extends SQLiteOpenHelper {
 
             db.execSQL(MISSIONS_CREATE_TABLE);
 
-            Cursor cursor = db.query(MISSIONS_TABLE_NAME_v2, null, null,
-                    null, null, null, KEY_TIMESTAMP);
-
-            int count = cursor.getCount();
-            if (count > 0) {
-                db.beginTransaction();
+            // SQLiteOpenHelper runs onUpgrade in a transaction. Let a failed insert roll it
+            // back instead of dropping the old history after a partial copy.
+            try (Cursor cursor = db.query(MISSIONS_TABLE_NAME_v2, null, null,
+                    null, null, null, KEY_TIMESTAMP)) {
+                final int source = cursor.getColumnIndexOrThrow(KEY_SOURCE);
+                final int done = cursor.getColumnIndexOrThrow(KEY_DONE);
+                final int timestamp = cursor.getColumnIndexOrThrow(KEY_TIMESTAMP);
+                final int kind = cursor.getColumnIndexOrThrow(KEY_KIND);
+                final int location = cursor.getColumnIndexOrThrow(KEY_LOCATION);
+                final int name = cursor.getColumnIndexOrThrow(KEY_NAME);
                 while (cursor.moveToNext()) {
                     ContentValues values = new ContentValues();
-                    values.put(KEY_SOURCE, cursor.getString(cursor.getColumnIndex(KEY_SOURCE)));
-                    values.put(KEY_DONE, cursor.getString(cursor.getColumnIndex(KEY_DONE)));
-                    values.put(KEY_TIMESTAMP, cursor.getLong(cursor.getColumnIndex(KEY_TIMESTAMP)));
-                    values.put(KEY_KIND, cursor.getString(cursor.getColumnIndex(KEY_KIND)));
-                    values.put(KEY_PATH, Uri.fromFile(
-                            new File(
-                                    cursor.getString(cursor.getColumnIndex(KEY_LOCATION)),
-                                    cursor.getString(cursor.getColumnIndex(KEY_NAME))
-                            )
-                    ).toString());
-
-                    db.insert(FINISHED_TABLE_NAME, null, values);
+                    values.put(KEY_SOURCE, cursor.getString(source));
+                    values.put(KEY_DONE, cursor.getLong(done));
+                    values.put(KEY_TIMESTAMP, cursor.getLong(timestamp));
+                    // Version 2 had no kind column. The new table requires a non-null value.
+                    values.put(KEY_KIND, cursor.isNull(kind) ? "?" : cursor.getString(kind));
+                    values.put(KEY_PATH, Uri.fromFile(new File(cursor.getString(location),
+                            cursor.getString(name))).toString());
+                    db.insertOrThrow(FINISHED_TABLE_NAME, null, values);
                 }
-                db.setTransactionSuccessful();
-                db.endTransaction();
             }
-
-            cursor.close();
             db.execSQL("DROP TABLE " + MISSIONS_TABLE_NAME_v2);
         }
     }
@@ -141,7 +137,7 @@ public class FinishedMissionStore extends SQLiteOpenHelper {
     }
 
     private FinishedMission getMissionFromCursor(Cursor cursor) {
-        String kind = Objects.requireNonNull(cursor).getString(cursor.getColumnIndex(KEY_KIND));
+        String kind = cursor.getString(cursor.getColumnIndexOrThrow(KEY_KIND));
         if (kind == null || kind.isEmpty()) kind = "?";
 
         String path = cursor.getString(cursor.getColumnIndexOrThrow(KEY_PATH));
@@ -170,18 +166,14 @@ public class FinishedMissionStore extends SQLiteOpenHelper {
 
     public ArrayList<FinishedMission> loadFinishedMissions() {
         SQLiteDatabase database = getReadableDatabase();
-        Cursor cursor = database.query(FINISHED_TABLE_NAME, null, null,
-                null, null, null, KEY_TIMESTAMP + " DESC");
-
-        int count = cursor.getCount();
-        if (count == 0) return new ArrayList<>(1);
-
-        ArrayList<FinishedMission> result = new ArrayList<>(count);
-        while (cursor.moveToNext()) {
-            result.add(getMissionFromCursor(cursor));
+        try (Cursor cursor = database.query(FINISHED_TABLE_NAME, null, null,
+                null, null, null, KEY_TIMESTAMP + " DESC")) {
+            ArrayList<FinishedMission> result = new ArrayList<>(cursor.getCount());
+            while (cursor.moveToNext()) {
+                result.add(getMissionFromCursor(cursor));
+            }
+            return result;
         }
-
-        return result;
     }
 
     public void addFinishedMission(DownloadMission downloadMission) {

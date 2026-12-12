@@ -30,6 +30,7 @@ import org.schabi.newpipe.database.feed.model.FeedGroupEntity;
 import org.schabi.newpipe.download.DownloadActivity;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
+import org.schabi.newpipe.extractor.channel.ChannelInfoItem;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.Stream;
@@ -419,16 +420,17 @@ public final class NavigationHelper {
 
     public static void openMusicSearchFragment(final FragmentManager fragmentManager,
                                                final String initialFilter) {
-        openMusicSearchFragment(fragmentManager, initialFilter, "");
+        defaultTransaction(fragmentManager)
+                .replace(R.id.fragment_holder, SearchFragment.getMusicInstance(initialFilter, ""))
+                .addToBackStack(SEARCH_FRAGMENT_TAG)
+                .commit();
     }
 
-    public static void openMusicSearchFragment(final FragmentManager fragmentManager,
-                                               final String initialFilter,
-                                               final String initialQuery) {
+    public static void openMusicArtist(final FragmentManager fragmentManager,
+                                       final ChannelInfoItem artist) {
         defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder,
-                        SearchFragment.getMusicInstance(initialFilter, initialQuery))
-                .addToBackStack(SEARCH_FRAGMENT_TAG)
+                .replace(R.id.fragment_holder, ChannelFragment.getMusicInstance(artist))
+                .addToBackStack(null)
                 .commit();
     }
 

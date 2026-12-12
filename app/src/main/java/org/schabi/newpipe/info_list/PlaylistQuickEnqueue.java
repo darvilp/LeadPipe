@@ -1,24 +1,17 @@
 package org.schabi.newpipe.info_list;
 
-import static org.schabi.newpipe.extractor.ListExtractor.ITEM_COUNT_INFINITE;
-
 import android.content.Context;
 import android.util.Log;
 import android.widget.Toast;
 
 import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
-import org.schabi.newpipe.extractor.ListExtractor.InfoItemsPage;
-import org.schabi.newpipe.extractor.Page;
-import org.schabi.newpipe.extractor.playlist.PlaylistInfo;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
-import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -73,30 +66,6 @@ final class PlaylistQuickEnqueue {
         loading = false;
         Log.w(TAG, "Playlist enqueue failed", error);
         Toast.makeText(context, R.string.playlist_enqueue_failed, Toast.LENGTH_SHORT).show();
-    }
-
-    static Single<List<StreamInfoItem>> remoteTracks(final int serviceId, final String url) {
-        return Single.create(emitter -> {
-            try {
-                final PlaylistInfo playlist =
-                        ExtractorHelper.getPlaylistInfo(serviceId, url, false).blockingGet();
-                final List<StreamInfoItem> items = new ArrayList<>(playlist.getRelatedItems());
-                // An endless mix is only a finite batch when we stop after its first page.
-                if (playlist.getStreamCount() != ITEM_COUNT_INFINITE) {
-                    Page next = playlist.getNextPage();
-                    while (Page.isValid(next) && !emitter.isDisposed()) {
-                        final InfoItemsPage<StreamInfoItem> page = ExtractorHelper
-                                .getMorePlaylistItems(serviceId, playlist.getUrl(), next)
-                                .blockingGet();
-                        items.addAll(page.getItems());
-                        next = page.getNextPage();
-                    }
-                }
-                emitter.onSuccess(items);
-            } catch (final Exception error) {
-                emitter.tryOnError(error);
-            }
-        });
     }
 
     static Single<List<StreamInfoItem>> localTracks(final Context context, final long playlistId) {

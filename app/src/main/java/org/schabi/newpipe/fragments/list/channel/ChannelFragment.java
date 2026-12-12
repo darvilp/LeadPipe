@@ -16,6 +16,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
 import androidx.preference.PreferenceManager;
 
 import com.google.android.material.tabs.TabLayout;
@@ -29,6 +30,7 @@ import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.channel.ChannelInfo;
+import org.schabi.newpipe.extractor.channel.ChannelInfoItem;
 import org.schabi.newpipe.extractor.exceptions.ContentNotSupportedException;
 import org.schabi.newpipe.extractor.linkhandler.ChannelTabs;
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
@@ -38,6 +40,8 @@ import org.schabi.newpipe.fragments.BaseStateFragment;
 import org.schabi.newpipe.fragments.detail.TabAdapter;
 import org.schabi.newpipe.local.feed.notifications.NotificationHelper;
 import org.schabi.newpipe.local.subscription.SubscriptionManager;
+import org.schabi.newpipe.player.music.ArtistAlbums;
+import org.schabi.newpipe.player.music.MusicMode;
 import org.schabi.newpipe.util.ChannelTabHelper;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.ExtractorHelper;
@@ -87,6 +91,15 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                               final String name) {
         final ChannelFragment instance = new ChannelFragment();
         instance.setInitialData(serviceId, url, name);
+        return instance;
+    }
+
+    public static ChannelFragment getMusicInstance(final ChannelInfoItem artist) {
+        final ChannelFragment instance = getInstance(artist.getServiceId(),
+                ArtistAlbums.channelUrl(artist), artist.getName());
+        final Bundle args = new Bundle();
+        args.putBoolean(MusicMode.ARG_ENABLED, true);
+        instance.setArguments(args);
         return instance;
     }
 
@@ -180,6 +193,9 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                                     @NonNull final MenuInflater inflater) {
         super.onCreateOptionsMenu(menu, inflater);
         inflater.inflate(R.menu.menu_channel, menu);
+        if (isMusicArtist()) {
+            inflater.inflate(R.menu.menu_music_search, menu);
+        }
 
         if (DEBUG) {
             Log.d(TAG, "onCreateOptionsMenu() called with: "
@@ -193,7 +209,9 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
 
     @Override
     public boolean onOptionsItemSelected(final MenuItem item) {
-        if (item.getItemId() == R.id.menu_item_notify) {
+        if (item.getItemId() == R.id.action_music_queue) {
+            MusicMode.openQueue(requireContext());
+        } else if (item.getItemId() == R.id.menu_item_notify) {
             final boolean value = !item.isChecked();
             item.setEnabled(false);
             setNotify(value);
@@ -314,6 +332,20 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         return false;
     }
 
+    private boolean isMusicArtist() {
+        return (getArguments() != null && getArguments().getBoolean(MusicMode.ARG_ENABLED))
+                || (currentInfo != null && ArtistAlbums.isArtistChannel(currentInfo));
+    }
+
+    private void addContentTab(final Fragment tab, final String title) {
+        if (isMusicArtist()) {
+            final Bundle args = tab.getArguments() == null ? new Bundle() : tab.getArguments();
+            args.putBoolean(MusicMode.ARG_ENABLED, true);
+            tab.setArguments(args);
+        }
+        tabAdapter.addFragment(tab, title);
+    }
+
     private void updateTabs() {
         tabAdapter.clearAllItems();
 
@@ -322,8 +354,10 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                 showEmptyState();
                 binding.errorContentNotSupported.setVisibility(View.VISIBLE);
             } else {
-                tabAdapter.addFragment(
-                        ChannelVideosFragment.getInstance(currentInfo), "Videos");
+                binding.errorContentNotSupported.setVisibility(View.GONE);
+                addContentTab(ChannelVideosFragment.getInstance(currentInfo),
+                        getString(currentInfo.getFeaturedItems().isEmpty()
+                                ? R.string.channel_tab_videos : R.string.featured));
 
                 final Context context = getContext();
                 final SharedPreferences preferences = PreferenceManager
@@ -332,7 +366,7 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                 for (final ListLinkHandler linkHandler : currentInfo.getTabs()) {
                     final String tab = linkHandler.getContentFilters().get(0).getName();
                     if (ChannelTabHelper.showChannelTab(context, preferences, tab)) {
-                        tabAdapter.addFragment(
+                        addContentTab(
                                 ChannelTabFragment.getInstance(serviceId, linkHandler, name),
                                 context.getString(ChannelTabHelper.getTranslationKey(tab)));
                     }

@@ -8,7 +8,6 @@ import androidx.annotation.NonNull;
 import org.schabi.newpipe.streams.io.SharpStream;
 
 import java.io.IOException;
-import java.io.InterruptedIOException;
 import java.net.HttpURLConnection;
 import java.nio.channels.ClosedByInterruptException;
 
@@ -100,8 +99,12 @@ public class DownloadInitializer extends Thread {
                     return;
                 }
 
-                // check for dynamic generated content
-                if (mMission.length == -1 && mConn.getResponseCode() == 200) {
+                if (httpCode == 416) {
+                    throw new DownloadMission.HttpError(httpCode);
+                }
+
+                // A partial response can also have an unknown total (Content-Range: bytes 0-0/*).
+                if (mMission.length < 0) {
                     mMission.blocks = new int[0];
                     mMission.length = 0;
                     mMission.unknownLength = true;
@@ -111,7 +114,8 @@ public class DownloadInitializer extends Thread {
                     }
                 } else {
                     // Open again
-                    mConn = mMission.openConnection(true, mMission.length - 10, mMission.length);
+                    mConn = mMission.openConnection(true, Math.max(0, mMission.length - 10),
+                            mMission.length - 1);
                     mMission.establishConnection(mId, mConn);
                     dispose();
 
@@ -122,7 +126,7 @@ public class DownloadInitializer extends Thread {
 
                             if (mMission.threadCount > 1) {
                                 int count = (int) (mMission.length / DownloadMission.BLOCK_SIZE);
-                                if ((count * DownloadMission.BLOCK_SIZE) < mMission.length) count++;
+                                if (mMission.length % DownloadMission.BLOCK_SIZE != 0) count++;
 
                                 mMission.blocks = new int[count];
                             } else {
@@ -171,7 +175,7 @@ public class DownloadInitializer extends Thread {
 
                 mMission.running = false;
                 break;
-            } catch (InterruptedIOException | ClosedByInterruptException e) {
+            } catch (ClosedByInterruptException e) {
                 return;
             } catch (Exception e) {
                 if (!mMission.running || super.isInterrupted()) return;
@@ -184,12 +188,13 @@ public class DownloadInitializer extends Thread {
                     return;
                 }
 
-                if (e instanceof IOException && e.getMessage().contains("Permission denied")) {
+                if (e instanceof IOException && e.getMessage() != null
+                        && e.getMessage().contains("Permission denied")) {
                     mMission.notifyError(DownloadMission.ERROR_PERMISSION_DENIED, e);
                     return;
                 }
 
-                if (retryCount++ > mMission.maxRetry) {
+                if (retryCount++ >= mMission.maxRetry) {
                     Log.e(TAG, "initializer failed", e);
                     mMission.notifyError(e);
                     return;

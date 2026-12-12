@@ -15,7 +15,6 @@ import org.schabi.newpipe.extractor.stream.VideoStream;
 import org.schabi.newpipe.player.helper.PlayerDataSource;
 
 import java.io.IOException;
-import java.io.InterruptedIOException;
 import java.net.HttpURLConnection;
 import java.nio.channels.ClosedByInterruptException;
 import java.util.HashMap;
@@ -63,7 +62,7 @@ public class DownloadMissionRecover extends Thread {
             try {
                 tryRecover();
                 return;
-            } catch (InterruptedIOException | ClosedByInterruptException e) {
+            } catch (ClosedByInterruptException e) {
                 return;
             } catch (Exception e) {
                 if (!mMission.running || super.isInterrupted()) return;
@@ -196,7 +195,7 @@ public class DownloadMissionRecover extends Thread {
             Log.w(TAG, "validation condition not defined, the resource can be stale");
         }
 
-        if (mMission.unknownLength || mRecovery.getValidateCondition() == null) {
+        if (url == null || mMission.unknownLength || mRecovery.getValidateCondition() == null) {
             recover(stream, false);
             return;
         }
@@ -205,7 +204,8 @@ public class DownloadMissionRecover extends Thread {
         ////// Validate the http resource doing a range request
         /////////////////////
         try {
-            mConn = mMission.openConnection(url, headers, true, mMission.length - 10, mMission.length);
+            mConn = mMission.openConnection(url, headers, true, Math.max(0, mMission.length - 10),
+                    mMission.length - 1);
             mConn.setRequestProperty("If-Range", mRecovery.getValidateCondition());
             setRequestPropertyIfDownloadingBilibili(url, mConn);
             mMission.establishConnection(mID, mConn);

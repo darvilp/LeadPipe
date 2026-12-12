@@ -147,6 +147,8 @@
 <string name="duration_live">Live</string>
 <string name="playback_duration_unavailable" translatable="false">--:--</string>
 <string name="playback_remaining_time" translatable="false">−%1$s</string>
+<string name="playback_finishes_at">Ends around %1$s</string>
+<string name="playback_time_and_finish" translatable="false">%1$s\n≈ %2$s</string>
 <string name="playback_show_remaining_time">Total duration %1$s. Show time remaining</string>
 <string name="playback_show_total_duration">Time remaining %1$s. Show total duration</string>
 <string name="downloads">Downloads</string>
@@ -381,6 +383,11 @@
 <string name="conferences">Conferences</string>
 <!-- Play Queue -->
 <string name="title_activity_play_queue">Play queue</string>
+<string name="play_queue_open_full">Open full queue</string>
+<string name="play_queue_empty">The play queue is empty.</string>
+<string name="play_queue_saved">Your previous queue is saved.</string>
+<string name="play_queue_restore">Restore saved queue</string>
+<string name="play_queue_stop_and_clear">Stop and clear queue</string>
 <string name="play_queue_elapsed_time">Elapsed %1$s</string>
 <string name="play_queue_remaining_time">Remaining %1$s</string>
 <string name="play_queue_loaded_remaining_time">Loaded remaining %1$s</string>
@@ -389,6 +396,7 @@
 <string name="play_queue_show_elapsed">%1$s. Show elapsed queue time.</string>
 <string name="play_queue_show_remaining">%1$s. Show remaining queue time.</string>
 <string name="play_queue_total_time">Total %1$s</string>
+<string name="play_queue_next_buffer">Next item buffer progress</string>
 <string name="play_queue_loaded_time">Loaded total %1$s</string>
 <string name="play_queue_total_unknown">Total unknown</string>
 <string name="play_queue_time_summary">%1$s · %2$s</string>
@@ -923,8 +931,27 @@
 <string name="auto_background_play_title">Music Player Mode</string>
 <string name="music_tab">Music</string>
 <string name="music_search">Search music</string>
+<string name="artist_play_albums">Play albums</string>
+<string name="artist_enqueue_albums">Enqueue albums</string>
+<string name="artist_album_order">In order</string>
+<string name="artist_shuffle_albums">Shuffle albums</string>
+<string name="artist_loading">Loading tracks…</string>
+<string name="artist_load_failed">Couldn’t load tracks for this artist.</string>
+<plurals name="artist_skipped_albums">
+    <item quantity="one">Skipped %d unavailable album.</item>
+    <item quantity="other">Skipped %d unavailable albums.</item>
+</plurals>
 <string name="music_queue_empty">Start a track to open the play queue.</string>
 <string name="music_auto_queue">Auto-enqueue music</string>
+<string name="music_manage_pins">Pin playlists to Music and Android Auto</string>
+<string name="playlist_filter_music">Music &amp; Auto</string>
+<string name="playlist_filter_music_empty">No music playlists yet. In All, tap the TV icon to add a playlist to Music and Android Auto.</string>
+<string name="playlist_filter_video_empty">No video playlists. In All, tap a music note to switch a playlist to video.</string>
+<string name="playlist_switch_to_music">%1$s is a video playlist. Switch to Music and Android Auto</string>
+<string name="playlist_switch_to_video">%1$s is a music playlist. Switch to video and remove from Music and Android Auto suggestions</string>
+<string name="music_pinned_playlists">Pinned playlists</string>
+<string name="music_pins_no_playlists">Create a local playlist or bookmark a playlist first.</string>
+<string name="music_pin_label">%1$s · %2$s</string>
 <string name="music_queue_mode">Music mode</string>
 <string name="music_queue_mode_summary">Music mode, %1$s</string>
 <string name="music_up_next_empty">No new song suggestions</string>

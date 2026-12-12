@@ -1,7 +1,6 @@
 package org.schabi.newpipe.local.bookmark;
 
 import static org.schabi.newpipe.util.ThemeHelper.shouldUseGridLayout;
-import org.schabi.newpipe.plugin.MissingPluginHelper;
 
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -15,6 +14,7 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -23,6 +23,8 @@ import androidx.fragment.app.FragmentManager;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.chip.ChipGroup;
 
 import org.reactivestreams.Subscriber;
 import org.reactivestreams.Subscription;
@@ -38,10 +40,13 @@ import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.fragments.BackPressable;
 import org.schabi.newpipe.local.BaseLocalListFragment;
+import org.schabi.newpipe.local.LocalItemListAdapter.PlaylistFilter;
 import org.schabi.newpipe.local.holder.LocalBookmarkPlaylistItemHolder;
 import org.schabi.newpipe.local.holder.RemoteBookmarkPlaylistItemHolder;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
+import org.schabi.newpipe.player.music.MusicPlaylists;
+import org.schabi.newpipe.plugin.MissingPluginHelper;
 import org.schabi.newpipe.util.DebounceSavable;
 import org.schabi.newpipe.util.DebounceSaver;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -81,6 +86,10 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     private DebounceSaver debounceSaver;
 
     private ToolbarFilterHelper filterHelper;
+    private int playlistFilterId = R.id.playlist_filter_all;
+    private ChipGroup playlistFilters;
+    private TextView filterEmpty;
+    private boolean hasTextFilter;
 
     private SortMode sortMode = SortMode.ORIGIN;
 
@@ -140,6 +149,48 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         super.initViews(rootView, savedInstanceState);
 
         itemListAdapter.setUseItemHandle(true);
+        playlistFilters = rootView.findViewById(R.id.playlist_filters);
+        filterEmpty = rootView.findViewById(R.id.playlist_filter_empty);
+        playlistFilters.setOnCheckedStateChangeListener((group, ids) -> {
+            playlistFilterId = group.getCheckedChipId();
+            itemListAdapter.setPlaylistFilter(playlistFilterId == R.id.playlist_filter_music
+                    ? PlaylistFilter.MUSIC : playlistFilterId == R.id.playlist_filter_video
+                    ? PlaylistFilter.VIDEO : PlaylistFilter.ALL);
+            updateFilterEmptyState();
+        });
+        playlistFilters.check(playlistFilterId);
+        onSelectionChanged();
+    }
+
+    @Override
+    protected void onSelectionChanged() {
+        if (playlistFilters != null) {
+            playlistFilters.setAlpha(selection.isActive() ? 0.5f : 1.0f);
+            for (int i = 0; i < playlistFilters.getChildCount(); i++) {
+                playlistFilters.getChildAt(i).setEnabled(!selection.isActive());
+            }
+        }
+    }
+
+    @Override
+    public void onSharedPreferenceChanged(final SharedPreferences preferences, final String key) {
+        super.onSharedPreferenceChanged(preferences, key);
+        if (itemListAdapter != null && (key == null || MusicPlaylists.PINS_KEY.equals(key))) {
+            itemListAdapter.refreshPlaylistModes();
+            updateFilterEmptyState();
+        }
+    }
+
+    private void updateFilterEmptyState() {
+        if (itemListAdapter.getItemsList().isEmpty()
+                || !itemListAdapter.getCurrentItemsList().isEmpty()) {
+            filterEmpty.setVisibility(View.GONE);
+            return;
+        }
+        filterEmpty.setText(hasTextFilter ? R.string.search_no_results
+                : playlistFilterId == R.id.playlist_filter_music
+                ? R.string.playlist_filter_music_empty : R.string.playlist_filter_video_empty);
+        filterEmpty.setVisibility(View.VISIBLE);
     }
 
     @Override
@@ -168,11 +219,13 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
                             entry.getServiceId())) {
                         return;
                     }
-                    NavigationHelper.openPlaylistFragment(
-                            fragmentManager,
-                            entry.getServiceId(),
-                            entry.getUrl(),
-                            entry.getName());
+                    if (MusicPlaylists.isPinned(requireContext(), entry)) {
+                        NavigationHelper.openMusicPlaylistFragment(fragmentManager,
+                                entry.getServiceId(), entry.getUrl(), entry.getOrderingName());
+                    } else {
+                        NavigationHelper.openPlaylistFragment(fragmentManager,
+                                entry.getServiceId(), entry.getUrl(), entry.getOrderingName());
+                    }
                 }
             }
 
@@ -189,7 +242,8 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             public void drag(final LocalItem selectedItem,
                              final RecyclerView.ViewHolder viewHolder) {
                 // reordering while selecting is not supported
-                if (itemTouchHelper != null && !selection.isActive()) {
+                if (itemTouchHelper != null && !selection.isActive()
+                        && !itemListAdapter.isFilterEnabled && isOriginMode()) {
                     itemTouchHelper.startDrag(viewHolder);
                 }
             }
@@ -240,12 +294,14 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     public void onSaveInstanceState(@NonNull final Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putParcelable("itemsListState", itemsListState);
+        outState.putInt("playlistFilter", playlistFilterId);
     }
 
     @Override
     protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
         super.onRestoreInstanceState(savedInstanceState);
         itemsListState = savedInstanceState.getParcelable("itemsListState");
+        playlistFilterId = savedInstanceState.getInt("playlistFilter", R.id.playlist_filter_all);
     }
 
     @Override
@@ -266,6 +322,9 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
         databaseSubscription = null;
         itemTouchHelper = null;
+        playlistFilters = null;
+        filterEmpty = null;
+        hasTextFilter = false;
     }
 
     @Override
@@ -338,11 +397,13 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         itemListAdapter.clearStreamItemList();
 
         if (result.isEmpty()) {
+            updateFilterEmptyState();
             showEmptyState();
             return;
         }
 
         itemListAdapter.addItems(sorted(result, sortMode));
+        updateFilterEmptyState();
         retainExistingSelection();
         if (itemsListState != null) {
             itemsList.getLayoutManager().onRestoreInstanceState(itemsListState);
@@ -374,7 +435,9 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             if (filterHelper == null) {
                 filterHelper = new ToolbarFilterHelper(activity, text -> {
                     if (itemListAdapter != null) {
+                        hasTextFilter = !text.isEmpty();
                         itemListAdapter.filter(text);
+                        updateFilterEmptyState();
                     }
                     return kotlin.Unit.INSTANCE;
                 });
@@ -508,6 +571,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         }
         selection.exit();
         itemListAdapter.removeItems(items);
+        updateFilterEmptyState();
         if (itemListAdapter.getItemsList().isEmpty()) {
             showEmptyState();
         }
@@ -554,6 +618,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             return;
         }
         itemListAdapter.removeItem(item);
+        updateFilterEmptyState();
 
         debounceSaver.saveChanges();
     }
@@ -768,7 +833,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     ///////////////////////////////////////////////////////////////////////////
 
     private void showRemoteDeleteDialog(final PlaylistRemoteEntity item) {
-        showDeleteDialog(item.getName(), item);
+        showDeleteDialog(item.getOrderingName(), item);
     }
 
     private void showLocalDialog(final PlaylistMetadataEntry selectedItem) {

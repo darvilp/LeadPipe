@@ -112,19 +112,6 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
         return instance;
     }
 
-    private boolean isMusicMode() {
-        return getArguments() != null && getArguments().getBoolean(MusicMode.ARG_ENABLED);
-    }
-
-    @Override
-    protected void onStreamSelected(final StreamInfoItem selectedItem) {
-        if (isMusicMode()) {
-            MusicMode.playTrack(requireContext(), selectedItem);
-        } else {
-            super.onStreamSelected(selectedItem);
-        }
-    }
-
     public PlaylistFragment() {
         super(UserAction.REQUESTED_PLAYLIST);
     }
@@ -166,7 +153,6 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
     @Override
     protected void initViews(final View rootView, final Bundle savedInstanceState) {
         super.initViews(rootView, savedInstanceState);
-        infoListAdapter.setMusicQueue(isMusicMode());
         infoListAdapter.setUseMiniVariant(true);
     }
 
@@ -395,7 +381,7 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
 
         playlistControlBinding.playlistCtrlPlayAllButton.setOnClickListener(view -> {
             if (isMusicMode()) {
-                MusicMode.playAlbum(requireContext(), getPlayQueue(), false);
+                MusicMode.playQueue(requireContext(), getPlayQueue(), false);
             } else {
                 NavigationHelper.playOnMainPlayer(activity, getPlayQueue());
             }
@@ -410,7 +396,7 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
             playlistControlBinding.playlistCtrlPlayBgLabel
                     .setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
             playlistControlBinding.playlistCtrlPlayBgButton.setOnClickListener(view ->
-                    MusicMode.playAlbum(requireContext(), getPlayQueue(), true));
+                    MusicMode.playQueue(requireContext(), getPlayQueue(), true));
         }
 
         playlistControlBinding.getRoot().setEnqueueOnLongPress(this::getPlayQueue);

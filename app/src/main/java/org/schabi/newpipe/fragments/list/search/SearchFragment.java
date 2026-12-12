@@ -57,7 +57,6 @@ import org.schabi.newpipe.extractor.channel.ChannelInfoItem;
 import org.schabi.newpipe.extractor.channel.ChannelTabInfo;
 import org.schabi.newpipe.extractor.linkhandler.ChannelTabs;
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
-import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.search.SearchExtractor;
 import org.schabi.newpipe.extractor.search.SearchInfo;
@@ -207,40 +206,22 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         return fragment;
     }
 
-    private boolean isMusicMode() {
-        return getArguments() != null && getArguments().getBoolean(MusicMode.ARG_ENABLED);
-    }
-
     @Override
     protected void onStreamSelected(final StreamInfoItem selectedItem) {
         if (isMusicMode()) {
             hideKeyboardSearch();
-            MusicMode.playTrack(requireContext(), selectedItem);
-        } else {
-            super.onStreamSelected(selectedItem);
         }
+        super.onStreamSelected(selectedItem);
     }
 
     @Override
     protected void openSelectedChannel(final ChannelInfoItem selectedItem) {
         if (selectedItem.getServiceId() == ServiceList.YouTube.getServiceId()
                 && !selectedContentFilter.isEmpty()
-                && MUSIC_ARTISTS.equals(selectedContentFilter.get(0).getName())
-                && !TextUtils.isEmpty(selectedItem.getName())) {
-            NavigationHelper.openMusicSearchFragment(getFM(), MusicMode.SONGS,
-                    selectedItem.getName());
+                && MUSIC_ARTISTS.equals(selectedContentFilter.get(0).getName())) {
+            NavigationHelper.openMusicArtist(getFM(), selectedItem);
         } else {
             super.openSelectedChannel(selectedItem);
-        }
-    }
-
-    @Override
-    protected void openSelectedPlaylist(final PlaylistInfoItem selectedItem) {
-        if (isMusicMode()) {
-            NavigationHelper.openMusicPlaylistFragment(getFM(), selectedItem.getServiceId(),
-                    selectedItem.getUrl(), selectedItem.getName());
-        } else {
-            super.openSelectedPlaylist(selectedItem);
         }
     }
 
@@ -380,7 +361,6 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         super.onViewCreated(rootView, savedInstanceState);
         showSearchOnStart();
         initSearchListeners();
-
         if (!TextUtils.isEmpty(searchString) && infoListAdapter.getItemsList().isEmpty()) {
             searchEditText.setText(searchString);
             search(searchString);
@@ -503,7 +483,6 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     @Override
     protected void initViews(final View rootView, final Bundle savedInstanceState) {
         infoListAdapter.setResolveShortsUploaders(!isMusicMode());
-        infoListAdapter.setMusicQueue(isMusicMode());
         super.initViews(rootView, savedInstanceState);
 
         searchBinding.suggestionsList.setAdapter(suggestionListAdapter);

@@ -8,6 +8,10 @@ import androidx.annotation.MainThread;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.Observer;
 
+import org.schabi.newpipe.player.Player;
+
+import java.util.function.Supplier;
+
 /** Routes new playback to the active service and stops the previous service on a transition. */
 public final class CarConnectionState implements Observer<Integer> {
     private boolean androidAutoEnabled;
@@ -15,6 +19,8 @@ public final class CarConnectionState implements Observer<Integer> {
     private volatile boolean usingCarPlayer;
     @Nullable private Runnable phonePlayerStop;
     @Nullable private Runnable carPlayerStop;
+    @Nullable private Supplier<Player> phonePlayer;
+    @Nullable private Supplier<Player> carPlayer;
 
     public boolean isUsingCarPlayer() {
         return usingCarPlayer;
@@ -27,13 +33,25 @@ public final class CarConnectionState implements Observer<Integer> {
     }
 
     @MainThread
-    public void setPhonePlayerStop(@Nullable final Runnable stop) {
+    public void setPhonePlayer(@Nullable final Supplier<Player> player,
+                               @Nullable final Runnable stop) {
+        phonePlayer = player;
         phonePlayerStop = stop;
     }
 
     @MainThread
-    public void setCarPlayerStop(@Nullable final Runnable stop) {
+    public void setCarPlayer(@Nullable final Supplier<Player> player,
+                               @Nullable final Runnable stop) {
+        carPlayer = player;
         carPlayerStop = stop;
+    }
+
+    /** The browser may stay bound after its player is released or replaced. */
+    @MainThread
+    @Nullable
+    public Player getActivePlayer() {
+        final Supplier<Player> current = usingCarPlayer ? carPlayer : phonePlayer;
+        return current == null ? null : current.get();
     }
 
     @MainThread

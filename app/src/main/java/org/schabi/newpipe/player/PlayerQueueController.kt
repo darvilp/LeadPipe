@@ -1,8 +1,10 @@
 package org.schabi.newpipe.player
 
+import android.content.Intent
 import android.util.Log
 import android.view.View
 import android.widget.Toast
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.fragment.app.FragmentManager
@@ -34,6 +36,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback
 import org.schabi.newpipe.player.playqueue.QueueRecommendations
 import org.schabi.newpipe.util.ExtractorHelper
+import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.StreamTypeUtil
 import java.util.concurrent.TimeUnit
 
@@ -282,7 +285,7 @@ class PlayerQueueController(private val player: Player) {
         buildQueue()
 
         player.binding.itemsListHeaderTitle.visibility = View.GONE
-        player.binding.itemsListHeaderDuration.visibility = View.VISIBLE
+        player.binding.itemsListQueueHeader.visibility = View.VISIBLE
         player.binding.shuffleButton.visibility = View.VISIBLE
         player.binding.repeatButton.visibility = View.VISIBLE
         player.binding.addToPlaylistButton.visibility = View.VISIBLE
@@ -316,6 +319,15 @@ class PlayerQueueController(private val player: Player) {
         adapter.setSelectedListener(getOnSelectedListener())
 
         player.binding.itemsListClose.setOnClickListener { closeItemsList() }
+        val openFullQueue = player.binding.itemsListOpenFullQueue
+        TooltipCompat.setTooltipText(openFullQueue, player.context.getString(R.string.play_queue_open_full))
+        openFullQueue.setOnClickListener {
+            val context = player.parentActivity ?: player.context
+            val intent = NavigationHelper.getPlayQueueActivityIntent(context)
+            if (player.parentActivity == null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            closeItemsList()
+            context.startActivity(intent)
+        }
     }
 
     fun onSegmentsClicked() {
@@ -325,7 +337,7 @@ class PlayerQueueController(private val player: Player) {
         buildSegments()
 
         player.binding.itemsListHeaderTitle.visibility = View.VISIBLE
-        player.binding.itemsListHeaderDuration.visibility = View.GONE
+        player.binding.itemsListQueueHeader.visibility = View.GONE
         player.binding.itemsListHeaderDuration.clearQueue()
         player.binding.shuffleButton.visibility = View.GONE
         player.binding.repeatButton.visibility = View.GONE

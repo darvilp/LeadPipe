@@ -60,6 +60,11 @@ final class PlaybackListenerAdapter implements PlaybackListener {
     }
 
     @Override
+    public boolean needsVideoForPreload(@NonNull final PlayerMediaItem tag) {
+        return player.getSourceController().needsVideoForPreload(tag);
+    }
+
+    @Override
     public void onPlaybackShutdown() {
         player.onPlaybackShutdown();
     }

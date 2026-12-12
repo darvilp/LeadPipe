@@ -4,6 +4,7 @@ import android.util.Log;
 
 import org.schabi.newpipe.streams.io.SharpStream;
 
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -28,7 +29,7 @@ public class DownloadRunnable extends Thread {
     private final DownloadMission mMission;
     private final int mId;
 
-    private HttpURLConnection mConn;
+    private volatile HttpURLConnection mConn;
 
     DownloadRunnable(DownloadMission mission, int id) {
         mMission = Objects.requireNonNull(mission);
@@ -57,6 +58,7 @@ public class DownloadRunnable extends Thread {
         while (mMission.running && mMission.errCode == DownloadMission.ERROR_NOTHING) {
             if (!retry) {
                 block = mMission.acquireBlock();
+                retryCount = 0;
             }
 
             if (block == null) {
@@ -80,6 +82,7 @@ public class DownloadRunnable extends Thread {
                 end = mMission.length - 1;
             }
 
+            retry = false;
             try {
                 mConn = mMission.openConnection(false, start, end);
                 mMission.establishConnection(mId, mConn);
@@ -91,14 +94,11 @@ public class DownloadRunnable extends Thread {
                         mMission.notifyProgress(-block.done);
                         block.done = 0;
                         retry = true;
-                        mConn.disconnect();
                         continue;
                     }
 
                     throw new DownloadMission.HttpError(416);
                 }
-
-                retry = false;
 
                 // The server may be ignoring the range request
                 if (mConn.getResponseCode() != 206) {
@@ -113,11 +113,16 @@ public class DownloadRunnable extends Thread {
 
                 try (InputStream is = mConn.getInputStream()) {
                     byte[] buf = new byte[DownloadMission.BUFFER_SIZE];
-                    int len;
-
-                    // use always start <= end
-                    // fixes a deadlock because in some videos, youtube is sending one byte alone
-                    while (start <= end && mMission.running && (len = is.read(buf, 0, buf.length)) != -1) {
+                    final long requestStart = start;
+                    while (start <= end && mMission.running) {
+                        // Never overwrite bytes assigned to a different worker.
+                        final int len = is.read(buf, 0, (int) Math.min(buf.length, end - start + 1));
+                        if (len < 0) {
+                            // Short responses can be continued. An empty one must consume a
+                            // retry or the next worker would keep acquiring the same block.
+                            if (start == requestStart) throw new EOFException("Empty download block");
+                            break;
+                        }
                         f.write(buf, 0, len);
                         start += len;
                         block.done += len;
@@ -150,6 +155,10 @@ public class DownloadRunnable extends Thread {
                 retry = true;
             } finally {
                 if (!retry) releaseBlock(block, end - start);
+                if (mConn != null) {
+                    mConn.disconnect();
+                    mConn = null;
+                }
             }
         }
 
@@ -176,7 +185,8 @@ public class DownloadRunnable extends Thread {
         super.interrupt();
 
         try {
-            if (mConn != null) mConn.disconnect();
+            final HttpURLConnection connection = mConn;
+            if (connection != null) connection.disconnect();
         } catch (Exception e) {
             // nothing to do
         }

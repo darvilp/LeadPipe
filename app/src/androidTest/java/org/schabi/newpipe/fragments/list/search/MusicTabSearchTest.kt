@@ -1,7 +1,6 @@
 package org.schabi.newpipe.fragments.list.search
 
 import android.content.Context
-import android.widget.EditText
 import android.widget.PopupMenu
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
@@ -23,10 +22,10 @@ import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
-import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory.MUSIC_ALBUMS
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory.MUSIC_ARTISTS
 import org.schabi.newpipe.fragments.MainFragment
 import org.schabi.newpipe.fragments.MusicFragment
+import org.schabi.newpipe.fragments.list.channel.ChannelFragment
 import org.schabi.newpipe.info_list.InfoListAdapter
 import org.schabi.newpipe.player.music.MusicMode
 import org.schabi.newpipe.settings.tabs.Tab
@@ -37,7 +36,7 @@ import org.schabi.newpipe.util.ServiceHelper
 @RunWith(AndroidJUnit4::class)
 class MusicTabSearchTest {
     @Test
-    fun artistResultOpensSongsAndCanSwitchToAlbumsOrGoBack() {
+    fun artistResultOpensChannelDirectlyAndBackReturnsToArtists() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
         val experimentalKey = context.getString(R.string.use_experimental_new_ui_key)
@@ -59,28 +58,17 @@ class MusicTabSearchTest {
                         val adapter = items.adapter as InfoListAdapter
                         val artist = ChannelInfoItem(
                             ServiceList.YouTube.serviceId,
-                            "https://m.youtube.com/channel/UCI4nit0QEzlABKjeqszpyGw",
-                            "Smile.dk",
-                        ).apply { uploaderId = "UCI4nit0QEzlABKjeqszpyGw" }
+                            "https://m.youtube.com/channel/UCVUqQBZtiy34_iN0040XUkA",
+                            "Cartoons",
+                        ).apply { uploaderId = "UCVUqQBZtiy34_iN0040XUkA" }
                         adapter.setInfoItemList(listOf(artist))
                         val row = adapter.onCreateViewHolder(items, adapter.getItemViewType(0))
                         adapter.onBindViewHolder(row, 0)
                         assertTrue(row.itemView.performClick())
                         manager.executePendingTransactions()
 
-                        val search = manager.findFragmentById(R.id.fragment_holder) as SearchFragment
-                        assertTrue(search.requireArguments().getBoolean(MusicMode.ARG_ENABLED))
-                        assertEquals(MusicMode.SONGS, search.selectedContentFilter.single().name)
-                        val input = activity.findViewById<EditText>(R.id.toolbar_search_edit_text)
-                        assertEquals(artist.name, input.text.toString())
-
-                        search.onSearchFilterSelected(
-                            SearchFilterDialog.YOUTUBE_MUSIC_SERVICE_ID,
-                            MusicMode.filter(MUSIC_ALBUMS).identifier,
-                            arrayListOf(),
-                        )
-                        assertEquals(MUSIC_ALBUMS, search.selectedContentFilter.single().name)
-                        assertEquals(artist.name, input.text.toString())
+                        val channel = manager.findFragmentById(R.id.fragment_holder) as ChannelFragment
+                        assertTrue(channel.requireArguments().getBoolean(MusicMode.ARG_ENABLED))
                         assertTrue(manager.popBackStackImmediate())
                         assertSame(artists, manager.findFragmentById(R.id.fragment_holder))
                         assertEquals(MUSIC_ARTISTS, artists.selectedContentFilter.single().name)

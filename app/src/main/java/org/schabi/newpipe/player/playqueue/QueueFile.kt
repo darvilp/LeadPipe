@@ -17,6 +17,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.concurrent.Executors
+import java.util.function.Consumer
 
 internal class QueueFile(path: File) {
     private val file = AtomicFile(path)
@@ -82,32 +83,62 @@ internal object DurableQueueStore {
     fun isLauncherRestoreCurrent(generation: Long): Boolean = generation == launcherGeneration
 
     @JvmStatic
+    fun hasSavedQueue(context: Context, result: Consumer<Boolean>) {
+        read(context) { result.accept(it?.selectedId != null) }
+    }
+
+    @JvmStatic
     fun restoreFromLauncher(activity: AppCompatActivity) {
-        if (PlayerHolder.getInstance().isPlayerOpen) return
+        restorePaused(activity, fromLauncher = true) { }
+    }
+
+    @JvmStatic
+    fun restorePaused(activity: AppCompatActivity, result: Consumer<Boolean>) {
+        restorePaused(activity, fromLauncher = false, result)
+    }
+
+    private fun restorePaused(
+        activity: AppCompatActivity,
+        fromLauncher: Boolean,
+        result: Consumer<Boolean>,
+    ) {
+        val holder = PlayerHolder.getInstance()
+        if (holder.isPlayQueueReady || (fromLauncher && holder.isPlayerOpen)) {
+            result.accept(holder.isPlayQueueReady)
+            return
+        }
         val generation = ++launcherGeneration
         val context = activity.applicationContext
         disk.execute {
-            val snapshot = file(context).read() ?: return@execute
-            val queue = PlayQueue.restore(snapshot) ?: return@execute
-            val intent = NavigationHelper.getPlayerIntent(
-                context, DeviceUtils.getPlayerServiceClass(), queue, false, false
-            ).putExtra(PlayerIntentConstants.RESTORE_DURABLE_QUEUE, true)
-                .putExtra(PlayerIntentConstants.QUEUE_RESTORE_GENERATION, generation)
-                .putExtra(PlayerIntentConstants.REPEAT_MODE, snapshot.repeatMode)
-            if (queue.isMusicMode) {
-                intent.putExtra(PlayerIntentConstants.PLAYER_TYPE, PlayerService.PlayerType.AUDIO.ordinal)
-            }
+            val snapshot = file(context).read()
+            val queue = snapshot?.let(PlayQueue::restore)
             main.post {
-                if (isLauncherRestoreCurrent(generation) &&
-                    activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
-                    !activity.isFinishing && !PlayerHolder.getInstance().isPlayerOpen
+                if (!isLauncherRestoreCurrent(generation) || activity.isFinishing ||
+                    !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
+                    holder.isPlayQueueReady || (fromLauncher && holder.isPlayerOpen)
                 ) {
-                    try {
-                        ContextCompat.startForegroundService(activity, intent)
-                    } catch (error: IllegalStateException) {
-                        Log.w("DurableQueue", "Could not start restored queue", error)
-                    }
+                    result.accept(holder.isPlayQueueReady)
+                    return@post
                 }
+                if (snapshot == null || queue == null) {
+                    result.accept(false)
+                    return@post
+                }
+                val intent = NavigationHelper.getPlayerIntent(
+                    context, DeviceUtils.getPlayerServiceClass(), queue, false, false
+                ).putExtra(PlayerIntentConstants.RESTORE_DURABLE_QUEUE, true)
+                    .putExtra(PlayerIntentConstants.QUEUE_RESTORE_GENERATION, generation)
+                    .putExtra(PlayerIntentConstants.REPEAT_MODE, snapshot.repeatMode)
+                if (queue.isMusicMode) {
+                    intent.putExtra(PlayerIntentConstants.PLAYER_TYPE, PlayerService.PlayerType.AUDIO.ordinal)
+                }
+                val started = try {
+                    ContextCompat.startForegroundService(activity, intent) != null
+                } catch (error: IllegalStateException) {
+                    Log.w("DurableQueue", "Could not start restored queue", error)
+                    false
+                }
+                result.accept(started)
             }
         }
     }

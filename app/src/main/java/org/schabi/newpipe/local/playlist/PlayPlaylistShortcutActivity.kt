@@ -9,6 +9,7 @@ import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
+import org.schabi.newpipe.player.music.MusicPlaylists
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 import org.schabi.newpipe.util.NavigationHelper
 
@@ -42,6 +43,7 @@ class PlayPlaylistShortcutActivity : Activity() {
                     Toast.makeText(appContext, R.string.no_videos, Toast.LENGTH_SHORT).show()
                 } else {
                     val queue = SinglePlayQueue(items.map { it.toStreamInfoItem() }, 0)
+                    if (MusicPlaylists.isLocalPinned(appContext, playlistId)) queue.withMusicMode()
                     NavigationHelper.playOnBackgroundPlayer(appContext, queue, true)
                 }
                 finish()

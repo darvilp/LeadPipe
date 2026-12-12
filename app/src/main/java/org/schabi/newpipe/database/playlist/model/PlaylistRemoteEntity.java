@@ -9,7 +9,9 @@ import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
 import org.schabi.newpipe.database.playlist.PlaylistLocalItem;
+import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo;
+import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper;
 import org.schabi.newpipe.util.Constants;
 
 import static org.schabi.newpipe.database.LocalItem.LocalItemType.PLAYLIST_REMOTE_ITEM;
@@ -177,6 +179,8 @@ public class PlaylistRemoteEntity implements PlaylistLocalItem {
 
     @Override
     public String getOrderingName() {
-        return name;
+        // Keep the stored name intact. Lists, search and Android Auto use the displayed title.
+        return serviceId == ServiceList.YouTube.getServiceId()
+                ? YoutubeParsingHelper.normalizeYoutubePlaylistTitleFromUrl(url, name) : name;
     }
 }

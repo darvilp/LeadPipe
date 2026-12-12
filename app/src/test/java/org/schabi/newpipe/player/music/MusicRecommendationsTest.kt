@@ -15,6 +15,44 @@ import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 
 class MusicRecommendationsTest {
     @Test
+    fun cachedZuluTopicNamesStillMatchTheArtist() {
+        val cached = song("aaaaAAAAaaa", "Cartoons - Isihloko")
+        assertEquals("Cartoons", MusicRecommendations.artistName(cached.uploaderName))
+        assertEquals(listOf(cached), MusicRecommendations.songsFromArtist(
+            listOf(cached), "Cartoons - Topic", null,
+        ))
+        assertEquals("Isihloko", MusicRecommendations.artistName("Isihloko"))
+        assertEquals("Cartoons - Isihloko Live", MusicRecommendations.artistName("Cartoons - Isihloko Live"))
+    }
+
+    @Test
+    fun artistSongsUseTheArtistIdWithANameFallbackAndKeepSearchOrder() {
+        val artistId = "UC-artist"
+        val differentArtist = song("aaaaAAAAaaa", "Smile.dk").apply { uploaderId = "UC-other" }
+        val first = song("bbbbBBBBbbb", "Credited Display Name").apply { uploaderId = artistId }
+        val duplicate = StreamInfoItem(0, "https://www.youtube.com/watch?v=bbbbBBBBbbb", "Duplicate",
+            StreamType.VIDEO_STREAM).apply { uploaderId = artistId }
+        val fallback = song("ccccCCCCccc", "SMILE.DK - Topic")
+        val cover = song("ddddDDDDddd", "Other Artist")
+
+        assertEquals(
+            listOf(first, fallback),
+            MusicRecommendations.songsFromArtist(
+                listOf(differentArtist, first, duplicate, cover, fallback), "Smile.dk", artistId,
+            ),
+        )
+    }
+
+    @Test
+    fun artistChannelTracksAreNotTruncatedToTheSongSearchLimit() {
+        val unrelated = (0..26).map { song("other%06d".format(it), "Other Artist") }
+        val artistSongs = (0..28).map { song("track%06d".format(it), "Artist") }
+        val items = unrelated + List(26) { artistSongs.first() } + artistSongs.drop(1)
+
+        assertEquals(artistSongs, MusicRecommendations.songsFromArtist(items, "Artist", null))
+    }
+
+    @Test
     fun picksTheFirstUnqueuedSongEvenWhenItIsByADifferentArtist() {
         val duplicate = song("SbROFJzWNpc", "Smile.dk")
         val next = song("bbbbBBBBbbb", "Other Artist")

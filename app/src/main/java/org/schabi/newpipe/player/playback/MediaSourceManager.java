@@ -525,6 +525,11 @@ public class MediaSourceManager {
         final int itemIndex = playQueue.indexOf(item);
         // Only update the playlist timeline for items at the current index or after.
         if (isCorrectionNeeded(item)) {
+            if (needsVideoForPreload(mediaSource)) {
+                // This request completed after the user returned to the video.
+                maybeLoadItem(item);
+                return;
+            }
             if (DEBUG) {
                 Log.d(TAG, "MediaSource - Updating index=[" + itemIndex + "] with "
                         + "title=[" + item.getTitle() + "] at url=[" + item.getUrl() + "]");
@@ -552,8 +557,14 @@ public class MediaSourceManager {
     private boolean isCorrectionNeeded(@NonNull final PlayerMediaItem item) {
         final int index = playQueue.indexOf(item);
         final ManagedMediaSource mediaSource = playlist.get(index);
-        return mediaSource != null && mediaSource.shouldBeReplacedWith(item,
-                index != playQueue.getIndex());
+        return mediaSource != null && (mediaSource.shouldBeReplacedWith(item,
+                index != playQueue.getIndex()) || needsVideoForPreload(mediaSource));
+    }
+
+    private boolean needsVideoForPreload(final ManagedMediaSource source) {
+        return source instanceof LoadedMediaSource loaded
+                && ExoMediaItems.fromMediaItem(loaded.getMediaItem())
+                        .filter(playbackListener::needsVideoForPreload).isPresent();
     }
 
     /**
@@ -575,7 +586,8 @@ public class MediaSourceManager {
             return;
         }
 
-        if (!currentSource.shouldBeReplacedWith(currentItem, true)) {
+        if (!currentSource.shouldBeReplacedWith(currentItem, true)
+                && !needsVideoForPreload(currentSource)) {
             maybeSynchronizePlayer();
             return;
         }

@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.view.MotionEvent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,6 +48,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -68,6 +70,7 @@ import org.schabi.newpipe.database.LocalItem
 import org.schabi.newpipe.database.playlist.PlaylistMetadataEntry
 import org.schabi.newpipe.database.playlist.PlaylistStreamEntry
 import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity
+import org.schabi.newpipe.local.PlaylistModeToggle
 import org.schabi.newpipe.database.stream.StreamStatisticsEntry
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.InfoItem.InfoType
@@ -218,7 +221,8 @@ data class ComposeItemState(
     val showPaidBadge: Boolean,
     val progress: Float?,
     val playlistCount: String?,
-    val isChannel: Boolean
+    val isChannel: Boolean,
+    val playlistMode: PlaylistModeToggle? = null,
 )
 
 fun buildInfoItemState(
@@ -395,7 +399,7 @@ fun buildLocalItemState(
         LocalItem.LocalItemType.PLAYLIST_REMOTE_ITEM -> {
             item as PlaylistRemoteEntity
             ComposeItemState(
-                title = item.name,
+                title = item.orderingName.orEmpty(),
                 subtitle = item.uploader,
                 details = null,
                 imageUrl = item.thumbnailUrl,
@@ -670,23 +674,30 @@ private fun ThumbnailBox(
         }
 
         state.playlistCount?.let {
+            val mode = state.playlistMode
+            val action = if (mode != null && mode.enabled) {
+                Modifier.clickable(role = Role.Button, onClickLabel = mode.label(context)) {
+                    mode.toggle(context)
+                }
+            } else Modifier
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .fillMaxWidth(0.25f)
+                    .then(if (mode == null) Modifier.fillMaxWidth(0.25f) else Modifier.width(48.dp))
                     .align(Alignment.CenterEnd)
-                    .background(Color(0x80000000)),
+                    .background(if (mode == null) Color(0x80000000) else colorResource(R.color.playlist_stream_count_background_color))
+                    .then(action),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        tint = Color.White
-                    )
+                    if (mode == null) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White)
+                    } else {
+                        Icon(painterResource(mode.icon), contentDescription = null, tint = colorResource(mode.tint))
+                    }
                     Text(
                         text = it,
                         color = Color.White,

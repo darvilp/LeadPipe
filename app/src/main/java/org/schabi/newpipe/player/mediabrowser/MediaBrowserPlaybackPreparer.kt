@@ -15,16 +15,17 @@ import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
-import org.schabi.newpipe.extractor.InfoItem.InfoType
+import org.schabi.newpipe.database.AppDatabase
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
-import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager
+import org.schabi.newpipe.player.music.MusicMode
+import org.schabi.newpipe.player.music.MusicRecommendations
 import org.schabi.newpipe.player.playqueue.ChannelPlayQueue
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
-import org.schabi.newpipe.util.ChannelTabHelper
 import org.schabi.newpipe.util.ExtractorHelper
 import org.schabi.newpipe.util.NavigationHelper
 import java.util.function.BiConsumer
@@ -44,13 +45,14 @@ import java.util.function.Consumer
  * `MediaSessionConnector`'s `onPlay()` method calls this class'  [onPrepare] instead of
  * `player.prepare()` if the playback preparer is not null, but we want the original behavior
  */
-class MediaBrowserPlaybackPreparer(
+class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
     private val context: Context,
     private val setMediaSessionError: BiConsumer<String, Int>, // error string, error code
     private val clearMediaSessionError: Runnable,
     private val onPrepare: Consumer<Boolean>,
+    private val searchSongs: (String) -> Single<List<StreamInfoItem>> = MusicRecommendations::searchSongs,
+    private val database: AppDatabase = NewPipeDatabase.getInstance(context),
 ) : PlaybackPreparer {
-    private val database = NewPipeDatabase.getInstance(context)
     private var disposable: Disposable? = null
 
     fun dispose() {
@@ -59,10 +61,11 @@ class MediaBrowserPlaybackPreparer(
 
     //region Overrides
     override fun getSupportedPrepareActions(): Long {
-        return PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID
+        return PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID or PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH
     }
 
     override fun onPrepare(playWhenReady: Boolean) {
+        dispose()
         onPrepare.accept(playWhenReady)
     }
 
@@ -71,26 +74,39 @@ class MediaBrowserPlaybackPreparer(
             Log.d(TAG, "onPrepareFromMediaId($mediaId, $playWhenReady, $extras)")
         }
 
-        disposable?.dispose()
-        disposable = extractPlayQueueFromMediaId(mediaId)
+        dispose()
+        // We advertise play actions only. A prepare-only request must never start audio.
+        if (!playWhenReady) return
+        play(extractPlayQueueFromMediaId(mediaId), resumePlayback = true)
+    }
+
+    override fun onPrepareFromSearch(query: String, playWhenReady: Boolean, extras: Bundle?) {
+        dispose()
+        if (!playWhenReady || query.isBlank()) return
+        play(searchSongs(query.trim()).map { songs ->
+            val first = songs.firstOrNull() ?: throw ContentNotAvailableException("No matching songs")
+            MusicMode.queueFor(first)
+        }, resumePlayback = false)
+    }
+
+    private fun play(request: Single<PlayQueue>, resumePlayback: Boolean) {
+        disposable = request
             .subscribeOn(Schedulers.io())
+            .map { queue ->
+                if (queue.isEmpty) throw ContentNotAvailableException("Empty playlist")
+                queue.withMusicMode()
+            }
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe(
                 { playQueue ->
                     clearMediaSessionError.run()
-                    NavigationHelper.playOnBackgroundPlayer(
-                        context, playQueue.withMusicMode(), playWhenReady,
-                    )
+                    NavigationHelper.playOnBackgroundPlayer(context, playQueue, resumePlayback)
                 },
                 { throwable ->
-                    Log.e(TAG, "Failed to start playback of media ID [$mediaId]", throwable)
+                    Log.e(TAG, "Failed to start Android Auto playback", throwable)
                     onPrepareError()
                 }
             )
-    }
-
-    override fun onPrepareFromSearch(query: String, playWhenReady: Boolean, extras: Bundle?) {
-        onUnsupportedError()
     }
 
     override fun onPrepareFromUri(uri: Uri, playWhenReady: Boolean, extras: Bundle?) {
@@ -124,28 +140,43 @@ class MediaBrowserPlaybackPreparer(
     //endregion
 
     //region Building play queues from playlists and history
-    private fun extractLocalPlayQueue(playlistId: Long, index: Int): Single<PlayQueue> {
-        return LocalPlaylistManager(database).getPlaylistStreams(playlistId).firstOrError()
-            .map { items -> SinglePlayQueue(items.map { it.toStreamInfoItem() }, index) }
+    // Auto can retain rows across edits. Preserve the exact occurrence when still present,
+    // otherwise find the selected track again. Legacy IDs only carry a position.
+    private fun trackIndex(tracks: List<StreamInfoItem>, index: Int, url: String?): Int {
+        if (index in tracks.indices && (url == null || tracks[index].url == url)) return index
+        if (url != null) {
+            val moved = tracks.indexOfFirst { it.url == url }
+            if (moved >= 0) return moved
+        }
+        throw ContentNotAvailableException("Playlist item no longer available")
     }
 
-    private fun extractRemotePlayQueue(playlistId: Long, index: Int): Single<PlayQueue> {
-        return RemotePlaylistManager(database).getPlaylist(playlistId).firstOrError()
+    private fun extractLocalPlayQueue(playlistId: Long, index: Int, url: String?): Single<PlayQueue> {
+        return LocalPlaylistManager(database).getPlaylistStreams(playlistId).firstOrError()
+            .map { items ->
+                val tracks = items.map { it.toStreamInfoItem() }
+                SinglePlayQueue(tracks, trackIndex(tracks, index, url))
+            }
+    }
+
+    private fun extractRemotePlayQueue(playlistId: Long, index: Int, url: String?): Single<PlayQueue> {
+        return RemotePlaylistManager(database).getPlaylist(playlistId)
             .flatMap { ExtractorHelper.getPlaylistInfo(it.serviceId, it.url, false) }
             // ignore info.errors, i.e. ignore errors about specific items, since there would
             // be no way to show the error properly in Android Auto anyway
-            .map { info -> PlaylistPlayQueue(info, index) }
+            .map { info -> PlaylistPlayQueue(info, trackIndex(info.relatedItems, index, url)) }
     }
 
-    private fun extractPlayQueueFromMediaId(mediaId: String): Single<PlayQueue> {
-        try {
+    // Parsing and service lookup can both fail before an extractor returns its Single.
+    private fun extractPlayQueueFromMediaId(mediaId: String): Single<PlayQueue> =
+        Single.defer {
             val mediaIdUri = Uri.parse(mediaId)
             val path = ArrayList(mediaIdUri.pathSegments)
             if (path.isEmpty()) {
                 throw parseError(mediaId)
             }
 
-            return when (/*val uriType = */path.removeAt(0)) {
+            when (path.removeAt(0)) {
                 ID_BOOKMARKS -> extractPlayQueueFromPlaylistMediaId(
                     mediaId,
                     path,
@@ -162,10 +193,7 @@ class MediaBrowserPlaybackPreparer(
 
                 else -> throw parseError(mediaId)
             }
-        } catch (e: ContentNotAvailableException) {
-            return Single.error(e)
         }
-    }
 
     @Throws(ContentNotAvailableException::class)
     private fun extractPlayQueueFromPlaylistMediaId(
@@ -182,12 +210,15 @@ class MediaBrowserPlaybackPreparer(
                 if (path.size != 2) {
                     throw parseError(mediaId)
                 }
-                val playlistId = path[0].toLong()
-                val index = path[1].toInt()
+                val playlistId = path[0].toLongOrNull() ?: throw parseError(mediaId)
+                val playAll = path[1] == ID_PLAY_ALL
+                val index = if (playAll) 0 else path[1].toIntOrNull()?.takeIf { it >= 0 }
+                    ?: throw parseError(mediaId)
+                val trackUrl = if (playAll) null else url
                 return if (playlistType == ID_LOCAL)
-                    extractLocalPlayQueue(playlistId, index)
+                    extractLocalPlayQueue(playlistId, index, trackUrl)
                 else
-                    extractRemotePlayQueue(playlistId, index)
+                    extractRemotePlayQueue(playlistId, index, trackUrl)
             }
 
             ID_URL -> {
@@ -195,7 +226,7 @@ class MediaBrowserPlaybackPreparer(
                     throw parseError(mediaId)
                 }
 
-                val serviceId = path[0].toInt()
+                val serviceId = path[0].toIntOrNull() ?: throw parseError(mediaId)
                 return ExtractorHelper.getPlaylistInfo(serviceId, url, false)
                     .map { PlaylistPlayQueue(it) }
             }
@@ -213,15 +244,9 @@ class MediaBrowserPlaybackPreparer(
             throw parseError(mediaId)
         }
 
-        val streamId = path[0].toLong()
-        return database.streamHistoryDAO().getHistory()
-            .firstOrError()
-            .map { items ->
-                val infoItems = items
-                    .filter { it.streamId == streamId }
-                    .map { it.toStreamInfoItem() }
-                SinglePlayQueue(infoItems, 0)
-            }
+        val streamId = path[0].toLongOrNull() ?: throw parseError(mediaId)
+        return database.streamHistoryDAO().getLatestHistoryItem(streamId)
+            .map { SinglePlayQueue(it.toStreamInfoItem()) }
     }
 
     @Throws(ContentNotAvailableException::class)
@@ -234,16 +259,16 @@ class MediaBrowserPlaybackPreparer(
             throw parseError(mediaId)
         }
 
-        val serviceId = path[1].toInt()
-        return when (/*val infoItemType = */infoItemTypeFromString(path[0])) {
-            InfoType.STREAM -> ExtractorHelper.getStreamInfo(serviceId, url, false)
+        val serviceId = path[1].toIntOrNull() ?: throw parseError(mediaId)
+        return when (path[0]) {
+            ID_STREAM -> ExtractorHelper.getStreamInfo(serviceId, url, false)
                 .map { SinglePlayQueue(it) }
 
-            InfoType.PLAYLIST -> ExtractorHelper.getPlaylistInfo(serviceId, url, false)
+            ID_PLAYLIST -> ExtractorHelper.getPlaylistInfo(serviceId, url, false)
                 .map { PlaylistPlayQueue(it) }
 
-            InfoType.CHANNEL -> ExtractorHelper.getChannelInfo(serviceId, url, false)
-                .map {ChannelPlayQueue(it) }
+            ID_CHANNEL -> ExtractorHelper.getChannelInfo(serviceId, url, false)
+                .map { ChannelPlayQueue(it) }
 
             else -> throw parseError(mediaId)
         }

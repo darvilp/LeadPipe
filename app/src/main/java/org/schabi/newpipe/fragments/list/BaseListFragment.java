@@ -39,6 +39,7 @@ import org.schabi.newpipe.fragments.OnScrollBelowItemsListener;
 import org.schabi.newpipe.info_list.ItemViewMode;
 import org.schabi.newpipe.info_list.dialog.InfoItemDialog;
 import org.schabi.newpipe.info_list.InfoListAdapter;
+import org.schabi.newpipe.player.music.MusicMode;
 import org.schabi.newpipe.settings.SettingsActivity;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
@@ -444,6 +445,7 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         }
 
         infoListAdapter.setQuickEnqueueEnabled(!selection.isActive());
+        infoListAdapter.setMusicQueue(isMusicMode());
         itemsList.setAdapter(infoListAdapter);
 
         if (supportsMultiSelect()) {
@@ -658,17 +660,30 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         }
     }
 
+    protected boolean isMusicMode() {
+        return getArguments() != null && getArguments().getBoolean(MusicMode.ARG_ENABLED);
+    }
+
     protected void openSelectedChannel(final ChannelInfoItem selectedItem) {
         NavigationHelper.openChannelFragment(getFM(), selectedItem.getServiceId(),
                 selectedItem.getUrl(), selectedItem.getName());
     }
 
     protected void openSelectedPlaylist(final PlaylistInfoItem selectedItem) {
+        if (isMusicMode()) {
+            NavigationHelper.openMusicPlaylistFragment(getFM(), selectedItem.getServiceId(),
+                    selectedItem.getUrl(), selectedItem.getName());
+            return;
+        }
         NavigationHelper.openPlaylistFragment(getFM(), selectedItem.getServiceId(),
                 selectedItem.getUrl(), selectedItem.getName());
     }
 
     protected void onStreamSelected(final StreamInfoItem selectedItem) {
+        if (isMusicMode()) {
+            MusicMode.playTrack(requireContext(), selectedItem);
+            return;
+        }
         onItemSelected(selectedItem);
         NavigationHelper.openVideoDetailFragment(requireContext(), getFM(),
                 selectedItem.getServiceId(), selectedItem.getUrl(), selectedItem.getName(),

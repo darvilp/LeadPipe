@@ -53,6 +53,8 @@ import org.schabi.newpipe.info_list.dialog.StreamDialogDefaultEntry;
 import org.schabi.newpipe.local.BaseLocalListFragment;
 import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
+import org.schabi.newpipe.player.music.MusicMode;
+import org.schabi.newpipe.player.music.MusicPlaylists;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.util.*;
@@ -110,6 +112,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     /* Is the playlist currently being processed to remove duplicate streams */
     private boolean isRemovingDuplicateStreams = false;
     private boolean autoBackgroundPlaying = false;
+    private boolean musicPlaylist;
     private boolean randomBackgroundPlaying = false;
 
     private boolean isShowingAsTab = false;
@@ -277,7 +280,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 if (selectedItem instanceof PlaylistStreamEntry) {
                     final StreamEntity item =
                             ((PlaylistStreamEntry) selectedItem).getStreamEntity();
-                    if (autoBackgroundPlaying){
+                    if (musicPlaylist) {
+                        MusicMode.playQueue(activity,
+                                getPlayQueueStartingAt((PlaylistStreamEntry) selectedItem), false);
+                    } else if (autoBackgroundPlaying){
                         final PlayQueue temp = getPlayQueue();
                         temp.setIndex(utils.getIndexInQueue((PlaylistStreamEntry) selectedItem, temp, itemListAdapter.sortMode));
                         if (randomBackgroundPlaying){
@@ -959,6 +965,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             return;
         }
 
+        musicPlaylist = MusicPlaylists.isLocalPinned(requireContext(), playlistId);
+        itemListAdapter.setMusicQueue(musicPlaylist);
         itemListAdapter.addItems(result);
         if (itemsListState != null) {
             itemsList.getLayoutManager().onRestoreInstanceState(itemsListState);
@@ -966,14 +974,25 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
         setStreamCountAndOverallDuration(itemListAdapter.getItemsList());
 
-        playlistControlBinding.playlistCtrlPlayAllButton.setOnClickListener(view ->
-                NavigationHelper.playOnMainPlayer(activity, getPlayQueue()));
+        playlistControlBinding.playlistCtrlPlayAllButton.setOnClickListener(view -> {
+            if (musicPlaylist) {
+                MusicMode.playQueue(activity, getPlayQueue(), false);
+            } else {
+                NavigationHelper.playOnMainPlayer(activity, getPlayQueue());
+            }
+        });
         playlistControlBinding.playlistCtrlPlayPopupButton.setOnClickListener(view ->
                 NavigationHelper.playOnPopupPlayer(activity, getPlayQueue(), false));
-
-
-
+        if (musicPlaylist) {
+            playlistControlBinding.playlistCtrlPlayBgLabel.setText(R.string.notification_action_shuffle);
+            playlistControlBinding.playlistCtrlPlayBgLabel
+                    .setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
+        }
         playlistControlBinding.playlistCtrlPlayBgButton.setOnClickListener(view -> {
+            if (musicPlaylist) {
+                MusicMode.playQueue(activity, getPlayQueue(), true);
+                return;
+            }
             final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(
                     requireContext());
             if (prefs.getBoolean(getString(R.string.random_music_play_mode_key), false)) {
@@ -1426,7 +1445,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 streamInfoItems.add(((PlaylistStreamEntry) item).toStreamInfoItem());
             }
         }
-        return new SinglePlayQueue(streamInfoItems, index);
+        final PlayQueue queue = new SinglePlayQueue(streamInfoItems, index);
+        return musicPlaylist ? queue.withMusicMode() : queue;
     }
 
     @Override

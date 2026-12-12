@@ -3,7 +3,9 @@ package org.schabi.newpipe.player
 import com.google.android.exoplayer2.C
 import com.google.android.exoplayer2.trackselection.MappingTrackSelector
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
+import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamType
+import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
 import org.schabi.newpipe.player.resolver.VideoPlaybackResolver.SourceType
 
 /**
@@ -17,7 +19,7 @@ import org.schabi.newpipe.player.resolver.VideoPlaybackResolver.SourceType
  */
 class PlayerSourceController(private val player: Player) {
 
-    var sourceSwitchRecoveryItem: org.schabi.newpipe.player.mediaitem.PlayerMediaItem? = null
+    var sourceSwitchRecoveryItem: PlayerMediaItem? = null
 
     var isMainPlayerDetailsBrowsing = false
 
@@ -29,15 +31,15 @@ class PlayerSourceController(private val player: Player) {
         }
     }
 
-    /**
-     * This will be called when a user goes to another app/activity, turns off a screen.
-     * We don't want to interrupt playback and don't want to see notification so
-     * next lines of code will enable audio-only playback only if needed
-     */
+    /** Handle automatic visibility changes separately from explicit player switches. */
     @JvmOverloads
     fun useVideoSource(videoEnabled: Boolean, modeSwitch: Boolean = false) {
         val playQueue = player.playQueue ?: return
-        if (player.isAudioOnly == !videoEnabled
+        val metadata = player.currentMetadata
+        val sourceVideo = metadata?.maybeQuality?.orElse(null)?.selectedVideoStream
+        // An explicit Background switch must still select audio after pressing Home.
+        val switchingFromHiddenVideo = modeSwitch && !videoEnabled && keepingVideoTracks()
+        if ((player.isAudioOnly == !videoEnabled && !switchingFromHiddenVideo)
             || (player.audioPlayerSelected() && videoEnabled)) return
 
         val keepLiveEdge = modeSwitch && player.isLiveEdge
@@ -50,17 +52,27 @@ class PlayerSourceController(private val player: Player) {
         } else null
         val sourceType = player.sourceResolver.getStreamSourceType().orElse(
             SourceType.VIDEO_WITH_AUDIO_OR_AUDIO_ONLY)
-        val sourceVideo = player.currentMetadata?.maybeQuality?.orElse(null)?.selectedVideoStream
         val sabrVideoSource = sourceVideo?.deliveryMethod == DeliveryMethod.SABR
+        // Check the playing queue slot. Metadata can lag behind a skip and the resolver
+        // may already be working on a different song.
+        val keepMusicVideo = playQueue.isMusicMode && player.videoPlayerSelected()
+            && !modeSwitch && !isMainPlayerDetailsBrowsing && sourceSwitchRecoveryItem == null
+            && info?.streamType == StreamType.VIDEO_STREAM && sourceVideo != null
+            && metadata == playQueue.item
+            && playQueue.index == player.simpleExoPlayer.currentMediaItemIndex
+        // On a combined MP4, reselecting video can seek the shared sample queue and
+        // reset audio. Let SurfaceHolderCallback detach the display instead. The next
+        // song still resolves in audio-only mode while hidden.
+        if (keepMusicVideo && !videoEnabled && !sourceVideo.isVideoOnly()
+            && sourceVideo.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP) {
+            return
+        }
         // An audio-origin SABR source lacks video quality and subtitle sources.
         val needsVideoSource = videoEnabled && sourceVideo == null
-            && sourceType != SourceType.LIVE_STREAM && info != null
-            && (!info.videoStreams.isNullOrEmpty() || !info.videoOnlyStreams.isNullOrEmpty())
-        val reload = info == null || needsVideoSource || (!sabrVideoSource
+            && sourceType != SourceType.LIVE_STREAM && info?.hasVideo() == true
+        val reload = info == null || needsVideoSource || (!sabrVideoSource && !keepMusicVideo
             && playQueueManagerReloadingNeeded(sourceType, info, getVideoRendererIndex()))
-        player.trackSelector.setParameters(player.trackSelector.buildUponParameters()
-            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !videoEnabled)
-            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !videoEnabled))
+        setVideoTracksEnabled(videoEnabled)
         if (reload && !player.isLiveIdle) {
             if (playQueue.index == player.simpleExoPlayer.currentMediaItemIndex
                 && (player.currentItem == null || player.currentItem == playQueue.item)) {
@@ -70,6 +82,37 @@ class PlayerSourceController(private val player: Player) {
             player.reloadPlayQueueManager()
         }
     }
+
+    private fun keepingVideoTracks() = player.isAudioOnly &&
+        C.TRACK_TYPE_VIDEO !in player.trackSelector.parameters.disabledTrackTypes
+
+    fun onQueueItemChanged() {
+        if (keepingVideoTracks()) setVideoTracksEnabled(false)
+    }
+
+    private fun setVideoTracksEnabled(enabled: Boolean) {
+        player.trackSelector.setParameters(player.trackSelector.buildUponParameters()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !enabled)
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !enabled))
+    }
+
+    // A song preloaded by the audio resolver while minimized needs a picture again on
+    // return. A video resolver tag always carries quality, even if no video was playable.
+    fun needsVideoForPreload(tag: PlayerMediaItem): Boolean =
+        player.videoPlayerSelected() && !player.isAudioOnly && player.playQueue?.isMusicMode == true
+            && tag.streamType == StreamType.VIDEO_STREAM && !tag.maybeQuality.isPresent
+            && tag.maybeStreamInfo.orElse(null)?.hasVideo() == true
+
+    private fun StreamInfo.hasVideo() =
+        !videoStreams.isNullOrEmpty() || !videoOnlyStreams.isNullOrEmpty()
+
+    // SABR can keep the selected quality while its video track is disabled. Only
+    // do this when a fallback to a combined file cannot consume video data.
+    fun keepSabrVideo(info: StreamInfo): Boolean =
+        player.videoPlayerSelected() && player.playQueue?.isMusicMode == true
+            && info.streamType == StreamType.VIDEO_STREAM && info.hasVideo()
+            && info.videoStreams.orEmpty().all { it.deliveryMethod == DeliveryMethod.SABR }
+            && info.videoOnlyStreams.orEmpty().all { it.deliveryMethod == DeliveryMethod.SABR }
 
     /**
      * Return whether the play queue manager needs to be reloaded when switching player type.
@@ -96,7 +139,7 @@ class PlayerSourceController(private val player: Player) {
      */
     private fun playQueueManagerReloadingNeeded(
         sourceType: SourceType,
-        streamInfo: org.schabi.newpipe.extractor.stream.StreamInfo,
+        streamInfo: StreamInfo,
         videoRendererIndex: Int,
     ): Boolean {
         val streamType = streamInfo.streamType
