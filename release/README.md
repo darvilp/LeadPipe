@@ -12,6 +12,10 @@ Use **Features** for new user capabilities or controls and **Fixes** for repaire
 
 The source copies of the public [wiki](https://github.com/darvilp/LeadPipe/wiki) pages live in [docs/wiki](../docs/wiki). Publish updates to the wiki's own Git repository and verify its page links. The landing README on `dev` and the maintained release branch README should match on user-visible features and fixes. The published tag remains the exact source for that APK.
 
+For a documentation update, compare the release page with the candidate’s notes and the English labels in the app. Keep the comparison tables scoped to the published build. Mark test-build steps with their version and identify features still in development. Check the links in [Home](../docs/wiki/Home.md) and the [wiki sidebar](../docs/wiki/_Sidebar.md), including any screenshots. Use sample data for illustrations.
+
+The wiki has its own remote at `https://github.com/darvilp/LeadPipe.wiki.git`. Compare its current pages with `docs/wiki` before copying changes, preserving edits made on GitHub. After updating both copies, compare the Markdown files and open the published links. A documentation-only commit can use `[skip ci]` to avoid triggering an APK build.
+
 ## Upstream sync decisions
 
 ### Browsing the feed during refresh
@@ -89,6 +93,8 @@ The original integration source `76cd32aa3` reports 1,237 lint error/fatal findi
 
 Android callback, database and continuous-drag regressions accompany the fixes. These tests do not replace testing the signed, minified candidate on a device. Before publishing, record the candidate source commit, hash and device acceptance and verify an in-place upgrade, preserved subscriptions/playlists/settings, queue gestures in both queue screens, explicit playlist replacement and Next, browsing-overlay advancement, fullscreen/orientation, speed/pitch, and hidden playback. The earlier SABR diagnostic was unproven and is removed on this release branch; its removal is not a claim that the reported hidden-playback failure is solved.
 
+For Music, playlist or car changes, use the [Music and Android Auto device checklist](../docs/validation/music-and-android-auto.md). It covers focus-off playback, source changes, queue restoration and the separate All Music development checks. See [Gradle options](../doc/gradle.md) for the isolated Android Auto diagnostics build.
+
 ## Publication
 
 Before building a release candidate, carry forward the release workflow from the current channel. The tag runs the workflow in the accepted commit, so check that it sets `draft: true` and `prerelease: false`.
@@ -134,7 +140,9 @@ Require both cases to pass: the dragged first row is playing, and another row is
 
 ## Buffer ahead prototype
 
-The build flag defaults off. The published .52 APKs were built with it enabled. For a local debug playback probe with the prototype enabled, use a disposable emulator or test device.
+The Gradle property defaults to off. The published 5.6.2.52 and 5.6.2.54 APKs enabled Buffer ahead. The [release workflow](../.github/workflows/publish-all-features.yaml) selects specific branch and tag names through `ORG_GRADLE_PROJECT_bufferAheadPrototype`. When preparing a candidate with this feature, check both names in that revision’s workflow. For the same behavior in a local signed build, set `ORG_GRADLE_PROJECT_bufferAheadPrototype=true` in the environment of `python3 tools/release.py`.
+
+For a local debug playback probe with the feature enabled, use a disposable emulator or test device.
 
 ```bash
 ./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest \
