@@ -4,7 +4,7 @@ LeadPipe is an Android streaming app based on PipePipe and NewPipe. It adds a Mu
 
 ## Which build do I have?
 
-Check **About** for your four-part version. These guides cover the [5.6.2.54 release](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.54). Sections marked **5.6.2.60** describe the [test build](https://github.com/darvilp/LeadPipe/blob/4d3a9802984a3b49a12f914668f682345078b7c1/release/RELEASE_NOTES.md). **All Music** is still in development and is absent from both builds. The in-app updater follows public releases. If you’re testing a candidate, use the [phone and car checklist](https://github.com/darvilp/LeadPipe/blob/unofficial/all-features/docs/validation/music-and-android-auto.md).
+Check **About** for your four-part version. These guides cover the [5.6.2.54 release](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.54). Sections marked **5.6.2.60** describe the [test build](https://github.com/darvilp/LeadPipe/blob/4d3a9802984a3b49a12f914668f682345078b7c1/release/RELEASE_NOTES.md). **All Music** is still in development and is absent from both builds. The in-app updater follows public releases.
 
 ## What would you like to do?
 

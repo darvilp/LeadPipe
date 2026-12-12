@@ -93,7 +93,7 @@ The original integration source `76cd32aa3` reports 1,237 lint error/fatal findi
 
 Android callback, database and continuous-drag regressions accompany the fixes. These tests do not replace testing the signed, minified candidate on a device. Before publishing, record the candidate source commit, hash and device acceptance and verify an in-place upgrade, preserved subscriptions/playlists/settings, queue gestures in both queue screens, explicit playlist replacement and Next, browsing-overlay advancement, fullscreen/orientation, speed/pitch, and hidden playback. The earlier SABR diagnostic was unproven and is removed on this release branch; its removal is not a claim that the reported hidden-playback failure is solved.
 
-For Music, playlist or car changes, use the [Music and Android Auto device checklist](../docs/validation/music-and-android-auto.md). It covers focus-off playback, source changes, queue restoration and the separate All Music development checks. See [Gradle options](../doc/gradle.md) for the isolated Android Auto diagnostics build.
+See [Gradle options](../doc/gradle.md) for the isolated Android Auto diagnostics build.
 
 ## Publication
 
