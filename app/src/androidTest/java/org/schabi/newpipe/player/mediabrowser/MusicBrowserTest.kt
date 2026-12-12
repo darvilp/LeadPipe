@@ -18,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.schabi.newpipe.database.AppDatabase
+import org.schabi.newpipe.database.history.model.StreamHistoryEntity
 import org.schabi.newpipe.database.playlist.model.PlaylistEntity
 import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity
 import org.schabi.newpipe.database.playlist.model.PlaylistStreamEntity
@@ -29,6 +30,7 @@ import org.schabi.newpipe.player.PlayerIntentConstants
 import org.schabi.newpipe.player.music.MusicPlaylists
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.util.SerializedCache
+import java.time.OffsetDateTime
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.TimeUnit
 
@@ -36,6 +38,7 @@ import java.util.concurrent.TimeUnit
 class MusicBrowserTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val starts = ConcurrentLinkedQueue<Intent>()
+    private val errors = ConcurrentLinkedQueue<String>()
     private val context = object : ContextWrapper(instrumentation.targetContext) {
         override fun getSharedPreferences(name: String?, mode: Int) =
             baseContext.getSharedPreferences("music-browser-test", mode)
@@ -55,7 +58,7 @@ class MusicBrowserTest {
         "Test song", StreamType.AUDIO_STREAM,
     )
     private val preparer = MediaBrowserPlaybackPreparer(
-        context, { error, _ -> throw AssertionError(error) }, {}, {},
+        context, { error, _ -> errors.add(error) }, {}, {},
         { query -> if (query == "slow") slowSearch else Single.just(listOf(track)) }, db,
     )
 
@@ -65,6 +68,7 @@ class MusicBrowserTest {
         preparer.dispose()
         MusicPlaylists.save(context, emptyList())
         db.close()
+        assertTrue("Unexpected errors: $errors", errors.isEmpty())
     }
 
     private fun children(id: String) = browser.onLoadChildren(id).timeout(5, TimeUnit.SECONDS).blockingGet()
@@ -102,7 +106,7 @@ class MusicBrowserTest {
         await { children(ID_ROOT).first().mediaId == ID_MUSIC }
         val hints = Bundle().apply { putBoolean(BrowserRoot.EXTRA_SUGGESTED, true) }
         val suggested = browser.onGetRoot("car", 0, hints).rootId
-        assertEquals(ID_MUSIC, suggested)
+        assertEquals(ID_SUGGESTED, suggested)
         val shortcut = children(suggested).single()
         assertTrue(shortcut.isPlayable)
         assertEquals(listOf(ID_BOOKMARKS, ID_LOCAL, local.toString(), ID_PLAY_ALL),
@@ -128,6 +132,93 @@ class MusicBrowserTest {
         instrumentation.runOnMainSync { MusicPlaylists.save(context, emptyList()) }
         await { children(ID_ROOT).first().mediaId == ID_BOOKMARKS }
         assertTrue(changes.containsAll(listOf(ID_ROOT, ID_BOOKMARKS, ID_MUSIC)))
+        assertTrue(starts.isEmpty())
+    }
+
+    @Test
+    fun cachedTrackFollowsPlaylistEditsAndCannotPlayADifferentSongAfterRemoval() {
+        val playlist = db.playlistDAO().insert(PlaylistEntity("Road", "", 1))
+        fun song(name: String) = db.streamDAO().insert(StreamEntity(
+            serviceId = 0, url = "https://example.org/watch?v=$name&list=test", title = name,
+            streamType = StreamType.AUDIO_STREAM, duration = 60, uploader = "Artist",
+        ))
+        val first = song("First")
+        val second = song("Second")
+        val entries = db.playlistStreamDAO()
+        entries.insert(PlaylistStreamEntity(playlist, first, 0))
+        entries.insert(PlaylistStreamEntity(playlist, second, 1))
+        val folder = children(ID_BOOKMARKS).single().mediaId!!
+        val cached = children(folder).last().mediaId!!
+
+        entries.deleteBatch(playlist)
+        entries.insert(PlaylistStreamEntity(playlist, second, 0))
+        entries.insert(PlaylistStreamEntity(playlist, first, 1))
+        instrumentation.runOnMainSync { preparer.onPrepareFromMediaId(cached, true, null) }
+        val queue = startedQueue()
+        assertEquals("Second", queue.item?.title)
+        assertEquals(0, queue.index)
+        queue.dispose()
+
+        entries.deleteBatch(playlist)
+        entries.insert(PlaylistStreamEntity(playlist, first, 0))
+        instrumentation.runOnMainSync { preparer.onPrepareFromMediaId(cached, true, null) }
+        await { errors.isNotEmpty() || starts.isNotEmpty() }
+        assertTrue(starts.isEmpty())
+        errors.remove()
+        changes.clear()
+        entries.deleteBatch(playlist)
+        await { changes.contains(folder) }
+        assertTrue(children(folder).isEmpty())
+    }
+
+    @Test
+    fun deletedRemotePlaylistFinishesWithAnErrorAndSuggestionsStayUsable() {
+        val remote = PlaylistRemoteEntity(0, "Remote", "https://example.org/list", "", "Artist", 3L)
+        val id = db.playlistRemoteDAO().insert(remote)
+        val lists = MusicPlaylists.observe(context, db).blockingFirst().all
+        instrumentation.runOnMainSync { MusicPlaylists.save(context, lists) }
+        val hints = Bundle().apply { putBoolean(BrowserRoot.EXTRA_SUGGESTED, true) }
+        val suggested = browser.onGetRoot("car", 0, hints).rootId
+        await { children(suggested).singleOrNull()?.isPlayable == true }
+        val shortcut = children(suggested).single().mediaId!!
+        val folder = children(ID_BOOKMARKS).single().mediaId!!
+        db.playlistRemoteDAO().deletePlaylist(id)
+        await { children(ID_BOOKMARKS).isEmpty() }
+        instrumentation.runOnMainSync { preparer.onPrepareFromMediaId(shortcut, true, null) }
+        await { errors.isNotEmpty() }
+        errors.remove()
+        assertTrue(starts.isEmpty())
+        browser.onLoadChildren(folder).test().awaitDone(5, TimeUnit.SECONDS).assertError { true }
+        assertEquals(listOf(ID_BOOKMARKS, ID_HISTORY), children(suggested).map { it.mediaId })
+    }
+
+    @Test
+    fun historyWithoutArtworkPlaysTheSelectedTrackOnce() {
+        val id = db.streamDAO().insert(StreamEntity(
+            serviceId = 0, url = "https://example.org/repeated", title = "Repeated",
+            streamType = StreamType.AUDIO_STREAM, duration = 60, uploader = "Artist",
+        ))
+        val now = OffsetDateTime.now()
+        db.streamHistoryDAO().insert(StreamHistoryEntity(id, now.minusDays(1), 1))
+        db.streamHistoryDAO().insert(StreamHistoryEntity(id, now, 1))
+        val item = children(ID_HISTORY).single()
+        assertEquals("Repeated", item.description.title)
+        assertEquals(null, item.description.iconUri)
+        instrumentation.runOnMainSync { preparer.onPrepareFromMediaId(item.mediaId!!, true, null) }
+        val queue = startedQueue()
+        assertEquals("Repeated", queue.item?.title)
+        assertEquals(1, queue.size())
+        queue.dispose()
+    }
+
+    @Test
+    fun malformedMediaIdsFailWithoutStartingPlayback() {
+        browser.onLoadChildren("playlists/local/invalid").test().assertError { true }
+        for (id in listOf("history/invalid", "item/unknown/0?url=x", "item/stream/invalid?url=x")) {
+            instrumentation.runOnMainSync { preparer.onPrepareFromMediaId(id, true, null) }
+            await { errors.isNotEmpty() }
+            errors.remove()
+        }
         assertTrue(starts.isEmpty())
     }
 

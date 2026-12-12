@@ -11,17 +11,21 @@ import androidx.annotation.DrawableRes
 import androidx.media.MediaBrowserServiceCompat
 import androidx.media.MediaBrowserServiceCompat.Result
 import androidx.media.utils.MediaConstants
+import androidx.room.rxjava3.createFlowable
 import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import org.schabi.newpipe.MainActivity.DEBUG
 import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.AppDatabase
+import org.schabi.newpipe.database.history.model.StreamHistoryEntity.STREAM_HISTORY_TABLE
 import org.schabi.newpipe.database.history.model.StreamHistoryEntry
 import org.schabi.newpipe.database.playlist.PlaylistLocalItem
 import org.schabi.newpipe.database.playlist.PlaylistMetadataEntry
 import org.schabi.newpipe.database.playlist.PlaylistStreamEntry
 import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity
+import org.schabi.newpipe.database.playlist.model.PlaylistStreamEntity.PLAYLIST_STREAM_JOIN_TABLE
+import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager
@@ -30,6 +34,7 @@ import org.schabi.newpipe.player.music.MusicMode
 import org.schabi.newpipe.player.music.MusicPlaylists
 import org.schabi.newpipe.player.music.MusicRecommendations
 import org.schabi.newpipe.util.ExtractorHelper
+import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
 
 /**
@@ -45,6 +50,8 @@ class MediaBrowserImpl @JvmOverloads constructor(
 ) {
     private val playlists = MusicPlaylists.observe(context, database).replay(1).refCount()
     private val disposables = CompositeDisposable()
+    private val localFolders = ConcurrentHashMap.newKeySet<String>()
+    private val remoteFolders = ConcurrentHashMap.newKeySet<String>()
 
     init {
         // this will listen to changes in the bookmarks until this MediaBrowserImpl is dispose()d
@@ -54,39 +61,20 @@ class MediaBrowserImpl @JvmOverloads constructor(
                 val hasPins = it.pinned.any(::canPlayPlaylist)
                 if (hadPins != hasPins) notifyChildrenChanged.accept(ID_ROOT)
                 hadPins = hasPins
+                notifyChildrenChanged.accept(ID_SUGGESTED)
                 notifyChildrenChanged.accept(ID_MUSIC)
                 notifyChildrenChanged.accept(ID_BOOKMARKS)
             }, { Log.e(TAG, "Cannot observe playlists", it) })
         )
         
-        // listen to changes in history
-        disposables.add(
-            database.streamHistoryDAO().getHistory().subscribe {
-                notifyChildrenChanged.accept(ID_HISTORY) 
-            }
-        )
-        
-        // listen to changes in local playlist contents
-        disposables.add(
-            database.playlistStreamDAO().getAll().subscribe { playlistStreams ->
-                // group by playlist ID and notify each playlist's content has changed
-                playlistStreams.groupBy { it.playlistUid }.keys.forEach { playlistId ->
-                    val mediaId = buildLocalPlaylistItemMediaId(false, playlistId).build().toString()
-                    notifyChildrenChanged.accept(mediaId)
-                }
-            }
-        )
-        
-        // listen to changes in remote playlist metadata (content changes require re-fetching)
-        disposables.add(
-            database.playlistRemoteDAO().getAll().subscribe { remotePlaylists ->
-                // notify that remote playlist contents might have changed
-                remotePlaylists.forEach { playlist ->
-                    val mediaId = buildLocalPlaylistItemMediaId(true, playlist.uid).build().toString()
-                    notifyChildrenChanged.accept(mediaId)
-                }
-            }
-        )
+        // Listen for invalidations without materializing the entire library at service startup.
+        // Refresh previously opened folders even when their last track has been removed.
+        disposables.add(createFlowable(database, STREAM_HISTORY_TABLE, StreamEntity.STREAM_TABLE)
+            .skip(1).subscribe { notifyChildrenChanged.accept(ID_HISTORY) })
+        disposables.add(createFlowable(database, PLAYLIST_STREAM_JOIN_TABLE)
+            .skip(1).subscribe { localFolders.forEach(notifyChildrenChanged::accept) })
+        disposables.add(createFlowable(database, PlaylistRemoteEntity.REMOTE_PLAYLIST_TABLE)
+            .skip(1).subscribe { remoteFolders.forEach(notifyChildrenChanged::accept) })
     }
 
     //region Cleanup
@@ -110,7 +98,8 @@ class MediaBrowserImpl @JvmOverloads constructor(
             MediaConstants.BROWSER_SERVICE_EXTRAS_KEY_SEARCH_SUPPORTED, true
         )
         val suggested = rootHints?.getBoolean(MediaBrowserServiceCompat.BrowserRoot.EXTRA_SUGGESTED) == true
-        val root = if (suggested && MusicPlaylists.read(context).isNotEmpty()) ID_MUSIC else ID_ROOT
+        // The client keeps its root for the whole connection, even as pins change.
+        val root = if (suggested) ID_SUGGESTED else ID_ROOT
         return MediaBrowserServiceCompat.BrowserRoot(root, extras)
     }
     //endregion
@@ -121,18 +110,7 @@ class MediaBrowserImpl @JvmOverloads constructor(
             Log.d(TAG, "onLoadChildren($parentId)")
         }
 
-        result.detach() // allows sendResult() to happen later
-        disposables.add(
-            onLoadChildren(parentId)
-                .subscribe(
-                    { result.sendResult(it) },
-                    { throwable ->
-                        // null indicates an error, see the docs of MediaSessionCompat.onSearch()
-                        result.sendResult(null)
-                        Log.e(TAG, "onLoadChildren error for parentId=$parentId: $throwable")
-                    }
-                )
-        )
+        sendResult(result, onLoadChildren(parentId))
     }
 
     internal fun onLoadChildren(parentId: String): Single<List<MediaBrowserCompat.MediaItem>> {
@@ -140,10 +118,14 @@ class MediaBrowserImpl @JvmOverloads constructor(
             val parentIdUri = Uri.parse(parentId)
             val path = ArrayList(parentIdUri.pathSegments)
 
-            if (path.isEmpty()) {
+            if (path.isEmpty() || parentId == ID_SUGGESTED) {
                 return playlists.firstOrError().map { lists ->
+                    val pins = lists.pinned.filter(::canPlayPlaylist)
+                    if (parentId == ID_SUGGESTED && pins.isNotEmpty()) {
+                        return@map pins.map { createPlaylistMediaItem(it, pinned = true, playAll = true) }
+                    }
                     buildList {
-                        if (lists.pinned.any(::canPlayPlaylist)) {
+                        if (pins.isNotEmpty()) {
                             add(createRootMediaItem(ID_MUSIC, context.getString(R.string.music_tab),
                                 R.drawable.ic_music_note))
                         }
@@ -167,10 +149,12 @@ class MediaBrowserImpl @JvmOverloads constructor(
                     }
                     if (path.size == 2) {
                         val localOrRemote = path[0]
-                        val playlistId = path[1].toLong()
+                        val playlistId = path[1].toLongOrNull() ?: throw parseError(parentId)
                         if (localOrRemote == ID_LOCAL) {
+                            localFolders.add(parentId)
                             return populateLocalPlaylist(playlistId)
                         } else if (localOrRemote == ID_REMOTE) {
+                            remoteFolders.add(parentId)
                             return populateRemotePlaylist(playlistId)
                         }
                     }
@@ -288,7 +272,7 @@ class MediaBrowserImpl @JvmOverloads constructor(
         index: Int,
     ): MediaBrowserCompat.MediaItem {
         val builder = MediaDescriptionCompat.Builder()
-        builder.setMediaId(createMediaIdForPlaylistIndex(false, playlistId, index))
+        builder.setMediaId(createMediaIdForPlaylistIndex(false, playlistId, index, item.streamEntity.url))
             .setTitle(item.streamEntity.title)
             .setSubtitle(item.streamEntity.uploader)
             .setIconUri(item.streamEntity.thumbnailUrl?.let(Uri::parse))
@@ -305,7 +289,7 @@ class MediaBrowserImpl @JvmOverloads constructor(
         index: Int,
     ): MediaBrowserCompat.MediaItem {
         val builder = MediaDescriptionCompat.Builder()
-        builder.setMediaId(createMediaIdForPlaylistIndex(true, playlistId, index))
+        builder.setMediaId(createMediaIdForPlaylistIndex(true, playlistId, index, item.url))
             .setTitle(item.name)
             .setSubtitle(item.uploaderName)
             .setIconUri(item.thumbnailUrl?.let(Uri::parse))
@@ -321,16 +305,18 @@ class MediaBrowserImpl @JvmOverloads constructor(
         isRemote: Boolean,
         playlistId: Long,
         index: Int,
+        url: String,
     ): String {
         return buildLocalPlaylistItemMediaId(isRemote, playlistId)
             .appendPath(index.toString())
+            .appendQueryParameter(ID_URL, url)
             .build().toString()
     }
 
     private fun populateHistory(): Single<List<MediaBrowserCompat.MediaItem>> {
         val history = database.streamHistoryDAO().getHistory().firstOrError()
         return history.map { items ->
-            items.map { this.createHistoryMediaItem(it) }
+            items.distinctBy { it.streamId }.map(::createHistoryMediaItem)
         }
     }
 
@@ -343,7 +329,7 @@ class MediaBrowserImpl @JvmOverloads constructor(
         builder.setMediaId(mediaId)
             .setTitle(streamHistoryEntry.streamEntity.title)
             .setSubtitle(streamHistoryEntry.streamEntity.uploader)
-            .setIconUri(Uri.parse(streamHistoryEntry.streamEntity.thumbnailUrl))
+            .setIconUri(streamHistoryEntry.streamEntity.thumbnailUrl?.let(Uri::parse))
 
         return MediaBrowserCompat.MediaItem(
             builder.build(),
@@ -369,7 +355,7 @@ class MediaBrowserImpl @JvmOverloads constructor(
     }
 
     private fun populateRemotePlaylist(playlistId: Long): Single<List<MediaBrowserCompat.MediaItem>> {
-        return RemotePlaylistManager(database).getPlaylist(playlistId).firstOrError()
+        return RemotePlaylistManager(database).getPlaylist(playlistId)
             .flatMap { ExtractorHelper.getPlaylistInfo(it.serviceId, it.url, false) }
             .map {
                 // ignore it.errors, i.e. ignore errors about specific items, since there would
@@ -396,17 +382,22 @@ class MediaBrowserImpl @JvmOverloads constructor(
             Log.d(TAG, "onSearch($query)")
         }
 
-        result.detach() // allows sendResult() to happen later
-        disposables.add(
-            search(query)
-                .subscribe(
-                    { result.sendResult(it) },
-                    { throwable ->
-                        // null indicates an error, see the docs of MediaSessionCompat.onSearch()
-                        result.sendResult(null)
-                        Log.e(TAG, "Search error for query=\"$query\": $throwable")
-                    }
-                )
+        sendResult(result, search(query))
+    }
+
+    private fun sendResult(
+        result: Result<List<MediaBrowserCompat.MediaItem>>,
+        request: Single<List<MediaBrowserCompat.MediaItem>>,
+    ) {
+        result.detach()
+        // The container overload releases completed requests during long car sessions.
+        request.subscribe(
+            { result.sendResult(it) },
+            { error ->
+                result.sendResult(null)
+                Log.e(TAG, "Cannot load Android Auto media items", error)
+            },
+            disposables,
         )
     }
 

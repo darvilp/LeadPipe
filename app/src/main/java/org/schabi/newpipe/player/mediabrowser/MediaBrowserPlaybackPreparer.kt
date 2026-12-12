@@ -16,7 +16,6 @@ import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.AppDatabase
-import org.schabi.newpipe.extractor.InfoItem.InfoType
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager
@@ -141,17 +140,31 @@ class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
     //endregion
 
     //region Building play queues from playlists and history
-    private fun extractLocalPlayQueue(playlistId: Long, index: Int): Single<PlayQueue> {
-        return LocalPlaylistManager(database).getPlaylistStreams(playlistId).firstOrError()
-            .map { items -> SinglePlayQueue(items.map { it.toStreamInfoItem() }, index) }
+    // Auto can retain rows across edits. Preserve the exact occurrence when still present,
+    // otherwise find the selected track again. Legacy IDs only carry a position.
+    private fun trackIndex(tracks: List<StreamInfoItem>, index: Int, url: String?): Int {
+        if (index in tracks.indices && (url == null || tracks[index].url == url)) return index
+        if (url != null) {
+            val moved = tracks.indexOfFirst { it.url == url }
+            if (moved >= 0) return moved
+        }
+        throw ContentNotAvailableException("Playlist item no longer available")
     }
 
-    private fun extractRemotePlayQueue(playlistId: Long, index: Int): Single<PlayQueue> {
-        return RemotePlaylistManager(database).getPlaylist(playlistId).firstOrError()
+    private fun extractLocalPlayQueue(playlistId: Long, index: Int, url: String?): Single<PlayQueue> {
+        return LocalPlaylistManager(database).getPlaylistStreams(playlistId).firstOrError()
+            .map { items ->
+                val tracks = items.map { it.toStreamInfoItem() }
+                SinglePlayQueue(tracks, trackIndex(tracks, index, url))
+            }
+    }
+
+    private fun extractRemotePlayQueue(playlistId: Long, index: Int, url: String?): Single<PlayQueue> {
+        return RemotePlaylistManager(database).getPlaylist(playlistId)
             .flatMap { ExtractorHelper.getPlaylistInfo(it.serviceId, it.url, false) }
             // ignore info.errors, i.e. ignore errors about specific items, since there would
             // be no way to show the error properly in Android Auto anyway
-            .map { info -> PlaylistPlayQueue(info, index) }
+            .map { info -> PlaylistPlayQueue(info, trackIndex(info.relatedItems, index, url)) }
     }
 
     private fun extractPlayQueueFromMediaId(mediaId: String): Single<PlayQueue> {
@@ -200,11 +213,14 @@ class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
                     throw parseError(mediaId)
                 }
                 val playlistId = path[0].toLongOrNull() ?: throw parseError(mediaId)
-                val index = if (path[1] == ID_PLAY_ALL) 0 else path[1].toIntOrNull() ?: throw parseError(mediaId)
+                val playAll = path[1] == ID_PLAY_ALL
+                val index = if (playAll) 0 else path[1].toIntOrNull()?.takeIf { it >= 0 }
+                    ?: throw parseError(mediaId)
+                val trackUrl = if (playAll) null else url
                 return if (playlistType == ID_LOCAL)
-                    extractLocalPlayQueue(playlistId, index)
+                    extractLocalPlayQueue(playlistId, index, trackUrl)
                 else
-                    extractRemotePlayQueue(playlistId, index)
+                    extractRemotePlayQueue(playlistId, index, trackUrl)
             }
 
             ID_URL -> {
@@ -212,7 +228,7 @@ class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
                     throw parseError(mediaId)
                 }
 
-                val serviceId = path[0].toInt()
+                val serviceId = path[0].toIntOrNull() ?: throw parseError(mediaId)
                 return ExtractorHelper.getPlaylistInfo(serviceId, url, false)
                     .map { PlaylistPlayQueue(it) }
             }
@@ -230,15 +246,9 @@ class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
             throw parseError(mediaId)
         }
 
-        val streamId = path[0].toLong()
-        return database.streamHistoryDAO().getHistory()
-            .firstOrError()
-            .map { items ->
-                val infoItems = items
-                    .filter { it.streamId == streamId }
-                    .map { it.toStreamInfoItem() }
-                SinglePlayQueue(infoItems, 0)
-            }
+        val streamId = path[0].toLongOrNull() ?: throw parseError(mediaId)
+        return database.streamHistoryDAO().getLatestHistoryItem(streamId)
+            .map { SinglePlayQueue(it.toStreamInfoItem()) }
     }
 
     @Throws(ContentNotAvailableException::class)
@@ -251,16 +261,16 @@ class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
             throw parseError(mediaId)
         }
 
-        val serviceId = path[1].toInt()
-        return when (/*val infoItemType = */infoItemTypeFromString(path[0])) {
-            InfoType.STREAM -> ExtractorHelper.getStreamInfo(serviceId, url, false)
+        val serviceId = path[1].toIntOrNull() ?: throw parseError(mediaId)
+        return when (path[0]) {
+            ID_STREAM -> ExtractorHelper.getStreamInfo(serviceId, url, false)
                 .map { SinglePlayQueue(it) }
 
-            InfoType.PLAYLIST -> ExtractorHelper.getPlaylistInfo(serviceId, url, false)
+            ID_PLAYLIST -> ExtractorHelper.getPlaylistInfo(serviceId, url, false)
                 .map { PlaylistPlayQueue(it) }
 
-            InfoType.CHANNEL -> ExtractorHelper.getChannelInfo(serviceId, url, false)
-                .map {ChannelPlayQueue(it) }
+            ID_CHANNEL -> ExtractorHelper.getChannelInfo(serviceId, url, false)
+                .map { ChannelPlayQueue(it) }
 
             else -> throw parseError(mediaId)
         }

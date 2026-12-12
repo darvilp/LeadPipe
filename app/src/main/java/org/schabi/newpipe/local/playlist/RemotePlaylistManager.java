@@ -31,7 +31,8 @@ public class RemotePlaylistManager {
                 .subscribeOn(Schedulers.io());
     }
 
-    public Flowable<PlaylistRemoteEntity> getPlaylist(final long playlistId) {
+    // A deleted bookmark must finish a pending playback request instead of waiting for a new row.
+    public Single<PlaylistRemoteEntity> getPlaylist(final long playlistId) {
         return playlistRemoteTable.getPlaylist(playlistId).subscribeOn(Schedulers.io());
     }
 
