@@ -10,13 +10,15 @@ If a Music queue is playing in the Background player, tapping a different song p
 
 If LeadPipe asks what to do with a queue, **Add to end of queue** keeps the current session. **Replace queue and play** starts the new selection.
 
+If you open another video’s details, use [Now playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#now-playing) above the tabs to get back to the song. If you’re listening in Background mode, the song stays there. Choose **Switch to Main** to see the video.
+
 ## Tell which queue you are using
 
 A note in the mini-player or queue controls identifies a **Music queue**. Three similar controls affect different parts of playback.
 
 | Control | What changes |
 | --- | --- |
-| **Play queue → ⋮ → Music mode** | Changes suggestions for the current queue. Existing tracks stay in place. The queue keeps this setting when restored. |
+| **Play queue → ⋮ → Music mode** | Changes suggestions for the current queue. The main player can also keep the current song buffered while you browse other videos. Existing tracks stay in place, and the queue keeps this setting when restored. |
 | **Settings → Player → Music Player Mode** | Starts background playback when you tap an item in a local playlist. **Random Order** can shuffle that playback. This preference alone leaves the queue’s recommendation mode unchanged. |
 | **Switch to Background**, **Switch to Main** or **Switch to Popup** | Changes the player used for the same queue. A Music queue can also play video in the main player. |
 
@@ -68,9 +70,15 @@ Pin at least two playlists with tracks to play them as one queue. Look above the
 
 - **All Music** plays your pins in saved order and keeps the track order within each list. In the car, tap **Music → All Music**.
 - **Shuffle** on the phone mixes tracks from up to three pinned playlists at a time. A large local playlist can start partway through, continue to the end, then wrap around to the earlier tracks.
-- **Enqueue** adds the combined selection to your current queue. Hold the button to put it next. These actions load the selection as one batch to preserve insertion order, so they can take longer than starting playback. Tap **×** to cancel while loading.
+- **Enqueue** adds the combined selection to your current queue. Hold the button to put it next. Tap **×** to cancel while loading.
 
 ### How the queue fills
+
+**For a quick start**, tap **All Music** or **Shuffle**. If you already have a queue, **Replace queue and play** starts a new one and discards the old queue.
+
+**To keep the current queue**, choose **Add to end of queue**. In 5.6.2.63 this collects the track list from every available pin before adding any songs. The current queue’s shuffle setting controls the order, even if you tapped **Shuffle** first.
+
+**Enqueue** and **Enqueue next** also collect the full track list, even with an empty queue. Large or slow playlists can delay all three actions. LeadPipe loads track information at this stage. Audio downloads as you listen.
 
 Ordered playback starts with up to 32 tracks from the first playable local playlist or one page from an online playlist. LeadPipe requests more when eight or fewer songs remain after the current one. Scrolling to the bottom of the queue can load more tracks too. While the queue is still filling, the [time display](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#read-the-time-displays) covers the loaded tracks.
 

@@ -1,3 +1,18 @@
+## Now playing
+
+Open another video’s details while you listen. The mini-player gives way to a **Now playing** bar above the tabs. It stays in reach as you scroll and follows the queue if you skip a track.
+
+- Tap the **thumbnail or title** to return to the current track’s details. The bar disappears once you’re there.
+- Tap **Pause** or **Play** on the right to keep your place on the page you’re reading.
+
+| Where you are | How to return to the current track |
+| --- | --- |
+| Search, a channel or a playlist | Tap the mini-player title or thumbnail, or swipe up on the mini-player. |
+| A screen with the navigation drawer | Open the drawer and tap **Now playing** above **Play queue**. It appears when a track is playing or paused. |
+| Fullscreen video or the full Play queue screen | Tap the title bar. |
+
+Opening details keeps the queue, playback position and player mode. A paused track stays paused. If you’re listening in Background mode and want to see the video, choose **Switch to Main**.
+
 Open **Play queue** from the mini-player to see what’s playing and what comes next.
 
 ## Add items without leaving your screen
@@ -10,13 +25,11 @@ Open **Play queue** from the mini-player to see what’s playing and what comes 
 
 Open another video's details while the current queue plays. When LeadPipe asks what to do with an active queue, choose **Play now and keep queue**, **Add to end of queue**, or **Replace queue and play** as available. Use the **Switch to Main**, **Switch to Background**, or **Switch to Popup** actions to move a session and keep the queue, position, and play/pause state.
 
-Tap the title bar in the full Play Queue screen or in fullscreen to open the playing video's details. You can also expand the mini-player from other screens.
-
 ### Keep listening when you press Home
 
 Check **Settings → Player → Minimize on app switch**. Select **Minimize to background player** to keep listening when you leave the main video player. **None** pauses playback. **Minimize to popup player** moves the video to a floating window.
 
-For a Music queue playing in the main player, LeadPipe tries to keep the current song buffered across Home and return. When video and audio share one file, keeping it open can use extra data and battery until that track ends. To request audio-only playback, use **Switch to Background**. Regular video queues retain their usual data-saving behavior.
+With a Music queue in the main player, LeadPipe can keep the song buffered when you press Home or browse another video’s details. On supported streams this avoids reloading the song when you return. When video and audio share one file, keeping it open can use extra data and battery until that track ends. To request audio-only playback, use **Switch to Background**. Regular video queues retain their usual data-saving behavior.
 
 ## Add a batch of suggestions
 

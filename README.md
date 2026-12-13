@@ -8,17 +8,17 @@ LeadPipe is an independently maintained Android streaming app based on PipePipe.
 
 - **First install** — LeadPipe runs on Android 7.0 or later. Open the release’s **Assets** and select the APK for your device. Most recent Android phones use `arm64-v8a`. The release also includes `armeabi-v7a`, `x86` and `x86_64` APKs, checksums and source manifests.
 - **Already installed** — Check for updates in **About** or **Settings → Updates**. Install over your existing LeadPipe app to keep your settings and playlists. The updater follows published releases.
-- **Version numbers** — In [5.6.2.62](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.62), `5.6.2` is the PipePipe base and `62` is the LeadPipe release number. The last number keeps increasing across PipePipe updates. See the [versioning policy](release/README.md#versioning).
+- **Version numbers** — In [5.6.2.63](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.63), `5.6.2` is the PipePipe base and `63` is the LeadPipe release number. The last number keeps increasing across PipePipe updates. See the [versioning policy](release/README.md#versioning).
 
 ## User guides
 
 [Music Mode](https://github.com/darvilp/LeadPipe/wiki/Music-Mode) · [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto) · [Play Queue and Playback](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback) · [Subscription Groups](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups) · [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock)
 
-**New in [5.6.2.62](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.62)** — [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music) starts with the first batch of songs on your phone or Android Auto. LeadPipe loads more as you listen. On the phone, **Shuffle** mixes tracks from up to three playlists at a time.
+**New in [5.6.2.63](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.63)** — Tap [Now playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#now-playing) above the tabs on another video’s details page to return to the current track. You can also pause or resume there without leaving the page. Music queues can keep the song buffered while you browse.
 
 ## LeadPipe and PipePipe
 
-These tables compare [LeadPipe 5.6.2.62](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.62) with [PipePipe 5.6.2](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.6.2). The [wiki comparison](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) also covers related changes on PipePipe’s development branch.
+These tables compare [LeadPipe 5.6.2.63](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.63) with [PipePipe 5.6.2](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.6.2). The [wiki comparison](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) also covers related changes on PipePipe’s development branch.
 
 ### Features
 
@@ -26,7 +26,7 @@ These tables compare [LeadPipe 5.6.2.62](https://github.com/darvilp/LeadPipe/rel
 | --- | --- | --- |
 | [Music mode](https://github.com/darvilp/LeadPipe/wiki/Music-Mode) | Audio-first YouTube Music search, a Music queue, song-only suggestions, and Music mode for new Android Auto queues. | YouTube Music search filters and background playback are available separately. |
 | [Music playlists](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) | Tap the TV or note on a saved playlist to switch modes. Filter by **All**, **Music & Auto** or **Video**. | Browse saved playlists without a Music filter. |
-| [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music) | Play pinned lists as one queue that skips duplicate songs and loads more tracks as you listen. On the phone you can also shuffle or enqueue the combined list. | Play playlists individually. |
+| [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music) | Play or shuffle pinned playlists in batches, skipping duplicate songs. [Adding the selection to a queue](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#how-the-queue-fills) loads the whole selection first. | Play playlists individually. |
 | [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#music-shortcuts-and-search) | Start a pinned playlist or All Music from the car. Search for YouTube Music songs or ask the car to play a search result. | Browse playlists and history. Search uses the service’s default filter. |
 | [Artist albums](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#play-an-artists-albums) | Open the selected artist’s channel. Play or enqueue the albums in order or shuffle whole albums. Topic channels can show a Featured tab. | Search for artists and open albums individually. |
 | Browsing while playing | Browse other videos while the active queue keeps playing. Choose whether to play now and keep the queue, add to the end, or replace it. | Opening or playing another video can replace the active queue. |
@@ -34,7 +34,7 @@ These tables compare [LeadPipe 5.6.2.62](https://github.com/darvilp/LeadPipe/rel
 | Quick Enqueue | Tap to append a video, album, or playlist. Hold to put it next. Finite albums and playlists keep their listed order. From regular browsing, an empty queue starts in the mini-player. | Enqueue and Enqueue next are available in item menus. |
 | [Add from Up Next](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-batch-of-suggestions) | Append a batch of related items. Hold to include suggestions based on other queued entries. Suggestions skip entries already in the queue. | Auto-enqueue extends the queue during playback. |
 | Switch playback modes | Move the active session between main, background and popup playback while keeping the queue, position and play/pause state. | Mode switching is available from some player controls, such as background to main or popup. |
-| Open details from the title bar | Tap the title bar in fullscreen or on the Play Queue screen to open the current video's details while keeping the queue and playback position. | Expand the mini-player or open Details from a queue row. |
+| [Now playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#now-playing) | Tap the bar above another video’s tabs, the mini-player title or thumbnail, or **Now playing** in the drawer to return to the current track. In fullscreen or Play queue, tap the title bar. | Expand the mini-player or open Details from a queue row. |
 | Queue playtime | Tap to switch between elapsed and remaining media time. Partially loaded queues show a subtotal, and a plus sign marks a lower bound when a duration is unknown. | The play queue shows individual entries and their durations. |
 | Remaining playback time | Tap the timer to see remaining time. The player and fully loaded queue can estimate your finish time using playback speed. | The player shows the current position and total duration. |
 | Restore the play queue | Tap **×** to stop. Open the queue from the drawer and choose **Restore saved queue** to resume from the saved position. Hold **×** and confirm to clear the queue. | The active queue is kept for the player session. |
@@ -56,7 +56,7 @@ These tables compare [LeadPipe 5.6.2.62](https://github.com/darvilp/LeadPipe/rel
 | --- | --- | --- |
 | [Android Auto disconnect](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#connect-and-play) | Stops the active car session and saves the queue position when projection disconnects, so audio stays off the phone speaker. | LeadPipe fix. |
 | [Audio focus](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons) | Restores the previous volume after temporary ducking and preserves a deliberate mute. Fallback Play and Pause commands reach the active session with **Require audio focus** off. | LeadPipe fix. |
-| [Music playback across Home and return](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-listening-when-you-press-home) | Keeps the current song buffered in the main player when possible. A combined audio and video file can use more data until that track ends. | LeadPipe also adapts a [quality fix from upstream dev](https://github.com/InfinityLoop1308/PipePipeClient/commit/2fdb6a9f6cdb403dd41610e10177f11a15f56af4). |
+| [Music playback while browsing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-listening-when-you-press-home) | The main player can keep a song buffered while you browse other videos or leave and return to the app. Combined audio and video files can use extra data until the song ends. | LeadPipe also adapts a [quality fix from upstream dev](https://github.com/InfinityLoop1308/PipePipeClient/commit/2fdb6a9f6cdb403dd41610e10177f11a15f56af4). |
 | Android Auto playback | Follows a selected track after a reorder and reports removed items. Now Playing updates when artwork arrives. | LeadPipe fix. |
 | Next tab after Android restores a screen | Reopens the tab even if the cached recommendations are missing. | LeadPipe fix. |
 | Channel search | Reads more YouTube layouts and checks recent upload titles when a search returns nothing and a public uploads list is available. | LeadPipe fix. |
@@ -64,7 +64,7 @@ These tables compare [LeadPipe 5.6.2.62](https://github.com/darvilp/LeadPipe/rel
 | Comment replies after rotation | Restores one parent comment and one reply list. Back returns to the original comments. | LeadPipe fix. |
 | Browse the feed during refresh | Scroll and open saved items while the feed refreshes. Cached items also remain available when you open the feed mid-refresh or when a refresh fails. | [Upstream dev](https://github.com/InfinityLoop1308/PipePipeClient/commit/7cdb1ff77b96b98e3e4bd141a46cc1b7ba91648a) also keeps the feed visible during refresh. |
 | Comment sorting | Restores the available YouTube and BiliBili comment orders in a compact dropdown. | Upstream restored sorting on [dev](https://github.com/InfinityLoop1308/PipePipeClient/commit/497efcf48b60e42f40a0bd0796add0e52a511c30). |
-| Mini-player track details | Keeps the title and thumbnail tied to the playing track when the queue advances while another video’s details are open. | LeadPipe fix. |
+| Mini-player track details | The title and thumbnail follow skips. Tapping either opens the current track’s details, even in Background mode. | LeadPipe fix. |
 | YouTube labels | Corrects generated Zulu labels for Mixes, albums, Topic channels and saved Favorites. Custom playlist names stay unchanged. | LeadPipe fix. |
 | Plugin withdrawals | Prevents one plugin repository from withdrawing a version installed from a different repository. | LeadPipe fix. |
 | Experimental UI thumbnails | Fixes thumbnails that could stay blank in search and other lists until you scrolled away and back. | [#136](https://github.com/InfinityLoop1308/PipePipeClient/pull/136) closed without merging. Upstream later [removed the experimental UI on dev](https://github.com/InfinityLoop1308/PipePipeClient/commit/d76e6800da4903bca40c583a08916690ef0952a6). |
