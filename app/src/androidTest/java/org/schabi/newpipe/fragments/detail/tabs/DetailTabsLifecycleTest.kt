@@ -1,5 +1,6 @@
 package org.schabi.newpipe.fragments.detail.tabs
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.CompoundButton
 import androidx.fragment.app.Fragment
@@ -7,6 +8,7 @@ import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.tabs.TabLayout
 import io.reactivex.rxjava3.plugins.RxJavaPlugins
@@ -28,7 +30,11 @@ import org.schabi.newpipe.fragments.list.videos.RelatedItemsFragment
 class DetailTabsLifecycleTest {
     @Test
     fun musicNextTabRestoresWithoutStateSaverObjects() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        // This test only needs a fragment host. A launcher intent would restore a saved
+        // queue and leave its service running after the activity closes.
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val host = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ActivityScenario.launch<MainActivity>(host).use { scenario ->
             scenario.onActivity { activity ->
                 val manager = activity.supportFragmentManager
                 val info = StreamInfo(ServiceList.YouTube.serviceId, "aaaaaaaaaaa",

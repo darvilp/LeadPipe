@@ -30,6 +30,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.schabi.newpipe.App
+import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.InfoItem.InfoType
@@ -450,20 +451,26 @@ class DurableQueueRestartTest {
     @Test
     fun playingTitleBarsRevealDetailsWithoutRestartingPlayback() {
         requireProbe()
-        val player = startOfflineQueue(
-            checkNotNull(PlayQueue.restore(snapshot.copy(originalOrder = null))),
-            PlayerService.PlayerType.AUDIO
-        )
+        // The first-run dialog would take focus and consume the fullscreen touch.
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val previous = prefs.all["version_code"] as Int?
+        prefs.edit().putInt("version_code", BuildConfig.VERSION_CODE).apply()
         try {
-            checkPlayingTitleBars(player)
-        } finally {
-            onMain {
-                player.service.stopService()
-                if (PlayerHolder.getInstance().player === player) {
-                    PlayerHolder.getInstance().stopService()
-                }
+            val player = startOfflineQueue(
+                checkNotNull(PlayQueue.restore(snapshot.copy(originalOrder = null))),
+                PlayerService.PlayerType.AUDIO
+            )
+            try {
+                checkPlayingTitleBars(player)
+            } finally {
+                onMain { player.service.stopService() }
+                instrumentation.waitForIdleSync()
             }
-            instrumentation.waitForIdleSync()
+        } finally {
+            val restore = prefs.edit()
+            if (previous == null) restore.remove("version_code")
+            else restore.putInt("version_code", previous)
+            restore.apply()
         }
     }
 
@@ -507,29 +514,15 @@ class DurableQueueRestartTest {
             title.isShown && title.hasWindowFocus() && title.width > 0 && !title.isLayoutRequested
                 && player.binding.primaryControls.isClickable
         }
-        val fullscreenPosition = onMain {
-            val position = player.currentPosition
-            val activity = checkNotNull(player.parentActivity)
+        val fullscreenPosition = onMain { player.currentPosition }
+        tap(player.binding.primaryControls) {
             val title = player.binding.titleTextView
-            val barLocation = IntArray(2).also(player.binding.primaryControls::getLocationInWindow)
-            val titleLocation = IntArray(2).also(title::getLocationInWindow)
+            val barLocation = IntArray(2).also(::getLocationOnScreen)
+            val titleLocation = IntArray(2).also(title::getLocationOnScreen)
+            // Tap the blank strip directly above the title, still inside the bar.
             val gap = titleLocation[1] - barLocation[1]
             assertTrue(gap > 0)
-            // Exercise the blank strip above the title through the whole activity's hit testing.
-            // Screen injection at this edge can go to a transient status bar during rotation.
-            val x = titleLocation[0] + title.width / 2f
-            val y = barLocation[1] + gap / 2f
-            val down = SystemClock.uptimeMillis()
-            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
-                try {
-                    event.source = InputDevice.SOURCE_TOUCHSCREEN
-                    assertTrue(activity.dispatchTouchEvent(event))
-                } finally {
-                    event.recycle()
-                }
-            }
-            position
+            (titleLocation[0] - barLocation[0] + title.width / 2) to (gap / 2)
         }
         await("Fullscreen title bar reveals the same video's details", 15_000) {
             !player.isFullscreen && player.parentActivity?.let(::detailsAreExpanded) == true

@@ -44,6 +44,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.schabi.newpipe.BuildConfig;
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
@@ -138,7 +139,9 @@ public class PlayerBrowsingPlaybackTest {
                 savedPreferences.put(context.getString(key), preferences.getAll()
                         .get(context.getString(key)));
             }
+            savedPreferences.put("version_code", preferences.getAll().get("version_code"));
             assertTrue(preferences.edit()
+                    .putInt("version_code", BuildConfig.VERSION_CODE)
                     .putBoolean(context.getString(R.string.sponsor_block_enable_key), false)
                     .putBoolean(context.getString(R.string.dearrow_enable_key), false)
                     .putBoolean(context.getString(R.string.auto_queue_key), false)
@@ -1149,6 +1152,8 @@ public class PlayerBrowsingPlaybackTest {
                     editor.remove(entry.getKey());
                 } else if (value instanceof Boolean) {
                     editor.putBoolean(entry.getKey(), (Boolean) value);
+                } else if (value instanceof Integer) {
+                    editor.putInt(entry.getKey(), (Integer) value);
                 } else if (value instanceof String) {
                     editor.putString(entry.getKey(), (String) value);
                 } else {
