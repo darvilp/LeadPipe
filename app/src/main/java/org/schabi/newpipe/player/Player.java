@@ -1307,6 +1307,7 @@ public final class Player {
     }
 
     void onPlayQueueEdited() {
+        autoQueueController.onAllMusicQueueEdited();
         updateBufferAheadWindow();
         notifyPlaybackUpdateToListeners();
         showOrHideButtons();

@@ -12,6 +12,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.player.helper.PlayerHelper
 import org.schabi.newpipe.player.music.MusicMode
 import org.schabi.newpipe.player.music.MusicRecommendations
+import org.schabi.newpipe.player.playqueue.AllMusicPlayQueue
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.QueueRecommendations
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
@@ -49,6 +50,7 @@ class AutoQueueController(private val player: Player) {
         val playQueue = player.playQueue ?: return
         val selected = playQueue.item ?: return
         if (playQueue.isDisposed || player.currentMetadata?.uuid != selected.uuid) return
+        if (playQueue is AllMusicPlayQueue && !playQueue.isComplete) return
         if (playQueue.isMusicMode) {
             if (!forceEnqueue) maybeAutoQueueMusic(playQueue, info)
             return
@@ -98,6 +100,14 @@ class AutoQueueController(private val player: Player) {
         musicSeedId = null
         lastArtist = null
         lastSongs = emptyList()
+    }
+
+    /** A duplicate-only final page can finish without a new track metadata event. */
+    fun onAllMusicQueueEdited() {
+        val queue = player.playQueue as? AllMusicPlayQueue ?: return
+        if (queue.isComplete && queue.isMusicMode && queue.index == queue.size() - 1) {
+            player.currentStreamInfo.ifPresent { maybeAutoQueueNextStream(it, false) }
+        }
     }
 
     fun refreshRecommendation() {

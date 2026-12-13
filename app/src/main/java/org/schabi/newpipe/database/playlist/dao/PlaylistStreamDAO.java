@@ -10,10 +10,12 @@ import org.schabi.newpipe.database.playlist.PlaylistDuplicatesEntry;
 import org.schabi.newpipe.database.playlist.PlaylistMetadataEntry;
 import org.schabi.newpipe.database.playlist.PlaylistStreamEntry;
 import org.schabi.newpipe.database.playlist.model.PlaylistStreamEntity;
+import org.schabi.newpipe.database.stream.model.StreamEntity;
 
 import java.util.List;
 
 import io.reactivex.rxjava3.core.Flowable;
+import io.reactivex.rxjava3.core.Single;
 
 import static org.schabi.newpipe.database.playlist.PlaylistDuplicatesEntry.PLAYLIST_TIMES_STREAM_IS_CONTAINED;
 import static org.schabi.newpipe.database.playlist.PlaylistMetadataEntry.PLAYLIST_STREAM_COUNT;
@@ -57,6 +59,13 @@ public interface PlaylistStreamDAO extends BasicDAO<PlaylistStreamEntity> {
             + " FROM " + PLAYLIST_STREAM_JOIN_TABLE
             + " WHERE " + JOIN_PLAYLIST_ID + " = :playlistId")
     Flowable<Integer> getMaximumIndexOf(long playlistId);
+
+    /** Read only the next batch of playlist entries, without joining playback progress. */
+    @Query("SELECT s.* FROM " + PLAYLIST_STREAM_JOIN_TABLE + " p JOIN " + STREAM_TABLE
+            + " s ON s." + STREAM_ID + " = p." + JOIN_STREAM_ID
+            + " WHERE p." + JOIN_PLAYLIST_ID + " = :playlistId"
+            + " ORDER BY p." + JOIN_INDEX + " LIMIT :limit OFFSET :offset")
+    Single<List<StreamEntity>> getStreamPage(long playlistId, int offset, int limit);
 
     @RewriteQueriesToDropUnusedColumns
     @Transaction

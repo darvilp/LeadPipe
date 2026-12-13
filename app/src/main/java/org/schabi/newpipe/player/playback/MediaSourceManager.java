@@ -23,6 +23,7 @@ import org.schabi.newpipe.player.mediasource.FailedMediaSource;
 import org.schabi.newpipe.player.mediasource.LoadedMediaSource;
 import org.schabi.newpipe.player.mediasource.ManagedMediaSource;
 import org.schabi.newpipe.player.mediasource.ManagedMediaSourcePlaylist;
+import org.schabi.newpipe.player.playqueue.AllMusicPlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.events.AppendEvent;
 import org.schabi.newpipe.player.playqueue.events.InsertEvent;
@@ -319,6 +320,8 @@ public class MediaSourceManager {
         if (!isPlayQueueReady()) {
             maybeBlock();
             playQueue.fetch();
+        } else if (playQueue instanceof AllMusicPlayQueue music) {
+            music.refillIfNeeded();
         }
         playQueueReactor.request(1);
     }
@@ -329,7 +332,9 @@ public class MediaSourceManager {
 
     private boolean isPlayQueueReady() {
         final boolean isWindowLoaded = playQueue.size() - playQueue.getIndex() > WINDOW_SIZE;
-        return playQueue.isComplete() || isWindowLoaded;
+        // A one-song pin can start immediately while the next playlist is in flight.
+        return playQueue.isComplete() || isWindowLoaded
+                || (playQueue instanceof AllMusicPlayQueue && !playQueue.isEmpty());
     }
 
     private boolean isPlaybackReady() {

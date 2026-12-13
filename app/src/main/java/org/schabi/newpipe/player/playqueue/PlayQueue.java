@@ -108,7 +108,8 @@ public abstract class PlayQueue implements Serializable {
         final String automaticTail = streams.get(streams.size() - 1).getUuid().equals(autoQueuedUuid)
                 ? autoQueuedUuid : null;
         return new QueueSnapshot(List.copyOf(streams), selected.getUuid(), positionMs, repeatMode,
-                originalOrder, automaticTail, musicMode);
+                originalOrder, automaticTail, musicMode,
+                this instanceof AllMusicPlayQueue music ? music.getProgress() : null);
     }
 
     @Nullable
@@ -126,7 +127,9 @@ public abstract class PlayQueue implements Serializable {
         if (index < 0) {
             return null;
         }
-        final PlayQueue restored = new SinglePlayQueue(index, entries);
+        final PlayQueue restored = snapshot.getAllMusic() == null
+                ? new SinglePlayQueue(index, entries)
+                : new AllMusicPlayQueue(index, entries, snapshot.getAllMusic(), null);
         restored.autoQueuedUuid = snapshot.getAutomaticTailId();
         restored.musicMode = snapshot.getMusicMode();
         if (snapshot.getOriginalOrder() != null) {
@@ -827,6 +830,14 @@ public abstract class PlayQueue implements Serializable {
         setRecovery(index, RECOVERY_UNSET);
     }
 
+    /** For a fresh shuffled selection there is no current track to keep at the front. */
+    final void shuffleFromStart() {
+        backup = new ArrayList<>(streams);
+        Collections.shuffle(streams);
+        history.clear();
+        recordCurrent();
+    }
+
     /**
      * Shuffles the current play queue
      * <p>
@@ -925,6 +936,13 @@ public abstract class PlayQueue implements Serializable {
             return false;
         }
         final PlayQueue other = (PlayQueue) obj;
+        // Two different selections can start with the same playlist. A service handoff
+        // preserves entry UUIDs, whereas a new All Music request creates fresh entries.
+        if ((this instanceof AllMusicPlayQueue || other instanceof AllMusicPlayQueue)
+                && getItem() != null && other.getItem() != null
+                && !getItem().getUuid().equals(other.getItem().getUuid())) {
+            return false;
+        }
         if (size() != other.size() || getIndex() != other.getIndex() ) {
             return false;
         }

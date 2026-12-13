@@ -172,7 +172,7 @@ class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
     private fun extractPlayQueueFromMediaId(mediaId: String): Single<PlayQueue> =
         Single.defer {
             if (mediaId == ID_ALL_MUSIC) {
-                return@defer AllMusic.load(context, database).map {
+                return@defer AllMusic.start(context, db = database).map {
                     it.queue ?: throw ContentNotAvailableException("No playable music playlists")
                 }
             }

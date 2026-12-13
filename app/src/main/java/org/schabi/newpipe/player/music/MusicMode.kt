@@ -61,7 +61,7 @@ object MusicMode {
         }
     }
 
-    private fun playbackUrl(track: StreamInfoItem) =
+    internal fun playbackUrl(track: StreamInfoItem) =
         if (track.serviceId == ServiceList.YouTube.serviceId) canonicalUrl(track.url) else track.url
 
     @JvmStatic
@@ -119,14 +119,17 @@ object MusicMode {
         else chooseQueueAction(context, queue, play)
     }
 
-    private fun chooseQueueAction(context: Context, queue: PlayQueue, play: () -> Unit) {
+    private fun chooseQueueAction(context: Context, queue: PlayQueue, play: () -> Unit) =
+        chooseQueueAction(context, { NavigationHelper.enqueueOnPlayer(context, queue) }, play)
+
+    internal fun chooseQueueAction(context: Context, enqueue: () -> Unit, play: () -> Unit) {
         val choices = arrayOf(
             context.getString(R.string.main_player_queue_action_add_to_end),
             context.getString(R.string.main_player_queue_action_replace),
         )
         AlertDialog.Builder(context)
             .setItems(choices) { _, selected ->
-                if (selected == 0) NavigationHelper.enqueueOnPlayer(context, queue) else play()
+                if (selected == 0) enqueue() else play()
             }
             .setNegativeButton(R.string.cancel, null)
             .show()

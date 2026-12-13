@@ -6,11 +6,13 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.isVisible
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
+import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.disposables.Disposable
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.LocalItem
 import org.schabi.newpipe.database.playlist.PlaylistLocalItem
 import org.schabi.newpipe.databinding.AllMusicControlsBinding
+import org.schabi.newpipe.player.helper.PlayerHolder
 import org.schabi.newpipe.player.music.AllMusic
 import org.schabi.newpipe.player.music.MusicMode
 import org.schabi.newpipe.player.music.MusicPlaylists
@@ -23,8 +25,8 @@ internal class AllMusicControls(private val views: AllMusicControlsBinding) {
     private var loading: Disposable? = null
 
     init {
-        views.allMusicPlay.setOnClickListener { load { MusicMode.playQueue(context, it, false) } }
-        views.allMusicShuffle.setOnClickListener { load { MusicMode.playQueue(context, it, true) } }
+        views.allMusicPlay.setOnClickListener { play(shuffle = false) }
+        views.allMusicShuffle.setOnClickListener { play(shuffle = true) }
         views.allMusicEnqueue.setOnClickListener { enqueue(next = false) }
         views.allMusicEnqueue.setOnLongClickListener {
             enqueue(next = true)
@@ -49,14 +51,28 @@ internal class AllMusicControls(private val views: AllMusicControlsBinding) {
         loading = null
     }
 
-    private fun enqueue(next: Boolean) {
-        load { NavigationHelper.quickEnqueuePlaylistOnPlayer(context, it, next) }
+    private fun play(shuffle: Boolean) {
+        val start = {
+            load(AllMusic.start(context, shuffle)) {
+                NavigationHelper.playOnBackgroundPlayer(context, it, false)
+            }
+        }
+        if (PlayerHolder.getInstance().queueSize == 0) start()
+        else MusicMode.chooseQueueAction(context, {
+            load(AllMusic.loadForEnqueue(context)) { NavigationHelper.enqueueOnPlayer(context, it) }
+        }, start)
     }
 
-    private fun load(play: (PlayQueue) -> Unit) {
+    private fun enqueue(next: Boolean) {
+        load(AllMusic.loadForEnqueue(context)) {
+            NavigationHelper.quickEnqueuePlaylistOnPlayer(context, it, next)
+        }
+    }
+
+    private fun load(request: Single<AllMusic.Result>, play: (PlayQueue) -> Unit) {
         if (loading?.isDisposed == false) return
         setLoading(true)
-        loading = AllMusic.load(context)
+        loading = request
             .observeOn(AndroidSchedulers.mainThread())
             .doOnSuccess { result -> result.queue?.let(play) }
             .doFinally { setLoading(false) }

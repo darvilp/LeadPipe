@@ -12,6 +12,9 @@ import org.schabi.newpipe.database.playlist.PlaylistMetadataEntry
 import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager
+import org.schabi.newpipe.player.playqueue.AllMusicPages
+import org.schabi.newpipe.player.playqueue.AllMusicPlayQueue
+import org.schabi.newpipe.player.playqueue.MusicCursor
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.util.ExtractorHelper
 import java.util.concurrent.TimeUnit
@@ -20,7 +23,25 @@ import java.util.concurrent.TimeUnit
 internal object AllMusic {
     data class Result(val queue: PlayQueue?, val skipped: Int)
 
-    fun load(context: Context, db: AppDatabase = NewPipeDatabase.getInstance(context)): Single<Result> =
+    fun start(
+        context: Context,
+        shuffle: Boolean = false,
+        db: AppDatabase = NewPipeDatabase.getInstance(context),
+    ): Single<Result> = MusicPlaylists.observe(context, db).firstOrError().flatMap { lists ->
+        val pins = lists.playablePins.map { pin ->
+            when (pin) {
+                is PlaylistMetadataEntry -> AllMusicPages.localPin(pin.uid, pin.streamCount, shuffle)
+                is PlaylistRemoteEntity -> MusicCursor.Remote(pin.serviceId, pin.url)
+                else -> error("Unknown playlist type")
+            }
+        }
+        AllMusicPages { AllMusicPages.loadPage(it, db) }.first(pins, shuffle).map { batch ->
+            Result(AllMusicPlayQueue.start(batch, shuffle), batch.progress.skipped)
+        }
+    }.subscribeOn(Schedulers.io())
+
+    // Inserting into another queue copies its entries. Keep this an atomic, ordered batch.
+    fun loadForEnqueue(context: Context, db: AppDatabase = NewPipeDatabase.getInstance(context)): Single<Result> =
         MusicPlaylists.observe(context, db).firstOrError().flatMap { lists ->
             val local = LocalPlaylistManager(db)
             combine(lists.playablePins) { pin ->

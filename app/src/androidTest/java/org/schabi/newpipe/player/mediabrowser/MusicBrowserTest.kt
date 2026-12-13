@@ -25,6 +25,8 @@ import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity
 import org.schabi.newpipe.database.playlist.model.PlaylistStreamEntity
 import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.extractor.InfoItem.InfoType
+import org.schabi.newpipe.extractor.ListExtractor
+import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
@@ -32,6 +34,8 @@ import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.player.PlayerIntentConstants
 import org.schabi.newpipe.player.music.MusicPlaylists
+import org.schabi.newpipe.player.playqueue.AllMusicPages
+import org.schabi.newpipe.player.playqueue.MusicCursor
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.util.InfoCache
 import org.schabi.newpipe.util.SerializedCache
@@ -173,6 +177,68 @@ class MusicBrowserTest {
     }
 
     @Test
+    fun allMusicStartsWithOneLocalPageAndShuffledPagesWrapExactlyOnce() {
+        val list = db.playlistDAO().insert(PlaylistEntity("Long playlist", "", 0))
+        val ids = db.streamDAO().insertAll((0 until 75).map { index ->
+            StreamEntity(
+                serviceId = 0, url = "https://example.org/song/$index", title = "Track $index",
+                streamType = StreamType.AUDIO_STREAM, duration = 60, uploader = "Artist",
+            )
+        })
+        db.playlistStreamDAO().insertAll(ids.mapIndexed { index, id -> PlaylistStreamEntity(list, id, index) })
+        val second = db.playlistDAO().insert(PlaylistEntity("Later", "", 1))
+        db.playlistStreamDAO().insert(PlaylistStreamEntity(second, ids.last(), 0))
+        val pins = MusicPlaylists.observe(context, db).blockingFirst().all
+        instrumentation.runOnMainSync {
+            MusicPlaylists.save(context, pins)
+            preparer.onPrepareFromMediaId(ID_ALL_MUSIC, true, null)
+        }
+        val queue = startedQueue()
+        assertEquals((0 until 32).map { "Track $it" }, queue.streams.map { it.title })
+        assertTrue(!queue.isComplete)
+        queue.dispose()
+
+        // Choose a fixed starting point with partial pages on both sides of the wrap.
+        var cursor: MusicCursor? = MusicCursor.Local(list, offset = 37, wrapAt = 37)
+        val tracks = mutableListOf<String>()
+        repeat(4) {
+            val page = AllMusicPages.loadPage(checkNotNull(cursor), db).blockingGet()
+            tracks.addAll(page.songs.map { it.name })
+            cursor = page.next
+        }
+        assertTrue(cursor == null)
+        assertEquals(((37 until 75) + (0 until 37)).map { "Track $it" }, tracks)
+    }
+
+    @Test
+    fun onlinePageDefersItsContinuationAndEndlessMixStopsAtOnePage() {
+        val url = "https://www.youtube.com/playlist?list=OLAK5uy_musicpages"
+        val playlist = playlistInfo(url)
+        playlist.relatedItems = listOf(track)
+        playlist.nextPage = Page("https://example.org/next")
+        val cache = InfoCache.getInstance()
+        cache.putInfo(0, url, playlist, InfoType.PLAYLIST)
+        try {
+            val pin = MusicCursor.Remote(0, url)
+            val page = AllMusicPages.loadPage(pin, db).blockingGet()
+            assertEquals(1, page.songs.size)
+            assertEquals(playlist.nextPage.url, (page.next as MusicCursor.Remote).page?.url)
+
+            playlist.streamCount = ListExtractor.ITEM_COUNT_INFINITE
+            val mix = AllMusicPages.loadPage(pin, db).blockingGet()
+            assertEquals(1, mix.songs.size)
+            assertTrue(mix.next == null)
+        } finally {
+            cache.removeInfo(0, url, InfoType.PLAYLIST)
+        }
+    }
+
+    private fun playlistInfo(url: String) = PlaylistInfo::class.java.getDeclaredConstructor(
+        Int::class.javaPrimitiveType, ListLinkHandler::class.java, String::class.java,
+    ).apply { isAccessible = true }
+        .newInstance(0, ServiceList.YouTube.playlistLHFactory.fromUrl(url), "Album")
+
+    @Test
     fun allMusicResolvesCurrentPinsInSavedOrderWithoutDuplicatingTracks() {
         fun addLocal(name: String, index: Long, vararg songs: String) {
             val id = db.playlistDAO().insert(PlaylistEntity(name, "", index))
@@ -204,10 +270,7 @@ class MusicBrowserTest {
         instrumentation.runOnMainSync { preparer.onPrepareFromMediaId(action, false, null) }
         assertTrue(starts.isEmpty())
 
-        val album = PlaylistInfo::class.java.getDeclaredConstructor(
-            Int::class.javaPrimitiveType, ListLinkHandler::class.java, String::class.java,
-        ).apply { isAccessible = true }
-            .newInstance(0, ServiceList.YouTube.playlistLHFactory.fromUrl(url), "Album")
+        val album = playlistInfo(url)
         album.relatedItems = listOf(track, StreamInfoItem(
             0, "https://www.youtube.com/watch?v=ddddDDDDddd", "Last", StreamType.VIDEO_STREAM,
         ))
@@ -217,6 +280,14 @@ class MusicBrowserTest {
             instrumentation.runOnMainSync { preparer.onPrepareFromMediaId(action, true, null) }
             val queue = startedQueue()
             assertTrue(queue.isMusicMode)
+            assertEquals(listOf("ccccCCCCccc", "bbbbBBBBbbb"), queue.streams.map { it.title })
+            assertTrue(!queue.isComplete)
+            // Even after the phone changes its pins, this car queue continues its original plan.
+            instrumentation.runOnMainSync {
+                MusicPlaylists.save(context, emptyList())
+                queue.fetch()
+            }
+            await { queue.isComplete }
             assertEquals(listOf("ccccCCCCccc", "bbbbBBBBbbb", "Last"), queue.streams.map { it.title })
             queue.dispose()
         } finally {
