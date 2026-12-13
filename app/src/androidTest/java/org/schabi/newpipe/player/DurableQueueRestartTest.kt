@@ -454,6 +454,20 @@ class DurableQueueRestartTest {
             checkNotNull(PlayQueue.restore(snapshot.copy(originalOrder = null))),
             PlayerService.PlayerType.AUDIO
         )
+        try {
+            checkPlayingTitleBars(player)
+        } finally {
+            onMain {
+                player.service.stopService()
+                if (PlayerHolder.getInstance().player === player) {
+                    PlayerHolder.getInstance().stopService()
+                }
+            }
+            instrumentation.waitForIdleSync()
+        }
+    }
+
+    private fun checkPlayingTitleBars(player: Player) {
         val screen = openFullQueue(player)
         val queue = onMain { checkNotNull(player.playQueue) }
         val item = onMain { checkNotNull(queue.item) }
@@ -482,20 +496,42 @@ class DurableQueueRestartTest {
             )
         }
 
-        await("Main player enters fullscreen") { player.isFullscreen && player.parentActivity != null }
+        await("Main player enters fullscreen", 15_000) {
+            val activity = player.parentActivity ?: return@await false
+            player.isFullscreen && activity.hasWindowFocus() && detailsAreExpanded(activity)
+                && player.rootView.isLaidOut && !player.rootView.isLayoutRequested
+        }
         onMain { player.showControls(0) }
-        await("Fullscreen title is visible") { player.binding.titleTextView.isShown }
-        val fullscreenPosition = onMain { player.currentPosition }
-        tap(player.binding.primaryControls) {
+        await("Fullscreen title is laid out", 15_000) {
             val title = player.binding.titleTextView
-            val barLocation = IntArray(2).also(::getLocationOnScreen)
-            val titleLocation = IntArray(2).also(title::getLocationOnScreen)
-            // Tap the blank strip directly above the title, still inside the bar.
+            title.isShown && title.hasWindowFocus() && title.width > 0 && !title.isLayoutRequested
+                && player.binding.primaryControls.isClickable
+        }
+        val fullscreenPosition = onMain {
+            val position = player.currentPosition
+            val activity = checkNotNull(player.parentActivity)
+            val title = player.binding.titleTextView
+            val barLocation = IntArray(2).also(player.binding.primaryControls::getLocationInWindow)
+            val titleLocation = IntArray(2).also(title::getLocationInWindow)
             val gap = titleLocation[1] - barLocation[1]
             assertTrue(gap > 0)
-            (titleLocation[0] - barLocation[0] + title.width / 2) to (gap / 2)
+            // Exercise the blank strip above the title through the whole activity's hit testing.
+            // Screen injection at this edge can go to a transient status bar during rotation.
+            val x = titleLocation[0] + title.width / 2f
+            val y = barLocation[1] + gap / 2f
+            val down = SystemClock.uptimeMillis()
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+                try {
+                    event.source = InputDevice.SOURCE_TOUCHSCREEN
+                    assertTrue(activity.dispatchTouchEvent(event))
+                } finally {
+                    event.recycle()
+                }
+            }
+            position
         }
-        await("Fullscreen title bar reveals the same video's details") {
+        await("Fullscreen title bar reveals the same video's details", 15_000) {
             !player.isFullscreen && player.parentActivity?.let(::detailsAreExpanded) == true
         }
         onMain {
