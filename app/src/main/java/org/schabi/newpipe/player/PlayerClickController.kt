@@ -172,7 +172,7 @@ class PlayerClickController(private val player: Player) :
 
     fun openPlayingVideoDetails(context: Context) {
         if (!player.isModeSwitchReady) return
-        val item = player.currentItem ?: player.playQueue?.item ?: return
+        val item = player.playQueue?.item ?: return
         if (player.isFullscreen) player.exitFullscreenLayoutOnly()
         NavigationHelper.openVideoDetail(context, item.serviceId, item.url, item.title, null, false)
     }

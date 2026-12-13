@@ -56,18 +56,6 @@ public final class MainPlayerQueueBrowsingPolicyTest {
     }
 
     @Test
-    public void expandingPlayerReturnsFromBrowsedDetailsToActiveQueueItem() {
-        assertTrue(MainPlayerQueueBrowsingPolicy.shouldReturnToActiveItemOnPlayerExpansion(
-                OTHER_ITEM, true));
-        assertFalse(MainPlayerQueueBrowsingPolicy.shouldReturnToActiveItemOnPlayerExpansion(
-                ACTIVE_ITEM, true));
-        assertFalse(MainPlayerQueueBrowsingPolicy.shouldReturnToActiveItemOnPlayerExpansion(
-                NO_ACTIVE_MAIN_QUEUE, true));
-        assertFalse(MainPlayerQueueBrowsingPolicy.shouldReturnToActiveItemOnPlayerExpansion(
-                OTHER_ITEM, false));
-    }
-
-    @Test
     public void popupAndBackgroundPlayersAreUnchanged() {
         assertEquals(NO_ACTIVE_MAIN_QUEUE, MainPlayerQueueBrowsingPolicy.classify(
                 PlayerType.POPUP, false, 0, "https://example.com/active",

@@ -4,10 +4,13 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
+import android.widget.ImageView
 import androidx.appcompat.widget.Toolbar
 import androidx.appcompat.widget.TooltipCompat
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
@@ -58,6 +61,8 @@ class MiniPlayerSheetController(
 
     private val activity get() = fragment.requireActivity()
     private val overlay get() = binding.overlayLayout
+    private val nowPlaying get() = binding.nowPlayingBar
+    private var overlayArtwork: String? = null
     private val peekHeight =
         fragment.resources.getDimensionPixelSize(R.dimen.mini_player_height)
     private val behavior: BottomSheetBehavior<FrameLayout> =
@@ -103,6 +108,19 @@ class MiniPlayerSheetController(
         behavior.addBottomSheetCallback(sheetCallback)
         activity.supportFragmentManager.addOnBackStackChangedListener(backStackListener)
         setupOverlayClicks()
+        binding.detailBottomControls.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
+            // Leave the last comment/related row reachable, even with large text or hidden tabs.
+            val height = bottom - top
+            if (binding.viewPager.paddingBottom != height) {
+                binding.viewPager.updatePadding(bottom = height)
+            }
+        }
+        nowPlaying.nowPlayingDetails.setOnClickListener { host.returnToActiveItem() }
+        TooltipCompat.setTooltipText(nowPlaying.nowPlayingDetails,
+            fragment.getString(R.string.show_stream_details))
+        nowPlaying.nowPlayingPlayPause.setOnClickListener {
+            host.player?.takeIf { it.isModeSwitchReady && !it.isStopped }?.playPause()
+        }
     }
 
     fun expand() {
@@ -128,15 +146,36 @@ class MiniPlayerSheetController(
     fun updateOverlayData(title: String?, uploader: String?, thumbnailUrl: String?) {
         overlay.overlayTitleTextView.text = title.orEmpty()
         overlay.overlayChannelTextView.text = uploader.orEmpty()
-        overlay.overlayThumbnail.setImageResource(R.drawable.dummy_thumbnail_dark)
-        PicassoHelper.loadScaledDownThumbnail(fragment.context, thumbnailUrl)
-            .tag(PICASSO_VIDEO_DETAILS_TAG)
-            .into(overlay.overlayThumbnail)
+        nowPlaying.nowPlayingTitle.text = title.orEmpty()
+        if (overlayArtwork != thumbnailUrl) {
+            overlayArtwork = thumbnailUrl
+            loadArtwork(overlay.overlayThumbnail)
+            if (nowPlaying.root.isVisible) loadArtwork(nowPlaying.nowPlayingThumbnail)
+        }
+    }
+
+    private fun loadArtwork(view: ImageView) {
+        // Loading a browsed header cancels its own image requests. Keep playback artwork separate.
+        PicassoHelper.loadScaledDownThumbnail(fragment.context, overlayArtwork)
+            .placeholder(R.drawable.dummy_thumbnail_dark)
+            .into(view)
+    }
+
+    fun setNowPlayingVisible(visible: Boolean) {
+        if (nowPlaying.root.isVisible == visible) return
+        nowPlaying.root.isVisible = visible
+        if (visible) {
+            loadArtwork(nowPlaying.nowPlayingThumbnail)
+        }
     }
 
     fun setPlayPauseImage(playing: Boolean) {
-        overlay.overlayPlayPauseButton.setImageResource(
-            if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow)
+        val icon = if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow
+        val action = fragment.getString(if (playing) R.string.pause else R.string.now_playing_resume)
+        overlay.overlayPlayPauseButton.setImageResource(icon)
+        overlay.overlayPlayPauseButton.contentDescription = action
+        nowPlaying.nowPlayingPlayPause.setImageResource(icon)
+        nowPlaying.nowPlayingPlayPause.contentDescription = action
     }
 
     fun setMusicQueue(active: Boolean) {
@@ -172,6 +211,8 @@ class MiniPlayerSheetController(
     }
 
     fun release() {
+        PicassoHelper.cancelRequest(overlay.overlayThumbnail)
+        PicassoHelper.cancelRequest(nowPlaying.nowPlayingThumbnail)
         behavior.removeBottomSheetCallback(sheetCallback)
         activity.supportFragmentManager.removeOnBackStackChangedListener(backStackListener)
         pendingLayoutListener?.let {
@@ -181,6 +222,10 @@ class MiniPlayerSheetController(
     }
 
     private fun onSheetStateChanged(newState: Int) {
+        if (newState == BottomSheetBehavior.STATE_DRAGGING) {
+            // A cancelled downward drag on a different video's details must leave it in place.
+            returnToActiveItemAfterDrag = host.savedSheetState == BottomSheetBehavior.STATE_COLLAPSED
+        }
         host.savedSheetState = newState
         host.onSheetStateChanged(newState)
         val player = host.player
@@ -196,9 +241,7 @@ class MiniPlayerSheetController(
             BottomSheetBehavior.STATE_EXPANDED -> {
                 val returnToActiveItem = returnToActiveItemAfterDrag
                 returnToActiveItemAfterDrag = false
-                if (returnToActiveItem && host.returnToActiveItem()) {
-                    return
-                }
+                if (returnToActiveItem) host.returnToActiveItem()
                 moveFocusToMainFragment(false)
                 manageSpaceAtTheBottom(false)
                 behavior.peekHeight = peekHeight
@@ -227,9 +270,6 @@ class MiniPlayerSheetController(
                 }
             }
             BottomSheetBehavior.STATE_DRAGGING, BottomSheetBehavior.STATE_SETTLING -> {
-                if (newState == BottomSheetBehavior.STATE_DRAGGING) {
-                    returnToActiveItemAfterDrag = true
-                }
                 overlay.root.visibility = View.VISIBLE
                 if (player?.isFullscreen == true) {
                     playerView.showSystemUi()

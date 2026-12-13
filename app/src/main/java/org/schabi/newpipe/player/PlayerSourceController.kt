@@ -56,10 +56,11 @@ class PlayerSourceController(private val player: Player) {
         // Check the playing queue slot. Metadata can lag behind a skip and the resolver
         // may already be working on a different song.
         val keepMusicVideo = playQueue.isMusicMode && player.videoPlayerSelected()
-            && !modeSwitch && !isMainPlayerDetailsBrowsing && sourceSwitchRecoveryItem == null
+            && !modeSwitch && sourceSwitchRecoveryItem == null
             && info?.streamType == StreamType.VIDEO_STREAM && sourceVideo != null
             && metadata == playQueue.item
             && playQueue.index == player.simpleExoPlayer.currentMediaItemIndex
+        // Browsing other details detaches the video surface just like leaving the app.
         // On a combined MP4, reselecting video can seek the shared sample queue and
         // reset audio. Let SurfaceHolderCallback detach the display instead. The next
         // song still resolves in audio-only mode while hidden.

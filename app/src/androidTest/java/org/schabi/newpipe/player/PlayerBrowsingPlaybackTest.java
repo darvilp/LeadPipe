@@ -22,12 +22,14 @@ import android.provider.Settings;
 import android.text.Spanned;
 import android.text.style.ClickableSpan;
 import android.text.style.URLSpan;
+import android.view.Menu;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.widget.TextView;
 
+import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.preference.PreferenceManager;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -35,6 +37,8 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
 
 import com.google.android.exoplayer2.ExoPlayer;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.navigation.NavigationView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -86,6 +90,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
@@ -96,6 +101,7 @@ import io.reactivex.rxjava3.subjects.SingleSubject;
 public class PlayerBrowsingPlaybackTest {
     private static final String CURRENT_URL = "https://www.youtube.com/watch?v=brwtest0001";
     private static final String OTHER_URL = "https://www.youtube.com/watch?v=brwtest0002";
+    private static final String NEXT_URL = "https://www.youtube.com/watch?v=brwtest0003";
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     private final Map<String, Object> savedPreferences = new HashMap<>();
     private final Map<String, StreamInfo> fixtureMetadata = new HashMap<>();
@@ -123,6 +129,7 @@ public class PlayerBrowsingPlaybackTest {
             final SharedPreferences preferences = PreferenceManager
                     .getDefaultSharedPreferences(context);
             for (final int key : new int[]{R.string.sponsor_block_enable_key,
+                    R.string.require_audio_focus_key,
                     R.string.dearrow_enable_key, R.string.auto_queue_key,
                     R.string.enable_watch_history_key, R.string.enable_playback_resume_key,
                     R.string.video_tabs_key, R.string.stream_info_selected_tab_key,
@@ -633,6 +640,125 @@ public class PlayerBrowsingPlaybackTest {
     }
 
     @Test
+    public void musicBarReturnsWithoutRebufferingOrChangingTheQueue() throws Exception {
+        final Context context = instrumentation.getTargetContext();
+        assertTrue(PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putBoolean(context.getString(R.string.require_audio_focus_key), false).commit());
+        start(false);
+        await(player::isPlaying, "Playing the combined MP4");
+        final PlayQueue queue = player.getPlayQueue();
+        final ExoPlayer engine = player.simpleExoPlayer;
+        final Object manager = sourceManager();
+        final AtomicInteger interruptions = new AtomicInteger();
+        final long[] before = new long[1];
+        instrumentation.runOnMainSync(() -> {
+            queue.changeMusicMode(true);
+            engine.addListener(new com.google.android.exoplayer2.Player.Listener() {
+                @Override
+                public void onIsPlayingChanged(final boolean playing) {
+                    if (!playing) {
+                        interruptions.incrementAndGet();
+                    }
+                }
+            });
+            before[0] = player.getCurrentPosition();
+            cacheFixtureMetadata();
+            NavigationHelper.openVideoDetailFragment(main, main.getSupportFragmentManager(),
+                    0, OTHER_URL, "Other browsing fixture", null, false);
+        });
+        await(() -> detailsShow("Other browsing fixture") && player.isAudioOnly()
+                && main.findViewById(R.id.now_playing_details).isShown()
+                && player.getCurrentPosition() > before[0] + 150, "Music continues under details");
+        instrumentation.runOnMainSync(() -> {
+            assertSame(manager, sourceManager());
+            assertNull(player.getRootView().getParent());
+            InfoCache.getInstance().removeInfo(0, CURRENT_URL, InfoItem.InfoType.STREAM);
+            assertTrue(main.findViewById(R.id.now_playing_details).performClick());
+        });
+        await(() -> detailsShow("Current browsing fixture") && !player.isAudioOnly()
+                && player.getRootView().getParent() == main.findViewById(R.id.player_placeholder),
+                "Now playing restores video");
+        instrumentation.runOnMainSync(() -> {
+            assertFalse(main.findViewById(R.id.now_playing_bar).isShown());
+            assertSame(queue, player.getPlayQueue());
+            assertSame(engine, player.simpleExoPlayer);
+            assertSame(manager, sourceManager());
+            assertEquals(0, interruptions.get());
+            assertTrue(player.isPlaying());
+        });
+    }
+
+    @Test
+    public void backgroundMiniPlayerReturnsToTheLatestSongPaused() throws Exception {
+        browseTimestampedVideo(PlayerType.AUDIO);
+        final PlayQueue queue = player.getPlayQueue();
+        final ExoPlayer engine = player.simpleExoPlayer;
+        instrumentation.runOnMainSync(() -> {
+            assertTrue(main.findViewById(R.id.now_playing_play_pause).isShown());
+            NavigationHelper.enqueueOnPlayer(main, new SinglePlayQueue(fixtureMetadata.get(NEXT_URL)));
+        });
+        await(() -> queue.size() == 2, "Append while browsing");
+        instrumentation.runOnMainSync(() -> player.playNext());
+        await(() -> player.isPlaying() && NEXT_URL.equals(queue.getItem().getUrl())
+                && "Next browsing fixture".contentEquals(
+                main.<TextView>findViewById(R.id.now_playing_title).getText()), "Bar follows skip");
+        instrumentation.runOnMainSync(() -> {
+            assertTrue(detailsShow("Other browsing fixture"));
+            assertTrue(main.findViewById(R.id.now_playing_play_pause).performClick());
+        });
+        await(() -> !player.getPlayWhenReady(), "Pause from the bar");
+        instrumentation.runOnMainSync(() -> BottomSheetBehavior.from(
+                main.findViewById(R.id.fragment_player_holder))
+                .setState(BottomSheetBehavior.STATE_COLLAPSED));
+        await(() -> main.findViewById(R.id.overlay_metadata_layout).isShown()
+                && main.findViewById(R.id.overlay_metadata_layout).isClickable(),
+                "Collapsed mini player is ready");
+        final long[] paused = new long[1];
+        instrumentation.runOnMainSync(() -> {
+            paused[0] = player.getCurrentPosition();
+            assertTrue(main.findViewById(R.id.overlay_metadata_layout).performClick());
+        });
+        await(() -> detailsShow("Next browsing fixture") && BottomSheetBehavior.from(
+                main.findViewById(R.id.fragment_player_holder)).getState()
+                == BottomSheetBehavior.STATE_EXPANDED, "Mini player opens current details");
+        instrumentation.runOnMainSync(() -> {
+            assertSame(queue, player.getPlayQueue());
+            assertSame(engine, player.simpleExoPlayer);
+            assertEquals(PlayerType.AUDIO, player.getPlayerType());
+            assertEquals(paused[0], player.getCurrentPosition());
+            assertFalse(player.getPlayWhenReady());
+            assertFalse(main.findViewById(R.id.now_playing_bar).isShown());
+        });
+    }
+
+    @Test
+    public void drawerReturnsFromOtherDetailsInBackgroundMode() throws Exception {
+        browseTimestampedVideo(PlayerType.AUDIO);
+        final PlayQueue queue = player.getPlayQueue();
+        instrumentation.runOnMainSync(() -> {
+            player.pause();
+            final NavigationView drawer = main.findViewById(R.id.drawer_layout);
+            ((DrawerLayout) drawer.getParent()).openDrawer(drawer, false);
+            final Menu menu = drawer.getMenu();
+            for (int i = 0; i < menu.size(); i++) {
+                if (main.getString(R.string.now_playing).contentEquals(menu.getItem(i).getTitle())) {
+                    assertTrue(menu.getItem(i).isVisible());
+                    assertTrue(menu.performIdentifierAction(menu.getItem(i).getItemId(), 0));
+                    return;
+                }
+            }
+            throw new AssertionError("Missing Now playing drawer shortcut");
+        });
+        await(() -> detailsShow("Current browsing fixture")
+                && !main.findViewById(R.id.now_playing_bar).isShown(), "Drawer opens live item");
+        instrumentation.runOnMainSync(() -> {
+            assertSame(queue, player.getPlayQueue());
+            assertEquals(PlayerType.AUDIO, player.getPlayerType());
+            assertFalse(player.getPlayWhenReady());
+        });
+    }
+
+    @Test
     public void browsingAndReturningKeepPositionDespiteAlwaysStartFromBeginning() throws Exception {
         start(true);
         final PlayQueue queue = player.getPlayQueue();
@@ -883,9 +1009,10 @@ public class PlayerBrowsingPlaybackTest {
             assertTrue(PreferenceManager.getDefaultSharedPreferences(context).edit()
                     .putBoolean(context.getString(R.string.always_start_from_beginning_key),
                             alwaysStartFromBeginning).commit());
-            for (final String url : Arrays.asList(CURRENT_URL, OTHER_URL)) {
+            for (final String url : Arrays.asList(CURRENT_URL, OTHER_URL, NEXT_URL)) {
                 final StreamInfo info = new StreamInfo(0, url, url, url.equals(CURRENT_URL)
-                        ? "Current browsing fixture" : "Other browsing fixture");
+                        ? "Current browsing fixture" : url.equals(NEXT_URL)
+                        ? "Next browsing fixture" : "Other browsing fixture");
                 info.setStreamType(StreamType.VIDEO_STREAM);
                 info.setDuration(30);
                 info.setDescription(Description.EMPTY_DESCRIPTION);
@@ -1030,7 +1157,7 @@ public class PlayerBrowsingPlaybackTest {
                 }
             }
             assertTrue(editor.commit());
-            for (final String url : Arrays.asList(CURRENT_URL, OTHER_URL)) {
+            for (final String url : Arrays.asList(CURRENT_URL, OTHER_URL, NEXT_URL)) {
                 InfoCache.getInstance().removeInfo(0, url, InfoItem.InfoType.STREAM);
             }
         });

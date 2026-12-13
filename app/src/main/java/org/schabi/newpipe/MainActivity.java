@@ -76,6 +76,7 @@ import org.schabi.newpipe.player.PlayerIntentConstants;
 import org.schabi.newpipe.player.event.DetailPlayerEvents;
 import org.schabi.newpipe.player.event.OnKeyDownListener;
 import org.schabi.newpipe.player.helper.PlayerHolder;
+import org.schabi.newpipe.player.mediaitem.PlayerMediaItem;
 import org.schabi.newpipe.player.playqueue.DurableQueueStore;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.util.selection.SelectionToolbar;
@@ -115,6 +116,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int ITEM_ID_DOWNLOADS = -4;
     private static final int ITEM_ID_HISTORY = -5;
     private static final int ITEM_ID_PLAY_QUEUE = -6;
+    private static final int ITEM_ID_NOW_PLAYING = -7;
     private static final int ITEM_ID_SETTINGS = 0;
     private static final int ITEM_ID_ABOUT = 1;
 
@@ -238,7 +240,15 @@ public class MainActivity extends AppCompatActivity {
             private int lastService;
 
             @Override
+            public void onDrawerStateChanged(final int newState) {
+                if (newState != DrawerLayout.STATE_IDLE) {
+                    updateNowPlayingMenuItem();
+                }
+            }
+
+            @Override
             public void onDrawerOpened(final View drawerView) {
+                updateNowPlayingMenuItem();
                 lastService = ServiceHelper.getSelectedServiceId(MainActivity.this);
             }
 
@@ -294,6 +304,10 @@ public class MainActivity extends AppCompatActivity {
                 .add(R.id.menu_tabs_group, ITEM_ID_HISTORY, ORDER, R.string.action_history)
                 .setIcon(R.drawable.ic_history);
         drawerLayoutBinding.navigation.getMenu()
+                .add(R.id.menu_tabs_group, ITEM_ID_NOW_PLAYING, ORDER, R.string.now_playing)
+                .setIcon(R.drawable.ic_volume_up);
+        updateNowPlayingMenuItem();
+        drawerLayoutBinding.navigation.getMenu()
                 .add(R.id.menu_tabs_group, ITEM_ID_PLAY_QUEUE, ORDER, R.string.title_activity_play_queue)
                 .setIcon(R.drawable.ic_playlist_play);
 
@@ -304,6 +318,14 @@ public class MainActivity extends AppCompatActivity {
         drawerLayoutBinding.navigation.getMenu()
                 .add(R.id.menu_options_about_group, ITEM_ID_ABOUT, ORDER, R.string.tab_about)
                 .setIcon(R.drawable.ic_info_outline);
+    }
+
+    private void updateNowPlayingMenuItem() {
+        final MenuItem nowPlaying = drawerLayoutBinding.navigation.getMenu()
+                .findItem(ITEM_ID_NOW_PLAYING);
+        if (nowPlaying != null) {
+            nowPlaying.setVisible(PlayerHolder.getInstance().getNowPlayingItem() != null);
+        }
     }
 
     private boolean drawerItemSelected(final MenuItem item) {
@@ -359,6 +381,20 @@ public class MainActivity extends AppCompatActivity {
                 break;
             case ITEM_ID_HISTORY:
                 NavigationHelper.openStatisticFragment(getSupportFragmentManager());
+                break;
+            case ITEM_ID_NOW_PLAYING:
+                final Fragment details = getSupportFragmentManager()
+                        .findFragmentById(R.id.fragment_player_holder);
+                if (details instanceof VideoDetailFragment && details.getView() != null) {
+                    ((VideoDetailFragment) details).showNowPlaying();
+                } else {
+                    final PlayerMediaItem itemToShow = PlayerHolder.getInstance().getNowPlayingItem();
+                    if (itemToShow != null) {
+                        NavigationHelper.openVideoDetailFragment(this, getSupportFragmentManager(),
+                                itemToShow.getServiceId(), itemToShow.getUrl(), itemToShow.getTitle(),
+                                null, false);
+                    }
+                }
                 break;
             case ITEM_ID_PLAY_QUEUE:
                 startActivity(NavigationHelper.getPlayQueueActivityIntent(this));

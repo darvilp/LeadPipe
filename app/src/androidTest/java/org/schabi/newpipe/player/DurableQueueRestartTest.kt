@@ -248,8 +248,11 @@ class DurableQueueRestartTest {
                 val main = ActivityLifecycleMonitorRegistry.getInstance()
                     .getActivitiesInStage(Stage.RESUMED).filterIsInstance<MainActivity>().single()
                 val menu = main.findViewById<NavigationView>(R.id.drawer_layout).menu
-                val queueItem = (0 until menu.size()).map(menu::getItem)
-                    .single { it.title.toString() == queueTitle }
+                val items = (0 until menu.size()).map(menu::getItem)
+                assertFalse(items.single {
+                    it.title.toString() == context.getString(R.string.now_playing)
+                }.isVisible)
+                val queueItem = items.single { it.title.toString() == queueTitle }
                 assertTrue(menu.performIdentifierAction(queueItem.itemId, 0))
             }
             var screen: PlayQueueActivity? = null

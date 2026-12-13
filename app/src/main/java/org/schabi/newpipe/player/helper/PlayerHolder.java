@@ -112,6 +112,13 @@ public final class PlayerHolder {
         return player.getPlayQueue().getItem();
     }
 
+    /** The live selection, including a paused track. Never use a saved or disposed queue. */
+    @Nullable
+    public PlayerMediaItem getNowPlayingItem() {
+        return player != null && player.isModeSwitchReady() && !player.isStopped()
+                ? getCurrentQueueItem() : null;
+    }
+
     public boolean isBound() {
         return bound;
     }

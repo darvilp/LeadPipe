@@ -382,6 +382,8 @@
 <string name="most_liked">Most liked</string>
 <string name="conferences">Conferences</string>
 <!-- Play Queue -->
+<string name="now_playing">Now playing</string>
+<string name="now_playing_resume">Resume playback</string>
 <string name="title_activity_play_queue">Play queue</string>
 <string name="play_queue_open_full">Open full queue</string>
 <string name="play_queue_empty">The play queue is empty.</string>

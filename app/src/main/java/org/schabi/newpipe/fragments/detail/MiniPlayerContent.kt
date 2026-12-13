@@ -20,5 +20,5 @@ internal data class MiniPlayerContent(
     }
 }
 
-private fun StreamInfo.matchesQueueItem(item: PlayerMediaItem): Boolean =
+internal fun StreamInfo.matchesQueueItem(item: PlayerMediaItem): Boolean =
     serviceId == item.serviceId && (url == item.url || originalUrl == item.url)

@@ -31,6 +31,14 @@ class MiniPlayerContentTest {
             MiniPlayerContent.from(selected, resolved))
     }
 
+    @Test
+    fun matchingUrlOnADifferentServiceCannotTakeOverNowPlaying() {
+        val selected = item("same", "Selected", "Artist", "selected.jpg")
+        val other = StreamInfo(1, "id", "same", "Other")
+        assertEquals(false, other.matchesQueueItem(selected))
+        assertEquals("Selected", MiniPlayerContent.from(selected, other).title)
+    }
+
     private fun item(url: String, title: String, artist: String, artwork: String) =
         PlayerMediaItem.Builder().serviceId(0).url(url).title(title)
             .uploader(artist).thumbnailUrl(artwork).build()

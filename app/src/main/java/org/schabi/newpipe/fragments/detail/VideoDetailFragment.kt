@@ -52,6 +52,7 @@ import org.schabi.newpipe.player.helper.MainPlayerQueueActionPolicy.Action
 import org.schabi.newpipe.player.helper.MainPlayerQueueActionPolicy.QueueSnapshot
 import org.schabi.newpipe.player.helper.MainPlayerQueueBrowsingPolicy
 import org.schabi.newpipe.player.helper.MainPlayerQueueBrowsingPolicy.Relation
+import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
 import org.schabi.newpipe.player.mediasession.PlayerServiceInterface
 import org.schabi.newpipe.player.music.MusicMode
 import org.schabi.newpipe.player.music.MusicRecommendations
@@ -553,6 +554,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
 
     private fun load(forceLoad: Boolean, addToBackStack: Boolean) {
         vm.currentInfo = null
+        updateNowPlayingBar()
         super.startLoading(forceLoad)
         vm.load(forceLoad, addToBackStack)
     }
@@ -908,15 +910,40 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         pendingPlaybackQueue = null
     }
 
-    private fun returnToActiveMainPlayerIfBrowsing(userInitiatedExpansion: Boolean): Boolean {
-        if (!MainPlayerQueueBrowsingPolicy.shouldReturnToActiveItemOnPlayerExpansion(
-                mainPlayerRelationFor(vm.serviceId, vm.url), userInitiatedExpansion)) {
-            return false
+    private fun displays(item: PlayerMediaItem): Boolean =
+        (vm.serviceId == item.serviceId && vm.url == item.url)
+            || vm.currentInfo?.matchesQueueItem(item) == true
+
+    /** Navigation only. Read the selection at the time of the tap, even in Background mode. */
+    fun showNowPlaying(): Boolean {
+        val item = playerHolder.nowPlayingItem ?: return false
+        if (!displays(item)) {
+            setForceFullscreen(false)
+            // The player can still have full details after the browsing cache has expired.
+            // During a skip, only reuse them if they belong to the new selection.
+            val info = player?.currentStreamInfo?.orElse(null)
+            if (info != null && info.matchesQueueItem(item)) {
+                cancelPendingFullscreen()
+                pendingPlaybackQueue = null
+                setAutoPlay(false)
+                vm.cancelLoading()
+                vm.setInitialData(item.serviceId, item.url, item.title, player?.playQueue)
+                showLoading()
+                onLoadResult(VideoDetailViewModel.LoadResult.Success(info, addToBackStack = true))
+            } else {
+                showActiveModeItem()
+            }
+            scrollToTop()
         }
-        val item = playerHolder.currentQueueItem ?: return false
-        NavigationHelper.openVideoDetailFragment(requireContext(), parentFragmentManager,
-            item.serviceId, item.url, item.title, null, false)
+        sheet?.expand()
         return true
+    }
+
+    private fun updateNowPlayingBar() {
+        val item = playerHolder.nowPlayingItem
+        sheet?.setNowPlayingVisible(item != null && !displays(item)
+            && sheetStateToSave == BottomSheetBehavior.STATE_EXPANDED
+            && player?.isFullscreen != true && pendingPlaybackQueue == null)
     }
 
     // Player service
@@ -955,6 +982,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         playerService = null
         player = null
         sheet?.setMusicQueue(false)
+        sheet?.setNowPlayingVisible(false)
         tabs?.updateRelatedMusicMode()
         playerView?.restoreDefaultBrightness()
     }
@@ -966,7 +994,11 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
             return
         }
         val relation = mainPlayerRelationFor(vm.serviceId, vm.url)
-        if (relation != Relation.OTHER_ITEM) {
+        // A queue refresh (including an append or a rebind) must not take over an
+        // unrelated details page. The live queue still drives both playback bars.
+        val followsQueue = vm.url == null || vm.playQueue === queue
+            || queue.item?.let(::displays) == true
+        if (followsQueue) {
             vm.playQueue = queue
             if (relation == Relation.ACTIVE_ITEM) {
                 attachMainPlayerToDisplayedVideo()
@@ -976,7 +1008,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         // knows about the items added or removed in the background.
         val top = DetailHistory.peek()
         val item = queue.item
-        if (relation != Relation.OTHER_ITEM && top != null && top.playQueue != queue && item != null) {
+        if (followsQueue && top != null && top.playQueue != queue && item != null) {
             DetailHistory.push(StackItem(item.serviceId, item.url, item.title, queue))
             return
         }
@@ -992,6 +1024,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         }
         applyPendingFullscreen()
         sheet?.setPlayPauseImage(player?.isPlaying == true)
+        updateNowPlayingBar()
         if (state == PlayerPlaybackState.PLAYING
             && player?.playQueue?.item?.url == vm.url) {
             header?.showPositionIfHidden()
@@ -1024,14 +1057,19 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         if (!updatedPlaybackOverlay && (queue == vm.playQueue || player?.videoPlayerSelected() == true)) {
             sheet?.updateOverlayData(info.name, info.uploaderName, info.thumbnailUrl)
         }
-        if (queue != vm.playQueue) {
+        if (queue != vm.playQueue || vm.currentInfo?.url == info.url) {
             return
         }
-        if (vm.currentInfo?.url == info.url) {
-            return
+        if (vm.isLoading) {
+            // A late response for a previous song must not replace the live selection.
+            val selected = queue.item ?: return
+            if (pendingPlaybackQueue != null || !info.matchesQueueItem(selected)) return
+            vm.cancelLoading()
+            isLoading.set(false)
         }
         vm.currentInfo = info
         vm.setInitialData(info.serviceId, info.url, info.name, queue)
+        updateNowPlayingBar()
         setAutoPlay(false)
         renderPlayerStreamDelayed(info)
     }
@@ -1042,10 +1080,11 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
     ): Boolean {
         val currentPlayer = player
         val activeQueue = (currentPlayer?.playQueue ?: queue)?.takeIf {
-            currentPlayer != null && !currentPlayer.popupPlayerSelected() && !it.isDisposed
+            currentPlayer != null && !it.isDisposed
         }
         val item = activeQueue?.item
         sheet?.setMusicQueue(item != null && activeQueue.isMusicMode)
+        updateNowPlayingBar()
         if (item == null) return false
         val content = MiniPlayerContent.from(item, info)
         sheet?.updateOverlayData(content.title, content.uploader, content.thumbnailUrl)
@@ -1065,11 +1104,13 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         pendingMainModeRequest = 0
         clearModeSurfaceCallback()
         sheet?.setPlayPauseImage(false)
+        sheet?.setNowPlayingVisible(false)
         sheet?.setMusicQueue(false)
         vm.currentInfo?.let { sheet?.updateOverlayData(it.name, it.uploaderName, it.thumbnailUrl) }
     }
 
     override fun onFullscreenStateChanged(fullscreen: Boolean) {
+        updateNowPlayingBar()
         tabs?.sponsorBlockFragment()?.setHostVisible(!fullscreen
             && hosts.sheetState == BottomSheetBehavior.STATE_EXPANDED)
         sheet?.updateDraggableForFullscreen()
@@ -1185,6 +1226,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
             get() = sheetBehavior()?.state ?: sheetStateToSave
 
         override fun onSheetStateChanged(state: Int) {
+            updateNowPlayingBar()
             if (state == BottomSheetBehavior.STATE_COLLAPSED) {
                 refreshOverlayFromPlayback()
             }
@@ -1199,7 +1241,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
 
         override fun onSheetHidden() = cleanUp()
 
-        override fun returnToActiveItem(): Boolean = returnToActiveMainPlayerIfBrowsing(true)
+        override fun returnToActiveItem(): Boolean = showNowPlaying()
 
         override fun onPlayPauseClicked() {
             val player = player

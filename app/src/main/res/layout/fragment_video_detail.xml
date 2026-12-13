@@ -51,16 +51,27 @@
             app:layout_behavior="@string/appbar_scrolling_view_behavior"
             android:paddingBottom="48dp"/>
 
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/tab_layout"
+        <LinearLayout
+            android:id="@+id/detail_bottom_controls"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|center"
-            app:tabIndicatorGravity="top"
-            app:tabIconTint="?attr/colorAccent"
-            app:tabBackground="?attr/windowBackground"
-            app:tabGravity="fill"
-            app:elevation="16dp"/>
+            android:elevation="16dp"
+            android:orientation="vertical">
+
+            <include
+                android:id="@+id/now_playing_bar"
+                layout="@layout/now_playing_bar" />
+
+            <com.google.android.material.tabs.TabLayout
+                android:id="@+id/tab_layout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:tabIndicatorGravity="top"
+                app:tabIconTint="?attr/colorAccent"
+                app:tabBackground="?attr/windowBackground"
+                app:tabGravity="fill" />
+        </LinearLayout>
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
