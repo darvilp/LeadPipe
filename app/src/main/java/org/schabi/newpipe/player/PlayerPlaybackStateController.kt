@@ -11,7 +11,6 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.ktx.AnimationType
 import org.schabi.newpipe.ktx.animate
 import org.schabi.newpipe.player.helper.PlayerHelper
-import org.schabi.newpipe.player.playqueue.AllMusicPlayQueue
 
 /**
  * Owns the playback state machine of a [Player].
@@ -376,7 +375,7 @@ class PlayerPlaybackStateController(private val player: Player) {
         if (!player.sponsorBlockController.isEditingCurrentVideo()
             && playQueue.index < playQueue.size() - 1) {
             playQueue.offsetIndex(+1)
-        } else if (playQueue is AllMusicPlayQueue && player.playWhenReady &&
+        } else if (playQueue.hasMusicNext() && player.playWhenReady &&
             !player.sponsorBlockController.isEditingCurrentVideo()
         ) {
             playQueue.onTrackEnded()

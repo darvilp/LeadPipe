@@ -422,8 +422,6 @@ class PlayerQueueController(private val player: Player) {
             val playQueue = player.playQueue
             if (playQueue != null && !playQueue.isComplete) {
                 playQueue.fetch()
-            } else {
-                player.binding?.itemsList?.clearOnScrollListeners()
             }
         }
     }

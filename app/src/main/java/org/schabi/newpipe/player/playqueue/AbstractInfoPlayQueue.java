@@ -54,13 +54,13 @@ abstract class AbstractInfoPlayQueue<T extends ListInfo<StreamInfoItem>>
     protected abstract String getTag();
 
     @Override
-    public boolean isComplete() {
+    public boolean isSourceComplete() {
         return isComplete;
     }
 
     @Override
     public boolean isFullyLoaded() {
-        return isComplete && !fetchFailed;
+        return super.isFullyLoaded() && !fetchFailed;
     }
 
     SingleObserver<T> getHeadListObserver() {

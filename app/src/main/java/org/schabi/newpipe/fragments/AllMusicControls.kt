@@ -6,7 +6,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.core.view.isVisible
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
-import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.disposables.Disposable
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.LocalItem
@@ -53,26 +52,26 @@ internal class AllMusicControls(private val views: AllMusicControlsBinding) {
 
     private fun play(shuffle: Boolean) {
         val start = {
-            load(AllMusic.start(context, shuffle)) {
+            load(shuffle) {
                 NavigationHelper.playOnBackgroundPlayer(context, it, false)
             }
         }
         if (PlayerHolder.getInstance().queueSize == 0) start()
         else MusicMode.chooseQueueAction(context, {
-            load(AllMusic.loadForEnqueue(context)) { NavigationHelper.enqueueOnPlayer(context, it) }
+            load(shuffle) { NavigationHelper.enqueueOnPlayer(context, it) }
         }, start)
     }
 
     private fun enqueue(next: Boolean) {
-        load(AllMusic.loadForEnqueue(context)) {
+        load(shuffle = false) {
             NavigationHelper.quickEnqueuePlaylistOnPlayer(context, it, next)
         }
     }
 
-    private fun load(request: Single<AllMusic.Result>, play: (PlayQueue) -> Unit) {
+    private fun load(shuffle: Boolean, play: (PlayQueue) -> Unit) {
         if (loading?.isDisposed == false) return
         setLoading(true)
-        loading = request
+        loading = AllMusic.start(context, shuffle)
             .observeOn(AndroidSchedulers.mainThread())
             .doOnSuccess { result -> result.queue?.let(play) }
             .doFinally { setLoading(false) }

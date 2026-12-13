@@ -17,7 +17,7 @@ internal data class QueueSnapshot(
     val originalOrder: List<String>?,
     val automaticTailId: String?,
     val musicMode: Boolean = false,
-    val allMusic: AllMusicProgress? = null,
+    val musicSections: List<MusicSection> = emptyList(),
 ) {
     companion object {
         private const val VERSION = 1
@@ -50,9 +50,24 @@ internal data class QueueSnapshot(
             }
             val tail = root.getString("automaticTail")
             if (tail != null && tail != entries.last().uuid) return null
+            val sections = if (root.has("musicSections")) {
+                (root["musicSections"] as? JsonArray)?.map { value ->
+                    val obj = value as? JsonObject ?: return null
+                    val end = obj.getInt("end", -1)
+                    val original = obj.getInt("originalEnd", -1)
+                    if (end !in 0..entries.size || original !in 0..entries.size ||
+                        order == null && end != original
+                    ) return null
+                    val progress = AllMusicProgress.decode(obj) ?: return null
+                    MusicSection(end, original, progress, obj["shuffle"] as? Boolean)
+                } ?: return null
+            } else {
+                // .62 and .63 stored one continuation at the very end of the queue.
+                val legacy = (root["allMusic"] as? JsonObject)?.let(AllMusicProgress::decode)
+                listOfNotNull(legacy?.let { MusicSection(entries.size, entries.size, it, null) })
+            }
             return QueueSnapshot(entries, selected, position, repeat, order, tail,
-                root.getBoolean("musicMode", false),
-                (root["allMusic"] as? JsonObject)?.let(AllMusicProgress::decode))
+                root.getBoolean("musicMode", false), sections)
         }
 
         private fun decodeEntry(entry: JsonObject): PlayerMediaItem? {
@@ -81,7 +96,11 @@ internal data class QueueSnapshot(
             "originalOrder" to originalOrder,
             "automaticTail" to automaticTailId,
             "musicMode" to musicMode,
-            "allMusic" to allMusic?.encode(),
+            "musicSections" to musicSections.map {
+                it.progress.encode() + mapOf(
+                    "end" to it.end, "originalEnd" to it.originalEnd, "shuffle" to it.shuffle,
+                )
+            },
             "entries" to entries.map {
                 mapOf(
                     "id" to it.uuid, "url" to it.url, "service" to it.serviceId,

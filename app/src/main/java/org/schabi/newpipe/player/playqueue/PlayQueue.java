@@ -73,6 +73,9 @@ public abstract class PlayQueue implements Serializable {
     @Nullable
     private String autoQueuedUuid;
     private boolean musicMode;
+    final MusicSections music = new MusicSections();
+    @Nullable
+    private transient String waitingForMusic;
 
     private transient PublishSubject<PlayQueueEvent> eventBroadcast;
     private transient Flowable<PlayQueueEvent> broadcastReceiver;
@@ -108,8 +111,7 @@ public abstract class PlayQueue implements Serializable {
         final String automaticTail = streams.get(streams.size() - 1).getUuid().equals(autoQueuedUuid)
                 ? autoQueuedUuid : null;
         return new QueueSnapshot(List.copyOf(streams), selected.getUuid(), positionMs, repeatMode,
-                originalOrder, automaticTail, musicMode,
-                this instanceof AllMusicPlayQueue music ? music.getProgress() : null);
+                originalOrder, automaticTail, musicMode, music.snapshot());
     }
 
     @Nullable
@@ -127,9 +129,8 @@ public abstract class PlayQueue implements Serializable {
         if (index < 0) {
             return null;
         }
-        final PlayQueue restored = snapshot.getAllMusic() == null
-                ? new SinglePlayQueue(index, entries)
-                : new AllMusicPlayQueue(index, entries, snapshot.getAllMusic(), null);
+        final PlayQueue restored = new SinglePlayQueue(index, entries);
+        restored.music.restore(snapshot.getMusicSections());
         restored.autoQueuedUuid = snapshot.getAutomaticTailId();
         restored.musicMode = snapshot.getMusicMode();
         if (snapshot.getOriginalOrder() != null) {
@@ -187,6 +188,8 @@ public abstract class PlayQueue implements Serializable {
      * Dispose the play queue by stopping all message buses.
      */
     public void dispose() {
+        music.dispose();
+        waitingForMusic = null;
         if (eventBroadcast != null) {
             eventBroadcast.onComplete();
         }
@@ -197,26 +200,52 @@ public abstract class PlayQueue implements Serializable {
         pendingRemoval = null;
     }
 
-    /**
-     * Checks if the queue is complete.
-     * <p>
-     * A queue is complete if it has loaded all items in an external playlist
-     * single stream or local queues are always complete.
-     * </p>
-     *
-     * @return whether the queue is complete
-     */
-    public abstract boolean isComplete();
-
-    /** Whether all items were loaded successfully, including any remote pages. */
-    public boolean isFullyLoaded() {
-        return isComplete();
+    /** Native channel/playlist paging is independent of any inserted All Music selections. */
+    public boolean isSourceComplete() {
+        return true;
     }
 
-    /**
-     * Load partial queue in the background, does nothing if the queue is complete.
-     */
-    public abstract void fetch();
+    void fetchSource() { }
+
+    public boolean isComplete() {
+        return isSourceComplete() && !music.hasPending();
+    }
+
+    public boolean isFullyLoaded() {
+        return isComplete() && !music.hasSkipped();
+    }
+
+    public boolean hasAllMusic() {
+        return music.hasMusic();
+    }
+
+    public boolean hasPendingMusic() {
+        return music.hasPending();
+    }
+
+    public boolean hasMusicNext() {
+        return music.at(getIndex() + 1);
+    }
+
+    public synchronized void refillIfNeeded() {
+        music.fetch(this, true);
+    }
+
+    public synchronized void fetch() {
+        if (isSourceComplete()) {
+            music.fetch(this, false);
+        } else if (!music.fetch(this, true)) {
+            fetchSource();
+        }
+    }
+
+    /** A short song or a rapid skip can reach the gap before its first new song arrives. */
+    public synchronized void onTrackEnded() {
+        if (hasMusicNext() && getItem() != null) {
+            waitingForMusic = getItem().getUuid();
+            refillIfNeeded();
+        }
+    }
 
     /*//////////////////////////////////////////////////////////////////////////
     // Readonly ops
@@ -262,6 +291,7 @@ public abstract class PlayQueue implements Serializable {
             newIndex = streams.size() - 1;
         }
 
+        waitingForMusic = null;
         queueIndex.set(newIndex);
 
         if (oldIndex != newIndex) {
@@ -369,7 +399,11 @@ public abstract class PlayQueue implements Serializable {
      * @param offset the offset relative to the current index
      */
     public synchronized void offsetIndex(final int offset) {
-        setIndex(getIndex() + offset);
+        if (offset == 1 && hasMusicNext()) {
+            onTrackEnded();
+        } else {
+            setIndex(getIndex() + offset);
+        }
     }
 
     /**
@@ -406,13 +440,13 @@ public abstract class PlayQueue implements Serializable {
         }
 
         removeUnplayedAutomaticTail();
-        insertInOrder(items, next);
+        insertInOrder(items, next, null);
     }
 
     /** Appends suggestions while preserving every existing entry, including the automatic tail. */
     synchronized void appendSuggestionsInOrder(@NonNull final List<PlayerMediaItem> items) {
         if (!items.isEmpty()) {
-            insertInOrder(items, false);
+            insertInOrder(items, false, null);
         }
     }
 
@@ -430,18 +464,72 @@ public abstract class PlayQueue implements Serializable {
         }
     }
 
-    private void insertInOrder(@NonNull final List<PlayerMediaItem> items, final boolean next) {
+    synchronized void insertMusic(final List<PlayerMediaItem> items,
+                                  final MusicSection section, final boolean next) {
+        removeUnplayedAutomaticTail();
+        insertInOrder(items, next, section);
+    }
+
+    private void insertInOrder(final List<PlayerMediaItem> items, final boolean next,
+                               @Nullable final MusicSection section) {
         final int index = next ? Math.min(getIndex() + 1, streams.size()) : streams.size();
-        if (backup != null) {
-            final int originalIndex = next ? backup.indexOf(getItem()) + 1 : backup.size();
-            backup.addAll(originalIndex, items);
+        final int original = backup == null ? index
+                : next ? backup.indexOf(getItem()) + 1 : backup.size();
+        music.insert(index, original, items.size(), next, null);
+        if (section != null) {
+            section.setEnd(index + items.size());
+            section.setOriginalEnd(original + items.size());
+            music.add(section, next);
         }
-        streams.addAll(index, items);
         autoQueuedUuid = null;
-        if (index == 0) {
+        insertBatch(index, original, items, section != null && section.getShuffle() == null);
+    }
+
+    private void insertBatch(final int index, final int original,
+                             final List<PlayerMediaItem> items, final boolean followShuffle) {
+        if (backup != null) {
+            backup.addAll(original, items);
+        }
+        if (!streams.isEmpty() && index <= getIndex()) {
+            queueIndex.addAndGet(items.size());
+        }
+        if (followShuffle && isShuffled()) {
+            final List<PlayerMediaItem> shuffled = new ArrayList<>(items);
+            Collections.shuffle(shuffled);
+            streams.addAll(index, shuffled);
+        } else {
+            streams.addAll(index, items);
+        }
+        if (streams.size() == items.size()) {
             recordCurrent();
         }
         broadcast(new InsertEvent(index, items.size()));
+    }
+
+    /** Commit the cursor and its songs together so checkpoints never lose or repeat a page. */
+    synchronized void insertMusicPage(final MusicSection section, final MusicBatch batch) {
+        if (disposed) {
+            return;
+        }
+        final int index = section.getEnd();
+        final int original = section.getOriginalEnd();
+        final boolean advance = index == getIndex() + 1 && waitingForMusic != null
+                && getItem() != null && waitingForMusic.equals(getItem().getUuid());
+        section.setProgress(batch.getProgress());
+        if (batch.getItems().isEmpty()) {
+            // Final page contained only duplicates or unavailable songs.
+            broadcast(new AppendEvent(size(), 0));
+        } else {
+            final List<PlayerMediaItem> items = section.orderPage(batch.getItems());
+            music.insert(index, original, items.size(), false, section);
+            insertBatch(index, original, items, section.getShuffle() == null);
+        }
+        if (advance) {
+            waitingForMusic = null;
+            if (index < size() || hasMusicNext()) {
+                offsetIndex(1);
+            }
+        }
     }
 
     /**
@@ -457,6 +545,11 @@ public abstract class PlayQueue implements Serializable {
     /** Inserts after the selected item, preserving shuffled order and the original backup. */
     public synchronized void insertNextAndSelect(@NonNull final PlayerMediaItem item) {
         final int currentIndex = getIndex();
+        if (hasMusicNext()) {
+            enqueueInOrder(List.of(item), true);
+            setIndex(currentIndex + 1);
+            return;
+        }
         @Nullable final PlayerMediaItem currentItem = getItem();
         final boolean preserveActiveAutoQueuedItem = currentIndex == size() - 1
                 && currentItem != null && currentItem.getUuid().equals(autoQueuedUuid);
@@ -543,6 +636,7 @@ public abstract class PlayQueue implements Serializable {
         final Removal removal = new Removal(item, displayed, original, getRecoveryPosition(item),
                 item.getUuid().equals(autoQueuedUuid));
         pendingRemoval = removal;
+        music.rememberRemoval(index, original.index);
         remove(index);
         return removal;
     }
@@ -560,9 +654,11 @@ public abstract class PlayQueue implements Serializable {
         } else if (index <= getIndex()) {
             queueIndex.incrementAndGet();
         }
+        final int original = backup == null ? index : removal.original.insertionIndex(backup);
+        music.undo(index, original);
         streams.add(index, removal.item);
         if (backup != null) {
-            backup.add(removal.original.insertionIndex(backup), removal.item);
+            backup.add(original, removal.item);
         }
         if (removal.positionMs != RECOVERY_UNSET) {
             recoveryPositions.put(removal.item.getUuid(), removal.positionMs);
@@ -654,8 +750,10 @@ public abstract class PlayQueue implements Serializable {
         }
 
         final PlayerMediaItem removedItem = streams.get(removeIndex);
-        if (backup != null) {
-            backup.remove(removedItem);
+        final int original = backup == null ? removeIndex : backup.indexOf(removedItem);
+        music.remove(removeIndex, original);
+        if (backup != null && original >= 0) {
+            backup.remove(original);
         }
 
         recoveryPositions.remove(removedItem.getUuid());
@@ -707,6 +805,7 @@ public abstract class PlayQueue implements Serializable {
         }
 
         final Set<PlayerMediaItem> removed = new HashSet<>(preview.items);
+        music.trimPrefix(count, backup, removed);
         streams.subList(0, count).clear();
         if (backup != null) {
             backup.removeIf(removed::contains);
@@ -772,6 +871,7 @@ public abstract class PlayQueue implements Serializable {
             queueIndex.incrementAndGet();
         }
 
+        music.move(source, target, isShuffled());
         final PlayerMediaItem playQueueItem = streams.remove(source);
         // Moving an entry by hand makes it a deliberate user choice, no longer an auto-enqueue.
         if (playQueueItem.getUuid().equals(autoQueuedUuid)) {
@@ -893,6 +993,7 @@ public abstract class PlayQueue implements Serializable {
 
         streams = backup;
         backup = null;
+        music.unshuffle();
 
         final int newIndex = streams.indexOf(current);
         if (newIndex != -1) {
@@ -938,7 +1039,7 @@ public abstract class PlayQueue implements Serializable {
         final PlayQueue other = (PlayQueue) obj;
         // Two different selections can start with the same playlist. A service handoff
         // preserves entry UUIDs, whereas a new All Music request creates fresh entries.
-        if ((this instanceof AllMusicPlayQueue || other instanceof AllMusicPlayQueue)
+        if ((music.hasMusic() || other.music.hasMusic())
                 && getItem() != null && other.getItem() != null
                 && !getItem().getUuid().equals(other.getItem().getUuid())) {
             return false;

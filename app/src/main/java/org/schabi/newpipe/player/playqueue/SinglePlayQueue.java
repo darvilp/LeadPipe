@@ -44,13 +44,4 @@ public final class SinglePlayQueue extends PlayQueue {
         }
         return playQueueItems;
     }
-
-    @Override
-    public boolean isComplete() {
-        return true;
-    }
-
-    @Override
-    public void fetch() {
-    }
 }

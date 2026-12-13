@@ -1358,7 +1358,8 @@ public final class Player {
         }
         final MediaItem playing = simpleExoPlayer.getCurrentMediaItem();
         final boolean sameItem = playing != null && current.getUuid().equals(playing.mediaId);
-        final int nextIndex = sameItem && getRepeatMode() != RepeatMode.ONE
+        final int nextIndex = sameItem && !playQueue.hasMusicNext()
+                && getRepeatMode() != RepeatMode.ONE
                 ? simpleExoPlayer.getNextMediaItemIndex() : C.INDEX_UNSET;
         final PlayerMediaItem next = playQueue.getItem(nextIndex);
         final boolean complete = sameItem && isCurrentFullyBuffered();

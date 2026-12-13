@@ -31,7 +31,7 @@ public final class ChannelPlayQueue extends AbstractInfoPlayQueue<ChannelInfo> {
     }
 
     @Override
-    public void fetch() {
+    void fetchSource() {
         if (this.isInitial) {
             ExtractorHelper.getChannelInfo(this.serviceId, this.baseUrl, false)
                     .subscribeOn(Schedulers.io())

@@ -1,84 +1,81 @@
 package org.schabi.newpipe.player.music
 
 import io.reactivex.rxjava3.core.Single
-import io.reactivex.rxjava3.schedulers.TestScheduler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.schabi.newpipe.database.playlist.PlaylistMetadataEntry
-import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
+import org.schabi.newpipe.player.playqueue.AllMusicPages
+import org.schabi.newpipe.player.playqueue.AllMusicPlayQueue
+import org.schabi.newpipe.player.playqueue.MusicCursor.Local
+import org.schabi.newpipe.player.playqueue.MusicCursor.Remote
+import org.schabi.newpipe.player.playqueue.MusicPage
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class AllMusicTest {
-    private val local = PlaylistMetadataEntry(1, "Road", "", 1, 2)
-    private val remote = PlaylistRemoteEntity(0, "Album", "https://example.org/album", "", "Artist", -1L)
+    private val local = Local(1)
+    private val remote = Remote(0, "https://example.org/album")
     private val url = "https://www.youtube.com/watch?v=aaaaAAAAaaa"
 
     private fun song(title: String, link: String = url, service: Int = 0) =
         StreamInfoItem(service, link, title, StreamType.AUDIO_STREAM)
 
     @Test
-    fun firstOccurrenceWinsInPinOrderAndDifferentServicesStayDistinct() {
-        val localLoaded = CountDownLatch(1)
-        val result = AllMusic.combine(listOf(remote, local)) { pin ->
-            if (pin === remote) {
-                Single.fromCallable {
-                    check(localLoaded.await(3, TimeUnit.SECONDS))
-                    listOf(song("First", "https://music.youtube.com/watch?v=aaaaAAAAaaa"), song("Repeat"))
-                }
+    fun firstOccurrenceWinsAcrossPagesAndDifferentServicesStayDistinct() {
+        val pages = AllMusicPages { pin ->
+            Single.just(MusicPage(if (pin == remote) {
+                listOf(song("First", "https://music.youtube.com/watch?v=aaaaAAAAaaa"), song("Repeat"))
             } else {
-                Single.just(listOf(song("Duplicate"), song("Other service", service = 1),
-                    song("Last", "https://www.youtube.com/watch?v=bbbbBBBBbbb")))
-                    .doAfterSuccess { localLoaded.countDown() }
-            }
-        }.blockingGet()
-        val queue = checkNotNull(result.queue)
+                listOf(song("Duplicate"), song("Other service", service = 1),
+                    song("Last", "https://www.youtube.com/watch?v=bbbbBBBBbbb"))
+            }))
+        }
+        val first = pages.first(listOf(remote, local), false).blockingGet()
+        val queue = checkNotNull(AllMusicPlayQueue.start(first, false))
         assertTrue(queue.isMusicMode)
         assertFalse(queue.isShuffled)
-        assertEquals(listOf("First", "Other service", "Last"), queue.streams.map { it.title })
+        assertEquals(listOf("First"), queue.streams.map { it.title })
         assertEquals(url, queue.item?.url)
-        assertEquals(0, result.skipped)
+        val next = pages.next(first.progress, false).blockingGet()
+        assertEquals(listOf("Other service", "Last"), next.items.map { it.title })
+        assertEquals(0, next.progress.skipped)
         queue.dispose()
     }
 
     @Test
     fun failedOrEmptyListsAreSkippedWithoutStartingAnEmptyQueue() {
-        val failed = AllMusic.combine(listOf(remote, local)) { pin ->
-            if (pin === remote) throw IOException("Unavailable")
-            Single.just(emptyList())
-        }.blockingGet()
-        assertNull(failed.queue)
-        assertEquals(2, failed.skipped)
+        val pins = listOf(remote, local)
+        val failed = AllMusicPages { pin ->
+            if (pin == remote) throw IOException("Unavailable")
+            Single.just(MusicPage(emptyList()))
+        }.first(pins, false).blockingGet()
+        assertNull(AllMusicPlayQueue.start(failed, false))
+        assertEquals(2, failed.progress.skipped)
 
-        val partial = AllMusic.combine(listOf(remote, local)) { pin ->
-            if (pin === remote) Single.error(IOException("Offline"))
-            else Single.just(listOf(song("Available")))
-        }.blockingGet()
-        assertEquals("Available", partial.queue?.item?.title)
-        assertEquals(1, partial.skipped)
-        partial.queue?.dispose()
+        val partial = AllMusicPages { pin ->
+            if (pin == remote) Single.error(IOException("Offline"))
+            else Single.just(MusicPage(listOf(song("Available"))))
+        }.first(pins, false).blockingGet()
+        assertEquals("Available", partial.items.single().title)
+        assertEquals(1, partial.progress.skipped)
     }
 
     @Test
-    fun remoteDeadlineStopsStalledLoadsAndKeepsLocalTracks() {
-        val clock = TestScheduler()
+    fun disposingAStalledLoadCancelsThePage() {
         val subscribed = CountDownLatch(1)
         val cancelled = CountDownLatch(1)
-        val result = AllMusic.combine(listOf(remote, local), clock) { pin ->
-            if (pin === remote) {
-                Single.never<List<StreamInfoItem>>().doOnDispose { cancelled.countDown() }
-                    .doOnSubscribe { subscribed.countDown() }
-            } else Single.just(listOf(song("Local")))
-        }.test()
+        val result = AllMusicPages {
+            Single.never<MusicPage>().doOnDispose { cancelled.countDown() }
+                .doOnSubscribe { subscribed.countDown() }
+        }.first(listOf(remote, local), false).test()
         assertTrue(subscribed.await(3, TimeUnit.SECONDS))
-        clock.advanceTimeBy(15, TimeUnit.SECONDS)
-        result.awaitDone(3, TimeUnit.SECONDS).assertValue { it.queue?.item?.title == "Local" && it.skipped == 1 }
+        result.dispose()
         assertTrue(cancelled.await(3, TimeUnit.SECONDS))
+        result.assertNoValues()
     }
 }

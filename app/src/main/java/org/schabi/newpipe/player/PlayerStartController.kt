@@ -5,6 +5,7 @@ import android.view.View
 import com.google.android.exoplayer2.C
 import org.schabi.newpipe.R
 import org.schabi.newpipe.player.helper.PlayerHelper
+import org.schabi.newpipe.player.playqueue.AllMusicPlayQueue
 import org.schabi.newpipe.player.playqueue.DurableQueueStore
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.QueueSnapshot
@@ -178,29 +179,23 @@ class PlayerStartController(private val player: Player) {
         }
 
         val playQueue = player.playQueue
-
-        if (playQueue != null &&
-            intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_IN_ORDER, false)
-        ) {
-            playQueue.enqueueInOrder(
-                newQueue.streams, intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_NEXT, false),
-            )
-            return
-        }
-
-        // Appending to an active queue must leave the service's current mode alone.
-        if (intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE, false) && playQueue != null) {
-            playQueue.append(newQueue.streams)
-            return
-
-            // Resolve enqueue next intents
-        } else if (intent.getBooleanExtra(
-                PlayerIntentConstants.ENQUEUE_NEXT, false
-            ) && playQueue != null
-        ) {
-            val currentIndex = playQueue.index
-            playQueue.append(newQueue.streams)
-            playQueue.move(playQueue.size() - 1, currentIndex + 1)
+        val next = intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_NEXT, false)
+        val inOrder = intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_IN_ORDER, false)
+        // Keep the active player and its mode. An All Music request also carries unread
+        // pages, which must travel with the visible entries into the destination queue.
+        val append = intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE, false)
+        if (playQueue != null && (inOrder || next || append)) {
+            when {
+                newQueue is AllMusicPlayQueue -> newQueue.enqueueInto(playQueue, next, inOrder)
+                inOrder || (next && playQueue.hasMusicNext()) ->
+                    playQueue.enqueueInOrder(newQueue.streams, next)
+                next -> {
+                    val currentIndex = playQueue.index
+                    playQueue.append(newQueue.streams)
+                    playQueue.move(playQueue.size() - 1, currentIndex + 1)
+                }
+                else -> playQueue.append(newQueue.streams)
+            }
             return
         }
 

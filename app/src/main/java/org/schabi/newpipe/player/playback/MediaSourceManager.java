@@ -23,7 +23,6 @@ import org.schabi.newpipe.player.mediasource.FailedMediaSource;
 import org.schabi.newpipe.player.mediasource.LoadedMediaSource;
 import org.schabi.newpipe.player.mediasource.ManagedMediaSource;
 import org.schabi.newpipe.player.mediasource.ManagedMediaSourcePlaylist;
-import org.schabi.newpipe.player.playqueue.AllMusicPlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.events.AppendEvent;
 import org.schabi.newpipe.player.playqueue.events.InsertEvent;
@@ -300,6 +299,14 @@ public class MediaSourceManager {
                 break;
         }
 
+        // The visible item after an unfinished section may already be buffered (e.g.
+        // Enqueue next). Leave a placeholder there until we know the actual next song.
+        final int next = playQueue.getIndex() + 1;
+        if (playQueue.hasMusicNext() && next < playlist.size()
+                && playlist.size() == playQueue.size()) {
+            playlist.invalidate(next, removeMediaSourceHandler, this::loadImmediate);
+        }
+
         // Loading and Syncing
         switch (event.type()) {
             case INIT: case REORDER: case ERROR: case SELECT: case INSERT:
@@ -320,8 +327,8 @@ public class MediaSourceManager {
         if (!isPlayQueueReady()) {
             maybeBlock();
             playQueue.fetch();
-        } else if (playQueue instanceof AllMusicPlayQueue music) {
-            music.refillIfNeeded();
+        } else {
+            playQueue.refillIfNeeded();
         }
         playQueueReactor.request(1);
     }
@@ -334,7 +341,7 @@ public class MediaSourceManager {
         final boolean isWindowLoaded = playQueue.size() - playQueue.getIndex() > WINDOW_SIZE;
         // A one-song pin can start immediately while the next playlist is in flight.
         return playQueue.isComplete() || isWindowLoaded
-                || (playQueue instanceof AllMusicPlayQueue && !playQueue.isEmpty());
+                || (!playQueue.isEmpty() && (playQueue.hasMusicNext() || playQueue.isSourceComplete()));
     }
 
     private boolean isPlaybackReady() {
@@ -561,6 +568,9 @@ public class MediaSourceManager {
      */
     private boolean isCorrectionNeeded(@NonNull final PlayerMediaItem item) {
         final int index = playQueue.indexOf(item);
+        if (index == playQueue.getIndex() + 1 && playQueue.hasMusicNext()) {
+            return false;
+        }
         final ManagedMediaSource mediaSource = playlist.get(index);
         return mediaSource != null && (mediaSource.shouldBeReplacedWith(item,
                 index != playQueue.getIndex()) || needsVideoForPreload(mediaSource));

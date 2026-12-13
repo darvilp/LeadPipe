@@ -35,7 +35,7 @@ public final class PlaylistPlayQueue extends AbstractInfoPlayQueue<PlaylistInfo>
     }
 
     @Override
-    public void fetch() {
+    void fetchSource() {
         if (this.isInitial) {
             ExtractorHelper.getPlaylistInfo(this.serviceId, this.baseUrl, false)
                     .subscribeOn(Schedulers.io())

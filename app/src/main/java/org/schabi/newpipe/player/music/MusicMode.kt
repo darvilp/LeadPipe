@@ -92,15 +92,11 @@ object MusicMode {
         }
     }
 
-    internal fun queueFor(songs: List<StreamInfoItem>, deduplicate: Boolean = false): PlayQueue? {
+    internal fun queueFor(songs: List<StreamInfoItem>): PlayQueue? {
         val first = songs.firstOrNull() ?: return null
-        val firstUrl = playbackUrl(first)
-        val queue = SinglePlayQueue(first, firstUrl).withMusicMode()
-        val seen = if (deduplicate) hashSetOf(first.serviceId to firstUrl) else null
-        queue.append(songs.asSequence().drop(1).mapNotNull { track ->
-            val url = playbackUrl(track)
-            if (seen != null && !seen.add(track.serviceId to url)) null
-            else PlayerMediaItem.forStreamInfoItem(track, url)
+        val queue = queueFor(first)
+        queue.append(songs.asSequence().drop(1).map { track ->
+            PlayerMediaItem.forStreamInfoItem(track, playbackUrl(track))
         }.toList())
         return queue
     }

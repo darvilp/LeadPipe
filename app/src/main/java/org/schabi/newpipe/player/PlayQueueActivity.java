@@ -427,8 +427,6 @@ public final class PlayQueueActivity extends AppCompatActivity
                 if (player != null && player.getPlayQueue() != null
                         && !player.getPlayQueue().isComplete()) {
                     player.getPlayQueue().fetch();
-                } else {
-                    queueControlBinding.playQueue.clearOnScrollListeners();
                 }
             }
         };
