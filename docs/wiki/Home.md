@@ -4,7 +4,7 @@ LeadPipe is an Android streaming app based on PipePipe and NewPipe. It adds a Mu
 
 ## Which build do I have?
 
-Check **About** for your four-part version. These guides cover [LeadPipe 5.6.2.61](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.61). The in-app updater follows public releases.
+Check **About** for your four-part version. These guides cover [LeadPipe 5.6.2.62](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.62). The in-app updater follows public releases.
 
 ## What would you like to do?
 

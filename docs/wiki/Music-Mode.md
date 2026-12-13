@@ -66,8 +66,16 @@ Pin at least two playlists with tracks to play them as one queue. Look above the
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/refs/heads/unofficial/all-features/docs/wiki/images/music/all-music.png" alt="Music and Auto filter with an All Music play button, shuffle and enqueue above two pinned lists" width="320">
 
-Tap **All Music** to play, tap **Shuffle** to mix tracks, or tap the enqueue button to append. Hold enqueue to put the batch next. While tracks load, tap **×** to cancel. In the car, tap **All Music** at the top of **Music**.
+- **All Music** plays your pins in saved order and keeps the track order within each list. In the car, tap **Music → All Music**.
+- **Shuffle** on the phone mixes tracks from up to three pinned playlists at a time. A large local playlist can start partway through, continue to the end, then wrap around to the earlier tracks.
+- **Enqueue** adds the combined selection to your current queue. Hold the button to put it next. These actions load the selection as one batch to preserve insertion order, so they can take longer than starting playback. Tap **×** to cancel while loading.
 
-Each request reads the current pins in saved playlist order, keeps track order within each list and uses the first occurrence of a repeated track. For example, combining `A, B` with `B, C` gives you `A, B, C`. Tracks already in an active queue can still repeat when you append the selection. Editing the pins leaves an active queue alone.
+### How the queue fills
 
-Online playlists load only when you request playback or enqueue. They share a 15-second loading window. A slow or unavailable list can be skipped while the others play. Endless mixes contribute their first page. The phone reports skipped lists. The original playlists stay separate.
+Ordered playback starts with up to 32 tracks from the first playable local playlist or one page from an online playlist. LeadPipe requests more when eight or fewer songs remain after the current one. Scrolling to the bottom of the queue can load more tracks too. While the queue is still filling, the [time display](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#read-the-time-displays) covers the loaded tracks.
+
+Leave **Auto-enqueue music** off to stop after your pins. Turning it on lets LeadPipe suggest songs after the last playlist. Either way, the pinned lists continue loading.
+
+All Music keeps the first occurrence of each track. For example, combining `A, B` with `B, C` gives you `A, B, C`. A song already in the active queue can still repeat when you manually enqueue the selection. Restoring the saved queue keeps your place and the remaining playlists. Changing which lists are pinned affects the next All Music request.
+
+Slow or unavailable lists can be skipped. Endless mixes contribute only their first page. The original playlists stay separate.

@@ -1,4 +1,4 @@
-These tables compare [LeadPipe 5.6.2.61](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.61) with [PipePipe 5.6.2](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.6.2). References to **upstream dev** describe changes after that PipePipe release. See the [wiki home](https://github.com/darvilp/LeadPipe/wiki) for walkthroughs.
+These tables compare [LeadPipe 5.6.2.62](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.62) with [PipePipe 5.6.2](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.6.2). References to **upstream dev** describe changes after that PipePipe release. See the [wiki home](https://github.com/darvilp/LeadPipe/wiki) for walkthroughs.
 
 ## Features
 
@@ -6,7 +6,7 @@ These tables compare [LeadPipe 5.6.2.61](https://github.com/darvilp/LeadPipe/rel
 | --- | --- | --- |
 | [Music mode](https://github.com/darvilp/LeadPipe/wiki/Music-Mode) | Audio-first YouTube Music search, a Music queue, song-only suggestions, and Music mode for new Android Auto queues. | YouTube Music search filters and background playback are available separately. |
 | [Music playlists](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) | Tap the TV or note on a saved playlist to switch modes. Filter by **All**, **Music & Auto** or **Video**. | Browse saved playlists without a Music filter. |
-| [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music) | Play two or more pinned lists as one queue, keeping the first copy of each track. On the phone you can also shuffle or enqueue the combined list. | Play playlists individually. |
+| [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music) | Play pinned lists as one queue that skips duplicate songs and loads more tracks as you listen. On the phone you can also shuffle or enqueue the combined list. | Play playlists individually. |
 | [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#music-shortcuts-and-search) | Start a pinned playlist or All Music from the car. Search for YouTube Music songs or ask the car to play a search result. | Browse playlists and history. Search uses the service’s default filter. |
 | [Artist albums](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#play-an-artists-albums) | Open the selected artist’s channel. Play or enqueue the albums in order or shuffle whole albums. Topic channels can show a Featured tab. | Search for artists and open albums individually. |
 | Browsing while playing | Browse other videos while the active queue keeps playing. Choose whether to play now and keep the queue, add to the end, or replace it. | Opening or playing another video can replace the active queue. |

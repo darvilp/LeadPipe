@@ -32,6 +32,6 @@ LeadPipe routes fallback Play and Pause commands to the active phone or car sess
 
 ## All Music
 
-With two or more playable pins, [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music) appears first in **Music** and in suggestions requested by the car. Tap once to play the lists in saved order. A song on more than one list plays once. You can still choose an individual playlist below **All Music**.
+With two or more playable pins, [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music) appears first in **Music** and in suggestions requested by the car. Tap once to start the lists in saved order. The queue loads more tracks as you listen, even with **Auto-enqueue music** off. A song on more than one list plays once. You can still choose an individual playlist below **All Music**.
 
 [Report a playback issue](https://github.com/darvilp/LeadPipe/issues) with the app version, phone and Android version, car or head unit, wired or wireless connection, audio focus setting and the steps that triggered it. Review logs for private information before sharing.

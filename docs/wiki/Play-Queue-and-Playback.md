@@ -52,7 +52,7 @@ Tap the playtime summary above the queue to switch between elapsed and remaining
 
 Tap the time on the right of the player's seek bar to toggle the current video's total duration and remaining media time.
 
-In remaining-time view, the approximate finish time uses your playback speed. For example, 45 minutes of media at 1.5× takes about 30 minutes. The estimate can change when you add tracks, skip segments or change speed. It disappears while paused, with repeat on or during a live stream. A queue estimate also needs a fully loaded queue with known remaining durations.
+In remaining-time view, the approximate finish time uses your playback speed. For example, 45 minutes of media at 1.5× takes about 30 minutes. The estimate can change when you add tracks, skip segments or change speed. It disappears while paused, with repeat on or during a live stream. A queue estimate also needs a fully loaded queue with known remaining durations. While [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#how-the-queue-fills) is loading more playlists, the remaining time covers only the tracks already in the queue.
 
 ## Buffer ahead
 
