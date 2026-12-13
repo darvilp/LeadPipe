@@ -8,17 +8,17 @@ LeadPipe is an independently maintained Android streaming app based on PipePipe.
 
 - **First install** — LeadPipe runs on Android 7.0 or later. Open the release’s **Assets** and select the APK for your device. Most recent Android phones use `arm64-v8a`. The release also includes `armeabi-v7a`, `x86` and `x86_64` APKs, checksums and source manifests.
 - **Already installed** — Check for updates in **About** or **Settings → Updates**. Install over your existing LeadPipe app to keep your settings and playlists. The updater follows published releases.
-- **Version numbers** — In [5.6.2.61](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.61), `5.6.2` is the PipePipe base and `61` is the LeadPipe release number. The last number keeps increasing across PipePipe updates. See the [versioning policy](https://github.com/darvilp/LeadPipe/blob/unofficial/all-features/release/README.md#versioning).
+- **Version numbers** — In [5.6.2.62](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.62), `5.6.2` is the PipePipe base and `62` is the LeadPipe release number. The last number keeps increasing across PipePipe updates. See the [versioning policy](https://github.com/darvilp/LeadPipe/blob/unofficial/all-features/release/README.md#versioning).
 
 ## User guides
 
 [Music Mode](https://github.com/darvilp/LeadPipe/wiki/Music-Mode) · [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto) · [Play Queue and Playback](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback) · [Subscription Groups](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups) · [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock)
 
-**New in [5.6.2.61](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.61)** — Tap the TV on a saved playlist to pin it to Music and Android Auto. With two or more playable pins, choose [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music) to play them together. You can also [play an artist’s albums](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#play-an-artists-albums) in order or shuffle whole albums.
+**New in [5.6.2.62](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.62)** — [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music) starts with the first batch of songs on your phone or Android Auto. LeadPipe loads more as you listen. On the phone, **Shuffle** mixes tracks from up to three playlists at a time.
 
 ## LeadPipe and PipePipe
 
-These tables compare [LeadPipe 5.6.2.61](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.61) with [PipePipe 5.6.2](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.6.2). The [wiki comparison](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) also covers related changes on PipePipe’s development branch.
+These tables compare [LeadPipe 5.6.2.62](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.62) with [PipePipe 5.6.2](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.6.2). The [wiki comparison](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) also covers related changes on PipePipe’s development branch.
 
 ### Features
 
@@ -26,7 +26,7 @@ These tables compare [LeadPipe 5.6.2.61](https://github.com/darvilp/LeadPipe/rel
 | --- | --- | --- |
 | [Music mode](https://github.com/darvilp/LeadPipe/wiki/Music-Mode) | Audio-first YouTube Music search, a Music queue, song-only suggestions, and Music mode for new Android Auto queues. | YouTube Music search filters and background playback are available separately. |
 | [Music playlists](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) | Tap the TV or note on a saved playlist to switch modes. Filter by **All**, **Music & Auto** or **Video**. | Browse saved playlists without a Music filter. |
-| [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music) | Play two or more pinned lists as one queue, keeping the first copy of each track. On the phone you can also shuffle or enqueue the combined list. | Play playlists individually. |
+| [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music) | Play pinned lists as one queue that skips duplicate songs and loads more tracks as you listen. On the phone you can also shuffle or enqueue the combined list. | Play playlists individually. |
 | [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#music-shortcuts-and-search) | Start a pinned playlist or All Music from the car. Search for YouTube Music songs or ask the car to play a search result. | Browse playlists and history. Search uses the service’s default filter. |
 | [Artist albums](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#play-an-artists-albums) | Open the selected artist’s channel. Play or enqueue the albums in order or shuffle whole albums. Topic channels can show a Featured tab. | Search for artists and open albums individually. |
 | Browsing while playing | Browse other videos while the active queue keeps playing. Choose whether to play now and keep the queue, add to the end, or replace it. | Opening or playing another video can replace the active queue. |
