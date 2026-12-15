@@ -1,13 +1,16 @@
-# LeadPipe 5.6.2.63
+# LeadPipe 5.6.2.64
 
-## Now playing
+## Android Auto
 
-- While viewing a different video's details, tap **Now playing** above the tabs to return to the current track. You can pause or resume from the bar, and it follows skips while you browse.
-- Tap the mini-player title or thumbnail, or swipe it up, to return to the current track in Video, Background or Popup mode. Opening details keeps the queue and playback mode, including when paused.
-- Open **Now playing** above **Play queue** in the navigation drawer whenever playback is active.
+If a track plays silently in the car, pause it and open **Settings → Advanced**. Leave **Require audio focus** off, turn on **Audio focus in Android Auto**, then press **Play**. The new switch is off by default and appears when Android Auto is enabled and general audio focus is off. It can pause another media app in the car. Phone playback outside Android Auto keeps its existing behavior.
 
-## Music playback
+## All Music
 
-Music queues can keep the current track buffered while you browse other videos and return. This avoids a source reload on supported streams. When audio and video share a file, the current track can use more data until it ends. Regular video queues keep their usual data savings. Switching to Background still requests audio-only playback.
+**Add to end**, **Enqueue** and **Enqueue next** now load All Music in batches, even with an active queue. LeadPipe remembers where to insert the remaining songs, skips duplicates and preserves shuffled additions across restarts.
+
+## Playlists and Play queue
+
+- Use the full height of the drag handle at the edge of a playlist row to reorder tracks. Quick Enqueue has its own touch area.
+- Fixed a crash when opening Play queue in landscape or rotating the phone with the queue open.
 
 Based on PipePipe v5.6.2. Includes Buffer ahead and uses the existing LeadPipe signing certificate and Room schema 903.

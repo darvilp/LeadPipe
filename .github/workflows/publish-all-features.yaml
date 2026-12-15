@@ -42,6 +42,7 @@ on:
       - candidate/leadpipe-5.6.2.61
       - candidate/leadpipe-5.6.2.62
       - candidate/leadpipe-5.6.2.63
+      - candidate/leadpipe-5.6.2.64
       - feat/sponsorblock-server-urls
     tags:
       - leadpipe/v*
@@ -67,6 +68,7 @@ jobs:
         github.ref == 'refs/heads/candidate/leadpipe-5.6.2.61' ||
         github.ref == 'refs/heads/candidate/leadpipe-5.6.2.62' ||
         github.ref == 'refs/heads/candidate/leadpipe-5.6.2.63' ||
+        github.ref == 'refs/heads/candidate/leadpipe-5.6.2.64' ||
         github.ref == 'refs/tags/leadpipe/v5.6.2.54' ||
         github.ref == 'refs/tags/leadpipe/v5.6.2.55' ||
         github.ref == 'refs/tags/leadpipe/v5.6.2.56' ||
@@ -76,7 +78,8 @@ jobs:
         github.ref == 'refs/tags/leadpipe/v5.6.2.60' ||
         github.ref == 'refs/tags/leadpipe/v5.6.2.61' ||
         github.ref == 'refs/tags/leadpipe/v5.6.2.62' ||
-        github.ref == 'refs/tags/leadpipe/v5.6.2.63') && 'true' ||
+        github.ref == 'refs/tags/leadpipe/v5.6.2.63' ||
+        github.ref == 'refs/tags/leadpipe/v5.6.2.64') && 'true' ||
         'false' }}
     steps:
       - name: Checkout client
@@ -194,7 +197,7 @@ jobs:
       - name: Run Android regression tests
         if: github.ref_type == 'branch' && env.ORG_GRADLE_PROJECT_bufferAheadPrototype == 'true'
         env:
-          RUN_MUSIC_TESTS: ${{ github.ref == 'refs/heads/candidate/leadpipe-5.6.2.58' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.59' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.60' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.61' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.62' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.63' }}
+          RUN_MUSIC_TESTS: ${{ github.ref == 'refs/heads/candidate/leadpipe-5.6.2.58' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.59' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.60' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.61' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.62' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.63' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.64' }}
           NOW_PLAYING_CLASSES: ",org.schabi.newpipe.player.PlayerBrowsingPlaybackTest#musicBarReturnsWithoutRebufferingOrChangingTheQueue,org.schabi.newpipe.player.PlayerBrowsingPlaybackTest#backgroundMiniPlayerReturnsToTheLatestSongPaused,org.schabi.newpipe.player.PlayerBrowsingPlaybackTest#drawerReturnsFromOtherDetailsInBackgroundMode,org.schabi.newpipe.player.PlayerBrowsingPlaybackTest#browsingAndReturningKeepPositionDespiteAlwaysStartFromBeginning,org.schabi.newpipe.player.DurableQueueRestartTest#playingTitleBarsRevealDetailsWithoutRestartingPlayback"
           MUSIC_CLASSES: ",org.schabi.newpipe.player.mediabrowser.MusicBrowserTest,org.schabi.newpipe.player.mediabrowser.MediaBrowserPlaybackPreparerTest,org.schabi.newpipe.player.playqueue.PlayQueueAdapterTest,org.schabi.newpipe.local.PlaylistModeTest,org.schabi.newpipe.info_list.PlaylistQuickEnqueueTest,org.schabi.newpipe.player.PlayerEnqueueModeTest,org.schabi.newpipe.player.PlayerModeSwitchingTest#musicVideoKeepsBufferedSourceAcrossHomeAndReturn,org.schabi.newpipe.fragments.detail.tabs.DetailTabsLifecycleTest#musicNextTabRestoresWithoutStateSaverObjects"
           MEDIA_BUTTON_CLASSES: ",org.schabi.newpipe.player.DurableQueueRestartTest#phoneMediaButtonsResumeAndPauseWithoutAudioFocus,org.schabi.newpipe.player.DurableQueueRestartTest#androidAutoDisconnectStopsPlaybackAndSavesTheQueuePosition,org.schabi.newpipe.player.helper.AudioReactorTest"
