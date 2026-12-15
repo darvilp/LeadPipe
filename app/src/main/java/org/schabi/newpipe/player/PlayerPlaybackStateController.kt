@@ -1,5 +1,6 @@
 package org.schabi.newpipe.player
 
+import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
@@ -29,6 +30,9 @@ class PlayerPlaybackStateController(private val player: Player) {
                 Player.TAG, "ExoPlayer - onPlayWhenReadyChanged() called with: " +
                     "playWhenReady = [$playWhenReady], reason = [$reason]"
             )
+        }
+        if (!playWhenReady && player.service is PlayerServiceForAuto && !player.currentState.isPausedSeek) {
+            player.audioReactor?.abandonAudioFocusIfHeld()
         }
         val playbackState = if (player.exoPlayerIsNull()) {
             com.google.android.exoplayer2.Player.STATE_IDLE
@@ -80,6 +84,13 @@ class PlayerPlaybackStateController(private val player: Player) {
                     // The item can be shown from here on, so a fullscreen request that was made
                     // while it was still being resolved is honored now (#2928).
                     player.uiModeController.applyPendingFullscreen()
+                }
+                // Reusing a prepared queue can bypass both onPrepared() and transport.play().
+                val carService = player.service as? PlayerServiceForAuto
+                if (playWhenReady && carService != null && !requestCarFocus(carService)) {
+                    Log.w(Player.TAG, "Android Auto media focus denied, pausing playback")
+                    player.simpleExoPlayer.pause()
+                    return
                 }
                 changeState(
                     if (playWhenReady) {
@@ -194,6 +205,16 @@ class PlayerPlaybackStateController(private val player: Player) {
         player.bulletCommentsController.pause()
     }
 
+    private fun requestCarFocus(service: PlayerServiceForAuto): Boolean {
+        // Android 15+ can reject focus when the media browser is only bound.
+        if (Build.VERSION.SDK_INT >= 35 &&
+            (service.foregroundServiceType and ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) == 0
+        ) {
+            NotificationUtil.getInstance().createNotificationAndStartForeground(player, service)
+        }
+        return player.audioReactor.requestAudioFocus()
+    }
+
     private fun onPrepared(playWhenReady: Boolean) {
         if (Player.DEBUG) {
             Log.d(Player.TAG, "onPrepared() called with: playWhenReady = [$playWhenReady]")
@@ -203,7 +224,7 @@ class PlayerPlaybackStateController(private val player: Player) {
 
         player.binding.playbackSpeed.text =
             PlayerHelper.formatSpeed(player.playbackSpeed.toDouble())
-        if (playWhenReady) {
+        if (playWhenReady && player.service !is PlayerServiceForAuto) {
             player.audioReactor.requestAudioFocus()
         }
     }
@@ -379,6 +400,8 @@ class PlayerPlaybackStateController(private val player: Player) {
             !player.sponsorBlockController.isEditingCurrentVideo()
         ) {
             playQueue.onTrackEnded()
+        } else if (player.service is PlayerServiceForAuto) {
+            player.audioReactor.abandonAudioFocusIfHeld()
         }
         if (player.progressController.isProgressLoopRunning()) {
             player.progressController.stopProgressLoop()

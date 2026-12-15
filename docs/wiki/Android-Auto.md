@@ -10,7 +10,11 @@ Disconnecting Android Auto stops the active car session and saves its queue posi
 
 ## Audio focus and media buttons
 
-**Settings → Advanced → Require audio focus** controls whether LeadPipe asks Android for audio focus when playback starts. With it off, another app can keep playing. If you hear two apps, pause the other one, select LeadPipe on the car display and start a track there. Changing a playlist’s Music tag has no effect on audio focus.
+If the timer advances but the car stays silent, pause playback and open **Settings → Advanced** on the phone. Leave **Require audio focus** off and turn on **Audio focus in Android Auto**, then press **Play** again. You can change this setting without reconnecting.
+
+The car switch is off by default. It appears when Android Auto is enabled and **Require audio focus** is off. It asks Android for media focus when LeadPipe plays in the car, which may pause Spotify or another media app. Phone playback outside Android Auto stays unchanged. If Android declines the request, LeadPipe pauses so you can press **Play** again when the interruption ends.
+
+With both switches off, another app can keep playing. With **Require audio focus** on, LeadPipe already requests focus on both the phone and Android Auto.
 
 **Resume playing** in the same settings screen controls whether LeadPipe resumes after a temporary loss of focus. It does not control which media app the car selects. After Android briefly lowers the volume, LeadPipe restores the previous level and respects an intentional mute.
 

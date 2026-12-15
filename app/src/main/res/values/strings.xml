@@ -1047,6 +1047,8 @@
 <string name="fullscreen_gesture_control_title">Fullscreen gesture control</string>
 <string name="require_audio_focus_summary">Make sure only LeadPipe is playing audio</string>
 <string name="require_audio_focus_title">Require audio focus</string>
+<string name="android_auto_audio_focus_title">Audio focus in Android Auto</string>
+<string name="android_auto_audio_focus_summary">Request audio focus only in the car. This can help when playback advances without sound. Other media apps may pause.</string>
 <string name="decoder_init_failure">Decoder initialization failed</string>
 <string name="unable_to_decode_summary">Your device lacks the required hardware decoders, so you cannot play this video in LeadPipe.\nPlease download and play it in VLC.</string>
 <string name="settings_category_gestures_summary">Gestures</string>

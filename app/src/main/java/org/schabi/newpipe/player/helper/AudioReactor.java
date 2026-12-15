@@ -9,15 +9,20 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.media.AudioAttributesCompat;
 import androidx.media.AudioFocusRequestCompat;
 import androidx.media.AudioManagerCompat;
 import androidx.preference.PreferenceManager;
 
+import com.google.android.exoplayer2.C;
 import com.google.android.exoplayer2.ExoPlayer;
 import com.google.android.exoplayer2.analytics.AnalyticsListener;
+import com.google.android.exoplayer2.audio.AudioAttributes;
 
 import org.schabi.newpipe.BuildConfig;
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.player.PlayerServiceForAuto;
+import org.schabi.newpipe.util.DeviceUtils;
 
 public class AudioReactor implements AudioManager.OnAudioFocusChangeListener, AnalyticsListener {
 
@@ -31,24 +36,38 @@ public class AudioReactor implements AudioManager.OnAudioFocusChangeListener, An
     private final ExoPlayer player;
     private final Context context;
     private final AudioManager audioManager;
+    private final boolean carPlayer;
 
     private final AudioFocusRequestCompat request;
     @Nullable private final AudioPlaybackDiagnostics diagnostics;
     @Nullable private Float volumeBeforeDucking;
     private boolean pausedForTransientLoss;
+    private boolean hasAudioFocus;
 
     public AudioReactor(@NonNull final Context context,
                         @NonNull final ExoPlayer player) {
         this.player = player;
         this.context = context;
+        this.carPlayer = context instanceof PlayerServiceForAuto;
         this.audioManager = ContextCompat.getSystemService(context, AudioManager.class);
         player.addAnalyticsListener(this);
 
-        request = new AudioFocusRequestCompat.Builder(FOCUS_GAIN_TYPE)
-                //.setAcceptsDelayedFocusGain(true)
+        final var builder = new AudioFocusRequestCompat.Builder(FOCUS_GAIN_TYPE)
                 .setWillPauseWhenDucked(true)
-                .setOnAudioFocusChangeListener(this)
-                .build();
+                .setOnAudioFocusChangeListener(this);
+        if (carPlayer) {
+            // Keep the actual output and the focus request on the same media stream.
+            // AudioReactor owns focus, so ExoPlayer must not issue a second request.
+            player.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build(), false);
+            builder.setAudioAttributes(new AudioAttributesCompat.Builder()
+                    .setUsage(AudioAttributesCompat.USAGE_MEDIA)
+                    .setContentType(AudioAttributesCompat.CONTENT_TYPE_MUSIC)
+                    .build());
+        }
+        request = builder.build();
         diagnostics = BuildConfig.DEBUG
                 ? new AudioPlaybackDiagnostics(player, audioManager, context.getClass().getSimpleName())
                 : null;
@@ -67,21 +86,41 @@ public class AudioReactor implements AudioManager.OnAudioFocusChangeListener, An
     // Audio Manager
     //////////////////////////////////////////////////////////////////////////*/
 
-    public void requestAudioFocus() {
-        final boolean shouldRequestAudioFocus = PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(context.getString(R.string.require_audio_focus_key), true);
-        if (shouldRequestAudioFocus) {
-            final int result = AudioManagerCompat.requestAudioFocus(audioManager, request);
-            logPlayback("focus request result=" + result);
-            if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-                restoreDuckedVolume();
-            }
-        } else {
+    /** Returns false only when Android rejected a requested focus gain. */
+    public boolean requestAudioFocus() {
+        if (carPlayer && hasAudioFocus) {
+            // Rebuffering or changing tracks must not take focus back during navigation prompts.
+            return true;
+        }
+        final var prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        final boolean requireFocus = prefs.getBoolean(
+                context.getString(R.string.require_audio_focus_key), true);
+        final boolean carFocus = carPlayer && DeviceUtils.isUsingFromAndroidAuto()
+                && prefs.getBoolean(context.getString(R.string.android_auto_audio_focus_key), false);
+        if (!requireFocus && !carFocus) {
             logPlayback("focus request skipped by setting");
+            return true;
+        }
+
+        final int result = AudioManagerCompat.requestAudioFocus(audioManager, request);
+        logPlayback("focus request result=" + result);
+        hasAudioFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        if (hasAudioFocus) {
+            pausedForTransientLoss = false;
+            restoreDuckedVolume();
+        }
+        return hasAudioFocus;
+    }
+
+    /** A transient interruption also pauses ExoPlayer. Keep its pending gain callback. */
+    public void abandonAudioFocusIfHeld() {
+        if (hasAudioFocus) {
+            abandonAudioFocus();
         }
     }
 
     public void abandonAudioFocus() {
+        hasAudioFocus = false;
         final int result = AudioManagerCompat.abandonAudioFocusRequest(audioManager, request);
         pausedForTransientLoss = false;
         restoreDuckedVolume();
@@ -116,11 +155,13 @@ public class AudioReactor implements AudioManager.OnAudioFocusChangeListener, An
                 duckVolume();
                 break;
             case AudioManager.AUDIOFOCUS_LOSS:
+                hasAudioFocus = false;
                 pausedForTransientLoss = false;
                 player.pause();
                 restoreDuckedVolume();
                 break;
             case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
+                hasAudioFocus = false;
                 pausedForTransientLoss |= player.getPlayWhenReady();
                 player.pause();
                 break;
@@ -134,7 +175,10 @@ public class AudioReactor implements AudioManager.OnAudioFocusChangeListener, An
         final boolean shouldResume = pausedForTransientLoss;
         pausedForTransientLoss = false;
         if (shouldResume && PlayerHelper.isResumeAfterAudioFocusGain(context)) {
+            hasAudioFocus = true;
             player.play();
+        } else if (shouldResume && carPlayer) {
+            abandonAudioFocus();
         }
     }
 

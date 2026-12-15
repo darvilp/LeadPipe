@@ -99,6 +99,14 @@ public class AdvancedSettingsFragment extends BasePreferenceFragment implements 
         }
     }
 
+    private void updateAndroidAutoFocusPreference() {
+        // The regular focus setting already covers both players.
+        requirePreference(R.string.android_auto_audio_focus_key).setVisible(
+                !defaultPreferences.getBoolean(getString(R.string.require_audio_focus_key), true)
+                && !defaultPreferences.getBoolean(getString(R.string.disable_android_auto_key),
+                        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU));
+    }
+
     @Override
     public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
         if (key.equals(getString(R.string.loading_timeout_key))) {
@@ -108,6 +116,9 @@ public class AdvancedSettingsFragment extends BasePreferenceFragment implements 
                     sharedPreferences.getBoolean(key, false));
         } else if (key.equals(getString(R.string.disable_android_auto_key))) {
             DeviceUtils.updateAndroidAutoComponentState(requireContext());
+            updateAndroidAutoFocusPreference();
+        } else if (key.equals(getString(R.string.require_audio_focus_key))) {
+            updateAndroidAutoFocusPreference();
         } else if (key.equals(getString(R.string.fetch_full_playlist_key))) {
             ServiceHelper.initServices(this.getContext());
         } else if (key.equals(getString(R.string.show_dislike_key))) {
@@ -177,6 +188,7 @@ public class AdvancedSettingsFragment extends BasePreferenceFragment implements 
     @Override
     public void onResume() {
         super.onResume();
+        updateAndroidAutoFocusPreference();
         updateAutoTranslatedSubtitlesPreferences();
         updateYoutubePlayerClientPreference();
         getPreferenceManager().getSharedPreferences()

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.net.Uri
 import android.os.SystemClock
 import android.view.InputDevice
@@ -18,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.google.android.exoplayer2.C
 import com.google.android.exoplayer2.Player as PlaybackPlayer
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.navigation.NavigationView
@@ -145,7 +147,7 @@ class DurableQueueRestartTest {
         )
         try {
             assertTrue(player.service is PlayerService)
-            resumeWithMediaButtonWithoutFocus(player)
+            resumeWithPhoneFocusOff(player, carFocus = true)
             sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
             await("Media pause reached the phone player", 10_000) { !player.playWhenReady }
         } finally {
@@ -161,12 +163,13 @@ class DurableQueueRestartTest {
         MediaButtonReceiver().onReceive(context, intent)
     }
 
-    private fun resumeWithMediaButtonWithoutFocus(player: Player) {
+    private fun resumeWithPhoneFocusOff(player: Player, carFocus: Boolean) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val key = context.getString(R.string.require_audio_focus_key)
-        val original = if (prefs.contains(key)) prefs.getBoolean(key, true) else null
+        val phoneKey = context.getString(R.string.require_audio_focus_key)
+        val carKey = context.getString(R.string.android_auto_audio_focus_key)
+        val original = prefs.all
         try {
-            prefs.edit().putBoolean(key, false).apply()
+            prefs.edit().putBoolean(phoneKey, false).putBoolean(carKey, carFocus).apply()
             onMain {
                 assertSame(player, App.getApp().carConnectionState.activePlayer)
                 assertFalse(player.playWhenReady)
@@ -178,10 +181,18 @@ class DurableQueueRestartTest {
             sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
             await("Media play reached the paused player", 10_000) { player.isPlaying }
             val request = checkNotNull(lastRequest())
-            assertTrue(request != before && "focus request skipped by setting" in request)
+            assertTrue(request != before)
+            if (carFocus && player.service is PlayerServiceForAuto) {
+                assertTrue(request, "focus request result=${AudioManager.AUDIOFOCUS_REQUEST_GRANTED}" in request)
+            } else {
+                assertTrue(request, "focus request skipped by setting" in request)
+            }
         } finally {
             val restore = prefs.edit()
-            if (original == null) restore.remove(key) else restore.putBoolean(key, original)
+            for (key in listOf(phoneKey, carKey)) {
+                val value = original[key] as? Boolean
+                if (value == null) restore.remove(key) else restore.putBoolean(key, value)
+            }
             restore.apply()
         }
     }
@@ -208,8 +219,14 @@ class DurableQueueRestartTest {
             onMain {
                 assertEquals(service.mediaSession.sessionToken,
                     checkNotNull(player.mediaSessionManager).sessionToken)
+                val attributes = player.simpleExoPlayer.audioAttributes
+                assertEquals(C.USAGE_MEDIA, attributes.usage)
+                assertEquals(C.AUDIO_CONTENT_TYPE_MUSIC, attributes.contentType)
             }
-            resumeWithMediaButtonWithoutFocus(player)
+            resumeWithPhoneFocusOff(player, carFocus = false)
+            sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
+            await("Media pause reached the car player", 10_000) { !player.playWhenReady }
+            resumeWithPhoneFocusOff(player, carFocus = true)
             await("The car player is past the restored position") {
                 player.isPlaying && player.currentPosition >= 5200L
             }

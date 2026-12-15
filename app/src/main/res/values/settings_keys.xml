@@ -1590,6 +1590,7 @@
     </string-array>
     <string name="speeding_playback_default_value">3</string>
     <string name="require_audio_focus_key">require_audio_focus_key</string>
+    <string name="android_auto_audio_focus_key">android_auto_audio_focus</string>
     <string name="regular_bullet_comments_duration_key">regular_bullet_comments_duration_key</string>
     <string name="top_bottom_bullet_comments_duration_key">top_bottom_bullet_comments_duration_key</string>
     <string name="max_bullet_comments_rows_top_key">max_bullet_comments_rows_top_key</string>
