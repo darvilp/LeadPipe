@@ -1391,7 +1391,9 @@ public final class Player {
             return true;
         }
         final PlayerMediaItem current = playQueue.getItem();
-        if (exoPlayerIsNull() || current == null) {
+        // stop() retains the old timeline during a source reload. Wait for the replacement
+        // before deciding whether the next item can start writing to the buffer cache.
+        if (isStopped() || current == null) {
             return false;
         }
         final MediaItem playing = simpleExoPlayer.getCurrentMediaItem();
