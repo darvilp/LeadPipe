@@ -149,13 +149,17 @@ public class LocalPlaylistStreamItemHolder extends LocalItemHolder {
 
     private View.OnTouchListener getOnTouchListener(final PlaylistStreamEntry item) {
         return (view, motionEvent) -> {
-            view.performClick();
-            if (itemBuilder != null && itemBuilder.getOnItemSelectedListener() != null
-                    && motionEvent.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                itemBuilder.getOnItemSelectedListener().drag(item,
-                        LocalPlaylistStreamItemHolder.this);
+            final var listener = itemBuilder.getOnItemSelectedListener();
+            if (listener == null) {
+                return false;
             }
-            return false;
+            if (motionEvent.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                listener.drag(item, this);
+            } else if (motionEvent.getActionMasked() == MotionEvent.ACTION_UP) {
+                view.performClick();
+            }
+            // Keep the row from also starting a click or long press before drag interception.
+            return true;
         };
     }
 }

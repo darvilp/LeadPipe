@@ -716,19 +716,23 @@ private fun ThumbnailBox(
 @Composable
 private fun DragHandle(
     onDragStart: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier.size(48.dp)
 ) {
-    Icon(
-        imageVector = Icons.Default.DragHandle,
-        contentDescription = stringResource(R.string.detail_drag_description),
+    Box(
         modifier = modifier.pointerInteropFilter {
             if (it.actionMasked == MotionEvent.ACTION_DOWN) {
                 onDragStart?.invoke()
             }
-            false
+            true
         },
-        tint = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.DragHandle,
+            contentDescription = stringResource(R.string.detail_drag_description),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -773,7 +777,7 @@ private fun StreamOrPlaylistListItem(
             .fillMaxWidth()
             .height(84.dp)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(start = 12.dp, end = if (showDragHandle) 0.dp else 12.dp)
     ) {
         ThumbnailBox(
             state = state,
@@ -781,7 +785,7 @@ private fun StreamOrPlaylistListItem(
             height = 70.dp,
             useAspectRatio = false,
             rounded = 4.dp,
-            modifier = Modifier.padding(vertical = 1.dp)
+            modifier = Modifier.align(Alignment.CenterVertically)
         )
 
         Spacer(modifier = Modifier.width(8.dp))
@@ -789,7 +793,8 @@ private fun StreamOrPlaylistListItem(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .padding(vertical = 6.dp),
             verticalArrangement = Arrangement.SpaceEvenly
         ) {
             Text(
@@ -828,9 +833,7 @@ private fun StreamOrPlaylistListItem(
         if (showDragHandle) {
             DragHandle(
                 onDragStart = onDragStart,
-                modifier = Modifier
-                    .align(Alignment.CenterVertically)
-                    .padding(8.dp)
+                modifier = Modifier.width(56.dp).fillMaxHeight()
             )
         }
     }
@@ -864,25 +867,14 @@ private fun StreamOrPlaylistGridItem(
         Spacer(modifier = Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.weight(1f)) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = state.title,
-                        style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(end = if (showDragHandle) 28.dp else 0.dp)
-                    )
-
-                    if (showDragHandle) {
-                        DragHandle(
-                            onDragStart = onDragStart,
-                            modifier = Modifier.align(Alignment.TopEnd)
-                        )
-                    }
-                }
+                Text(
+                    text = state.title,
+                    style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 state.subtitle?.let {
                     Spacer(modifier = Modifier.height(4.dp))
@@ -907,8 +899,14 @@ private fun StreamOrPlaylistGridItem(
                     )
                 }
             }
-            if (quickEnqueue != null) {
-                QuickEnqueueButton(quickEnqueue)
+            if (!isCardLayout && showDragHandle && quickEnqueue != null) {
+                Column {
+                    QuickEnqueueButton(quickEnqueue)
+                    DragHandle(onDragStart)
+                }
+            } else {
+                if (quickEnqueue != null) QuickEnqueueButton(quickEnqueue)
+                if (showDragHandle) DragHandle(onDragStart)
             }
         }
     }

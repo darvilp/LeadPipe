@@ -52,9 +52,10 @@
         android:textAppearance="?android:attr/textAppearanceLarge"
         android:textSize="@dimen/video_item_search_title_text_size"
         app:layout_constraintBottom_toTopOf="@+id/itemUploaderView"
-        app:layout_constraintEnd_toStartOf="@+id/itemQuickEnqueue"
+        app:layout_constraintEnd_toStartOf="@+id/itemActions"
         app:layout_constraintStart_toStartOf="@+id/itemThumbnailView"
         app:layout_constraintTop_toBottomOf="@+id/itemThumbnailView"
+        app:layout_constraintVertical_chainStyle="packed"
         tools:text="@tools:sample/lorem[10]" />
 
     <org.schabi.newpipe.views.NewPipeTextView
@@ -66,7 +67,7 @@
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:textSize="@dimen/video_item_search_uploader_text_size"
         app:layout_constraintBottom_toTopOf="@+id/itemAdditionalDetails"
-        app:layout_constraintEnd_toStartOf="@+id/itemQuickEnqueue"
+        app:layout_constraintEnd_toStartOf="@id/itemActions"
         app:layout_constraintStart_toStartOf="@+id/itemThumbnailView"
         app:layout_constraintTop_toBottomOf="@+id/itemVideoTitleView"
         tools:text="Uploader name long very very long long" />
@@ -80,20 +81,36 @@
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:textSize="@dimen/video_item_search_upload_date_text_size"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/itemQuickEnqueue"
+        app:layout_constraintEnd_toStartOf="@id/itemActions"
         android:layout_marginEnd="4dp"
 
         app:layout_constraintStart_toStartOf="@+id/itemThumbnailView"
         app:layout_constraintTop_toBottomOf="@+id/itemUploaderView"
         tools:text="2 years ago • 10M views" />
 
-    <ImageButton
-        android:id="@+id/itemQuickEnqueue"
-        style="@style/QuickEnqueueButton"
+    <!-- Stack the controls on narrow tiles so both fit without squeezing the title. -->
+    <LinearLayout
+        android:id="@+id/itemActions"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/itemHandle"
-        app:layout_constraintTop_toTopOf="@id/itemVideoTitleView"
-        app:layout_constraintVertical_bias="0" />
+        app:layout_constraintEnd_toEndOf="@id/itemThumbnailView"
+        app:layout_constraintTop_toBottomOf="@id/itemThumbnailView">
+
+        <ImageButton
+            android:id="@+id/itemQuickEnqueue"
+            style="@style/QuickEnqueueButton" />
+
+        <ImageView
+            android:id="@+id/itemHandle"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/detail_drag_description"
+            android:scaleType="center"
+            android:src="@drawable/ic_drag_handle"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <org.schabi.newpipe.views.AnimatedProgressBar
         android:id="@+id/itemProgressView"
@@ -104,19 +121,5 @@
         app:layout_constraintBottom_toBottomOf="@+id/itemThumbnailView"
         app:layout_constraintEnd_toEndOf="@+id/itemThumbnailView"
         app:layout_constraintStart_toStartOf="@+id/itemThumbnailView" />
-
-    <ImageView
-        android:id="@+id/itemHandle"
-        android:layout_width="wrap_content"
-        android:layout_height="32dp"
-        android:contentDescription="@string/detail_drag_description"
-        android:paddingStart="2dp"
-        android:scaleType="center"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@id/itemAdditionalDetails"
-        app:layout_constraintEnd_toEndOf="@id/itemThumbnailView"
-        app:layout_constraintTop_toTopOf="@id/itemAdditionalDetails"
-        app:srcCompat="@drawable/ic_drag_handle"
-        tools:ignore="RtlHardcoded,RtlSymmetry" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

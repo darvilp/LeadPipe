@@ -481,7 +481,7 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
                 return new HeaderFooterHolder(footer);
             case COMPOSE_HOLDER_TYPE:
                 return new ComposeLocalItemHolder(localItemBuilder, parent, itemViewMode,
-                        useItemHandle || itemViewMode != ItemViewMode.LIST);
+                        useItemHandle);
             case LOCAL_PLAYLIST_HOLDER_TYPE:
                 return new LocalPlaylistItemHolder(localItemBuilder, parent);
             case LOCAL_PLAYLIST_GRID_HOLDER_TYPE:
