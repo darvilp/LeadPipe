@@ -9,6 +9,7 @@ import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.Matrix;
 import android.os.Build;
+import android.support.v4.media.session.MediaSessionCompat;
 import android.util.Log;
 
 import androidx.annotation.DrawableRes;
@@ -53,6 +54,7 @@ public final class NotificationUtil {
 
     private NotificationManagerCompat notificationManager;
     private NotificationCompat.Builder notificationBuilder;
+    @Nullable private MediaSessionCompat.Token notificationSession;
 
     private NotificationUtil() {
     }
@@ -83,17 +85,26 @@ public final class NotificationUtil {
             Log.d(TAG, "Ignoring notification update after the player was destroyed");
             return;
         }
-        if (forceRecreate || notificationBuilder == null) {
-            notificationBuilder = createNotification(player, null, mediaSessionManager);
-        }
-        updateNotification(player);
+        prepareNotification(player, null, mediaSessionManager.getSessionToken(), forceRecreate);
         notificationManager.notify(NOTIFICATION_ID, notificationBuilder.build());
     }
 
-    private synchronized NotificationCompat.Builder createNotification(
+    private void prepareNotification(final Player player, @Nullable final Service service,
+                                     final MediaSessionCompat.Token session,
+                                     final boolean forceRecreate) {
+        // The builder can outlive the service. Posting a released token can make System UI
+        // stop the replacement player before its first metadata update.
+        if (forceRecreate || notificationBuilder == null || !session.equals(notificationSession)) {
+            notificationBuilder = createNotification(player, service, session);
+            notificationSession = session;
+        }
+        updateNotification(player);
+    }
+
+    private NotificationCompat.Builder createNotification(
             final Player player,
             @Nullable final Service service,
-            final MediaSessionManager mediaSessionManager) {
+            final MediaSessionCompat.Token session) {
         if (DEBUG) {
             Log.d(TAG, "createNotification()");
         }
@@ -123,7 +134,7 @@ public final class NotificationUtil {
         }
 
         builder.setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
-                .setMediaSession(mediaSessionManager.getSessionToken())
+                .setMediaSession(session)
                 .setShowActionsInCompactView(compactSlots))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -145,7 +156,7 @@ public final class NotificationUtil {
             }
         } else {
             builder.setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
-                    .setMediaSession(mediaSessionManager.getSessionToken()));
+                    .setMediaSession(session));
         }
         return builder;
     }
@@ -154,7 +165,7 @@ public final class NotificationUtil {
      * Updates the notification builder and the button icons depending on the playback state.
      * @param player the player currently open, to take data from
      */
-    private synchronized void updateNotification(final Player player) {
+    private void updateNotification(final Player player) {
         if (DEBUG) {
             Log.d(TAG, "updateNotification()");
         }
@@ -198,16 +209,14 @@ public final class NotificationUtil {
     }
 
 
-    void createNotificationAndStartForeground(final Player player, final Service service) {
+    synchronized void createNotificationAndStartForeground(final Player player,
+                                                           final Service service) {
         final MediaSessionManager mediaSessionManager = player.getMediaSessionManager();
         if (mediaSessionManager == null) {
             Log.w(TAG, "Cannot start the playback foreground service without a media session");
             return;
         }
-        if (notificationBuilder == null) {
-            notificationBuilder = createNotification(player, service, mediaSessionManager);
-        }
-        updateNotification(player);
+        prepareNotification(player, service, mediaSessionManager.getSessionToken(), false);
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -256,7 +265,7 @@ public final class NotificationUtil {
         }
     }
 
-    void cancelNotificationAndStopForeground(final Service service) {
+    synchronized void cancelNotificationAndStopForeground(final Service service) {
         ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE);
 
         if (notificationManager != null) {
@@ -264,6 +273,7 @@ public final class NotificationUtil {
         }
         notificationManager = null;
         notificationBuilder = null;
+        notificationSession = null;
     }
 
 

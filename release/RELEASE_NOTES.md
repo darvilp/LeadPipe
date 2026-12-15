@@ -13,5 +13,6 @@ If a track plays silently in the car, pause it and open **Settings → Advanced*
 - Use the full height of the drag handle at the edge of a playlist row to reorder tracks. Quick Enqueue has its own touch area.
 - Fixed a crash when opening Play queue in landscape or rotating the phone with the queue open.
 - Fixed a crash when a settings change arrived after leaving Bookmarks.
+- Fixed a playback interruption when Android received a notification tied to the previous player.
 
 Based on PipePipe v5.6.2. Includes Buffer ahead and uses the existing LeadPipe signing certificate and Room schema 903.
