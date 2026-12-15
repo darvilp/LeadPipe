@@ -89,7 +89,8 @@ public final class PlayQueueActivity extends AppCompatActivity
 
         serviceConnection = getServiceConnection();
         setQueueContentVisible(false);
-        queueControlBinding.restoreSavedQueue.setOnClickListener(view -> restoreSavedQueue());
+        queueControlBinding.queueEmptyState.restoreSavedQueue
+                .setOnClickListener(view -> restoreSavedQueue());
     }
 
     @Override
@@ -261,7 +262,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     }
 
     private void restoreSavedQueue() {
-        queueControlBinding.restoreSavedQueue.setEnabled(false);
+        queueControlBinding.queueEmptyState.restoreSavedQueue.setEnabled(false);
         DurableQueueStore.restorePaused(this, started -> {
             if (!isFinishing() && !isDestroyed() && (!started || !bind())) {
                 showInactiveQueue();
@@ -271,23 +272,25 @@ public final class PlayQueueActivity extends AppCompatActivity
 
     private void showInactiveQueue() {
         setQueueContentVisible(false);
-        queueControlBinding.restoreSavedQueue.setVisibility(View.GONE);
-        queueControlBinding.queueEmptyMessage.setText(R.string.play_queue_empty);
+        final var empty = queueControlBinding.queueEmptyState;
+        empty.restoreSavedQueue.setVisibility(View.GONE);
+        empty.queueEmptyMessage.setText(R.string.play_queue_empty);
         invalidateOptionsMenu();
         DurableQueueStore.hasSavedQueue(this, saved -> {
             if (!isFinishing() && !isDestroyed()
-                    && queueControlBinding.queueEmptyState.getVisibility() == View.VISIBLE) {
-                queueControlBinding.queueEmptyMessage.setText(saved
+                    && empty.getRoot().getVisibility() == View.VISIBLE) {
+                empty.queueEmptyMessage.setText(saved
                         ? R.string.play_queue_saved : R.string.play_queue_empty);
-                queueControlBinding.restoreSavedQueue.setEnabled(saved);
-                queueControlBinding.restoreSavedQueue.setVisibility(saved ? View.VISIBLE : View.GONE);
+                empty.restoreSavedQueue.setEnabled(saved);
+                empty.restoreSavedQueue.setVisibility(saved ? View.VISIBLE : View.GONE);
             }
         });
     }
 
     private void setQueueContentVisible(final boolean visible) {
         final int visibility = visible ? View.VISIBLE : View.GONE;
-        queueControlBinding.queueEmptyState.setVisibility(visible ? View.GONE : View.VISIBLE);
+        queueControlBinding.queueEmptyState.getRoot()
+                .setVisibility(visible ? View.GONE : View.VISIBLE);
         queueControlBinding.queuePlaytime.setVisibility(visibility);
         queueControlBinding.playQueue.setVisibility(visibility);
         queueControlBinding.metadata.setVisibility(visibility);
@@ -303,7 +306,7 @@ public final class PlayQueueActivity extends AppCompatActivity
                 || player.getPlayQueueAdapter() == null || player.exoPlayerIsNull()) {
             return false;
         }
-        if (queueControlBinding.queueEmptyState.getVisibility() == View.VISIBLE) {
+        if (queueControlBinding.queueEmptyState.getRoot().getVisibility() == View.VISIBLE) {
             setQueueContentVisible(true);
             buildComponents();
         }
