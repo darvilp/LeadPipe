@@ -466,6 +466,10 @@ public abstract class BaseLocalListFragment<I, N> extends BaseStateFragment<I>
     @Override
     public void onSharedPreferenceChanged(final SharedPreferences sharedPreferences,
                                           final String key) {
+        // A background edit can post a callback before onDestroy unregisters this listener.
+        if (!isAdded()) {
+            return;
+        }
         if (key != null && (key.equals(getString(R.string.list_view_mode_key))
                 || key.equals(getString(R.string.grid_layout_enabled_key))
                 || key.equals(getString(R.string.grid_columns_key))

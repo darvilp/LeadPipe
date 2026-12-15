@@ -3,6 +3,7 @@ package org.schabi.newpipe.local
 import android.view.ContextThemeWrapper
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.preference.PreferenceManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -15,10 +16,23 @@ import org.schabi.newpipe.database.playlist.PlaylistMetadataEntry
 import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity
 import org.schabi.newpipe.info_list.ItemViewMode
 import org.schabi.newpipe.local.LocalItemListAdapter.PlaylistFilter
+import org.schabi.newpipe.local.bookmark.BookmarkFragment
 import org.schabi.newpipe.player.music.MusicPlaylists
 
 @RunWith(AndroidJUnit4::class)
 class PlaylistModeTest {
+    @Test
+    fun detachedBookmarksIgnorePendingPreferenceChanges() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val prefs = PreferenceManager.getDefaultSharedPreferences(instrumentation.targetContext)
+        instrumentation.runOnMainSync {
+            // Deliver the callback without a host, as when Android posts it before onDetach.
+            val bookmarks = BookmarkFragment()
+            assertFalse(bookmarks.isAdded)
+            bookmarks.onSharedPreferenceChanged(prefs, MusicPlaylists.PINS_KEY)
+        }
+    }
+
     @Test
     fun thumbnailSwitchAndNameFilterKeepTheFullPlaylistOrder() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
