@@ -51,7 +51,6 @@
     <string name="downloads">Загрузки</string>
     <string name="downloads_title">Загрузки</string>
     <string name="error_report_title">Отчёт об ошибке</string>
-    <string name="parsing_error">Не удалось разобрать веб-сайтe</string>
     <string name="content_not_available">Контент недоступен</string>
     <string name="could_not_setup_download_menu">Не удалось создать меню загрузки</string>
     <string name="app_ui_crash">Приложение/UI завершило работу</string>

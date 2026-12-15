@@ -38,7 +38,6 @@
 <string name="network_error">Błąd sieci</string>
 <string name="could_not_load_thumbnails">Nie udało się załadować wszystkich miniatur</string>
 <string name="youtube_signature_deobfuscation_error">Nie udało się odszyfrować sygnatury URL wideo</string>
-<string name="parsing_error">Nie udało się przetworzyć strony internetowej</string>
 <string name="content_not_available">Zawartość niedostępna</string>
 <string name="could_not_setup_download_menu">Nie udało się utworzyć menu pobierania</string>
 <string name="sorry_string">Przepraszamy, to nie powinno mieć miejsca.</string>
@@ -1027,7 +1026,6 @@
 <string name="export_data_to_newpipe_summary">Eksportuj kopię zapasową do formatu kompatybilnego z NewPipe</string>
 <string name="settings_category_other_platforms_title">Inne platformy</string>
 <string name="youtube_player_client_title">Endpoint wydobywania YouTube</string>
-<string name="webview_unavailable_youtube_hint">Błąd WebView. Spróbuj ponownie.\n\nJeśli problem będzie się powtarzał, zgłoś go na naszym GitHubie.</string>
 <string name="sponsor_block">SponsorBlock</string>
 <string name="disable_exoplayer_media_codec_async_queueing_title">Wyłącz asynchroniczne kolejkowanie MediaCodec</string>
 <string name="disable_exoplayer_media_codec_async_queueing_summary">Obejście błędów odtwarzania spowodowanych asynchronicznym kolejkowaniem MediaCodec na niektórych urządzeniach. Włączenie tej opcji może poprawić kompatybilność, ale może zmniejszyć wydajność odtwarzania.</string>
@@ -1274,4 +1272,31 @@
 <string name="anti_bot_captcha_action">Zweryfikuj</string>
 <string name="anti_bot_unknown_service">Ta usługa</string>
 <string name="comments_sort_top">Najlepsze komentarze</string>
+<string name="sponsor_block_download_chapters_title">Dodaj rozdziały do pobieranych plików</string>
+<string name="sponsor_block_download_chapters_summary">Oznacz segmenty SponsorBlock jako rozdziały w pobranych filmach z YouTube (MP4 i WebM)</string>
+<string name="plugin_revoked">Wycofano przez opiekunów repozytorium. Odinstaluj.</string>
+<string name="plugin_revoked_reason">Wycofano przez opiekunów repozytorium: %1$s. Odinstaluj.</string>
+<string name="feed_use_dedicated_fetch_method_title">Włącz kanał RSS dla YouTube</string>
+<string name="feed_use_dedicated_fetch_method_summary">Pobiera najnowsze filmy, transmisje na żywo i shorts kanału za pośrednictwem jego kanału RSS. Jest szybsza niż domyślna metoda.</string>
+<string name="plugin_token_title">Token dostępu</string>
+<string name="plugin_token_summary">Wprowadź token dostępu dostarczony przez usługę.</string>
+<string name="parsing_error">Nie udało się przetworzyć danych.</string>
+<string name="private_content_new">Ta zawartość jest prywatna.</string>
+<string name="webview_unavailable_youtube_hint">Nie udało się zainicjować Android WebView.</string>
+<string name="show_error_warnings_summary">Pokazuj ostrzeżenia o niekompletnych danych lub nieudanych zadaniach w tle, takich jak ładowanie miniatur i podpowiedzi wyszukiwania.</string>
+<string name="show_error_warnings">Pokazuj niekrytyczne ostrzeżenia</string>
+<string name="playlist_shortcut_unavailable">Nie udało się dodać skrótu do playlisty na ekranie głównym.</string>
+<string name="service_instances_unavailable">Ustawienia instancji są niedostępne dla tej usługi.</string>
+<string name="access_restricted">Dostęp do tej zawartości jest ograniczony.</string>
+<string name="paid_access_required">Ta zawartość wymaga zakupu lub płatnego członkostwa.</string>
+<string name="webview_provider_missing">Wymagany jest Android WebView. Upewnij się, że jest zainstalowany i włączony na urządzeniu.</string>
+<string name="sponsor_block_vote_failed">Nie udało się wysłać głosu w SponsorBlock.</string>
+<string name="ui_operation_failed">Nie udało się wykonać tej czynności.</string>
+<string name="player_decoder_hint">Dekoder nie mógł się uruchomić. Spróbuj innego formatu wideo lub zewnętrznego odtwarzacza.</string>
+<string name="player_media_parsing_failure">Nie udało się odczytać formatu mediów ani manifestu strumienia.</string>
+<string name="player_surface_failure">Powierzchnia wyjścia wideo jest już niedostępna.</string>
+<string name="player_renderer_failure">Nie udało się zdekodować ani wyrenderować mediów.</string>
+<string name="player_live_window_failure">Nie udało się nadrobić opóźnienia transmisji na żywo.</string>
+<string name="settings_category_errors_title">Błędy</string>
+<string name="report_all_panel_errors">Zezwalaj na zgłaszanie wszystkich błędów z panelu błędów</string>
 </resources>

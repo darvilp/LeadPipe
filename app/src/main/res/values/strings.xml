@@ -215,7 +215,7 @@
 <string name="network_error">Network error</string>
 <string name="could_not_load_thumbnails">Could not load all thumbnails</string>
 <string name="youtube_signature_deobfuscation_error">Could not deobfuscate video URL signature</string>
-<string name="parsing_error">Could not parse website</string>
+<string name="parsing_error">Could not parse the data.</string>
 <string name="content_not_available">Content unavailable</string>
 <string name="could_not_setup_download_menu">Could not set up download menu</string>
 <string name="app_ui_crash">App/UI crashed</string>
@@ -1234,7 +1234,7 @@
 <string name="export_data_to_newpipe_summary">Export backup in a NewPipe-compatible format</string>
 <string name="settings_category_other_platforms_title">Other platforms</string>
 <string name="youtube_player_client_title">YouTube extraction endpoint</string>
-<string name="webview_unavailable_youtube_hint">WebView error. Please try again.\n\nIf the problem persists, please report it on our GitHub.</string>
+<string name="webview_unavailable_youtube_hint">Android WebView failed to initialize.</string>
 <string name="sabr_backoff_notification_channel_name">YouTube playback waiting</string>
 <string name="sabr_backoff_notification_channel_description">Notifications when YouTube requires a playback request to wait</string>
 <string name="sabr_backoff_notification_title">Waiting for YouTube</string>
@@ -1580,7 +1580,21 @@ Only add repositories you trust.</string>
 </resources>
 <string name="plugin_revoked">Withdrawn by the repository maintainers. Uninstall it.</string>
 <string name="plugin_revoked_reason">Withdrawn by the repository maintainers: %1$s. Uninstall it.</string>
-    <string name="youtube_drc_title">Stable volume (DRC)</string>
-    <string name="youtube_drc_summary">Reduce differences between quiet and loud sounds. Only available for some YouTube videos.</string>
     <string name="plugin_token_title">Access token</string>
     <string name="plugin_token_summary">Enter the access token provided by the service.</string>
+    <string name="show_error_warnings_summary">Show warnings about incomplete data or failed background tasks, such as loading thumbnails and search suggestions.</string>
+    <string name="show_error_warnings">Show non-critical warnings</string>
+    <string name="playlist_shortcut_unavailable">Could not add the playlist shortcut to your home screen.</string>
+    <string name="service_instances_unavailable">Instance settings are unavailable for this service.</string>
+    <string name="access_restricted">Access to this content is restricted.</string>
+    <string name="paid_access_required">This content requires a purchase or a paid membership.</string>
+    <string name="webview_provider_missing">Android WebView is required. Make sure it is installed and enabled on your device.</string>
+    <string name="sponsor_block_vote_failed">Could not submit your SponsorBlock vote.</string>
+    <string name="ui_operation_failed">Could not complete this action.</string>
+<string name="player_decoder_hint">The decoder could not start. Try a different video format or an external player.</string>
+<string name="player_media_parsing_failure">Could not read the media format or stream manifest.</string>
+<string name="player_surface_failure">The video output surface is no longer available.</string>
+<string name="player_renderer_failure">Could not decode or render the media.</string>
+<string name="player_live_window_failure">Could not catch up to the live stream.</string>
+<string name="settings_category_errors_title">Errors</string>
+<string name="report_all_panel_errors">Allow reporting all errors from the error panel</string>

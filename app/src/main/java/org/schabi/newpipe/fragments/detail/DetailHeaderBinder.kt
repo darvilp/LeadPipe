@@ -17,7 +17,6 @@ import org.schabi.newpipe.databinding.FragmentVideoDetailBinding
 import org.schabi.newpipe.error.ErrorInfo
 import org.schabi.newpipe.error.UserAction
 import org.schabi.newpipe.extractor.InfoItem
-import org.schabi.newpipe.extractor.exceptions.ContentNotSupportedException
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.ktx.animate
@@ -364,13 +363,8 @@ class DetailHeaderBinder(
     }
 
     private fun showStreamErrors(info: StreamInfo) {
-        // Bandcamp fan pages are not supported yet and throw a ContentNotSupportedException.
-        // That is not an error and thus not shown to the user.
-        info.errors.removeAll {
-            it is ContentNotSupportedException && it.message == "Fan pages are not supported"
-        }
         if (info.errors.isNotEmpty()) {
-            onError(ErrorInfo(info.errors, UserAction.REQUESTED_STREAM, info.url, info))
+            onError(ErrorInfo(info.errors, UserAction.REQUESTED_STREAM, info.url, info).asWarning())
         }
     }
 }

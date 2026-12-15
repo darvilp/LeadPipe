@@ -211,7 +211,6 @@ của YouTube
 <string name="network_error">Lỗi mạng</string>
 <string name="could_not_load_thumbnails">Không thể tải tất cả hình thu nhỏ</string>
 <string name="youtube_signature_deobfuscation_error">Không thể giải mã chữ ký URL băng hình</string>
-<string name="parsing_error">Không thể phân tích trang web</string>
 <string name="content_not_available">Nội dung không có sẵn</string>
 <string name="could_not_setup_download_menu">Không thể thiết lập thực đơn tải xuống</string>
 <string name="app_ui_crash">Ứng dụng/UI bị hỏng</string>
@@ -1070,7 +1069,6 @@ nSự khác biệt giữa hai loại này là cái nào nhanh thường thiếu 
 <string name="error_sabr_download_muxing">Không thể mux phương tiện SABR</string>
 <string name="error_sabr_download_storage">Không thể ghi dữ liệu tải xuống SABR</string>
 <string name="error_sabr_download_protocol">Lỗi giao thức SABR</string>
-<string name="webview_unavailable_youtube_hint">Lỗi WebView. Vui lòng thử lại.\n\nNếu sự cố vẫn tiếp diễn, vui lòng báo cáo trên GitHub của chúng tôi.</string>
 <string name="sabr_backoff_notification_channel_name">Đang chờ phát lại YouTube</string>
 <string name="sabr_backoff_notification_channel_description">Thông báo khi YouTube yêu cầu chờ phát lại</string>
 <string name="sabr_backoff_notification_title">Đang chờ YouTube</string>
@@ -1306,4 +1304,31 @@ nSự khác biệt giữa hai loại này là cái nào nhanh thường thiếu 
 <string name="anti_bot_captcha_action">Xác minh</string>
 <string name="anti_bot_unknown_service">Dịch vụ này</string>
 <string name="comments_sort_top">Bình luận hàng đầu</string>
+<string name="sponsor_block_download_chapters_title">Thêm chương vào bản tải xuống</string>
+<string name="sponsor_block_download_chapters_summary">Đánh dấu các phân đoạn SponsorBlock thành chương trong video YouTube đã tải xuống (MP4 và WebM)</string>
+<string name="plugin_revoked">Đã bị người duy trì kho lưu trữ thu hồi. Hãy gỡ cài đặt.</string>
+<string name="plugin_revoked_reason">Đã bị người duy trì kho lưu trữ thu hồi: %1$s. Hãy gỡ cài đặt.</string>
+<string name="feed_use_dedicated_fetch_method_title">Bật nguồn cấp RSS cho YouTube</string>
+<string name="feed_use_dedicated_fetch_method_summary">Tải các video gần đây, luồng trực tiếp và Shorts của kênh thông qua nguồn cấp RSS. Nhanh hơn phương thức mặc định.</string>
+<string name="plugin_token_title">Mã truy cập</string>
+<string name="plugin_token_summary">Nhập mã truy cập do dịch vụ cung cấp.</string>
+<string name="parsing_error">Não thể phân tích dữ liệu.</string>
+<string name="private_content_new">Nội dung này là riêng tư.</string>
+<string name="webview_unavailable_youtube_hint">Android WebView không thể khởi tạo.</string>
+<string name="show_error_warnings_summary">Hiển thị cảnh báo về dữ liệu chưa đầy đủ hoặc các tác vụ nền bị lỗi, chẳng hạn như tải ảnh thu nhỏ và gợi ý tìm kiếm.</string>
+<string name="show_error_warnings">Hiển thị cảnh báo không nghiêm trọng</string>
+<string name="playlist_shortcut_unavailable">Không thể thêm lối tắt danh sách phát vào màn hình chính của bạn.</string>
+<string name="service_instances_unavailable">Cài đặt phiên bản không khả dụng cho dịch vụ này.</string>
+<string name="access_restricted">Quyền truy cập vào nội dung này bị hạn chế.</string>
+<string name="paid_access_required">Nội dung này yêu cầu mua hoặc đăng ký thành viên trả phí.</string>
+<string name="webview_provider_missing">Cần có Android WebView. Hãy đảm bảo nó đã được cài đặt và bật trên thiết bị của bạn.</string>
+<string name="sponsor_block_vote_failed">Không thể gửi bình chọn SponsorBlock của bạn.</string>
+<string name="ui_operation_failed">Không thể hoàn thành thao tác này.</string>
+<string name="player_decoder_hint">Bộ giải mã không thể khởi động. Hãy thử định dạng video khác hoặc trình phát bên ngoài.</string>
+<string name="player_media_parsing_failure">Không thể đọc định dạng phương tiện hoặc manifest luồng.</string>
+<string name="player_surface_failure">Bề mặt hiển thị video không còn khả dụng.</string>
+<string name="player_renderer_failure">Không thể giải mã hoặc hiển thị phương tiện.</string>
+<string name="player_live_window_failure">Không thể bắt kịp luồng trực tiếp.</string>
+<string name="settings_category_errors_title">Lỗi</string>
+<string name="report_all_panel_errors">Cho phép báo cáo tất cả lỗi từ bảng lỗi</string>
 </resources>

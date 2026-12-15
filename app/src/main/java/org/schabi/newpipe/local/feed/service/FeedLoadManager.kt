@@ -20,7 +20,6 @@ import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.feed.FeedInfo
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
-import org.schabi.newpipe.extractor.exceptions.ContentNotSupportedException
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.local.feed.FeedDatabaseManager
 import org.schabi.newpipe.local.subscription.SubscriptionManager
@@ -350,9 +349,6 @@ class FeedLoadManager(private val context: Context) {
                     when {
                         notification.isOnNext -> {
                             val info = notification.value!!
-                            val reportableErrors = info.errors.filterNot {
-                                it is ContentNotSupportedException
-                            }
 
                             // skip channels unsubscribed while the feed was updating
                             val current = subscriptionManager.updateFromInfo(info) ?: continue
@@ -366,19 +362,19 @@ class FeedLoadManager(private val context: Context) {
 
                             feedDatabaseManager.upsertAllWithContent(info.uid, info.streams)
 
-                            if (reportableErrors.isNotEmpty()) {
+                            if (info.errors.isNotEmpty()) {
                                 // Log errors for this specific channel
-                                Log.w(TAG, "Channel '${info.name}' (${info.serviceId}:${info.url}) had ${reportableErrors.size} error(s):")
-                                reportableErrors.forEachIndexed { index, error ->
+                                Log.w(TAG, "Channel '${info.name}' (${info.serviceId}:${info.url}) had ${info.errors.size} error(s):")
+                                info.errors.forEachIndexed { index, error ->
                                     Log.w(TAG, "  Error ${index + 1}: ${error.javaClass.simpleName}: ${error.message}", error)
                                 }
 
                                 feedResultsHolder.addErrors(
-                                    reportableErrors.map {
+                                    info.errors.map {
                                         FeedLoadService.RequestException(
                                             info.uid,
                                             "${info.serviceId}:${info.url}",
-                                            it
+                                            it, isWarning = info.streams.isNotEmpty()
                                         )
                                     }
                                 )

@@ -598,6 +598,11 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     //////////////////////////////////////////////////////////////////////////*/
 
     @Override
+    protected void onRetryButtonClicked() {
+        startLoading(true);
+    }
+
+    @Override
     public void reloadContent() {
 
     }
@@ -1015,10 +1020,12 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                                     && !ExceptionUtils.isInterruptedCaused(
                                             listNotification.getError())) {
                                 showSnackBarError(new ErrorInfo(listNotification.getError(),
-                                        UserAction.GET_SUGGESTIONS, searchString, serviceId));
+                                        UserAction.GET_SUGGESTIONS, searchString, serviceId)
+                                        .asWarning());
                             }
                         }, throwable -> showSnackBarError(new ErrorInfo(
-                            throwable, UserAction.GET_SUGGESTIONS, searchString, serviceId)));
+                                throwable, UserAction.GET_SUGGESTIONS, searchString, serviceId)
+                                .asWarning()));
     }
 
     @Override
@@ -1130,7 +1137,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread())
                     .doOnEvent((nextItemsResult, throwable) -> isLoading.set(false))
-                    .subscribe(this::handleNextItems, this::onItemError);
+                    .subscribe(this::handleNextItems, this::onNextPageError);
             return;
         }
         searchDisposable = ExtractorHelper.getMoreSearchItems(
@@ -1142,7 +1149,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .doOnEvent((nextItemsResult, throwable) -> isLoading.set(false))
-                .subscribe(this::handleNextItems, this::onItemError);
+                .subscribe(this::handleNextItems, this::onNextPageError);
     }
 
     @Override
@@ -1156,13 +1163,17 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         hideKeyboardSearch();
     }
 
-    private void onItemError(final Throwable exception) {
-        if (exception instanceof SearchExtractor.NothingFoundException) {
-            infoListAdapter.clearStreamItemList();
-            showEmptyState();
+    private void onNextPageError(final Throwable exception) {
+        showListFooter(false);
+        if (infoListAdapter.getItemsList().isEmpty()) {
+            onItemError(exception);
         } else {
-            showError(new ErrorInfo(exception, UserAction.SEARCHED, searchString, serviceId));
+            showSnackBarError(new ErrorInfo(exception, UserAction.SEARCHED, searchString, serviceId));
         }
+    }
+
+    private void onItemError(final Throwable exception) {
+        showError(new ErrorInfo(exception, UserAction.SEARCHED, searchString, serviceId));
     }
 
     /**
@@ -1535,8 +1546,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     private void handleChannelSearchResult(@NonNull final ChannelTabInfo result) {
         if (!result.getErrors().isEmpty()) {
-            showSnackBarError(new ErrorInfo(result.getErrors(), UserAction.SEARCHED,
-                    searchString, serviceId));
+            final ErrorInfo error = new ErrorInfo(result.getErrors(), UserAction.SEARCHED,
+                    searchString, serviceId);
+            showSnackBarError(result.getRelatedItems().isEmpty() ? error : error.asWarning());
         }
 
         nextPage = result.getNextPage();
@@ -1556,11 +1568,10 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     @Override
     public void handleResult(@NonNull final SearchInfo result) {
         final List<Throwable> exceptions = result.getErrors();
-        if (!exceptions.isEmpty()
-                && !(exceptions.size() == 1
-                && exceptions.get(0) instanceof SearchExtractor.NothingFoundException)) {
-            showSnackBarError(new ErrorInfo(result.getErrors(), UserAction.SEARCHED,
-                    searchString, serviceId));
+        if (!exceptions.isEmpty()) {
+            final ErrorInfo error = new ErrorInfo(exceptions, UserAction.SEARCHED,
+                    searchString, serviceId);
+            showSnackBarError(result.getRelatedItems().isEmpty() ? error : error.asWarning());
         }
 
         searchSuggestion = result.getSearchSuggestion();
@@ -1630,9 +1641,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         nextPage = result.getNextPage();
 
         if (!result.getErrors().isEmpty()) {
-            showSnackBarError(new ErrorInfo(result.getErrors(), UserAction.SEARCHED,
-                    "\"" + searchString + "\" → page: " + nextPage,
-                    serviceId));
+            final ErrorInfo error = new ErrorInfo(result.getErrors(), UserAction.SEARCHED,
+                    "\"" + searchString + "\" → page: " + nextPage, serviceId);
+            showSnackBarError(result.getItems().isEmpty() ? error : error.asWarning());
         }
         super.handleNextItems(result);
         updateFilterStatus(result.getFilteredCount(), result.getItems().isEmpty(), false);

@@ -31,7 +31,6 @@ import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.channel.ChannelInfo;
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem;
-import org.schabi.newpipe.extractor.exceptions.ContentNotSupportedException;
 import org.schabi.newpipe.extractor.linkhandler.ChannelTabs;
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
 import org.schabi.newpipe.extractor.search.filter.Filter;
@@ -323,15 +322,6 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     // Init
     //////////////////////////////////////////////////////////////////////////*/
 
-    private boolean isContentUnsupported() {
-        for (final Throwable throwable : currentInfo.getErrors()) {
-            if (throwable instanceof ContentNotSupportedException) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private boolean isMusicArtist() {
         return (getArguments() != null && getArguments().getBoolean(MusicMode.ARG_ENABLED))
                 || (currentInfo != null && ArtistAlbums.isArtistChannel(currentInfo));
@@ -350,35 +340,28 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         tabAdapter.clearAllItems();
 
         if (currentInfo != null) {
-            if (isContentUnsupported()) {
-                showEmptyState();
-                binding.errorContentNotSupported.setVisibility(View.VISIBLE);
-            } else {
-                binding.errorContentNotSupported.setVisibility(View.GONE);
-                addContentTab(ChannelVideosFragment.getInstance(currentInfo),
-                        getString(currentInfo.getFeaturedItems().isEmpty()
-                                ? R.string.channel_tab_videos : R.string.featured));
+            addContentTab(ChannelVideosFragment.getInstance(currentInfo),
+                    getString(currentInfo.getFeaturedItems().isEmpty()
+                            ? R.string.channel_tab_videos : R.string.featured));
 
-                final Context context = getContext();
-                final SharedPreferences preferences = PreferenceManager
-                        .getDefaultSharedPreferences(context);
+            final Context context = getContext();
+            final SharedPreferences preferences = PreferenceManager
+                    .getDefaultSharedPreferences(context);
 
-                for (final ListLinkHandler linkHandler : currentInfo.getTabs()) {
-                    final String tab = linkHandler.getContentFilters().get(0).getName();
-                    if (ChannelTabHelper.showChannelTab(context, preferences, tab)) {
-                        addContentTab(
-                                ChannelTabFragment.getInstance(serviceId, linkHandler, name),
-                                context.getString(ChannelTabHelper.getTranslationKey(tab)));
-                    }
+            for (final ListLinkHandler linkHandler : currentInfo.getTabs()) {
+                final String tab = linkHandler.getContentFilters().get(0).getName();
+                if (ChannelTabHelper.showChannelTab(context, preferences, tab)) {
+                    addContentTab(
+                            ChannelTabFragment.getInstance(serviceId, linkHandler, name),
+                            context.getString(ChannelTabHelper.getTranslationKey(tab)));
                 }
+            }
 
-                final String description = currentInfo.getDescription();
-                if (description != null && !description.isEmpty()
-                        && ChannelTabHelper.showChannelTab(
-                        context, preferences, R.string.show_channel_tabs_info)) {
-                    tabAdapter.addFragment(
-                            ChannelInfoFragment.getInstance(currentInfo), "Info");
-                }
+            final String description = currentInfo.getDescription();
+            if (description != null && !description.isEmpty()
+                    && ChannelTabHelper.showChannelTab(
+                    context, preferences, R.string.show_channel_tabs_info)) {
+                tabAdapter.addFragment(ChannelInfoFragment.getInstance(currentInfo), "Info");
             }
         }
 

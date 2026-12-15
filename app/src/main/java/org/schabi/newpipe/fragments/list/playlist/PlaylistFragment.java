@@ -390,12 +390,6 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
 
         isInfinitePlayList = result.getStreamCount() == ITEM_COUNT_INFINITE;
 
-        if (!result.getErrors().isEmpty()) {
-            showSnackBarError(new ErrorInfo(result.getErrors(), UserAction.REQUESTED_PLAYLIST,
-                    result.getUrl(), result));
-        }
-
-        bindQueueMode();
         remotePlaylistManager.getPlaylist(result)
                 .flatMap(lists -> getUpdateProcessor(lists, result), (lists, id) -> lists)
                 .onBackpressureLatest()
@@ -541,7 +535,7 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
 
             @Override
             public void onError(final Throwable throwable) {
-                showError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
+                showSnackBarError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
                         "Get playlist bookmarks"));
             }
 
@@ -570,14 +564,13 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
             action = remotePlaylistManager.onBookmark(currentInfo)
                     .observeOn(AndroidSchedulers.mainThread())
                     .subscribe(ignored -> { /* Do nothing */ }, throwable ->
-                            showError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
+                            showSnackBarError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
                                     "Adding playlist bookmark")));
         } else if (playlistEntity != null) {
             action = remotePlaylistManager.deletePlaylist(playlistEntity.getUid())
                     .observeOn(AndroidSchedulers.mainThread())
-                    .doFinally(() -> playlistEntity = null)
-                    .subscribe(ignored -> { /* Do nothing */ }, throwable ->
-                            showError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
+                    .subscribe(ignored -> playlistEntity = null, throwable ->
+                            showSnackBarError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
                                     "Deleting playlist bookmark")));
         } else {
             action = Disposable.empty();

@@ -250,6 +250,7 @@ public class SponsorBlockSegmentListAdapter extends
                                     segment, value, userId))
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread())
+                    .doFinally(() -> isVoting = false)
                     .subscribe(response -> {
                         state.isVoting = false;
                         String toastMessage;

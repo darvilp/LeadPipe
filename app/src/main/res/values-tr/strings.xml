@@ -202,7 +202,6 @@
 <string name="network_error">Ağ hatası</string>
 <string name="could_not_load_thumbnails">Tüm küçük resimler yüklenemedi</string>
 <string name="youtube_signature_deobfuscation_error">Video URL imzası çözülemedi (deobfuscation)</string>
-<string name="parsing_error">Web sitesi ayrıştırılamadı</string>
 <string name="content_not_available">İçerik mevcut değil</string>
 <string name="could_not_setup_download_menu">İndirme menüsü ayarlanamadı</string>
 <string name="app_ui_crash">Uygulama/Arayüz çöktü</string>

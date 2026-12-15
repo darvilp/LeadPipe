@@ -60,14 +60,15 @@ class PlayerMetadataController(private val player: Player) {
             if (tag === currentMetadata) {
                 return@ifPresent // we still have the same metadata, no need to do anything
             }
+            val previousTag = currentMetadata
             val previousInfo = Optional.ofNullable(currentMetadata)
                 .flatMap { item: PlayerMediaItem -> item.maybeStreamInfo }.orElse(null)
             if (tag != currentMetadata) player.sourceController.onQueueItemChanged(tag)
             currentMetadata = tag
             player.sponsorBlockController.onMetadataChanged()
 
-            if (tag.errors.isNotEmpty()) {
-                // new errors might have been added even if previousInfo == tag.getMaybeStreamInfo()
+            // A metadata copy can carry the same failure for the same queue slot.
+            if (tag.errors.isNotEmpty() && (tag != previousTag || tag.errors != previousTag.errors)) {
                 val errorInfo = ErrorInfo(
                     tag.errors,
                     UserAction.PLAY_STREAM,

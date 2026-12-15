@@ -987,7 +987,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
 
     private fun handleItemsErrors(errors: List<Throwable>) {
         errors.forEachIndexed { i, t ->
-            if (t is FeedLoadService.RequestException &&
+            if (t is FeedLoadService.RequestException && !t.isWarning &&
                 t.cause is ContentNotAvailableException
             ) {
                 Single.fromCallable {
@@ -1021,7 +1021,10 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
                 }
             retrySnackbar?.show()
         } else if (errors.isNotEmpty()) {
-            ErrorUtil.showSnackbar(this, ErrorInfo(errors, UserAction.REQUESTED_FEED, ""))
+            // Optional field errors must not displace real channel failures in a capped report.
+            val failures = errors.filterNot { it is FeedLoadService.RequestException && it.isWarning }
+            val report = ErrorInfo(failures.ifEmpty { errors }, UserAction.REQUESTED_FEED, "")
+            ErrorUtil.showSnackbar(this, if (failures.isEmpty()) report.asWarning() else report)
         }
     }
 

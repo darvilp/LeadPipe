@@ -421,7 +421,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 })
                 .subscribeOn(io.reactivex.rxjava3.schedulers.Schedulers.io())
                 .observeOn(io.reactivex.rxjava3.android.schedulers.AndroidSchedulers.mainThread())
-                .subscribe(bitmap -> {
+                .map(bitmap -> {
                     final androidx.core.graphics.drawable.IconCompat icon = bitmap.isPresent()
                             ? androidx.core.graphics.drawable.IconCompat
                                     .createWithAdaptiveBitmap(bitmap.get())
@@ -438,13 +438,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                     .setIcon(icon)
                                     .setIntent(launch)
                                     .build();
-                    if (!androidx.core.content.pm.ShortcutManagerCompat.requestPinShortcut(
-                            context, info, null)) {
-                        Toast.makeText(context, R.string.general_error, Toast.LENGTH_SHORT)
-                                .show();
+                    return androidx.core.content.pm.ShortcutManagerCompat.requestPinShortcut(
+                            context, info, null);
+                }).subscribe(requested -> {
+                    if (!requested) {
+                        Toast.makeText(context, R.string.playlist_shortcut_unavailable,
+                                Toast.LENGTH_SHORT).show();
                     }
-                }, throwable -> Toast.makeText(context, R.string.general_error,
-                        Toast.LENGTH_SHORT).show()));
+                }, throwable -> showUiErrorSnackbar(this, "Pinning playlist shortcut", throwable)));
     }
 
     @Override
@@ -710,19 +711,22 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             return;
         }
 
-        Single.fromCallable(() -> readUrlsFromFile(uri))
+        disposables.add(Single.fromCallable(() -> readUrlsFromFile(uri))
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
                         this::processUrls,
-                        throwable -> showImportError(throwable.getMessage())
-                );
+                        this::showImportError
+                ));
     }
 
     private List<String> readUrlsFromFile(Uri uri) throws Exception {
         List<String> urls = new ArrayList<>();
-        try (InputStream inputStream = requireContext().getContentResolver().openInputStream(uri);
-             BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
+        final InputStream inputStream = requireContext().getContentResolver().openInputStream(uri);
+        if (inputStream == null) {
+            throw new java.io.IOException("Cannot open playlist file");
+        }
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
             
             String line;
             while ((line = reader.readLine()) != null) {
@@ -770,11 +774,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 // Blocking on the processor's thread keeps order and surfaces errors as failures
                 manager.appendToPlaylist(targetPlaylistId, entityList)
                     .subscribeOn(Schedulers.io())
-                    .blockingSubscribe(
-                        longs -> { /* Success handled by progress notification */ },
-                        throwable -> Log.e(TAG, "Failed to add stream to playlist: "
-                                + streamInfo.getUrl(), throwable)
-                    );
+                    .blockingGet();
             }
         );
     }
@@ -798,10 +798,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         return null;
     }
 
-    private void showImportError(String message) {
-        Toast.makeText(requireContext(), 
-                getString(R.string.import_urls_error, message), 
-                Toast.LENGTH_LONG).show();
+    private void showImportError(final Throwable error) {
+        if (error instanceof java.io.IOException || error instanceof SecurityException) {
+            Toast.makeText(requireContext(), getString(R.string.import_urls_error,
+                    getString(R.string.invalid_file)), Toast.LENGTH_LONG).show();
+        } else {
+            showSnackBarError(new ErrorInfo(error, UserAction.REQUESTED_PLAYLIST,
+                    "Reading playlist URLs"));
+        }
     }
 
     public void removeDuplicateStreams() {
@@ -953,8 +957,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
                     hideLoading();
                     isRemovingWatched = false;
-                }, throwable -> showError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
-                        "Removing watched videos, partially watched=" + removePartiallyWatched))));
+                }, throwable -> {
+                    isRemovingWatched = false;
+                    hideLoading();
+                    showSnackBarError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
+                            "Removing watched videos, partially watched=" + removePartiallyWatched));
+                }));
     }
 
     @Override
@@ -1047,7 +1055,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                             streamEntities,
                             dialog -> dialog.show(getParentFragmentManager(), TAG)
                     ));
-                }, throwable -> showError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
+                }, throwable -> showSnackBarError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
                         "Loading local playlist for append to other playlist"))));
     }
 
@@ -1090,7 +1098,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         final Disposable disposable = playlistManager.renamePlaylist(playlistId, title)
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(longs -> { /*Do nothing on success*/ }, throwable ->
-                        showError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
+                        showSnackBarError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
                                 "Renaming playlist")));
         disposables.add(disposable);
     }
@@ -1113,7 +1121,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .changePlaylistThumbnail(playlistId, thumbnailUrl)
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(ignore -> successToast.show(), throwable ->
-                        showError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
+                        showSnackBarError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
                                 "Changing playlist thumbnail")));
         disposables.add(disposable);
     }
@@ -1212,7 +1220,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .debounce(SAVE_DEBOUNCE_MILLIS, TimeUnit.MILLISECONDS)
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(ignored -> saveImmediate(), throwable ->
-                        showError(new ErrorInfo(throwable, UserAction.SOMETHING_ELSE,
+                        showSnackBarError(new ErrorInfo(throwable, UserAction.SOMETHING_ELSE,
                                 "Debounced saver")));
     }
 
@@ -1259,7 +1267,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                             }
                             joinIndexesRenumbered = true;
                         },
-                        throwable -> showError(new ErrorInfo(throwable,
+                        throwable -> showSnackBarError(new ErrorInfo(throwable,
                                 UserAction.REQUESTED_BOOKMARK, "Saving playlist"))
                 );
         disposables.add(disposable);

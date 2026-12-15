@@ -98,7 +98,7 @@ public final class ExtractorHelper {
                     SearchInfo.getInfo(service,
                             handler));
         } catch (ExtractionException e) {
-            throw new RuntimeException(e);
+            return Single.error(e);
         }
     }
 
