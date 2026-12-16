@@ -39,7 +39,7 @@ class PlayerBroadcastReceiver(private val player: Player) {
                 player.seekTo(event.seconds * 1000L)
                 player.setRecovery()
                 if (player.progressController.wasPlaying) {
-                    player.simpleExoPlayer.play()
+                    player.playWhenReady = true
                 }
             }
             DetailPlayerEvents.Event.DetailResumed -> {

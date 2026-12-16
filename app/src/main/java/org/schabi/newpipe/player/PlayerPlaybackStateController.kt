@@ -85,10 +85,8 @@ class PlayerPlaybackStateController(private val player: Player) {
                     // while it was still being resolved is honored now (#2928).
                     player.uiModeController.applyPendingFullscreen()
                 }
-                // Reusing a prepared queue can bypass both onPrepared() and transport.play().
-                val carService = player.service as? PlayerServiceForAuto
-                if (playWhenReady && carService != null && !requestCarFocus(carService)) {
-                    Log.w(Player.TAG, "Android Auto media focus denied, pausing playback")
+                // Backstop for transitions initiated inside ExoPlayer. Held focus is reused.
+                if (playWhenReady && !requestCarFocus()) {
                     player.simpleExoPlayer.pause()
                     return
                 }
@@ -153,7 +151,24 @@ class PlayerPlaybackStateController(private val player: Player) {
         }
         PlaybackStartupTrace.mark(player.startupTraceId, "media_source_attached")
         player.simpleExoPlayer.setMediaSource(mediaSource, false)
-        player.simpleExoPlayer.prepare()
+        prepare()
+    }
+
+    // ExoPlayer can start AudioTrack on its playback thread before the READY callback.
+    // Wait for an actual source, then get car focus before allowing autoplay or resume.
+    fun prepare() {
+        val engine = player.simpleExoPlayer
+        if (player.isStopped && engine.playWhenReady && engine.mediaItemCount > 0 && !requestCarFocus()) {
+            engine.pause()
+        }
+        engine.prepare()
+    }
+
+    fun setPlayWhenReady(play: Boolean) {
+        val engine = player.simpleExoPlayer
+        val canStart = engine.playbackState == com.google.android.exoplayer2.Player.STATE_READY ||
+            engine.playbackState == com.google.android.exoplayer2.Player.STATE_BUFFERING
+        engine.playWhenReady = play && (!canStart || requestCarFocus())
     }
 
     fun changeState(state: PlayerPlaybackState) {
@@ -205,14 +220,19 @@ class PlayerPlaybackStateController(private val player: Player) {
         player.bulletCommentsController.pause()
     }
 
-    private fun requestCarFocus(service: PlayerServiceForAuto): Boolean {
+    private fun requestCarFocus(): Boolean {
+        val service = player.service as? PlayerServiceForAuto ?: return true
         // Android 15+ can reject focus when the media browser is only bound.
         if (Build.VERSION.SDK_INT >= 35 &&
             (service.foregroundServiceType and ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) == 0
         ) {
             NotificationUtil.getInstance().createNotificationAndStartForeground(player, service)
         }
-        return player.audioReactor.requestAudioFocus()
+        val granted = player.audioReactor.requestAudioFocus()
+        if (!granted) {
+            Log.w(Player.TAG, "Android Auto media focus denied, keeping playback paused")
+        }
+        return granted
     }
 
     private fun onPrepared(playWhenReady: Boolean) {

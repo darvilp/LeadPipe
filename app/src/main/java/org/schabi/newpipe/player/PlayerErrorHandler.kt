@@ -226,7 +226,7 @@ class PlayerErrorHandler(private val player: Player) {
                 true
             } else {
                 player.simpleExoPlayer.seekToDefaultPosition()
-                player.simpleExoPlayer.prepare()
+                player.onPrepare()
                 false
             }
         // Inform the user that we are reloading the stream by switching to the buffering state,

@@ -1085,8 +1085,12 @@ public final class Player {
 
     public void onPrepare() {
         if (!exoPlayerIsNull()) {
-            simpleExoPlayer.prepare();
+            playbackStateController.prepare();
         }
+    }
+
+    void setPlayWhenReady(final boolean playWhenReady) {
+        playbackStateController.setPlayWhenReady(playWhenReady);
     }
     //endregion
 
@@ -1167,7 +1171,7 @@ public final class Player {
                 ? positionMillis : Math.min(positionMillis, duration);
         playQueue.setRecovery(playQueue.getIndex(), position);
         simpleExoPlayer.seekTo(playQueue.getIndex(), position);
-        simpleExoPlayer.play();
+        setPlayWhenReady(true);
         return true;
     }
 

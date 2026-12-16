@@ -165,30 +165,44 @@ class DurableQueueRestartTest {
         MediaButtonReceiver().onReceive(context, intent)
     }
 
+    // Compare the latest request since the bounded diagnostic buffer can wrap during a run.
+    private fun lastFocusRequest() = AudioPlaybackDiagnostics.copyableTrace().lineSequence()
+        .lastOrNull { "focus request " in it }
+
+    private fun assertCarFocusBeforePlayback(before: String?) {
+        val request = checkNotNull(lastFocusRequest())
+        assertTrue(request != before)
+        assertTrue(request, "focus request result=${AudioManager.AUDIOFOCUS_REQUEST_GRANTED}" in request)
+        assertTrue(request, "playing=false" in request)
+    }
+
     private fun resumeWithPhoneFocusOff(player: Player, carFocus: Boolean) {
+        withPhoneFocusOff(carFocus) {
+            onMain {
+                assertSame(player, App.getApp().carConnectionState.activePlayer)
+                assertFalse(player.playWhenReady)
+            }
+            val before = lastFocusRequest()
+            sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
+            await("Media play reached the paused player", 10_000) { player.isPlaying }
+            if (carFocus && player.service is PlayerServiceForAuto) {
+                assertCarFocusBeforePlayback(before)
+            } else {
+                val request = checkNotNull(lastFocusRequest())
+                assertTrue(request != before)
+                assertTrue(request, "focus request skipped by setting" in request)
+            }
+        }
+    }
+
+    private fun <T> withPhoneFocusOff(carFocus: Boolean, action: () -> T): T {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val phoneKey = context.getString(R.string.require_audio_focus_key)
         val carKey = context.getString(R.string.android_auto_audio_focus_key)
         val original = prefs.all
         try {
             prefs.edit().putBoolean(phoneKey, false).putBoolean(carKey, carFocus).apply()
-            onMain {
-                assertSame(player, App.getApp().carConnectionState.activePlayer)
-                assertFalse(player.playWhenReady)
-            }
-            // The diagnostic buffer can wrap during a longer instrumentation run.
-            fun lastRequest() = AudioPlaybackDiagnostics.copyableTrace().lineSequence()
-                .lastOrNull { "focus request " in it }
-            val before = lastRequest()
-            sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY)
-            await("Media play reached the paused player", 10_000) { player.isPlaying }
-            val request = checkNotNull(lastRequest())
-            assertTrue(request != before)
-            if (carFocus && player.service is PlayerServiceForAuto) {
-                assertTrue(request, "focus request result=${AudioManager.AUDIOFOCUS_REQUEST_GRANTED}" in request)
-            } else {
-                assertTrue(request, "focus request skipped by setting" in request)
-            }
+            return action()
         } finally {
             val restore = prefs.edit()
             for (key in listOf(phoneKey, carKey)) {
@@ -213,10 +227,19 @@ class DurableQueueRestartTest {
         )
 
         try {
-            val player = startOfflineQueue(
-                checkNotNull(PlayQueue.restore(expected)), PlayerService.PlayerType.AUDIO,
-            ) {
-                connection.onChanged(CarConnection.CONNECTION_TYPE_PROJECTION)
+            val player = withPhoneFocusOff(carFocus = true) {
+                val before = lastFocusRequest()
+                val carPlayer = startOfflineQueue(
+                    checkNotNull(PlayQueue.restore(expected)), PlayerService.PlayerType.AUDIO,
+                    playWhenReady = true,
+                ) {
+                    connection.onChanged(CarConnection.CONNECTION_TYPE_PROJECTION)
+                }
+                await("Android Auto started the queue") { carPlayer.isPlaying }
+                assertCarFocusBeforePlayback(before)
+                sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
+                await("Car playback paused after autoplay") { !carPlayer.playWhenReady }
+                carPlayer
             }
             val service = player.service as PlayerServiceForAuto
             onMain {
@@ -717,6 +740,7 @@ class DurableQueueRestartTest {
     private fun startOfflineQueue(
         initial: PlayQueue,
         type: PlayerService.PlayerType,
+        playWhenReady: Boolean = false,
         beforeStart: () -> Unit = {},
     ): Player {
         val ids = initial.ids()
@@ -726,7 +750,7 @@ class DurableQueueRestartTest {
         onMain {
             beforeStart()
             ContextCompat.startForegroundService(context, NavigationHelper.getPlayerIntent(
-                context, DeviceUtils.getPlayerServiceClass(), initial, false, false,
+                context, DeviceUtils.getPlayerServiceClass(), initial, false, playWhenReady,
             ).putExtra(PlayerIntentConstants.PLAYER_TYPE, type.ordinal))
         }
         val player = awaitPlayer()

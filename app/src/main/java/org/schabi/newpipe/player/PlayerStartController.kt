@@ -309,13 +309,6 @@ class PlayerStartController(private val player: Player) {
             && newQueue.getItem()!!.url == playQueue.getItem()!!.url
             && newQueue.getRecoveryPosition(newQueue.getItem()!!) != PlayQueue.RECOVERY_UNSET
         ) {
-            // Player can have state = IDLE when playback is stopped or failed
-            // and we should retry in this case
-            if (player.simpleExoPlayer.playbackState
-                == com.google.android.exoplayer2.Player.STATE_IDLE
-            ) {
-                player.simpleExoPlayer.prepare()
-            }
             if (player.shouldSeek()) {
                 val position = newQueue.getRecoveryPosition(newQueue.getItem()!!)
                 playQueue.setRecovery(playQueue.index, position)
@@ -324,21 +317,14 @@ class PlayerStartController(private val player: Player) {
                     position,
                 )
             }
-            player.simpleExoPlayer.setPlayWhenReady(playWhenReady)
+            reuseQueue(playWhenReady)
         } else if (!player.exoPlayerIsNull()
             && samePlayQueue
             && playQueue != null
             && !playQueue.isDisposed
         ) {
             // Do not re-init the same PlayQueue. Save time
-            // Player can have state = IDLE when playback is stopped or failed
-            // and we should retry in this case
-            if (player.simpleExoPlayer.playbackState
-                == com.google.android.exoplayer2.Player.STATE_IDLE
-            ) {
-                player.simpleExoPlayer.prepare()
-            }
-            player.simpleExoPlayer.setPlayWhenReady(playWhenReady)
+            reuseQueue(playWhenReady)
         } else if (intent.getBooleanExtra(PlayerIntentConstants.RESUME_PLAYBACK, false)
             && PlayerHelper.isPlaybackResumeEnabled(player)
             && !samePlayQueue
@@ -400,6 +386,12 @@ class PlayerStartController(private val player: Player) {
             }
         }
         NavigationHelper.sendPlayerStartedEvent()
+    }
+
+    private fun reuseQueue(playWhenReady: Boolean) {
+        // Apply the new intent before retrying an idle source so a paused start stays silent.
+        player.playWhenReady = playWhenReady
+        if (player.isStopped) player.onPrepare()
     }
 
     private fun initPlayback(

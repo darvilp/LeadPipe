@@ -33,7 +33,7 @@ class PlayerTransportController(private val player: Player) {
             return
         }
 
-        // The car player requests focus at READY, including starts that bypass play().
+        // The car player checks focus when applying playWhenReady or preparing a source.
         if (player.service !is PlayerServiceForAuto) {
             audioReactor.requestAudioFocus()
         }
@@ -42,7 +42,7 @@ class PlayerTransportController(private val player: Player) {
             // The live source was released while paused: rebuild it and jump to the live edge
             // instead of resuming from the position the stream was paused at.
             player.exitLiveIdle()
-            player.simpleExoPlayer.play()
+            player.playWhenReady = true
             return
         }
 
@@ -57,7 +57,7 @@ class PlayerTransportController(private val player: Player) {
             }
         }
 
-        player.simpleExoPlayer.play()
+        player.playWhenReady = true
         player.saveStreamProgressState()
     }
 

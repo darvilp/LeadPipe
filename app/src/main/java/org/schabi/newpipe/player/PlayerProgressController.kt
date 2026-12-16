@@ -291,7 +291,7 @@ class PlayerProgressController(private val player: Player) : SeekBar.OnSeekBarCh
 
         player.seekTo(seekBar.progress.toLong())
         if (wasPlaying || player.simpleExoPlayer.duration == seekBar.progress.toLong()) {
-            player.simpleExoPlayer.play()
+            player.playWhenReady = true
         }
 
         val binding = player.binding
