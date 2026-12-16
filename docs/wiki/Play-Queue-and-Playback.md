@@ -15,10 +15,26 @@ Opening details keeps the queue, playback position and player mode. A paused tra
 
 Open **Play queue** from the mini-player to see what’s playing and what comes next.
 
+## Video and Music queues
+
+**Test builds 5.6.2.65 and 5.6.2.66** give you two saved queues. In **5.6.2.63 and .64**, the single queue has a [Music mode setting](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#tell-which-queue-you-are-using). When you upgrade, that setting determines which tab gets your saved queue.
+
+You can leave a video partway through, listen to music in the car and pick up the video later.
+
+1. Open **Play queue** from the drawer. Tap **Music** to inspect the list. The video keeps playing while you change tabs, drag tracks to reorder them, swipe to remove them or clear the other list.
+2. Tap **Resume Music** to continue from the saved position, or tap a different track to start it from the beginning. If the list is empty, start a song from **Music** or a [pinned playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto).
+3. In [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#resume-music), choose **Music → Resume Music**. After disconnecting, open **Play queue → Video → Resume Video** on the phone to return to your video.
+
+Each queue remembers its place, track order, shuffle, repeat, playback speed, pitch and silence skipping. Only one queue plays at a time. **All Music** remembers which playlists to load next. Other online playlists retain the tracks already loaded. Live streams resume at the live edge.
+
+### Choose where a track goes
+
+Regular browsing adds to **Video**. Music search, artist albums, music-tagged playlists and All Music add to **Music**. Watch for the message naming the destination. To choose the other queue, hold a track and select **Add to Music queue** or **Add to Video queue**. This copies the track and keeps the current queue playing.
+
 ## Add items without leaving your screen
 
 - Tap the small enqueue button on a video, album, or playlist row to append it. Press and hold to put it immediately after the playing item. A finite album or playlist is inserted as one batch in its listed order. For an endless Mix, quick enqueue takes the first page.
-- With an empty queue, Quick Enqueue from regular browsing starts playback in the mini-player on the current screen. Quick enqueue on a saved playlist starts a new queue in that playlist’s mode. Appending keeps the active queue’s mode. To start audio-first playback from Music search, tap the song itself.
+- In **5.6.2.63 and .64**, Quick Enqueue from regular browsing starts playback in the mini-player if the queue is empty. Quick enqueue on a saved playlist starts a new queue in that playlist’s mode. Appending keeps the active queue’s mode. To start audio-first playback from Music search, tap the song itself.
 - The usual **Enqueue** actions are also available in row menus. You can long-press **Background**, **Popup**, or a playback button in a list header to append while keeping your current player mode.
 
 ## Browse, switch players, or open details
@@ -56,7 +72,7 @@ Reopen LeadPipe after a restart to restore the saved queue paused at its saved p
 
 Open **Play queue** from the navigation drawer or choose **Open full queue** in the player’s queue panel.
 
-- Tap **×** on the mini-player to stop. Choose **Restore saved queue** in the full queue to bring it back paused.
+- Tap **×** on the mini-player to stop. In **5.6.2.63 and .64**, choose **Restore saved queue** in the full queue to bring it back paused. In **.65 and .66**, choose the [queue tab](#video-and-music-queues) and tap its **Resume** button to play.
 - Hold **×** and confirm **Stop and clear queue** to discard the saved queue too. Cancel to keep listening.
 
 ## Read the time displays
