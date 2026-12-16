@@ -25,7 +25,7 @@
                 app:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat
-                android:defaultValue="false"
+                android:defaultValue="@bool/android_auto_audio_focus_default"
                 android:key="@string/android_auto_audio_focus_key"
                 android:summary="@string/android_auto_audio_focus_summary"
                 android:title="@string/android_auto_audio_focus_title"

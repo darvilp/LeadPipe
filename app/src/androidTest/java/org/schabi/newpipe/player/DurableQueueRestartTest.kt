@@ -195,13 +195,15 @@ class DurableQueueRestartTest {
         }
     }
 
-    private fun <T> withPhoneFocusOff(carFocus: Boolean, action: () -> T): T {
+    private fun <T> withPhoneFocusOff(carFocus: Boolean? = null, action: () -> T): T {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val phoneKey = context.getString(R.string.require_audio_focus_key)
         val carKey = context.getString(R.string.android_auto_audio_focus_key)
         val original = prefs.all
         try {
-            prefs.edit().putBoolean(phoneKey, false).putBoolean(carKey, carFocus).apply()
+            val settings = prefs.edit().putBoolean(phoneKey, false)
+            if (carFocus == null) settings.remove(carKey) else settings.putBoolean(carKey, carFocus)
+            settings.apply()
             return action()
         } finally {
             val restore = prefs.edit()
@@ -227,7 +229,8 @@ class DurableQueueRestartTest {
         )
 
         try {
-            val player = withPhoneFocusOff(carFocus = true) {
+            // Exercise the default on first play, then explicit off and on for resume.
+            val player = withPhoneFocusOff {
                 val before = lastFocusRequest()
                 val carPlayer = startOfflineQueue(
                     checkNotNull(PlayQueue.restore(expected)), PlayerService.PlayerType.AUDIO,

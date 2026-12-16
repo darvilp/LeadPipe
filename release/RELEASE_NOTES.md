@@ -1,4 +1,4 @@
-# LeadPipe 5.6.2.65
+# LeadPipe changes since 5.6.2.63
 
 ## Separate Video and Music queues
 
@@ -11,11 +11,15 @@
 
 Android Auto uses the Music queue. **Resume Music** appears first in Music and suggestions when you have a saved queue, even without pinned playlists. Connecting alone leaves playback stopped. Disconnecting saves your place in Music and keeps Video available on the phone.
 
-If a track plays silently in the car, pause it and open **Settings → Advanced**. Leave **Require audio focus** off, turn on **Audio focus in Android Auto**, then press **Play**. The new switch is off by default and appears when Android Auto is enabled and general audio focus is off. It can pause another media app in the car. Phone playback outside Android Auto keeps its existing behavior.
+LeadPipe now requests media focus before starting or resuming audio in Android Auto. This can help when the car shows a moving timer but you hear nothing. Another media app may pause.
+
+**Audio focus in Android Auto** defaults to on when no value is saved. Your phone’s **Require audio focus** setting stays unchanged. The car switch appears under **Settings → Advanced** when Android Auto is enabled and **Require audio focus** is off.
+
+If you used test builds 5.6.2.64 through 5.6.2.66, the previous off default may still be saved. While parked, pause LeadPipe, turn on the car switch and press **Play** again. See [Android Auto audio settings](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons).
 
 ## All Music
 
-**Add to end**, **Enqueue** and **Enqueue next** now load All Music in batches, even with an active queue. LeadPipe remembers where to insert the remaining songs, skips duplicates and preserves shuffled additions across restarts.
+**Add to end of queue**, **Enqueue** and **Enqueue next** now load All Music in batches, even with an active queue. LeadPipe remembers where to insert the remaining songs, skips duplicates and preserves shuffled additions across restarts.
 
 ## Playlists and Play queue
 

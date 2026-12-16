@@ -96,7 +96,8 @@ public class AudioReactor implements AudioManager.OnAudioFocusChangeListener, An
         final boolean requireFocus = prefs.getBoolean(
                 context.getString(R.string.require_audio_focus_key), true);
         final boolean carFocus = carPlayer && DeviceUtils.isUsingFromAndroidAuto()
-                && prefs.getBoolean(context.getString(R.string.android_auto_audio_focus_key), false);
+                && prefs.getBoolean(context.getString(R.string.android_auto_audio_focus_key),
+                        context.getResources().getBoolean(R.bool.android_auto_audio_focus_default));
         if (!requireFocus && !carFocus) {
             logPlayback("focus request skipped by setting");
             return true;
