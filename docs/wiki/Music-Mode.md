@@ -14,15 +14,18 @@ If you open another video’s details, use [Now playing](https://github.com/darv
 
 ## Tell which queue you are using
 
-A note in the mini-player or queue controls identifies a **Music queue**. Three similar controls affect different parts of playback.
+In **test builds 5.6.2.65 and 5.6.2.66**, open **Play queue** to see [Video and Music tabs](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues). Tapping a tab previews the list. Tap **Resume Music** or **Resume Video** to switch playback. The two tabs replace the old **Music mode** switch.
+
+In **5.6.2.63 and .64**, the note in the mini-player or queue controls identifies a **Music queue**. Use **Play queue → ⋮ → Music mode** to change suggestions for the current queue. Appending keeps that queue’s mode.
+
+You can still choose how the player opens and where it plays.
 
 | Control | What changes |
 | --- | --- |
-| **Play queue → ⋮ → Music mode** | Changes suggestions for the current queue. The main player can also keep the current song buffered while you browse other videos. Existing tracks stay in place, and the queue keeps this setting when restored. |
-| **Settings → Player → Music Player Mode** | Starts background playback when you tap an item in a local playlist. **Random Order** can shuffle that playback. This preference alone leaves the queue’s recommendation mode unchanged. |
+| **Settings → Player → Music Player Mode** | Starts background playback when you tap a track in an unpinned local playlist. **Random Order** can shuffle it. Pin a playlist to get Music suggestions. |
 | **Switch to Background**, **Switch to Main** or **Switch to Popup** | Changes the player used for the same queue. A Music queue can also play video in the main player. |
 
-New [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto) queues use Music mode. Appending to an existing queue keeps its mode. If you want song suggestions for a queue you already have, turn on **Music mode** in that queue.
+New [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto) queues use Music. To change how LeadPipe shares audio with other apps, see [audio focus](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons).
 
 ## Get more songs
 
@@ -44,11 +47,13 @@ Open **Bookmarked Playlists**. You can use local playlists and bookmarks to onli
 2. Select **Music & Auto** to see your pins or **Video** to see the other lists. Name search works within the selected filter. If a row disappears after switching it, look under **All**.
 3. For several lists at once, open **Music → Pin playlists to Music and Android Auto**.
 
+To reorder songs in a local playlist, drag the handle at the edge of a track. In **test builds .64–.66**, you can grab the handle anywhere along its height. The nearby Quick Enqueue button adds a track to a queue without moving it in the playlist.
+
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/refs/heads/unofficial/all-features/docs/wiki/images/music/playlist-modes.png" alt="All filter with a music note on Road and a TV on Favorites" width="320">
 
 *In this example, Road is pinned. Tapping the TV on Favorites adds it to Music too.*
 
-Start a new Music queue with **Play All**, **Shuffle** or quick enqueue on a pinned list. In a pinned local playlist, tapping a track starts there even if **Music Player Mode** is off. [Android Auto shortcuts](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#music-shortcuts-and-search) let you start a list or browse individual tracks.
+Use **Play All**, **Shuffle** or quick enqueue on a pinned list to send its tracks to Music. In a pinned local playlist, tapping a track starts there even if **Music Player Mode** is off. [Android Auto shortcuts](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#music-shortcuts-and-search) let you start a list or browse individual tracks.
 
 ## Play an artist’s albums
 
@@ -70,15 +75,16 @@ Pin at least two playlists with tracks to play them as one queue. Look above the
 
 - **All Music** plays your pins in saved order and keeps the track order within each list. In the car, tap **Music → All Music**.
 - **Shuffle** on the phone mixes tracks from up to three pinned playlists at a time. A large local playlist can start partway through, continue to the end, then wrap around to the earlier tracks.
-- **Enqueue** adds the combined selection to your current queue. Hold the button to put it next. Tap **×** to cancel while loading.
+- **Enqueue** adds the selection to the queue. In .65 and .66 it goes to **Music**, even while Video plays. Hold the button to put it next. Tap **×** to cancel while loading.
 
 ### How the queue fills
 
-**For a quick start**, tap **All Music** or **Shuffle**. If you already have a queue, **Replace queue and play** starts a new one and discards the old queue.
+**All Music** and **Shuffle** start in batches. If LeadPipe asks, **Replace queue and play** starts a fresh queue. Choose **Add to end of queue** to keep the tracks already there.
 
-**To keep the current queue**, choose **Add to end of queue**. In 5.6.2.63 this collects the track list from every available pin before adding any songs. The current queue’s shuffle setting controls the order, even if you tapped **Shuffle** first.
-
-**Enqueue** and **Enqueue next** also collect the full track list, even with an empty queue. Large or slow playlists can delay all three actions. LeadPipe loads track information at this stage. Audio downloads as you listen.
+| Version | What happens when you add All Music |
+| --- | --- |
+| **5.6.2.63** | **Add to end of queue**, **Enqueue** and **Enqueue next** collect the full track list before adding songs. Large or slow playlists can delay the first addition. The current queue’s shuffle setting controls the order. |
+| **5.6.2.64–.66** test builds | All three actions load songs in batches, including when a queue is already playing. **Enqueue next** keeps later batches ahead of the tracks that used to follow the current song. If you select **Shuffle** and then **Add to end of queue**, just the new selection is shuffled. The remaining lists survive a restart. |
 
 Ordered playback starts with up to 32 tracks from the first playable local playlist or one page from an online playlist. LeadPipe requests more when eight or fewer songs remain after the current one. Scrolling to the bottom of the queue can load more tracks too. While the queue is still filling, the [time display](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#read-the-time-displays) covers the loaded tracks.
 
