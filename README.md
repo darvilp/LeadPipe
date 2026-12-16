@@ -16,6 +16,8 @@ LeadPipe is an independently maintained Android streaming app based on PipePipe.
 
 **New in [5.6.2.63](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.63)** — Tap [Now playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#now-playing) above the tabs on another video’s details page to return to the current track. You can also pause or resume there without leaving the page. Music queues can keep the song buffered while you browse.
 
+**Using a test build?** Check **About** for your version. See [car audio settings and silent playback](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons) for 5.6.2.64–.66 and [switching between Video and Music queues](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues) for .65 and .66.
+
 ## LeadPipe and PipePipe
 
 These tables compare [LeadPipe 5.6.2.63](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.63) with [PipePipe 5.6.2](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.6.2). The [wiki comparison](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) also covers related changes on PipePipe’s development branch.
