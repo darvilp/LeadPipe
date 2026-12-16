@@ -1,6 +1,15 @@
-# LeadPipe 5.6.2.64
+# LeadPipe 5.6.2.65
+
+## Separate Video and Music queues
+
+- Open **Play queue** and tap **Video** or **Music**. You can reorder, remove or clear items in the other list while playback continues. Tap **Resume Video**, **Resume Music** or a track to switch playback.
+- Each queue remembers its place, track order, shuffle, repeat, speed, pitch and silence skipping. Your previous saved queue moves to the matching tab based on its Music mode setting.
+- Music search, artist albums, music-tagged playlists and All Music use the Music queue. Regular browsing uses Video. Long-press a track to add it to the other queue.
+- All Music keeps its remaining pages when you switch. For other online playlists, the saved queue retains the tracks already loaded. Live streams resume live.
 
 ## Android Auto
+
+Android Auto uses the Music queue. **Resume Music** appears first in Music and suggestions when you have a saved queue, even without pinned playlists. Connecting alone leaves playback stopped. Disconnecting saves your place in Music and keeps Video available on the phone.
 
 If a track plays silently in the car, pause it and open **Settings → Advanced**. Leave **Require audio focus** off, turn on **Audio focus in Android Auto**, then press **Play**. The new switch is off by default and appears when Android Auto is enabled and general audio focus is off. It can pause another media app in the car. Phone playback outside Android Auto keeps its existing behavior.
 
