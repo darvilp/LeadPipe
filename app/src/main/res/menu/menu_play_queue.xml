@@ -46,14 +46,6 @@
         app:showAsAction="never" />
 
     <item
-        android:id="@+id/action_music_queue_mode"
-        android:checkable="true"
-        android:icon="@drawable/ic_music_note"
-        android:orderInCategory="3"
-        android:title="@string/music_queue_mode"
-        app:showAsAction="never" />
-
-    <item
         android:id="@+id/action_switch_main"
         android:icon="@drawable/ic_tv"
         android:orderInCategory="3"

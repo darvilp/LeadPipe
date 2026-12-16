@@ -11,7 +11,6 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.database.LocalItem
 import org.schabi.newpipe.database.playlist.PlaylistLocalItem
 import org.schabi.newpipe.databinding.AllMusicControlsBinding
-import org.schabi.newpipe.player.helper.PlayerHolder
 import org.schabi.newpipe.player.music.AllMusic
 import org.schabi.newpipe.player.music.MusicMode
 import org.schabi.newpipe.player.music.MusicPlaylists
@@ -56,8 +55,7 @@ internal class AllMusicControls(private val views: AllMusicControlsBinding) {
                 NavigationHelper.playOnBackgroundPlayer(context, it, false)
             }
         }
-        if (PlayerHolder.getInstance().queueSize == 0) start()
-        else MusicMode.chooseQueueAction(context, {
+        MusicMode.chooseQueueAction(context, {
             load(shuffle) { NavigationHelper.enqueueOnPlayer(context, it) }
         }, start)
     }

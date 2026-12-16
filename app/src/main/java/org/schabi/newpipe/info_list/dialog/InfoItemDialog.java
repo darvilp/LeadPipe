@@ -20,13 +20,13 @@ import androidx.preference.PreferenceManager;
 
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.player.music.MusicMode;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamType;
-import org.schabi.newpipe.player.helper.PlayerHolder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -260,19 +260,13 @@ public final class InfoItemDialog {
         }
 
         /**
-         * Adds {@link StreamDialogDefaultEntry#ENQUEUE} if the player is open and
-         * {@link StreamDialogDefaultEntry#ENQUEUE_NEXT} if there are multiple streams
-         * in the play queue.
-         * @return the current {@link Builder} instance
+         * Queue actions follow the source list. Offer the other destination explicitly.
          */
         public Builder addEnqueueEntriesIfNeeded() {
-            if (PlayerHolder.getInstance().isPlayQueueReady()) {
-                addEntry(StreamDialogDefaultEntry.ENQUEUE);
-
-                if (PlayerHolder.getInstance().getQueueSize() > 1) {
-                    addEntry(StreamDialogDefaultEntry.ENQUEUE_NEXT);
-                }
-            }
+            addEntry(StreamDialogDefaultEntry.ENQUEUE);
+            addEntry(StreamDialogDefaultEntry.ENQUEUE_NEXT);
+            addEntry(MusicMode.forFragment(fragment) ? StreamDialogDefaultEntry.ENQUEUE_VIDEO
+                    : StreamDialogDefaultEntry.ENQUEUE_MUSIC);
             return this;
         }
 

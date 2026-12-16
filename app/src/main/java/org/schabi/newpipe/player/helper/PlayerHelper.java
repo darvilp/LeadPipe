@@ -600,23 +600,30 @@ public final class PlayerHelper {
                 player.getContext().getString(R.string.last_resize_mode), resizeMode).apply();
     }
 
-    public static PlayerPlaybackParameters retrievePlaybackParametersFromPrefs(final Player player) {
-        final float speed = player.getPrefs().getFloat(player.getContext().getString(
-                R.string.playback_speed_key), player.getPlaybackSpeed());
-        final float pitch = player.getPrefs().getFloat(player.getContext().getString(
-                R.string.playback_pitch_key), player.getPlaybackPitch());
-        return new PlayerPlaybackParameters(speed, pitch);
+    private static String parameterKey(final Player player, final int key, final boolean music) {
+        return player.getContext().getString(key) + (music ? "_music" : "");
+    }
+
+    public static PlayerPlaybackParameters retrievePlaybackParametersFromPrefs(
+            final Player player, final boolean music) {
+        return new PlayerPlaybackParameters(
+                player.getPrefs().getFloat(parameterKey(player, R.string.playback_speed_key, music), 1f),
+                player.getPrefs().getFloat(parameterKey(player, R.string.playback_pitch_key, music), 1f));
+    }
+
+    public static boolean retrieveSkipSilence(final Player player, final boolean music) {
+        return player.getPrefs().getBoolean(
+                parameterKey(player, R.string.playback_skip_silence_key, music), false);
     }
 
     public static void savePlaybackParametersToPrefs(final Player player,
-                                                     final float speed,
-                                                     final float pitch,
+                                                     final float speed, final float pitch,
                                                      final boolean skipSilence) {
+        final boolean music = player.getPlayQueue() != null && player.getPlayQueue().isMusicMode();
         player.getPrefs().edit()
-                .putFloat(player.getContext().getString(R.string.playback_speed_key), speed)
-                .putFloat(player.getContext().getString(R.string.playback_pitch_key), pitch)
-                .putBoolean(player.getContext().getString(R.string.playback_skip_silence_key),
-                        skipSilence)
+                .putFloat(parameterKey(player, R.string.playback_speed_key, music), speed)
+                .putFloat(parameterKey(player, R.string.playback_pitch_key, music), pitch)
+                .putBoolean(parameterKey(player, R.string.playback_skip_silence_key, music), skipSilence)
                 .apply();
     }
 

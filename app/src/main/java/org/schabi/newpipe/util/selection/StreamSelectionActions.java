@@ -9,6 +9,7 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.local.dialog.PlaylistDialog;
+import org.schabi.newpipe.player.music.MusicMode;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.util.NavigationHelper;
 
@@ -51,14 +52,18 @@ public final class StreamSelectionActions {
             disposables.add(PlaylistDialog.createCorrespondingDialog(fragment.requireContext(),
                     streams, dialog -> dialog.show(fragment.getParentFragmentManager(),
                             "StreamSelectionActions@playlist")));
-        } else if (id == R.id.action_selection_enqueue) {
-            NavigationHelper.enqueueOnPlayer(fragment.requireContext(),
-                    new SinglePlayQueue(infoItems, 0));
-        } else if (id == R.id.action_selection_background) {
-            NavigationHelper.playOnBackgroundPlayer(fragment.requireContext(),
-                    new SinglePlayQueue(infoItems, 0), false);
-        } else {
+        } else if (id == R.id.action_selection_download) {
             SelectionDownloadHelper.showDownloadDialog(fragment.requireContext(), infoItems);
+        } else {
+            final SinglePlayQueue queue = new SinglePlayQueue(infoItems, 0);
+            if (MusicMode.forFragment(fragment)) {
+                queue.withMusicMode();
+            }
+            if (id == R.id.action_selection_enqueue) {
+                NavigationHelper.enqueueOnPlayer(fragment.requireContext(), queue);
+            } else {
+                NavigationHelper.playOnBackgroundPlayer(fragment.requireContext(), queue, false);
+            }
         }
         return true;
     }

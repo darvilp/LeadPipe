@@ -20,6 +20,8 @@ import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager
+import org.schabi.newpipe.player.PlayerServiceForAuto
+import org.schabi.newpipe.player.playqueue.DurableQueueStore
 import org.schabi.newpipe.player.music.AllMusic
 import org.schabi.newpipe.player.music.MusicMode
 import org.schabi.newpipe.player.music.MusicRecommendations
@@ -28,6 +30,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 import org.schabi.newpipe.util.ExtractorHelper
+import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.NavigationHelper
 import java.util.function.BiConsumer
 import java.util.function.Consumer
@@ -78,6 +81,22 @@ class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
         dispose()
         // We advertise play actions only. A prepare-only request must never start audio.
         if (!playWhenReady) return
+        if (mediaId == ID_RESUME_MUSIC) {
+            val service = context as? PlayerServiceForAuto ?: return
+            if (!DeviceUtils.isUsingFromAndroidAuto()) return
+            clearMediaSessionError.run()
+            val player = service.player
+            if (player?.playQueue?.isMusicMode == true) {
+                player.play()
+            } else {
+                val request = Disposable.empty()
+                disposable = request
+                DurableQueueStore.resume(service, true, valid = { !request.isDisposed }) { started ->
+                    if (!request.isDisposed && !started) onPrepareError()
+                }
+            }
+            return
+        }
         play(extractPlayQueueFromMediaId(mediaId), resumePlayback = true)
     }
 

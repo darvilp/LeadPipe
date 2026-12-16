@@ -24,6 +24,9 @@ internal class QueueCheckpoint(private val player: Player) {
     fun attach(active: PlayQueue) {
         detach()
         queue = active
+        if (player.service !is PlayerServiceForAuto) {
+            DurableQueueStore.rememberPhoneQueue(player.context, active.isMusicMode)
+        }
         subscription = active.broadcastReceiver?.subscribe { event ->
             if (event.type() != PlayQueueEventType.RECOVERY) request()
         }
@@ -65,8 +68,10 @@ internal class QueueCheckpoint(private val player: Player) {
         val snapshot = active.snapshot(position, player.repeatMode.ordinal)
         lastCaptureAt = SystemClock.elapsedRealtime()
         if (snapshot == lastRequested) return
+        val first = lastRequested?.selectedId == null
         lastRequested = snapshot
-        DurableQueueStore.write(player.context.applicationContext, snapshot) { saved ->
+        DurableQueueStore.write(player.context, active.isMusicMode, snapshot,
+            first || snapshot.selectedId == null) { saved ->
             if (!saved && lastRequested === snapshot) lastRequested = null
         }
     }
@@ -82,7 +87,7 @@ internal class QueueCheckpoint(private val player: Player) {
         player.queueController.dismissRemovalUndo()
         clearing = target
         main.removeCallbacks(capture)
-        DurableQueueStore.write(player.context.applicationContext, QueueSnapshot.EMPTY) { saved ->
+        DurableQueueStore.write(player.context, target.isMusicMode, QueueSnapshot.EMPTY, true) { saved ->
             clearing = null
             if (queue === target) {
                 if (saved) detach() else request()

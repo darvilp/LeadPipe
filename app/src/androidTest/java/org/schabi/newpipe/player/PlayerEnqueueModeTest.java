@@ -78,6 +78,9 @@ public final class PlayerEnqueueModeTest {
         final Player player = new Player(serviceInterface);
         final PlayQueue queue = new SinglePlayQueue(
                 Arrays.asList(item("first"), item("second"), item("third")), 0);
+        if (allMusic) {
+            queue.withMusicMode();
+        }
         queue.init();
         try {
             player.setPlayQueue(queue);
@@ -119,7 +122,7 @@ public final class PlayerEnqueueModeTest {
                     queue.getItem(next ? 1 : 3).getUrl());
             if (allMusic) {
                 assertTrue(queue.hasPendingMusic());
-                assertFalse(queue.isMusicMode());
+                assertTrue(queue.isMusicMode());
                 assertFalse(queue.isShuffled());
                 final var section = queue.snapshot(0, 0).getMusicSections().get(0);
                 assertEquals(next ? 2 : 4, section.getEnd());

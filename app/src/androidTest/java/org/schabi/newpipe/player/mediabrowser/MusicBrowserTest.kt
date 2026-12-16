@@ -60,7 +60,9 @@ class MusicBrowserTest {
     }
     private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
     private val changes = ConcurrentLinkedQueue<String>()
-    private val browser = MediaBrowserImpl(context, { changes.add(it) }, db)
+    private var hasMusic = false
+    private val browser = MediaBrowserImpl(context, { changes.add(it) }, db,
+        Single.fromCallable { hasMusic })
     private val slowSearch = SingleSubject.create<List<StreamInfoItem>>()
     private val track = StreamInfoItem(
         ServiceList.YouTube.serviceId, "https://music.youtube.com/watch?v=bbbbBBBBbbb",
@@ -70,6 +72,18 @@ class MusicBrowserTest {
         context, { error, _ -> errors.add(error) }, {}, {},
         { query -> if (query == "slow") slowSearch else Single.just(listOf(track)) }, db,
     )
+
+    @Test
+    fun savedMusicIsFirstEvenWithoutPinsAndBrowsingNeverStartsPlayback() {
+        hasMusic = true
+        assertEquals(ID_MUSIC, children(ID_ROOT).first().mediaId)
+        val resume = children(ID_MUSIC).single()
+        assertTrue(resume.isPlayable)
+        assertEquals(ID_RESUME_MUSIC, resume.mediaId)
+        assertEquals(ID_RESUME_MUSIC, children(ID_SUGGESTED).first().mediaId)
+        preparer.onPrepareFromMediaId(ID_RESUME_MUSIC, false, null)
+        assertTrue(starts.isEmpty())
+    }
 
     @After
     fun close() {

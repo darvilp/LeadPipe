@@ -13,6 +13,14 @@ public final class SinglePlayQueue extends PlayQueue {
         super(index, items);
     }
 
+    /** Copy into an independent queue slot, even when the same song appears twice. */
+    public SinglePlayQueue(final PlayerMediaItem item, final boolean music) {
+        super(0, Collections.singletonList(item.withUuid(PlayerMediaItem.newUuid())));
+        if (music) {
+            withMusicMode();
+        }
+    }
+
     public SinglePlayQueue(final StreamInfoItem item) {
         super(0, Collections.singletonList(PlayerMediaItem.forStreamInfoItem(item)));
     }

@@ -130,16 +130,6 @@ class PlayerQueueController(private val player: Player) {
         ) { view, _ -> view.performLongClick() }
     }
 
-    fun toggleMusicQueueMode() {
-        val queue = player.playQueue ?: return
-        if (!queue.changeMusicMode(!queue.isMusicMode)) return
-        upNextRequest.set(null)
-        player.queueCheckpoint.request()
-        if (queueVisible) updateQueueTime()
-        player.notifyQueueUpdateToListeners()
-        player.autoQueueController.refreshRecommendation()
-    }
-
     private fun addUpNext(wholeQueue: Boolean) {
         val queue = player.playQueue ?: return
         if (queue.isDisposed) return
@@ -245,7 +235,7 @@ class PlayerQueueController(private val player: Player) {
             if (player.playQueue === queue) queue.moveToPlayNext(item)
         } else null
         QueueItemMenuUtil.openPopupMenu(
-            item, view, hideDetails, fragmentManager, view.context,
+            item, view, hideDetails, fragmentManager, view.context, queue.isMusicMode,
             { removeWithUndo(queue, queue.indexOf(item), undoHost) }, moveNext
         )
     }

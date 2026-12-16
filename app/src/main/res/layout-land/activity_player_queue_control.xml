@@ -25,6 +25,19 @@
             app:layout_scrollFlags="scroll|enterAlways"
             app:title="@string/app_name" />
 
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/queue_tabs"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="?attr/colorPrimary"
+            android:theme="@style/ToolbarTheme"
+            app:tabGravity="fill"
+            app:tabIconTint="?attr/colorControlNormal"
+            app:tabIndicatorColor="?attr/colorControlNormal"
+            app:tabInlineLabel="true"
+            app:tabMode="fixed"
+            app:tabTextColor="?attr/colorControlNormal" />
+
     </com.google.android.material.appbar.AppBarLayout>
 
     <include

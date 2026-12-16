@@ -34,4 +34,77 @@ class QueueFileTest {
             atomic.delete()
         }
     }
+
+    private fun item(id: String) = PlayerMediaItem.Builder().uuid(id)
+        .url("https://example.com/$id").streamType(StreamType.VIDEO_STREAM).build()
+
+    private fun inDirectory(test: (File) -> Unit) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val directory = File(context.cacheDir, "queue-test-" + PlayerMediaItem.newUuid())
+        assertTrue(directory.mkdir())
+        try {
+            test(directory)
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun legacyMusicSurvivesFirstVideoWriteAndClearingOnlyOneQueue() = inDirectory { directory ->
+        val music = QueueSnapshot(listOf(item("a"), item("b")), "b", 4800, 1,
+            listOf("b", "a"), null, true)
+        val video = QueueSnapshot(listOf(item("v")), "v", 3500, 0, null, null)
+        val legacy = QueueFile(File(directory, "active-play-queue.json"))
+        assertTrue(legacy.write(music))
+        assertTrue(QueueFiles(directory).write(false, video))
+        val reopened = QueueFiles(directory)
+        assertEquals(video, reopened.read(false))
+        assertEquals(music, reopened.read(true))
+        assertTrue(reopened.write(true, QueueSnapshot.EMPTY))
+        assertEquals(video, reopened.read(false))
+        assertEquals(QueueSnapshot.EMPTY, reopened.read(true))
+    }
+
+    @Test
+    fun interruptedMigrationCannotResurrectOldMusicInEitherQueue() = inDirectory { directory ->
+        val old = QueueSnapshot(listOf(item("a")), "a", 4800, 1, null, null, true)
+        val current = old.copy(positionMs = 8600)
+        assertTrue(QueueFile(File(directory, "active-play-queue.json")).write(old))
+        assertTrue(QueueFile(File(directory, "music-play-queue.json")).write(current))
+        val files = QueueFiles(directory)
+        assertNull(files.read(false))
+        assertEquals(current, files.read(true))
+        assertTrue(files.write(true, QueueSnapshot.EMPTY))
+        assertEquals(QueueSnapshot.EMPTY, files.read(true))
+        assertNull(files.read(false))
+    }
+
+    @Test
+    fun offlineEnqueueNextPreservesShuffleProgressAndUnreadMusic() = inDirectory { directory ->
+        val video = QueueSnapshot(listOf(item("v")), "v", 3500, 0, null, null)
+        val music = QueueSnapshot(listOf(item("a"), item("b")), "a", 4800, 1,
+            listOf("b", "a"), null, true)
+        assertTrue(QueueFile(File(directory, "active-play-queue.json")).write(video))
+        val files = QueueFiles(directory)
+        assertTrue(files.write(true, music))
+        val progress = AllMusicProgress(listOf(MusicCursor.Local(2, 32)), setOf("seen"))
+        val incoming = AllMusicPlayQueue(0, listOf(item("c"), item("d")), progress).withMusicMode()
+        assertTrue(files.enqueue(incoming, next = true, ordered = true))
+        assertTrue(files.enqueue(SinglePlayQueue(item("v"), false), next = false, ordered = false))
+        val reopened = QueueFiles(directory)
+        val updated = checkNotNull(reopened.read(true))
+        assertEquals(listOf("a", "c", "d", "b"), updated.entries.map { it.uuid })
+        assertEquals(listOf("b", "a", "c", "d"), updated.originalOrder)
+        assertEquals("a", updated.selectedId)
+        assertEquals(4800L, updated.positionMs)
+        assertEquals(1, updated.repeatMode)
+        assertEquals(progress, updated.musicSections.single().progress)
+        assertEquals(3, updated.musicSections.single().end)
+        val other = checkNotNull(reopened.read(false))
+        assertEquals(2, other.entries.map { it.uuid }.distinct().size)
+        assertEquals("v", other.selectedId)
+        assertEquals(3500L, other.positionMs)
+        assertTrue(reopened.write(false, QueueSnapshot.EMPTY))
+        assertEquals(updated, reopened.read(true))
+    }
 }

@@ -660,7 +660,7 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         }
     }
 
-    protected boolean isMusicMode() {
+    public boolean isMusicMode() {
         return getArguments() != null && getArguments().getBoolean(MusicMode.ARG_ENABLED);
     }
 

@@ -16,6 +16,7 @@ import androidx.annotation.StringRes;
 
 import androidx.preference.PreferenceManager;
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.player.music.MusicMode;
 import org.schabi.newpipe.database.subscription.SubscriptionEntity;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
@@ -65,34 +66,45 @@ public enum StreamDialogDefaultEntry {
         }
     }),
 
-    /**
-     * Enqueues the stream automatically to the current PlayerType.
-     */
-    ENQUEUE(R.string.enqueue_stream, (fragment, item) ->
-            fetchItemInfoIfSparse(fragment.requireContext(), item, singlePlayQueue ->
-                NavigationHelper.enqueueOnPlayer(fragment.getContext(), singlePlayQueue))
-    ),
+    ENQUEUE(R.string.enqueue_stream, (fragment, item) -> {
+        final Context context = fragment.requireContext();
+        final boolean music = MusicMode.forFragment(fragment);
+        fetchItemInfoIfSparse(context, item, queue ->
+                NavigationHelper.enqueueOnPlayer(context, music ? queue.withMusicMode() : queue));
+    }),
 
-    /**
-     * Enqueues the stream automatically to the current PlayerType
-     * after the currently playing stream.
-     */
     ENQUEUE_NEXT(R.string.enqueue_next_stream, (fragment, item) -> {
         final Context context = fragment.requireContext();
-        fetchItemInfoIfSparse(context, item, singlePlayQueue ->
-            NavigationHelper.enqueueNextOnPlayer(context, singlePlayQueue));
+        final boolean music = MusicMode.forFragment(fragment);
+        fetchItemInfoIfSparse(context, item, queue ->
+                NavigationHelper.enqueueNextOnPlayer(context, music ? queue.withMusicMode() : queue));
+    }),
+
+    ENQUEUE_MUSIC(R.string.queue_add_music, (fragment, item) -> {
+        final Context context = fragment.requireContext();
+        fetchItemInfoIfSparse(context, item, queue ->
+                NavigationHelper.addToOtherQueue(context, queue.withMusicMode()));
+    }),
+
+    ENQUEUE_VIDEO(R.string.queue_add_video, (fragment, item) -> {
+        final Context context = fragment.requireContext();
+        fetchItemInfoIfSparse(context, item, queue -> NavigationHelper.addToOtherQueue(context, queue));
     }),
 
     START_HERE_ON_BACKGROUND(R.string.start_here_on_background, (fragment, item) -> {
         final Context context = fragment.requireContext();
-        fetchItemInfoIfSparse(context, item, singlePlayQueue ->
-            NavigationHelper.playOnBackgroundPlayer(context, singlePlayQueue, true));
+        final boolean music = MusicMode.forFragment(fragment);
+        fetchItemInfoIfSparse(context, item, queue ->
+                NavigationHelper.playOnBackgroundPlayer(context,
+                        music ? queue.withMusicMode() : queue, true));
     }),
 
     START_HERE_ON_POPUP(R.string.start_here_on_popup, (fragment, item) -> {
         final Context context = fragment.requireContext();
-        fetchItemInfoIfSparse(context, item, singlePlayQueue ->
-            NavigationHelper.playOnPopupPlayer(context, singlePlayQueue, true));
+        final boolean music = MusicMode.forFragment(fragment);
+        fetchItemInfoIfSparse(context, item, queue ->
+                NavigationHelper.playOnPopupPlayer(context,
+                        music ? queue.withMusicMode() : queue, true));
     }),
 
     SET_AS_PLAYLIST_THUMBNAIL(R.string.set_as_playlist_thumbnail, (fragment, item) -> {

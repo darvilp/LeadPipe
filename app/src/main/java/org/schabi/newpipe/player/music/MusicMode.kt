@@ -1,9 +1,10 @@
 package org.schabi.newpipe.player.music
 
+import android.app.Activity
 import android.content.Context
-import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.ServiceList
@@ -11,10 +12,13 @@ import org.schabi.newpipe.extractor.exceptions.ParsingException
 import org.schabi.newpipe.extractor.search.filter.FilterItem
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.fragments.list.BaseListFragment
+import org.schabi.newpipe.local.playlist.LocalPlaylistFragment
 import org.schabi.newpipe.player.PlayerIntentConstants
 import org.schabi.newpipe.player.PlayerService.PlayerType
 import org.schabi.newpipe.player.helper.PlayerHolder
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
+import org.schabi.newpipe.player.playqueue.DurableQueueStore
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 import org.schabi.newpipe.util.DeviceUtils
@@ -73,23 +77,21 @@ object MusicMode {
         val queue = queueFor(track)
         val player = PlayerHolder.getInstance().player
         val active = player?.playQueue
-        when {
-            active == null || active.isEmpty ->
-                NavigationHelper.playOnBackgroundPlayer(context, queue, false)
-            active.isMusicMode && player?.playerType == PlayerType.AUDIO -> {
-                if (active.item?.url == queue.item?.url) {
-                    player.play()
-                } else {
-                    val intent = NavigationHelper.getPlayerEnqueueNextAndPlayIntent(
-                        context, DeviceUtils.getPlayerServiceClass(), queue,
-                    ).putExtra(PlayerIntentConstants.PLAYER_TYPE, PlayerType.AUDIO.ordinal)
-                    ContextCompat.startForegroundService(context, intent)
-                }
-            }
-            else -> chooseQueueAction(context, queue) {
-                NavigationHelper.playOnBackgroundPlayer(context, queue, false)
-            }
+        if (active?.isMusicMode == true && active.item?.url == queue.item?.url) {
+            player.play()
+            return
         }
+        val intent = NavigationHelper.getPlayerEnqueueNextAndPlayIntent(
+            context, DeviceUtils.getPlayerServiceClass(), queue,
+        ).putExtra(PlayerIntentConstants.PLAYER_TYPE, PlayerType.AUDIO.ordinal)
+        ContextCompat.startForegroundService(context, intent)
+    }
+
+    @JvmStatic
+    fun forFragment(fragment: Fragment): Boolean = when (fragment) {
+        is LocalPlaylistFragment -> fragment.isMusicPlaylist
+        is BaseListFragment<*, *> -> fragment.isMusicMode
+        else -> fragment.arguments?.getBoolean(ARG_ENABLED) == true
     }
 
     internal fun queueFor(songs: List<StreamInfoItem>): PlayQueue? {
@@ -111,19 +113,28 @@ object MusicMode {
                 NavigationHelper.playOnBackgroundPlayer(context, queue, false)
             }
         }
-        if (PlayerHolder.getInstance().queueSize == 0) play()
-        else chooseQueueAction(context, queue, play)
+        chooseQueueAction(context, { NavigationHelper.enqueueOnPlayer(context, queue) }, play)
     }
 
-    private fun chooseQueueAction(context: Context, queue: PlayQueue, play: () -> Unit) =
-        chooseQueueAction(context, { NavigationHelper.enqueueOnPlayer(context, queue) }, play)
-
     internal fun chooseQueueAction(context: Context, enqueue: () -> Unit, play: () -> Unit) {
+        val active = PlayerHolder.getInstance().player?.playQueue
+        if (active?.isMusicMode == true) {
+            if (active.isEmpty) play() else showQueueActions(context, enqueue, play)
+            return
+        }
+        DurableQueueStore.read(context, true) { saved ->
+            if (context is Activity && (context.isFinishing || context.isDestroyed)) return@read
+            if (saved?.selectedId == null) play() else showQueueActions(context, enqueue, play)
+        }
+    }
+
+    private fun showQueueActions(context: Context, enqueue: () -> Unit, play: () -> Unit) {
         val choices = arrayOf(
             context.getString(R.string.main_player_queue_action_add_to_end),
             context.getString(R.string.main_player_queue_action_replace),
         )
         AlertDialog.Builder(context)
+            .setTitle(R.string.music_tab)
             .setItems(choices) { _, selected ->
                 if (selected == 0) enqueue() else play()
             }
@@ -133,10 +144,7 @@ object MusicMode {
 
     @JvmStatic
     fun openQueue(context: Context) {
-        if (PlayerHolder.getInstance().isPlayQueueReady) {
-            context.startActivity(NavigationHelper.getPlayQueueActivityIntent(context))
-        } else {
-            Toast.makeText(context, R.string.music_queue_empty, Toast.LENGTH_SHORT).show()
-        }
+        context.startActivity(NavigationHelper.getPlayQueueActivityIntent(context)
+            .putExtra(ARG_ENABLED, true))
     }
 }

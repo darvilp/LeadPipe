@@ -23,6 +23,7 @@ import com.google.android.exoplayer2.C
 import com.google.android.exoplayer2.Player as PlaybackPlayer
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.navigation.NavigationView
+import com.google.android.material.tabs.TabLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -70,6 +71,7 @@ class DurableQueueRestartTest {
         "duplicate", 5000, RepeatMode.ALL.ordinal,
         listOf("original", "other", "duplicate"), null,
     )
+    private val musicFile = QueueFile(File(context.noBackupFilesDir, "music-play-queue.json"))
     private val file = QueueFile(File(context.noBackupFilesDir, "active-play-queue.json"))
 
     @Test
@@ -204,6 +206,7 @@ class DurableQueueRestartTest {
         assumeTrue(context.packageManager.getComponentEnabledSetting(carService) ==
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
         val connection = App.getApp().carConnectionState
+        val previousVideo = file.read()
         val expected = QueueSnapshot(
             listOf(item("car-playing", first), item("car-next", second)),
             "car-playing", 5000, RepeatMode.OFF.ordinal, null, null,
@@ -240,8 +243,9 @@ class DurableQueueRestartTest {
                 position
             }
             await("The last position and both car queue entries are saved") {
-                val saved = file.read() ?: return@await false
-                saved.selectedId == expected.selectedId && saved.positionMs >= disconnectPosition &&
+                val saved = musicFile.read() ?: return@await false
+                saved.musicMode && file.read() == previousVideo &&
+                    saved.selectedId == expected.selectedId && saved.positionMs >= disconnectPosition &&
                     saved.entries.map { it.uuid } == expected.entries.map { it.uuid }
             }
         } finally {
@@ -250,13 +254,14 @@ class DurableQueueRestartTest {
     }
 
     @Test
-    fun drawerRestoresTheSavedQueueWithoutStartingPlayback() {
+    fun drawerPreviewsMusicThenExplicitlyResumesIt() {
         requireProbe()
         val expected = snapshot.copy(musicMode = true)
         val writesFinished = CountDownLatch(1)
         DurableQueueStore.afterPendingWrites { writesFinished.countDown() }
         assertTrue(writesFinished.await(5, TimeUnit.SECONDS))
-        assertTrue(file.write(expected))
+        assertTrue(musicFile.write(expected))
+        DurableQueueStore.rememberPhoneQueue(context, true)
         cacheMedia()
         launchMain(launcher = false)
 
@@ -288,10 +293,10 @@ class DurableQueueRestartTest {
                 assertNull(queueScreen.player?.playQueue)
                 assertTrue(queueScreen.findViewById<View>(R.id.restore_saved_queue).performClick())
             }
-            await("The saved Music queue is attached and paused at its saved position") {
+            await("The saved Music queue resumes from its saved position") {
                 val player = queueScreen.player ?: return@await false
-                player.isPrepared && player.currentPosition == expected.positionMs &&
-                    !player.playWhenReady && player.playQueue?.isMusicMode == true &&
+                player.isPrepared && player.currentPosition >= expected.positionMs &&
+                    player.playWhenReady && player.playQueue?.isMusicMode == true &&
                     player.playQueue?.ids() == expected.entries.map { it.uuid } &&
                     player.repeatMode == RepeatMode.ALL && player.playQueue?.isShuffled == true &&
                     queueScreen.findViewById<View>(R.id.play_queue).isShown
@@ -550,6 +555,70 @@ class DurableQueueRestartTest {
             assertSame(engine, player.simpleExoPlayer)
             assertFalse(player.playWhenReady)
             assertEquals(fullscreenPosition, player.currentPosition)
+        }
+    }
+
+    @Test
+    fun previewAndEnqueuePreserveLiveVideoThenResumeBothQueues() {
+        requireProbe()
+        val music = QueueSnapshot(listOf(item("song", second), item("last", first)),
+            "song", 3500, RepeatMode.OFF.ordinal, null, null, true)
+        val video = checkNotNull(PlayQueue.restore(snapshot))
+        val player = startOfflineQueue(video, PlayerService.PlayerType.AUDIO)
+        val screen = openFullQueue(player)
+        val tabs = onMain { screen.findViewById<TabLayout>(R.id.queue_tabs) }
+        try {
+            val engine = onMain { player.simpleExoPlayer }
+            onMain {
+                player.setPlaybackParameters(1.5f, 1.1f, true)
+                DurableQueueStore.write(context, true, music, true) { assertTrue(it) }
+                tabs.getTabAt(1)!!.select()
+            }
+            await("Saved music is visible beside the active Video queue") {
+                screen.findViewById<View>(R.id.restore_saved_queue).isShown
+            }
+            onMain {
+                assertSame(video, player.playQueue)
+                assertSame(engine, player.simpleExoPlayer)
+                val incoming = music.copy(entries = listOf(item("extra", first)), selectedId = "extra")
+                NavigationHelper.quickEnqueueOnPlayer(context,
+                    checkNotNull(PlayQueue.restore(incoming)), true)
+            }
+            await("Quick enqueue refreshed the inactive list") {
+                screen.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.saved_items)
+                    .adapter?.itemCount == 3
+            }
+            onMain {
+                assertSame(engine, player.simpleExoPlayer)
+                assertFalse(player.playWhenReady)
+                assertTrue(screen.findViewById<View>(R.id.restore_saved_queue).performClick())
+            }
+            await("Music resumes with its own repeat setting and position") {
+                player.playQueue?.ids() == listOf("song", "extra", "last") && player.isPrepared &&
+                    player.currentPosition >= music.positionMs && player.playWhenReady &&
+                    player.repeatMode == RepeatMode.OFF
+            }
+            onMain {
+                player.setPlaybackParameters(1f, 1f, false)
+                tabs.getTabAt(0)!!.select()
+            }
+            await("Video can be resumed") {
+                screen.findViewById<View>(R.id.restore_saved_queue).isShown
+            }
+            onMain { assertTrue(screen.findViewById<View>(R.id.restore_saved_queue).performClick()) }
+            await("Video resumes with its original order, controls and position") {
+                player.playQueue?.ids() == snapshot.entries.map { it.uuid } &&
+                    player.currentItem?.uuid == "duplicate" && player.isPrepared &&
+                    player.currentPosition >= snapshot.positionMs && player.playWhenReady &&
+                    player.playQueue?.isShuffled == true && player.repeatMode == RepeatMode.ALL &&
+                    player.playbackSpeed == 1.5f && player.playbackPitch == 1.1f &&
+                    player.playbackSkipSilence
+            }
+        } finally {
+            onMain {
+                player.service.stopService()
+                screen.finish()
+            }
         }
     }
 

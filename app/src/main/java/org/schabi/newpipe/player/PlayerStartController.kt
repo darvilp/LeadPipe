@@ -5,10 +5,11 @@ import android.view.View
 import com.google.android.exoplayer2.C
 import org.schabi.newpipe.R
 import org.schabi.newpipe.player.helper.PlayerHelper
-import org.schabi.newpipe.player.playqueue.AllMusicPlayQueue
 import org.schabi.newpipe.player.playqueue.DurableQueueStore
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.QueueSnapshot
+import org.schabi.newpipe.player.playqueue.addSelection
+import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.SerializedCache
 
@@ -104,27 +105,42 @@ class PlayerStartController(private val player: Player) {
         val newQueue = SerializedCache.getInstance().take(queueCache, PlayQueue::class.java)
             ?: return
 
+        val enqueue = intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE, false)
+            || intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_NEXT, false)
         val restoring = intent.getBooleanExtra(PlayerIntentConstants.RESTORE_DURABLE_QUEUE, false)
-        if (restoring) {
-            if (DurableQueueStore.isLauncherRestoreCurrent(
-                    intent.getLongExtra(PlayerIntentConstants.QUEUE_RESTORE_GENERATION, -1)
-                ) && player.playQueue == null && !startingFromHistory && !waitingForSavedQueue
-            ) {
-                startQueue(intent, newQueue)
+        if (player.service is PlayerServiceForAuto && !newQueue.isMusicMode) {
+            if (restoring) return
+            if (enqueue) {
+                enqueueSaved(intent, newQueue)
+                return
             }
+            newQueue.withMusicMode()
+        }
+        if (restoring) {
+            val generation = intent.getLongExtra(PlayerIntentConstants.QUEUE_RESTORE_GENERATION, -1)
+            val explicit = intent.getBooleanExtra(PlayerIntentConstants.PLAY_WHEN_READY, false)
+            if (!DurableQueueStore.isLauncherRestoreCurrent(generation) ||
+                (player.service is PlayerServiceForAuto) != DeviceUtils.isUsingFromAndroidAuto()
+            ) return
+            // A launcher restore must never interrupt playback. A user's Resume can switch
+            // queues, including when a previous Play request is still looking up history.
+            if (!explicit && (player.playQueue != null || startingFromHistory || waitingForSavedQueue)) return
+            if (player.playQueue?.isMusicMode == newQueue.isMusicMode) return
+            if (explicit) discardPendingRequests()
+            startQueue(intent, newQueue)
             return
         }
         DurableQueueStore.cancelLauncherRestore()
-        val enqueue = intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE, false)
-            || intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_NEXT, false)
-        if (enqueue && (player.playQueue == null || startingFromHistory)) {
+        if (intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_NEXT_AND_PLAY, false) &&
+            player.playQueue?.isMusicMode != newQueue.isMusicMode
+        ) {
+            playInSavedQueue(intent, newQueue)
+            return
+        }
+        if (enqueue && (player.playQueue == null || startingFromHistory || waitingForSavedQueue)) {
             pendingEnqueues.addLast(intent to newQueue)
             if (!startingFromHistory && !waitingForSavedQueue) {
-                waitingForSavedQueue = true
-                val generation = requestGeneration
-                DurableQueueStore.read(player.context.applicationContext) { snapshot ->
-                    if (requestGeneration != generation) return@read
-                    waitingForSavedQueue = false
+                readDestination(newQueue.isMusicMode) { snapshot ->
                     if (snapshot != null && player.playQueue == null) {
                         restoreSavedQueue(snapshot)
                     }
@@ -135,6 +151,49 @@ class PlayerStartController(private val player: Player) {
         }
         if (!enqueue) discardPendingRequests()
         startQueue(intent, newQueue)
+    }
+
+    private fun readDestination(music: Boolean, ready: (QueueSnapshot?) -> Unit) {
+        waitingForSavedQueue = true
+        val generation = requestGeneration
+        val revision = DurableQueueStore.revision(music)
+        DurableQueueStore.read(player.context, music) { snapshot ->
+            if (generation != requestGeneration) return@read
+            // An edit in the preview may have overtaken this read.
+            if (revision != DurableQueueStore.revision(music)) {
+                readDestination(music, ready)
+                return@read
+            }
+            waitingForSavedQueue = false
+            ready(snapshot)
+        }
+    }
+
+    private fun enqueueSaved(intent: Intent, incoming: PlayQueue) {
+        DurableQueueStore.enqueue(player.context, incoming,
+            intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_NEXT, false),
+            intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_IN_ORDER, false))
+    }
+
+    // A single explicit selection can interrupt the other queue. Keep the rest of the
+    // destination in order just as if it had already been open.
+    private fun playInSavedQueue(intent: Intent, incoming: PlayQueue) {
+        val item = incoming.item ?: return
+        discardPendingRequests()
+        readDestination(incoming.isMusicMode) { snapshot ->
+            val target = snapshot?.let(PlayQueue::restore)
+            intent.removeExtra(PlayerIntentConstants.ENQUEUE_NEXT_AND_PLAY)
+            if (target != null) {
+                if (target.item?.url != item.url || target.item?.serviceId != item.serviceId) {
+                    target.insertNextAndSelect(item)
+                    target.setRecovery(target.index, incoming.getRecoveryPosition(item))
+                }
+                intent.putExtra(PlayerIntentConstants.REPEAT_MODE, snapshot.repeatMode)
+                    .putExtra(PlayerIntentConstants.RESTORE_DURABLE_QUEUE, true)
+            }
+            startQueue(intent, target ?: incoming)
+            drainEnqueues()
+        }
     }
 
     private fun restoreSavedQueue(snapshot: QueueSnapshot) {
@@ -185,20 +244,15 @@ class PlayerStartController(private val player: Player) {
         // pages, which must travel with the visible entries into the destination queue.
         val append = intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE, false)
         if (playQueue != null && (inOrder || next || append)) {
-            when {
-                newQueue is AllMusicPlayQueue -> newQueue.enqueueInto(playQueue, next, inOrder)
-                inOrder || (next && playQueue.hasMusicNext()) ->
-                    playQueue.enqueueInOrder(newQueue.streams, next)
-                next -> {
-                    val currentIndex = playQueue.index
-                    playQueue.append(newQueue.streams)
-                    playQueue.move(playQueue.size() - 1, currentIndex + 1)
-                }
-                else -> playQueue.append(newQueue.streams)
+            if (playQueue.isMusicMode == newQueue.isMusicMode) {
+                playQueue.addSelection(newQueue, next, inOrder)
+            } else {
+                enqueueSaved(intent, newQueue)
             }
             return
         }
 
+        val switchingQueues = playQueue != null && playQueue.isMusicMode != newQueue.isMusicMode
         val oldPlayerType = player.playerType
         player.setPlayerType(PlayerHelper.retrievePlayerTypeFromIntent(intent))
 
@@ -218,27 +272,24 @@ class PlayerStartController(private val player: Player) {
         }
         player.trackSelector.setParameters(parametersBuilder)
 
-        val savedParameters = PlayerHelper.retrievePlaybackParametersFromPrefs(player)
+        val savedParameters = PlayerHelper.retrievePlaybackParametersFromPrefs(player, newQueue.isMusicMode)
         val playbackSpeed = savedParameters.speed
         val playbackPitch = savedParameters.pitch
-        val playbackSkipSilence = player.prefs.getBoolean(
-            player.context.getString(R.string.playback_skip_silence_key),
-            player.playbackSkipSilence,
-        )
+        val playbackSkipSilence = PlayerHelper.retrieveSkipSilence(player, newQueue.isMusicMode)
 
         val samePlayQueue = playQueue != null && playQueue.isMusicMode == newQueue.isMusicMode
             && playQueue == newQueue
         val repeatMode = RepeatShuffleController.fromExoPlayerRepeatMode(
             intent.getIntExtra(
                 PlayerIntentConstants.REPEAT_MODE,
-                RepeatShuffleController.toExoPlayerRepeatMode(player.repeatMode),
+                if (switchingQueues) 0 else RepeatShuffleController.toExoPlayerRepeatMode(player.repeatMode),
             )
         )
         val playWhenReady = intent.getBooleanExtra(
             PlayerIntentConstants.PLAY_WHEN_READY, true
         )
         val isMuted = intent.getBooleanExtra(
-            PlayerIntentConstants.IS_MUTED, player.isMuted()
+            PlayerIntentConstants.IS_MUTED, !switchingQueues && player.isMuted()
         )
 
         /*
@@ -319,7 +370,7 @@ class PlayerStartController(private val player: Player) {
             )
         }
 
-        if (!restoring && oldPlayerType != player.playerType && player.playQueue != null) {
+        if (!restoring && !switchingQueues && oldPlayerType != player.playerType && player.playQueue != null) {
             player.setRecovery()
             player.reloadPlayQueueManager()
         }
@@ -362,6 +413,9 @@ class PlayerStartController(private val player: Player) {
         restoring: Boolean = false,
     ) {
         PlaybackStartupTrace.mark(player.startupTraceId, "player_init_started")
+        if (player.playQueue?.isMusicMode != queue.isMusicMode) {
+            player.queueCheckpoint.save()
+        }
         player.destroyPlayer()
         player.initPlayer(playOnReady)
 

@@ -30,6 +30,7 @@ import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager
+import org.schabi.newpipe.player.playqueue.DurableQueueStore
 import org.schabi.newpipe.player.music.MusicMode
 import org.schabi.newpipe.player.music.MusicPlaylists
 import org.schabi.newpipe.player.music.MusicRecommendations
@@ -47,6 +48,7 @@ class MediaBrowserImpl @JvmOverloads constructor(
     private val context: Context,
     notifyChildrenChanged: Consumer<String>, // parentId
     private val database: AppDatabase = NewPipeDatabase.getInstance(context),
+    private val savedMusic: Single<Boolean> = DurableQueueStore.hasMusic(context),
 ) {
     private val playlists = MusicPlaylists.observe(context, database).replay(1).refCount()
     private val disposables = CompositeDisposable()
@@ -55,6 +57,11 @@ class MediaBrowserImpl @JvmOverloads constructor(
 
     init {
         // this will listen to changes in the bookmarks until this MediaBrowserImpl is dispose()d
+        disposables.add(DurableQueueStore.changes().filter { it }.subscribe {
+            notifyChildrenChanged.accept(ID_ROOT)
+            notifyChildrenChanged.accept(ID_SUGGESTED)
+            notifyChildrenChanged.accept(ID_MUSIC)
+        })
         var hadPins = false
         disposables.add(
             playlists.subscribe({
@@ -119,13 +126,13 @@ class MediaBrowserImpl @JvmOverloads constructor(
             val path = ArrayList(parentIdUri.pathSegments)
 
             if (path.isEmpty() || parentId == ID_SUGGESTED) {
-                return playlists.firstOrError().map { lists ->
+                return playlists.firstOrError().zipWith(savedMusic) { lists, saved ->
                     val pins = lists.playablePins
-                    if (parentId == ID_SUGGESTED && pins.isNotEmpty()) {
-                        return@map musicItems(pins)
+                    if (parentId == ID_SUGGESTED && (saved || pins.isNotEmpty())) {
+                        return@zipWith musicItems(pins, saved)
                     }
                     buildList {
-                        if (pins.isNotEmpty()) {
+                        if (saved || pins.isNotEmpty()) {
                             add(createMenuItem(ID_MUSIC, context.getString(R.string.music_tab),
                                 R.drawable.ic_music_note))
                         }
@@ -140,7 +147,9 @@ class MediaBrowserImpl @JvmOverloads constructor(
             when (/*val uriType = */path.removeAt(0)) {
                 ID_MUSIC -> {
                     if (path.isNotEmpty()) throw parseError(parentId)
-                    return playlists.firstOrError().map { musicItems(it.playablePins) }
+                    return playlists.firstOrError().zipWith(savedMusic) { lists, saved ->
+                        musicItems(lists.playablePins, saved)
+                    }
                 }
                 ID_BOOKMARKS -> {
                     if (path.isEmpty()) {
@@ -170,7 +179,11 @@ class MediaBrowserImpl @JvmOverloads constructor(
         }
     }
 
-    private fun musicItems(pins: List<PlaylistLocalItem>) = buildList {
+    private fun musicItems(pins: List<PlaylistLocalItem>, saved: Boolean) = buildList {
+        if (saved) {
+            add(createMenuItem(ID_RESUME_MUSIC, context.getString(R.string.queue_resume_music),
+                R.drawable.ic_play_arrow, playable = true))
+        }
         if (pins.size > 1) {
             add(createMenuItem(ID_ALL_MUSIC, context.getString(R.string.all_music),
                 R.drawable.ic_play_arrow, playable = true))

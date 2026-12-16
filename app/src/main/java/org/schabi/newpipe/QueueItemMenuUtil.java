@@ -15,6 +15,7 @@ import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.download.DownloadDialog;
 import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem;
+import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.SparseItemUtil;
 
@@ -29,6 +30,7 @@ public final class QueueItemMenuUtil {
                                      final boolean hideDetails,
                                      @Nullable final FragmentManager fragmentManager,
                                      final Context context,
+                                     final boolean music,
                                      final Runnable onRemove,
                                      @Nullable final Runnable onMoveToPlayNext) {
         final ContextThemeWrapper themeWrapper =
@@ -37,6 +39,12 @@ public final class QueueItemMenuUtil {
         final PopupMenu popupMenu = new PopupMenu(themeWrapper, view);
         popupMenu.inflate(R.menu.menu_play_queue_item);
         popupMenu.setForceShowIcon(true);
+        popupMenu.getMenu().add(music ? R.string.queue_add_video : R.string.queue_add_music)
+                .setIcon(music ? R.drawable.ic_tv : R.drawable.ic_music_note)
+                .setOnMenuItemClickListener(action -> {
+                    NavigationHelper.addToOtherQueue(context, new SinglePlayQueue(item, !music));
+                    return true;
+                });
         popupMenu.getMenu().findItem(R.id.menu_item_move_to_play_next)
                 .setVisible(onMoveToPlayNext != null);
 

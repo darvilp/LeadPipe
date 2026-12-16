@@ -21,6 +21,7 @@ import androidx.fragment.app.FragmentTransaction;
 
 import com.jakewharton.processphoenix.ProcessPhoenix;
 
+import org.schabi.newpipe.App;
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
@@ -61,6 +62,7 @@ import org.schabi.newpipe.player.helper.MainPlayerQueueBrowsingPolicy.Relation;
 import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.player.helper.PlayerHolder;
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem;
+import org.schabi.newpipe.player.playqueue.DurableQueueStore;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.settings.SettingsActivity;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
@@ -274,14 +276,39 @@ public final class NavigationHelper {
     private static void startEnqueue(final Context context, final PlayQueue queue,
                                      final boolean next, final PlayerType startingType,
                                      final boolean inOrder) {
-        Toast.makeText(context, next ? R.string.enqueued_next : R.string.enqueued,
-                Toast.LENGTH_SHORT).show();
+        showEnqueueDestination(context, queue, next);
+        // A Video edit while projected must never wake an idle car session.
+        if (DeviceUtils.isUsingFromAndroidAuto() && !queue.isMusicMode()) {
+            DurableQueueStore.enqueue(context, queue, next, inOrder);
+            return;
+        }
         final Class<?> service = DeviceUtils.getPlayerServiceClass();
         final Intent intent = next ? getPlayerEnqueueNextIntent(context, service, queue)
                 : getPlayerEnqueueIntent(context, service, queue);
         intent.putExtra(PlayerIntentConstants.PLAYER_TYPE, startingType.ordinal());
         intent.putExtra(PlayerIntentConstants.ENQUEUE_IN_ORDER, inOrder);
         ContextCompat.startForegroundService(context, intent);
+    }
+
+    /** An explicit copy can also be made from a saved preview with no player running. */
+    public static void addToOtherQueue(final Context context, final PlayQueue queue) {
+        final Player active = App.getApp().getCarConnectionState()
+                .getActivePlayer();
+        if (active == null || active.getPlayQueue() == null) {
+            showEnqueueDestination(context, queue, false);
+            DurableQueueStore.enqueue(context, queue, false, false);
+        } else {
+            enqueueOnPlayer(context, queue);
+        }
+    }
+
+    private static void showEnqueueDestination(final Context context, final PlayQueue queue,
+                                               final boolean next) {
+        final String target = context.getString(queue.isMusicMode()
+                ? R.string.music_tab : R.string.video);
+        Toast.makeText(context, context.getString(next
+                ? R.string.queue_added_next : R.string.queue_added, target),
+                Toast.LENGTH_SHORT).show();
     }
 
     /**

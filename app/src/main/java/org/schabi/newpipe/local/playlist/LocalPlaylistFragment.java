@@ -113,6 +113,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private boolean isRemovingDuplicateStreams = false;
     private boolean autoBackgroundPlaying = false;
     private boolean musicPlaylist;
+
+    public boolean isMusicPlaylist() {
+        return musicPlaylist;
+    }
     private boolean randomBackgroundPlaying = false;
 
     private boolean isShowingAsTab = false;
@@ -1169,7 +1173,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 break;
             case "enqueue":
                 final SinglePlayQueue queue = new SinglePlayQueue(item.toStreamInfoItem());
-                NavigationHelper.enqueueOnPlayer(requireContext(), queue);
+                NavigationHelper.enqueueOnPlayer(requireContext(),
+                        musicPlaylist ? queue.withMusicMode() : queue);
                 if (itemListAdapter != null) {
                     itemListAdapter.notifyItemChanged(viewHolder.getBindingAdapterPosition());
                 }

@@ -107,6 +107,11 @@ public class RelatedItemsFragment extends BaseListInfoFragment<InfoItem, Related
         infoListAdapter.setMusicQueue(musicArtist() != null);
     }
 
+    @Override
+    public boolean isMusicMode() {
+        return musicArtist() != null;
+    }
+
     @Nullable
     private String musicArtist() {
         return getArguments() == null ? null : getArguments().getString(MUSIC_ARTIST);

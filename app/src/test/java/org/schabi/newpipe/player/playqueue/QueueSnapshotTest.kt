@@ -36,6 +36,32 @@ class QueueSnapshotTest {
     }
 
     @Test
+    fun copyingBetweenQueuesCreatesFreshSlotsAndKeepsTheirIndependentOrder() {
+        fun item(id: String) = PlayerMediaItem.Builder().uuid(id)
+            .url("https://example.org/$id").streamType(StreamType.VIDEO_STREAM).build()
+        val video = QueueSnapshot(listOf(item("v"), item("later")), "v", 9800, 1,
+            listOf("later", "v"), null)
+        val music = QueueSnapshot(listOf(item("song"), item("suggestion")), "song", 4100, 2,
+            null, "suggestion", true)
+        val source = checkNotNull(PlayQueue.restore(video))
+        val target = checkNotNull(PlayQueue.restore(music))
+        val firstCopy = SinglePlayQueue(checkNotNull(source.item), true)
+        val secondCopy = SinglePlayQueue(checkNotNull(source.item), true)
+        target.addSelection(firstCopy, next = false, ordered = false)
+        target.addSelection(secondCopy, next = true, ordered = false)
+        val updated = checkNotNull(QueueSnapshot.decode(target.snapshot(4100, 2).encode()))
+        assertEquals(listOf("song", secondCopy.item!!.uuid, firstCopy.item!!.uuid),
+            updated.entries.map { it.uuid })
+        assertEquals(3, (updated.entries.drop(1).map { it.uuid } + "v").distinct().size)
+        assertEquals(listOf(source.item!!.url, source.item!!.url), updated.entries.drop(1).map { it.url })
+        assertNull(updated.automaticTailId)
+        assertTrue(updated.musicMode)
+        assertEquals("song", updated.selectedId)
+        assertEquals(4100L, updated.positionMs)
+        assertEquals(video, source.snapshot(source.getRecoveryPosition(0), 1))
+    }
+
+    @Test
     fun rejectsInvalidSnapshotsAndReadsAClearMarker() {
         assertNull(QueueSnapshot.decode("{"))
         assertNull(QueueSnapshot.decode("""{"version":2,"entries":[]}"""))

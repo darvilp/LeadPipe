@@ -747,6 +747,9 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
 
     /** The queue to play: the current queue, or the current stream alone if there is none. */
     private fun playQueueForIntent(): PlayQueue? {
+        // Opening the current song in Main, Popup or Background keeps its entire queue.
+        val current = player?.playQueue
+        if (pendingPlaybackQueue == null && current?.item?.let(::displays) == true) return current
         val queue = pendingPlaybackQueue ?: vm.playQueue
         if (queue != null && !queue.isEmpty) {
             return queue
@@ -828,6 +831,12 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
     private fun handleMainPlayerPlayFromDetails() {
         val info = vm.currentInfo ?: return
         val queue = player?.playQueue
+        if (queue?.isMusicMode == true && pendingPlaybackQueue == null &&
+            queue.item?.let(::displays) != true
+        ) {
+            playDisplayedVideoNextInQueue(info)
+            return
+        }
         if (!MainPlayerQueueActionPolicy.shouldShowDialog(
                 mainPlayerRelationFor(info.serviceId, info.originalUrl),
                 player?.isStopped != false, queue?.size() ?: 0)) {
