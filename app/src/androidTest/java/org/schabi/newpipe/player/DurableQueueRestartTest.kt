@@ -572,7 +572,19 @@ class DurableQueueRestartTest {
         try {
             val engine = onMain { player.simpleExoPlayer }
             onMain {
+                // The offline helper may reload the source after its first seek. Repeat is
+                // player state and is not part of the PlayQueue passed through the intent.
+                player.setRepeatMode(RepeatMode.ALL)
                 player.setPlaybackParameters(1.5f, 1.1f, true)
+                player.seekTo(snapshot.positionMs)
+            }
+            await("Video is paused at the requested position before switching queues") {
+                player.isPrepared && engine.playbackState == PlaybackPlayer.STATE_READY &&
+                    !player.playWhenReady && player.currentPosition == snapshot.positionMs
+            }
+            onMain {
+                assertEquals(RepeatMode.ALL, player.repeatMode)
+                assertTrue(video.isShuffled)
                 DurableQueueStore.write(context, true, music, true) { assertTrue(it) }
                 tabs.getTabAt(1)!!.select()
             }
@@ -602,6 +614,14 @@ class DurableQueueRestartTest {
                     player.currentPosition >= music.positionMs && player.playWhenReady &&
                     player.repeatMode == RepeatMode.OFF
             }
+            // Verify the actual checkpoint so elapsed playback cannot mask a restart at zero.
+            val saved = CountDownLatch(1)
+            DurableQueueStore.afterPendingWrites { saved.countDown() }
+            assertTrue(saved.await(5, TimeUnit.SECONDS))
+            val savedVideo = checkNotNull(file.read())
+            assertEquals(snapshot.selectedId, savedVideo.selectedId)
+            assertEquals(snapshot.positionMs, savedVideo.positionMs)
+            assertEquals(snapshot.repeatMode, savedVideo.repeatMode)
             onMain {
                 player.setPlaybackParameters(1f, 1f, false)
                 tabs.getTabAt(0)!!.select()
@@ -610,13 +630,18 @@ class DurableQueueRestartTest {
                 screen.findViewById<View>(R.id.restore_saved_queue).isShown
             }
             onMain { assertTrue(screen.findViewById<View>(R.id.restore_saved_queue).performClick()) }
-            await("Video resumes with its original order, controls and position") {
-                player.playQueue?.ids() == snapshot.entries.map { it.uuid } &&
-                    player.currentItem?.uuid == "duplicate" && player.isPrepared &&
-                    player.currentPosition >= snapshot.positionMs && player.playWhenReady &&
-                    player.playQueue?.isShuffled == true && player.repeatMode == RepeatMode.ALL &&
-                    player.playbackSpeed == 1.5f && player.playbackPitch == 1.1f &&
-                    player.playbackSkipSilence
+            await("Video resumes on its selected entry") {
+                player.currentItem?.uuid == snapshot.selectedId && player.isPrepared &&
+                    player.playWhenReady && player.simpleExoPlayer.playbackState == PlaybackPlayer.STATE_READY
+            }
+            onMain {
+                assertEquals(snapshot.entries.map { it.uuid }, player.playQueue?.ids())
+                assertTrue("Video position was lost", player.currentPosition >= snapshot.positionMs)
+                assertTrue(player.playQueue?.isShuffled == true)
+                assertEquals(RepeatMode.ALL, player.repeatMode)
+                assertEquals(1.5f, player.playbackSpeed, 0f)
+                assertEquals(1.1f, player.playbackPitch, 0f)
+                assertTrue(player.playbackSkipSilence)
             }
         } finally {
             onMain {
