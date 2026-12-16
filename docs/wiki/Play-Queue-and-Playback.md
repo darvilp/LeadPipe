@@ -17,7 +17,7 @@ Open **Play queue** from the mini-player to see what’s playing and what comes 
 
 ## Video and Music queues
 
-**Test builds 5.6.2.65 and 5.6.2.66** give you two saved queues. In **5.6.2.63 and .64**, the single queue has a [Music mode setting](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#tell-which-queue-you-are-using). When you upgrade, that setting determines which tab gets your saved queue.
+LeadPipe saves **Video** and **Music** separately. When you upgrade from a version with one queue, its [Music mode setting](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#tell-which-queue-you-are-using) determines which tab gets the saved queue.
 
 You can leave a video partway through, listen to music in the car and pick up the video later.
 
@@ -34,7 +34,7 @@ Regular browsing adds to **Video**. Music search, artist albums, music-tagged pl
 ## Add items without leaving your screen
 
 - Tap the small enqueue button on a video, album, or playlist row to append it. Press and hold to put it immediately after the playing item. A finite album or playlist is inserted as one batch in its listed order. For an endless Mix, quick enqueue takes the first page.
-- In **5.6.2.63 and .64**, Quick Enqueue from regular browsing starts playback in the mini-player if the queue is empty. Quick enqueue on a saved playlist starts a new queue in that playlist’s mode. Appending keeps the active queue’s mode. To start audio-first playback from Music search, tap the song itself.
+- Quick Enqueue adds tracks to their [destination queue](#choose-where-a-track-goes) even if you’re listening to the other one. To start background playback from Music search, tap the song itself.
 - The usual **Enqueue** actions are also available in row menus. You can long-press **Background**, **Popup**, or a playback button in a list header to append while keeping your current player mode.
 
 ## Browse, switch players, or open details
@@ -72,7 +72,7 @@ Reopen LeadPipe after a restart to restore the saved queue paused at its saved p
 
 Open **Play queue** from the navigation drawer or choose **Open full queue** in the player’s queue panel.
 
-- Tap **×** on the mini-player to stop. In **5.6.2.63 and .64**, choose **Restore saved queue** in the full queue to bring it back paused. In **.65 and .66**, choose the [queue tab](#video-and-music-queues) and tap its **Resume** button to play.
+- Tap **×** on the mini-player to stop. Open the [queue tab](#video-and-music-queues) and tap **Resume Video** or **Resume Music** to play again.
 - Hold **×** and confirm **Stop and clear queue** to discard the saved queue too. Cancel to keep listening.
 
 ## Read the time displays

@@ -1,32 +1,33 @@
-You can play LeadPipe in Android Auto without adding a Music tab on your phone. Check **About** for your version. The public release is [5.6.2.63](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.63). The separate car audio setting first appeared in test build 5.6.2.64.
+Android Auto uses LeadPipe’s [Music queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues). You can use it without adding the Music tab on your phone.
 
 ## Connect and play
 
 1. While parked, open **Settings → Advanced** in LeadPipe on the phone. Turn **Disable Android Auto** off. On Android 12 and earlier it defaults to on.
 2. If you changed that switch, restart LeadPipe and reconnect the phone to the car.
-3. Select **LeadPipe** as the media app in Android Auto. Open **Playlists** and choose a list, then a track. You can also start from **History**.
+3. Select **LeadPipe** on the car display. Choose **Music → Resume Music** if you have a saved queue. You can also open **Playlists** or **History** and select a track.
 
 Disconnecting Android Auto stops the car session and saves your place. Playback should stay paused on the phone.
 
 ## Audio focus and media buttons
 
-Audio focus lets Android coordinate media apps. When LeadPipe requests it, Spotify or another app may pause. You can keep **Require audio focus** off for phone playback and still request focus in the car on builds with the separate switch.
+LeadPipe asks Android for media focus before starting or resuming audio when focus is enabled. This can help when playback advances silently on wireless Android Auto. Spotify or another media app may pause.
 
-| Version in **About** | What to expect under **Settings → Advanced** |
-| --- | --- |
-| **5.6.2.63** | **Require audio focus** applies to both phone and car. There is no separate car switch. |
-| **5.6.2.64–5.6.2.65** test builds | **Audio focus in Android Auto** defaults to off. Turn it on to request focus only in Android Auto when general focus is off. |
-| **5.6.2.66** test build | The car switch still defaults to off. With focus enabled, LeadPipe requests it before starting or resuming audio. |
-| **In development after 5.6.2.66** | The car switch starts **on** unless a value is already saved. If you used .64–.66, check the switch once. Those builds may have saved **off** even if you never touched it. |
+To request focus only in the car, open **Settings → Advanced** and turn **Require audio focus** off. Leave **Audio focus in Android Auto** on. You’ll see the car switch when Android Auto is enabled and general audio focus is off.
 
-The car switch appears only when Android Auto is enabled and **Require audio focus** is off. With general focus on, LeadPipe already requests focus for the phone and car. With both switches off, another app can keep playing. A Bluetooth-only connection uses the phone setting.
+| Settings | Phone and Bluetooth only | Android Auto |
+| --- | --- | --- |
+| **Require audio focus** on | Requests focus | Requests focus |
+| **Require audio focus** off, **Audio focus in Android Auto** on | Skips focus | Requests focus |
+| Both off | Skips focus | Skips focus |
+
+**Upgrading to 5.6.2.67** keeps your phone setting. The car switch defaults to on unless a value is already saved. Test builds .64–.66 may have saved **off** even if you never touched it. Check the switch once if you used those builds.
 
 **Resume playing** controls whether to continue after a temporary interruption, such as a call. After a brief volume reduction, LeadPipe restores the previous level and respects an intentional mute. The car still controls which media source is selected.
 
 ### If the timer moves but you hear nothing
 
 1. While parked, pause LeadPipe. On the phone, open **Settings → Advanced**.
-2. If you use a build with the car switch and keep **Require audio focus** off, turn **Audio focus in Android Auto** on. You can leave the phone setting alone.
+2. If **Require audio focus** is off, turn **Audio focus in Android Auto** on. If general focus is on, the car is already covered.
 3. Select **LeadPipe** on the car display and press **Play** again. Changing the focus switch requires no reconnect. If Android declines the focus request, playback stays paused. Try **Play** after the interruption ends.
 4. If playback advances silently, select **Android Auto** directly as the car’s audio source if available. Check which media app is shown before using a steering-wheel button. Cycling through sources can bring up another app.
 
@@ -38,7 +39,7 @@ When you [report a problem](https://github.com/darvilp/LeadPipe/issues), include
 
 | In the car | What to expect |
 | --- | --- |
-| **Music** | Appears first when you have a playable pin. Tap a playlist to start at its first track. In .65 and .66 a saved Music queue also makes this menu available. |
+| **Music** | Appears first when you have a saved Music queue or a playable pin. Tap a playlist to start at its first track. |
 | **Playlists** | Browse individual tracks. Pinned lists come first and other saved lists remain available. |
 | **Search** | Browse YouTube Music song results while playback continues. A direct request to play a search starts the first matching song. |
 
@@ -46,7 +47,7 @@ If a playlist changed, reopen it. LeadPipe follows the selected track after a re
 
 ### Resume Music
 
-In **5.6.2.65 and 5.6.2.66**, Android Auto uses the [Music queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues). Choose **Music → Resume Music** to pick up where you left off. It appears first when a saved Music queue exists, even without pins. Connecting alone leaves playback stopped. Disconnect before resuming **Video** on the phone.
+Choose **Music → Resume Music** to pick up where you left off. It appears first when a saved Music queue exists, even without pins. Connecting alone leaves playback stopped. Disconnect before resuming **Video** on the phone.
 
 ## All Music
 
