@@ -563,8 +563,10 @@ class DurableQueueRestartTest {
         requireProbe()
         val music = QueueSnapshot(listOf(item("song", second), item("last", first)),
             "song", 3500, RepeatMode.OFF.ordinal, null, null, true)
-        val video = checkNotNull(PlayQueue.restore(snapshot))
-        val player = startOfflineQueue(video, PlayerService.PlayerType.AUDIO)
+        val player = startOfflineQueue(checkNotNull(PlayQueue.restore(snapshot)),
+            PlayerService.PlayerType.AUDIO)
+        // The service receives a serialized copy. Track that instance through the preview.
+        val video = onMain { checkNotNull(player.playQueue) }
         val screen = openFullQueue(player)
         val tabs = onMain { screen.findViewById<TabLayout>(R.id.queue_tabs) }
         try {
@@ -589,6 +591,8 @@ class DurableQueueRestartTest {
                     .adapter?.itemCount == 3
             }
             onMain {
+                assertSame(video, player.playQueue)
+                assertEquals(snapshot.entries.map { it.uuid }, video.ids())
                 assertSame(engine, player.simpleExoPlayer)
                 assertFalse(player.playWhenReady)
                 assertTrue(screen.findViewById<View>(R.id.restore_saved_queue).performClick())
