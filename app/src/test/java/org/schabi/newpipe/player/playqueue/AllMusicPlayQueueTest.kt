@@ -18,6 +18,7 @@ import org.junit.Test
 import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
+import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
 import org.schabi.newpipe.player.playqueue.MusicCursor.Local
 import org.schabi.newpipe.player.playqueue.MusicCursor.Remote
 import java.io.IOException
@@ -44,6 +45,26 @@ class AllMusicPlayQueueTest {
         service, "https://$host.youtube.com/watch?v=${id.toString().padStart(11, 'A')}",
         "Song $id", StreamType.AUDIO_STREAM,
     )
+
+    @Test
+    fun savedArtistRadioRefillsFromBufferedTracksAndStopsAtTheArtistBoundary() {
+        val tracks = (1L..3L).map { PlayerMediaItem.forStreamInfoItem(song(it)) }
+        val pages = ArtistPages(catalogue = { cursor, _ ->
+            Single.just(cursor.copy(cards = listOf(ArtistCard(tracks = tracks))))
+        })
+        val first = pages.start(listOf("Cartoons"), ArtistOrder.RADIO).blockingGet()
+        val queue = checkNotNull(AllMusicPlayQueue.start(first, false))
+        val saved = checkNotNull(QueueSnapshot.decode(queue.snapshot(4321, 0).encode()))
+        val restored = checkNotNull(PlayQueue.restore(saved))
+        assertTrue(restored.hasPendingMusic())
+        restored.refillIfNeeded()
+        restored.refillIfNeeded()
+        assertEquals(tracks.map { it.title }, restored.titles())
+        assertTrue(restored.isComplete)
+        assertTrue(restored.hasArtistTail())
+        restored.append(listOf(PlayerMediaItem.forStreamInfoItem(song(4))))
+        assertFalse(restored.hasArtistTail())
+    }
 
     @Test
     fun orderedPlaybackLoadsOnePageAndRefillsAtEightRemainingWithoutRepeatingRemovedSongs() {

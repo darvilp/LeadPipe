@@ -1,12 +1,16 @@
 package org.schabi.newpipe.database;
 
 import static org.schabi.newpipe.database.Migrations.DB_VER_6;
-import static org.schabi.newpipe.database.Migrations.DB_VER_903;
+import static org.schabi.newpipe.database.Migrations.DB_VER_904;
 
 import androidx.room.Database;
 import androidx.room.RoomDatabase;
 import androidx.room.TypeConverters;
 
+import org.schabi.newpipe.database.artist.Artist;
+import org.schabi.newpipe.database.artist.ArtistDao;
+import org.schabi.newpipe.database.artist.ArtistGroup;
+import org.schabi.newpipe.database.artist.ArtistMember;
 import org.schabi.newpipe.database.feed.dao.FeedDAO;
 import org.schabi.newpipe.database.feed.dao.FeedGroupDAO;
 import org.schabi.newpipe.database.feed.model.FeedEntity;
@@ -39,12 +43,15 @@ import org.schabi.newpipe.database.subscription.SubscriptionEntity;
                 StreamEntity.class, StreamHistoryEntity.class, StreamStateEntity.class,
                 PlaylistEntity.class, PlaylistStreamEntity.class, PlaylistRemoteEntity.class,
                 FeedEntity.class, FeedGroupEntity.class, FeedGroupSubscriptionEntity.class,
-                FeedLastUpdatedEntity.class, PluginServiceEntity.class
+                FeedLastUpdatedEntity.class, PluginServiceEntity.class,
+                Artist.class, ArtistGroup.class, ArtistMember.class
         },
-        version = DB_VER_903
+        version = DB_VER_904
 )
 public abstract class AppDatabase extends RoomDatabase {
     public static final String DATABASE_NAME = "newpipe.db";
+
+    public abstract ArtistDao artistDao();
 
     public abstract SearchHistoryDAO searchHistoryDAO();
 

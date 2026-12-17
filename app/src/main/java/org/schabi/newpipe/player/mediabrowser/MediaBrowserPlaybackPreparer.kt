@@ -25,6 +25,9 @@ import org.schabi.newpipe.player.playqueue.DurableQueueStore
 import org.schabi.newpipe.player.music.AllMusic
 import org.schabi.newpipe.player.music.MusicMode
 import org.schabi.newpipe.player.music.MusicRecommendations
+import org.schabi.newpipe.player.playqueue.AllMusicPlayQueue
+import org.schabi.newpipe.player.playqueue.ArtistOrder
+import org.schabi.newpipe.player.playqueue.ArtistPages
 import org.schabi.newpipe.player.playqueue.ChannelPlayQueue
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue
@@ -190,6 +193,17 @@ class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
     // Parsing and service lookup can both fail before an extractor returns its Single.
     private fun extractPlayQueueFromMediaId(mediaId: String): Single<PlayQueue> =
         Single.defer {
+            if (mediaId.startsWith(ID_ARTISTS)) {
+                val id = mediaId.removePrefix(ID_ARTISTS).toLongOrNull() ?: throw parseError(mediaId)
+                return@defer database.artistDao().observe().firstOrError().flatMap { library ->
+                    if (id != 0L && library.groups.none { it.id == id && it.pinned }) throw parseError(mediaId)
+                    val artists = library.selection(id.takeUnless { it == 0L })
+                    ArtistPages().start(artists.map { it.channel }, ArtistOrder.RADIO)
+                }.map { batch ->
+                    AllMusicPlayQueue.start(batch, false)
+                        ?: throw ContentNotAvailableException("No playable artists")
+                }
+            }
             if (mediaId == ID_ALL_MUSIC) {
                 return@defer AllMusic.start(context, db = database).map {
                     it.queue ?: throw ContentNotAvailableException("No playable music playlists")

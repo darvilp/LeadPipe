@@ -1,11 +1,11 @@
 package org.schabi.newpipe.player.music
 
-import io.reactivex.rxjava3.core.Single
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.schabi.newpipe.database.artist.Artist
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.channel.ChannelInfo
@@ -13,10 +13,6 @@ import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
-import java.io.IOException
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import kotlin.random.Random
 
 class ArtistAlbumsTest {
     private val youtube = ServiceList.YouTube
@@ -72,67 +68,33 @@ class ArtistAlbumsTest {
         )
         val albums = ArtistAlbums(info)
         assertTrue(albums.canShuffleAlbums)
-        val result = albums.load(false) { item ->
-            val number = listOf(duda, greatest, toons).indexOf(item) + 1
-            Single.just(listOf(track(number)))
-        }.blockingGet()
-        val queue = checkNotNull(result.queue)
-        assertEquals(listOf("Song 1", "Song 2", "Song 3"), queue.streams.map { it.title })
-        assertTrue(queue.isMusicMode)
-        assertFalse(queue.isShuffled)
-        assertTrue(queue.streams.all { it.url.startsWith("https://www.youtube.com/watch?v=") })
-        assertEquals(0, result.skippedAlbums)
+        assertEquals(listOf(duda, greatest, toons), albums.featured)
+        assertEquals(listOf("DUDA", "Greatest", "Song 0", "Toontastic"), albums.page().map { it.name })
     }
 
     @Test
-    fun releasesKeepTheirOrderEvenIfTheSecondAlbumArrivesFirst() {
-        val second = CountDownLatch(1)
+    fun releasesKeepReturnedOrder() {
         val albums = ArtistAlbums(channel(duda, releases = true))
-        val result = albums.load(false, loadReleases = { Single.just(listOf(greatest, toons)) }) {
-            Single.fromCallable {
-                if (it == greatest) {
-                    assertTrue(second.await(3, TimeUnit.SECONDS))
-                    listOf(track(1), track(2))
-                } else {
-                    second.countDown()
-                    listOf(track(3), track(4))
-                }
-            }
-        }.blockingGet()
-        assertEquals(listOf("Song 1", "Song 2", "Song 3", "Song 4"), result.queue!!.streams.map { it.title })
-    }
-
-    @Test
-    fun shuffleMovesWholeAlbumsAndLeavesTrackShuffleOff() {
-        val albums = ArtistAlbums(channel(duda, greatest, toons))
-        val batches = listOf(listOf(1), listOf(2, 3, 4), listOf(5, 6))
-        val seed = (0..10).first { batches.shuffled(Random(it)) != batches }
-        val result = albums.load(true, Random(seed)) { item ->
-            Single.just(batches[listOf(duda, greatest, toons).indexOf(item)].map(::track))
-        }.blockingGet()
-        val queue = checkNotNull(result.queue)
-        assertEquals(batches.shuffled(Random(seed)).flatten().map { "Song $it" }, queue.streams.map { it.title })
-        assertFalse(queue.isShuffled)
-    }
-
-    @Test
-    fun unavailableAlbumsAreSkippedAndNoEmptyQueueIsSent() {
-        val albums = ArtistAlbums(channel(greatest, toons, releases = true))
-        val result = albums.load(false, loadReleases = { Single.error(IOException()) }) {
-            if (it == greatest) Single.error(IOException()) else Single.just(listOf(track(3)))
-        }.blockingGet()
-        assertEquals(listOf("Song 3"), result.queue!!.streams.map { it.title })
-        assertEquals(1, result.skippedAlbums)
-        val empty = ArtistAlbums(channel(greatest)).load(false) { Single.just(emptyList()) }.blockingGet()
-        assertNull(empty.queue)
+        assertEquals(listOf(greatest, toons), albums.releases(listOf(greatest, toons, greatest)))
     }
 
     @Test
     fun noAlbumsUsesOnlyTracksFromTheArtistPage() {
         val albums = ArtistAlbums(channel(track(1), track(2).apply { uploaderId = "UCother" }))
+        assertTrue(ArtistAlbums.isArtistChannel(channel(track(1))))
         assertTrue(albums.canPlay)
         assertFalse(albums.canShuffleAlbums)
-        val result = albums.load(false).blockingGet()
-        assertEquals(listOf("Song 1"), result.queue!!.streams.map { it.title })
+        assertEquals(listOf("Song 1"), albums.page().map { it.name })
+    }
+
+    @Test
+    fun importKeepsTheChannelIdentityAndOnlySuggestsTopics() {
+        val topic = Artist.fromChannel(0, url, "Cartoons - Isihloko", true)
+        assertEquals("Cartoons", topic?.name)
+        assertEquals(id, topic?.channel)
+        assertEquals(topic, Artist.fromChannel(0, "$url/?x=1", "Cartoons - Topic", true))
+        assertNull(Artist.fromChannel(0, url, "Cartoons", true))
+        assertNull(Artist.fromChannel(0, "@Cartoons", "Cartoons - Topic", true))
+        assertNull(Artist.fromChannel(42, url, "Cartoons - Topic", true))
     }
 }

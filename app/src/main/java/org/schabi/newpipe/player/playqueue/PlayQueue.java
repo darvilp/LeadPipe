@@ -219,6 +219,10 @@ public abstract class PlayQueue implements Serializable {
         return music.hasMusic();
     }
 
+    public boolean hasArtistTail() {
+        return music.artistTail(size());
+    }
+
     public boolean hasPendingMusic() {
         return music.hasPending();
     }

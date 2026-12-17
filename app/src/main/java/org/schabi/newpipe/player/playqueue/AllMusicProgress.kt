@@ -14,10 +14,11 @@ internal sealed class MusicCursor : Serializable {
 }
 
 /** Immutable between appends, so a checkpoint taken during a fetch resumes at the same page. */
-internal data class AllMusicProgress(
+internal data class AllMusicProgress @JvmOverloads constructor(
     val pending: List<MusicCursor>,
     val seen: Set<String> = emptySet(),
     val skipped: Int = 0,
+    val artist: ArtistRun? = null,
 ) : Serializable {
     fun encode() = mapOf(
         "pending" to pending.map { cursor ->
@@ -29,17 +30,13 @@ internal data class AllMusicProgress(
                     "service" to cursor.service, "url" to cursor.url,
                     // Never persist cookies. Replay a cookie-dependent list after process death,
                     // filtering out the tracks already supplied by this session.
-                    "next" to cursor.page?.takeIf { it.cookies.isNullOrEmpty() }?.let {
-                        mapOf(
-                            "url" to it.url, "id" to it.id, "ids" to it.ids,
-                            "body" to it.body?.let(Base64::encode),
-                        )
-                    },
+                    "next" to cursor.page?.checkpoint(),
                 )
             }
         },
         "seen" to seen.toList(),
         "skipped" to skipped,
+        "artist" to artist?.encode(),
     )
 
     companion object {
@@ -56,21 +53,29 @@ internal data class AllMusicProgress(
                     val service = pin.getInt("service", -1).takeIf { it >= 0 } ?: return null
                     val url = pin.getString("url")?.takeIf { it.isNotBlank() } ?: return null
                     val page = (pin["next"] as? JsonObject)?.let {
-                        val ids = (it["ids"] as? JsonArray)?.map { id -> id as? String ?: return null }
-                        val body = try {
-                            it.getString("body")?.let(Base64::decode)
-                        } catch (_: IllegalArgumentException) {
-                            return null
-                        }
-                        Page(it.getString("url"), it.getString("id"), ids, null, body)
-                            .takeIf(Page::isValid) ?: return null
+                        it.restorePage() ?: return null
                     }
                     MusicCursor.Remote(service, url, page)
                 }
             } ?: return null
             val seen = (json["seen"] as? JsonArray)?.mapTo(HashSet()) { it as? String ?: return null }
                 ?: return null
-            return AllMusicProgress(pending, seen, json.getInt("skipped", 0))
+            val artist = (json["artist"] as? JsonObject)?.let { ArtistRun.decode(it) ?: return null }
+            return AllMusicProgress(pending, seen, json.getInt("skipped", 0), artist)
         }
     }
+}
+
+internal fun Page.checkpoint() = if (cookies.isNullOrEmpty()) mapOf(
+    "url" to url, "id" to id, "ids" to ids, "body" to body?.let(Base64::encode),
+) else null
+
+internal fun JsonObject.restorePage(): Page? {
+    val ids = (this["ids"] as? JsonArray)?.map { it as? String ?: return null }
+    val body = try {
+        getString("body")?.let(Base64::decode)
+    } catch (_: IllegalArgumentException) {
+        return null
+    }
+    return Page(getString("url"), getString("id"), ids, null, body).takeIf(Page::isValid)
 }

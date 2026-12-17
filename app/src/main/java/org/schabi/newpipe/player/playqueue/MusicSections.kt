@@ -23,7 +23,7 @@ internal data class MusicSection(
     @Transient var undoAfter = false
     @Transient var undoAfterOriginal = false
 
-    val pending get() = progress.pending.isNotEmpty()
+    val pending get() = progress.pending.isNotEmpty() || !progress.artist?.artists.isNullOrEmpty()
 
     // An explicit Shuffle applies even when the destination queue itself is ordered.
     fun orderPage(items: List<PlayerMediaItem>) = if (shuffle == true) items.shuffled() else items
@@ -37,7 +37,8 @@ internal data class MusicSection(
             }, {
                 // Per-source failures are handled by the pager. A failed merge must also
                 // release the gap so that a later manual addition can play.
-                val failed = AllMusicProgress(emptyList(), skipped = progress.skipped + 1)
+                val failed = AllMusicProgress(emptyList(), skipped = progress.skipped + 1,
+                    artist = progress.artist?.copy(artists = emptyList()))
                 queue.insertMusicPage(this, MusicBatch(emptyList(), failed))
             })
     }
@@ -67,6 +68,9 @@ internal class MusicSections : Serializable {
     fun dispose() = sections.forEach { it.cancel() }
     fun hasMusic() = sections.isNotEmpty()
     fun hasPending() = sections.any { it.pending }
+    fun artistTail(size: Int) = sections.lastOrNull()?.let {
+        it.end == size && it.progress.artist != null
+    } == true
     fun hasSkipped() = sections.any { it.progress.skipped > 0 }
     fun at(index: Int) = sections.any { it.pending && it.end == index }
 

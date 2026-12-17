@@ -51,7 +51,7 @@ class AutoQueueController(private val player: Player) {
         if (playQueue.isDisposed || player.currentMetadata?.uuid != selected.uuid) return
         if (playQueue.hasPendingMusic()) return
         if (playQueue.isMusicMode) {
-            if (!forceEnqueue) maybeAutoQueueMusic(playQueue, info)
+            if (!forceEnqueue && !playQueue.hasArtistTail()) maybeAutoQueueMusic(playQueue, info)
             return
         }
         if (!forceEnqueue) clearMusicSearch()
@@ -153,7 +153,7 @@ class AutoQueueController(private val player: Player) {
     }
 
     private fun canAutoQueueMusic(queue: PlayQueue, seedId: String): Boolean =
-        player.playQueue === queue && queue.isMusicMode && !queue.isDisposed && queue.isComplete &&
+        player.playQueue === queue && queue.isMusicMode && !queue.hasArtistTail() && !queue.isDisposed && queue.isComplete &&
             queue.index == queue.size() - 1 && queue.item?.uuid == seedId &&
             player.repeatMode == RepeatMode.OFF && MusicMode.autoQueueEnabled(context)
 

@@ -38,6 +38,21 @@ class FeedContentMigrationTest {
     }
 
     @Test
+    fun addingArtistsLeavesExistingTopicSubscriptionsAlone() {
+        migrationHelper.createDatabase(TEST_DATABASE, 903).use { db ->
+            db.execSQL("INSERT INTO subscriptions (uid, service_id, url, name, notification_mode) " +
+                "VALUES (1, 0, 'channel', 'Cartoons - Topic', 0)")
+        }
+        migrationHelper.runMigrationsAndValidate(TEST_DATABASE, 904, true, Migrations.MIGRATION_903_904).use { db ->
+            db.query("SELECT name FROM subscriptions WHERE uid=1").use {
+                assertEquals(true, it.moveToFirst())
+                assertEquals("Cartoons - Topic", it.getString(0))
+            }
+            db.query("SELECT * FROM music_artists").use { assertEquals(0, it.count) }
+        }
+    }
+
+    @Test
     fun migrationAddsContentSelectionsWithoutLosingExistingData() {
         migrationHelper.createDatabase(TEST_DATABASE, 901).use { database ->
             database.execSQL(
@@ -167,7 +182,7 @@ class FeedContentMigrationTest {
             database.execSQL("INSERT INTO feed (stream_id, subscription_id) VALUES (1, 1)")
         }
         migrationHelper.runMigrationsAndValidate(
-            TEST_DATABASE, 903, true, MIGRATION_901_902, MIGRATION_902_903
+            TEST_DATABASE, 904, true, MIGRATION_901_902, MIGRATION_902_903, Migrations.MIGRATION_903_904
         ).close()
         val database = Room.databaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(),

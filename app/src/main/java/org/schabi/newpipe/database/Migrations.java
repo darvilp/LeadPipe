@@ -32,6 +32,7 @@ public final class Migrations {
     public static final int DB_VER_901 = 901;
     public static final int DB_VER_902 = 902;
     public static final int DB_VER_903 = 903;
+    public static final int DB_VER_904 = 904;
 
     private static final String TAG = Migrations.class.getName();
     public static final boolean DEBUG = MainActivity.DEBUG;
@@ -474,4 +475,24 @@ public final class Migrations {
 
     private Migrations() {
     }
+
+    public static final Migration MIGRATION_903_904 = new Migration(DB_VER_903, DB_VER_904) {
+        @Override
+        public void migrate(@NonNull final SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE music_artists (service INTEGER NOT NULL, "
+                    + "channel TEXT NOT NULL, name TEXT NOT NULL, "
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL)");
+            database.execSQL("CREATE UNIQUE INDEX index_music_artists_service_channel "
+                    + "ON music_artists(service, channel)");
+            database.execSQL("CREATE TABLE artist_groups (name TEXT NOT NULL, "
+                    + "pinned INTEGER NOT NULL, id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL)");
+            database.execSQL("CREATE TABLE artist_members (groupId INTEGER NOT NULL, "
+                    + "artistId INTEGER NOT NULL, position INTEGER NOT NULL, "
+                    + "PRIMARY KEY(groupId, artistId), "
+                    + "FOREIGN KEY(groupId) REFERENCES artist_groups(id) ON DELETE CASCADE, "
+                    + "FOREIGN KEY(artistId) REFERENCES music_artists(id) ON DELETE CASCADE)");
+            database.execSQL("CREATE INDEX index_artist_members_artistId "
+                    + "ON artist_members(artistId)");
+        }
+    };
 }

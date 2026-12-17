@@ -27,7 +27,7 @@ internal class AllMusicPages(
 
     /** Keep going through failed, empty or duplicate-only pages without issuing empty queue edits. */
     fun next(progress: AllMusicProgress, shuffle: Boolean, starting: Boolean = false): Single<MusicBatch> =
-        Single.defer {
+        if (progress.artist != null) ArtistPages().next(progress, starting) else Single.defer {
             val clock = Schedulers.computation()
             val deadline = clock.now(TimeUnit.MILLISECONDS) + 15_000
             var batch = MusicBatch(emptyList(), progress)
@@ -137,7 +137,7 @@ internal class AllMusicPages(
             }
         }
 
-        private fun samePage(a: Page, b: Page) = a.url == b.url && a.id == b.id && a.ids == b.ids &&
+        fun samePage(a: Page, b: Page) = a.url == b.url && a.id == b.id && a.ids == b.ids &&
             a.cookies == b.cookies && a.body.contentEquals(b.body)
     }
 }

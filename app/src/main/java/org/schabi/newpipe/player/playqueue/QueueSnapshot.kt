@@ -70,7 +70,14 @@ internal data class QueueSnapshot(
                 root.getBoolean("musicMode", false), sections)
         }
 
-        private fun decodeEntry(entry: JsonObject): PlayerMediaItem? {
+        fun encodeEntry(it: PlayerMediaItem) = mapOf(
+            "id" to it.uuid, "url" to it.url, "service" to it.serviceId,
+            "title" to it.title, "uploader" to it.uploader, "uploaderUrl" to it.uploaderUrl,
+            "duration" to it.duration, "thumbnail" to it.thumbnailUrl,
+            "type" to it.streamType.name,
+        )
+
+        fun decodeEntry(entry: JsonObject): PlayerMediaItem? {
             val id = entry.getString("id")?.takeIf(String::isNotBlank) ?: return null
             val url = entry.getString("url")?.takeIf(String::isNotBlank) ?: return null
             val service = (entry["service"] as? Number)?.toInt() ?: return null
@@ -101,14 +108,7 @@ internal data class QueueSnapshot(
                     "end" to it.end, "originalEnd" to it.originalEnd, "shuffle" to it.shuffle,
                 )
             },
-            "entries" to entries.map {
-                mapOf(
-                    "id" to it.uuid, "url" to it.url, "service" to it.serviceId,
-                    "title" to it.title, "uploader" to it.uploader, "uploaderUrl" to it.uploaderUrl,
-                    "duration" to it.duration, "thumbnail" to it.thumbnailUrl,
-                    "type" to it.streamType.name,
-                )
-            },
+            "entries" to entries.map(::encodeEntry),
         )
     )
 }

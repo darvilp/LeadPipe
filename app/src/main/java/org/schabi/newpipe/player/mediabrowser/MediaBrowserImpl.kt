@@ -18,6 +18,7 @@ import org.schabi.newpipe.MainActivity.DEBUG
 import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.AppDatabase
+import org.schabi.newpipe.database.artist.ArtistGroup
 import org.schabi.newpipe.database.history.model.StreamHistoryEntity.STREAM_HISTORY_TABLE
 import org.schabi.newpipe.database.history.model.StreamHistoryEntry
 import org.schabi.newpipe.database.playlist.PlaylistLocalItem
@@ -51,6 +52,7 @@ class MediaBrowserImpl @JvmOverloads constructor(
     private val savedMusic: Single<Boolean> = DurableQueueStore.hasMusic(context),
 ) {
     private val playlists = MusicPlaylists.observe(context, database).replay(1).refCount()
+    private val artists = database.artistDao().shortcuts().distinctUntilChanged().replay(1).refCount()
     private val disposables = CompositeDisposable()
     private val localFolders = ConcurrentHashMap.newKeySet<String>()
     private val remoteFolders = ConcurrentHashMap.newKeySet<String>()
@@ -62,6 +64,11 @@ class MediaBrowserImpl @JvmOverloads constructor(
             notifyChildrenChanged.accept(ID_SUGGESTED)
             notifyChildrenChanged.accept(ID_MUSIC)
         })
+        disposables.add(artists.skip(1).subscribe({
+            notifyChildrenChanged.accept(ID_ROOT)
+            notifyChildrenChanged.accept(ID_SUGGESTED)
+            notifyChildrenChanged.accept(ID_MUSIC)
+        }, { Log.e(TAG, "Cannot observe artist groups", it) }))
         var hadPins = false
         disposables.add(
             playlists.subscribe({
@@ -126,13 +133,13 @@ class MediaBrowserImpl @JvmOverloads constructor(
             val path = ArrayList(parentIdUri.pathSegments)
 
             if (path.isEmpty() || parentId == ID_SUGGESTED) {
-                return playlists.firstOrError().zipWith(savedMusic) { lists, saved ->
+                return Single.zip(playlists.firstOrError(), savedMusic, artists.firstOrError()) { lists, saved, groups ->
                     val pins = lists.playablePins
-                    if (parentId == ID_SUGGESTED && (saved || pins.isNotEmpty())) {
-                        return@zipWith musicItems(pins, saved)
+                    if (parentId == ID_SUGGESTED && (saved || pins.isNotEmpty() || groups.isNotEmpty())) {
+                        return@zip musicItems(pins, saved, groups)
                     }
                     buildList {
-                        if (saved || pins.isNotEmpty()) {
+                        if (saved || pins.isNotEmpty() || groups.isNotEmpty()) {
                             add(createMenuItem(ID_MUSIC, context.getString(R.string.music_tab),
                                 R.drawable.ic_music_note))
                         }
@@ -147,8 +154,8 @@ class MediaBrowserImpl @JvmOverloads constructor(
             when (/*val uriType = */path.removeAt(0)) {
                 ID_MUSIC -> {
                     if (path.isNotEmpty()) throw parseError(parentId)
-                    return playlists.firstOrError().zipWith(savedMusic) { lists, saved ->
-                        musicItems(lists.playablePins, saved)
+                    return Single.zip(playlists.firstOrError(), savedMusic, artists.firstOrError()) { lists, saved, groups ->
+                        musicItems(lists.playablePins, saved, groups)
                     }
                 }
                 ID_BOOKMARKS -> {
@@ -179,7 +186,7 @@ class MediaBrowserImpl @JvmOverloads constructor(
         }
     }
 
-    private fun musicItems(pins: List<PlaylistLocalItem>, saved: Boolean) = buildList {
+    private fun musicItems(pins: List<PlaylistLocalItem>, saved: Boolean, groups: List<ArtistGroup>) = buildList {
         if (saved) {
             add(createMenuItem(ID_RESUME_MUSIC, context.getString(R.string.queue_resume_music),
                 R.drawable.ic_play_arrow, playable = true))
@@ -187,6 +194,10 @@ class MediaBrowserImpl @JvmOverloads constructor(
         if (pins.size > 1) {
             add(createMenuItem(ID_ALL_MUSIC, context.getString(R.string.all_music),
                 R.drawable.ic_play_arrow, playable = true))
+        }
+        groups.forEach { group ->
+            val title = if (group.id == 0L) context.getString(R.string.all_artists) else group.name
+            add(createMenuItem(ID_ARTISTS + group.id, title, R.drawable.ic_person, playable = true))
         }
         pins.forEach { add(createPlaylistMediaItem(it, pinned = true, playAll = true)) }
     }
@@ -213,7 +224,11 @@ class MediaBrowserImpl @JvmOverloads constructor(
         val extras = Bundle()
         extras.putString(
             MediaConstants.DESCRIPTION_EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE,
-            context.getString(if (playable) R.string.music_pinned_playlists else R.string.app_name)
+            context.getString(when {
+                mediaId.startsWith(ID_ARTISTS) -> R.string.my_artists
+                playable -> R.string.music_pinned_playlists
+                else -> R.string.app_name
+            })
         )
         builder.setExtras(extras)
         return MediaBrowserCompat.MediaItem(

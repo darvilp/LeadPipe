@@ -44,6 +44,7 @@ class MusicFragment : Fragment(R.layout.fragment_music) {
             }
             searchFilters.addView(chip)
         }
+        binding.myArtists.setOnClickListener { ArtistLibraryFragment.open(requireActivity().supportFragmentManager) }
         binding.musicQueue.setOnClickListener { MusicMode.openQueue(requireContext()) }
         binding.musicAutoQueue.isChecked = MusicMode.autoQueueEnabled(requireContext())
         binding.musicAutoQueue.setOnCheckedChangeListener { _, enabled ->

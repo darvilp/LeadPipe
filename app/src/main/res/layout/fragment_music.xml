@@ -35,6 +35,16 @@
             android:text="@string/music_auto_queue" />
 
         <Button
+            android:id="@+id/my_artists"
+            style="@style/Widget.AppCompat.Button.Borderless"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:drawableStart="@drawable/ic_person"
+            android:text="@string/my_artists"
+            android:textAllCaps="false" />
+
+        <Button
             android:id="@+id/music_manage_pins"
             style="@style/Widget.AppCompat.Button.Borderless"
             android:layout_width="match_parent"

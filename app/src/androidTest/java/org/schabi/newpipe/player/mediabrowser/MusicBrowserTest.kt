@@ -19,6 +19,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.AppDatabase
+import org.schabi.newpipe.database.artist.Artist
+import org.schabi.newpipe.database.artist.ArtistGroup
 import org.schabi.newpipe.database.history.model.StreamHistoryEntity
 import org.schabi.newpipe.database.playlist.model.PlaylistEntity
 import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity
@@ -27,6 +29,7 @@ import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.extractor.InfoItem.InfoType
 import org.schabi.newpipe.extractor.ListExtractor
 import org.schabi.newpipe.extractor.Page
+import org.schabi.newpipe.extractor.channel.ChannelInfo
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
@@ -110,6 +113,47 @@ class MusicBrowserTest {
         await { starts.isNotEmpty() }
         val key = checkNotNull(starts.remove().getStringExtra(PlayerIntentConstants.PLAY_QUEUE_KEY))
         return checkNotNull(SerializedCache.getInstance().take(key, PlayQueue::class.java))
+    }
+
+    @Test
+    fun artistShortcutsAreLocalAndOnlyPinnedNonemptyGroupsArePlayable() {
+        val dao = db.artistDao()
+        val artist = Artist(0, "UCVUqQBZtiy34_iN0040XUkA", "Cartoons")
+        dao.follow(listOf(artist, artist))
+        val saved = dao.artists().blockingFirst().single()
+        dao.setMembers(ArtistGroup("Driving", true), listOf(saved))
+        dao.setMembers(ArtistGroup("Home"), listOf(saved))
+        dao.create(ArtistGroup("Empty", true))
+        await { children(ID_SUGGESTED).map { it.description.title.toString() } ==
+            listOf(context.getString(R.string.all_artists), "Driving") }
+        assertEquals(ID_MUSIC, children(ID_ROOT).first().mediaId)
+        val shortcuts = children(ID_MUSIC)
+        assertTrue(shortcuts.all { it.isPlayable })
+        preparer.onPrepareFromMediaId(shortcuts.last().mediaId!!, false, null)
+        assertTrue(starts.isEmpty())
+        val url = ServiceList.YouTube.channelLHFactory.getUrl("channel/${artist.channel}")
+        val info = ChannelInfo(0, artist.channel, url, url, "Cartoons - Topic",
+            ServiceList.YouTube.channelLHFactory.fromUrl(url)).apply {
+            relatedItems = listOf(StreamInfoItem(0, track.url, "Witch Doctor", StreamType.AUDIO_STREAM)
+                .apply { uploaderId = artist.channel })
+        }
+        val cache = InfoCache.getInstance()
+        cache.putInfo(0, url, info, InfoType.CHANNEL)
+        try {
+            instrumentation.runOnMainSync { preparer.onPrepareFromMediaId(shortcuts.last().mediaId!!, true, null) }
+            val queue = startedQueue()
+            assertTrue(queue.isMusicMode && queue.hasArtistTail())
+            assertEquals("Witch Doctor", queue.streams.single().title)
+            queue.dispose()
+        } finally {
+            cache.removeInfo(0, url, InfoType.CHANNEL)
+        }
+        dao.remove(dao.groups().blockingFirst().first { it.name == "Driving" })
+        assertEquals(saved, dao.artists().blockingFirst().single())
+        await { children(ID_MUSIC).singleOrNull()?.mediaId == ID_ARTISTS + "0" }
+        dao.unfollow(saved)
+        assertTrue(dao.members().blockingFirst().isEmpty())
+        await { children(ID_MUSIC).isEmpty() }
     }
 
     @Test

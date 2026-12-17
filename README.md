@@ -16,6 +16,16 @@ LeadPipe is an independently maintained Android streaming app based on PipePipe.
 
 **New in [5.6.2.67](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.67)** — Keep your place in a video while you listen to music in the car. Open [Play queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues) to switch between **Video** and **Music**. In Android Auto, choose **Music → Resume Music**. [Car audio focus](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons) now defaults to on when there’s no saved setting. Phone settings stay unchanged.
 
+### My Artists (in development)
+
+Open **Music → Artists**, find an artist, then tap **Follow artist**. Your library lives under **Music → My Artists**. Following is separate from subscribing. To copy existing Topic subscriptions, open the My Artists menu and choose **Import Topic subscriptions**. Select the ones you want to follow. Their original subscriptions stay in place.
+
+- Tap **Play** for page order, shuffled songs, album order or shuffled albums. Page order follows the artist page and expands releases where they appear. Album shuffle keeps each release in track order.
+- Tap **Enqueue** to append, or hold it to play next. Choose 10 or 25 songs, one or three albums, or everything. LeadPipe loads the rest as playback approaches it.
+- Use **Select artists** for a temporary mix, or **Create artist group** in the menu to save a selection. Within a group, use each artist’s menu to change the order.
+- Tap the shuffle icon on a group or **All Artists** for **Artist radio**. Each available artist gets one random song per round. Repeated track IDs are skipped. When the selection runs out, playback stops unless you’ve queued more music or enabled repeat.
+- In a group’s menu, choose **Pin to Android Auto**. Select the group or **All Artists** under Music in the car to start Artist radio. **All Music** still uses only your pinned playlists.
+
 ## LeadPipe and PipePipe
 
 These tables compare [LeadPipe 5.6.2.67](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.67) with [PipePipe 5.6.2](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.6.2). The [wiki comparison](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) also covers related changes on PipePipe’s development branch.
