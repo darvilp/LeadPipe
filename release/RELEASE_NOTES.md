@@ -1,4 +1,4 @@
-# LeadPipe 5.6.2.68
+# LeadPipe 5.6.2.69
 
 ## My Artists
 
@@ -14,6 +14,8 @@ Create an artist group for a drive or use **Select artists** for a temporary mix
 - Tap **Enqueue** to append or hold it to play next. Choose 10 or 25 songs, one or three albums, or everything.
 
 Music starts from the first playable batch. More tracks load as you listen. Switching queues or restarting LeadPipe preserves your place and remaining selections.
+
+Switching queues no longer shares pending media sources between players. This fixes a playback startup error when the old player is still closing.
 
 ## Android Auto
 
