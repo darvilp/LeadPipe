@@ -24,6 +24,9 @@ import java.util.List;
 public class ManagedMediaSourcePlaylist {
     @NonNull
     private final ConcatenatingMediaSource internalSource;
+    // A prepared ExoPlayer source belongs to one playback looper. Queue switches can
+    // prepare the next playlist before the previous player has finished releasing.
+    private final PlaceholderMediaSource placeholder = new PlaceholderMediaSource();
     /**
      * Parallel, index-aligned view of the sources added to {@link #internalSource}.
      */
@@ -75,15 +78,15 @@ public class ManagedMediaSourcePlaylist {
      * @see #append(ManagedMediaSource)
      */
     public synchronized void expand() {
-        append(PlaceholderMediaSource.COPY);
+        append(placeholder);
     }
 
     public synchronized void insertPlaceholders(final int index, final int count) {
         if (index < 0 || index > managedSources.size() || count <= 0) {
             return;
         }
-        internalSource.addMediaSources(index, Collections.nCopies(count, PlaceholderMediaSource.COPY));
-        managedSources.addAll(index, Collections.nCopies(count, PlaceholderMediaSource.COPY));
+        internalSource.addMediaSources(index, Collections.nCopies(count, placeholder));
+        managedSources.addAll(index, Collections.nCopies(count, placeholder));
     }
 
     /**
@@ -153,10 +156,10 @@ public class ManagedMediaSourcePlaylist {
     public synchronized void invalidate(final int index,
                                         @Nullable final Handler handler,
                                         @Nullable final Runnable finalizingAction) {
-        if (get(index) == PlaceholderMediaSource.COPY) {
+        if (get(index) == placeholder) {
             return;
         }
-        update(index, PlaceholderMediaSource.COPY, handler, finalizingAction);
+        update(index, placeholder, handler, finalizingAction);
     }
 
     /**
