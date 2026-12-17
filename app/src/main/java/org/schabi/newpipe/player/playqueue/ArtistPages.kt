@@ -7,8 +7,10 @@ import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.channel.ChannelInfo
+import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.player.mediaitem.ItemKeys
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
 import org.schabi.newpipe.player.music.ArtistAlbums
 import org.schabi.newpipe.player.music.MusicMode
@@ -17,8 +19,25 @@ import org.schabi.newpipe.util.ExtractorHelper
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
-/** Read only one catalogue page at a time. No search or recommendation endpoint is involved. */
-internal class ArtistCatalogue(private val opened: ChannelInfo? = null) {
+internal data class CataloguePage(val items: List<InfoItem>, val next: Page?)
+
+/** Upload and release continuations belong to different endpoints, even on the same channel. */
+internal class ArtistCatalogue(
+    private val opened: ChannelInfo? = null,
+    private val uploads: (String, Page) -> Single<CataloguePage> = { url, page ->
+        ExtractorHelper.getMoreChannelItems(ServiceList.YouTube.serviceId, url, page)
+            .map { CataloguePage(it.items, it.nextPage) }
+    },
+    private val releases: (ListLinkHandler, Page?) -> Single<CataloguePage> = { tab, page ->
+        if (page == null) {
+            ExtractorHelper.getChannelTab(ServiceList.YouTube.serviceId, tab, false)
+                .map { CataloguePage(it.relatedItems, it.nextPage) }
+        } else {
+            ExtractorHelper.getMoreChannelTabItems(ServiceList.YouTube.serviceId, tab, page)
+                .map { CataloguePage(it.items, it.nextPage) }
+        }
+    },
+) {
     private val youtube get() = ServiceList.YouTube
 
     fun read(cursor: ArtistCursor, order: ArtistOrder): Single<ArtistCursor> {
@@ -26,46 +45,50 @@ internal class ArtistCatalogue(private val opened: ChannelInfo? = null) {
         val info = opened?.takeIf { it.id == cursor.channel }?.let { Single.just(it) }
             ?: ExtractorHelper.getChannelInfo(youtube.serviceId, url, false)
         return info.flatMap { channel ->
+            if (cursor.uploads != null && cursor.more == null) {
+                return@flatMap uploads(url, cursor.uploads).map { page ->
+                    val tracks = MusicRecommendations.songsFromArtist(page.items, channel.name, channel.id)
+                    cursor.copy(cards = cards(tracks), uploads = continuation(cursor.uploads, page.next))
+                }.onErrorReturnItem(cursor.copy(uploads = null))
+            }
             val source = ArtistAlbums(channel)
             val tab = source.releases
+            val first = !cursor.hasMore
             val home = when {
-                order.albums -> source.featured.ifEmpty { source.tracks }
+                !first -> emptyList()
+                order.albums -> source.featured
                 else -> source.page()
             }
-            fun cards(items: List<InfoItem>) = items.mapNotNull {
-                when (it) {
-                    is PlaylistInfoItem -> ArtistCard(it.url)
-                    is StreamInfoItem -> ArtistCard(tracks = listOf(it.media()))
-                    else -> null
+            val nextUploads = if (first && !order.albums) continuation(null, channel.nextPage) else cursor.uploads
+            val fallback = cursor.copy(cards = cards(home), more = null, uploads = nextUploads, releasesPending = false)
+            if (tab == null) return@flatMap Single.just(fallback)
+
+            // Page order can start from the cards already displayed, even if Releases is slow.
+            if (first && order == ArtistOrder.PAGE && (home.isNotEmpty() || nextUploads != null)) {
+                return@flatMap Single.just(fallback.copy(releasesPending = true))
+            }
+            Single.defer { releases(tab, cursor.more) }.timeout(6, TimeUnit.SECONDS).map { page ->
+                val albums = source.releases(page.items)
+                val items = when {
+                    albums.isEmpty() -> home
+                    order.albums -> albums
+                    else -> (home + albums).distinctBy { it.url }
                 }
-            }
-            val fallback = cursor.copy(cards = cards(home), more = null)
-            fun continuation(next: Page?) = next?.takeIf {
-                Page.isValid(it) && (cursor.more == null || !AllMusicPages.samePage(cursor.more, it))
-            }
-            when {
-                tab == null && cursor.more != null ->
-                    ExtractorHelper.getMoreChannelItems(channel.serviceId, url, cursor.more).map { page ->
-                        val tracks = MusicRecommendations.songsFromArtist(page.items, channel.name, channel.id)
-                        cursor.copy(cards = cards(tracks), more = continuation(page.nextPage))
-                    }
-                tab == null -> Single.just(fallback.copy(more = continuation(channel.nextPage)))
-                cursor.more != null -> ExtractorHelper.getMoreChannelTabItems(channel.serviceId, tab, cursor.more)
-                    .map { page ->
-                        cursor.copy(cards = cards(source.releases(page.items)),
-                            more = continuation(page.nextPage))
-                    }
-                else -> ExtractorHelper.getChannelTab(channel.serviceId, tab, false).map { page ->
-                    val albums = source.releases(page.relatedItems)
-                    val items = when {
-                        albums.isEmpty() -> home
-                        order.albums -> albums
-                        else -> (home + albums).distinctBy { it.url }
-                    }
-                    cursor.copy(cards = cards(items), more = continuation(page.nextPage))
-                }.onErrorReturnItem(fallback)
-            }
+                fallback.copy(cards = cards(items), more = continuation(cursor.more, page.next))
+            }.onErrorReturnItem(fallback)
         }
+    }
+
+    private fun cards(items: List<InfoItem>) = items.mapNotNull {
+        when (it) {
+            is PlaylistInfoItem -> ArtistCard(it.url)
+            is StreamInfoItem -> ArtistCard(tracks = listOf(it.media()))
+            else -> null
+        }
+    }
+
+    private fun continuation(previous: Page?, next: Page?) = next?.takeIf {
+        Page.isValid(it) && (previous == null || !AllMusicPages.samePage(previous, it))
     }
 }
 
@@ -113,7 +136,8 @@ internal class ArtistPages(
                     Single.defer { prepare(cursor, run.order, selected.size == 1, starting) }
                         .subscribeOn(Schedulers.io())
                         .timeout(minOf(left, TimeUnit.SECONDS.toNanos(10)), TimeUnit.NANOSECONDS)
-                        .onErrorReturnItem(Ready(cursor.copy(cards = emptyList(), more = null), 1))
+                        .onErrorReturnItem(Ready(ArtistCursor(cursor.channel), 1,
+                            endedAlbum = cursor.cards.firstOrNull()?.started == true))
                 }
                 // Keep unfinished artists for the next turn instead of losing them to a slow connection.
                 requests.readyFirst(starting && selected.size > 1) { result ->
@@ -125,7 +149,7 @@ internal class ArtistPages(
             .lastOrError()
     }.subscribeOn(Schedulers.io())
 
-    private data class Ready(val cursor: ArtistCursor, val failures: Int = 0)
+    private data class Ready(val cursor: ArtistCursor, val failures: Int, val endedAlbum: Boolean)
 
     private fun prepare(cursor: ArtistCursor, order: ArtistOrder, solo: Boolean, starting: Boolean): Single<Ready> {
         val opened = if (cursor.cards.isEmpty()) catalogue(cursor, order).map {
@@ -155,8 +179,10 @@ internal class ArtistPages(
                         val card = resolved[index] ?: return@mapIndexedNotNull original
                         card.takeIf { it.tracks.isNotEmpty() || it.next != null }
                     }
+                    // Dropping an empty or failed continuation still finishes an album we began.
                     Ready(artist.copy(cards = kept + artist.cards.drop(cards.size)),
-                        (cards.size - kept.size) + if (cards.isEmpty() && artist.more == null) 1 else 0)
+                        (cards.size - kept.size) + if (cards.isEmpty() && !artist.hasMore) 1 else 0,
+                        endedAlbum = kept.isEmpty() && cards.firstOrNull()?.started == true)
                 }
         }
     }
@@ -167,7 +193,8 @@ internal class ArtistPages(
         var left = run.remaining
         val updated = run.artists.associateByTo(linkedMapOf()) { it.channel }
         val order = run.order
-        for ((source) in results) {
+        for ((source, _, endedAlbum) in results) {
+            if (order.albums && endedAlbum) left = left?.minus(1)
             val cards = source.cards.toMutableList()
             // A page of an ordered release is indivisible. Radio gives each artist one song per round.
             val count = when (order) {
@@ -188,7 +215,7 @@ internal class ArtistPages(
                 val track = card.tracks.first()
                 val fresh = seen.add("${track.serviceId}:${track.url}")
                 if (fresh) {
-                    output.add(track)
+                    output.add(track.withExtra(ItemKeys.ARTIST_SELECTION, true))
                     emittedCount++
                     if (!order.albums) left = left?.minus(1)
                 }
@@ -201,7 +228,7 @@ internal class ArtistPages(
                     cards[index] = card.copy(tracks = rest, started = card.started || fresh)
                 }
             }
-            if (cards.isEmpty() && source.more == null) updated.remove(source.channel)
+            if (cards.isEmpty() && !source.hasMore) updated.remove(source.channel)
             else updated[source.channel] = source.copy(cards = cards, playedRound = emittedCount > 0)
         }
         val remaining = when {

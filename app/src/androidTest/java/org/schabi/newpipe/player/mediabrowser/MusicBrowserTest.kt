@@ -148,7 +148,12 @@ class MusicBrowserTest {
         } finally {
             cache.removeInfo(0, url, InfoType.CHANNEL)
         }
-        dao.remove(dao.groups().blockingFirst().first { it.name == "Driving" })
+        val driving = dao.groups().blockingFirst().first { it.name == "Driving" }
+        val details = dao.observe(driving.id).test()
+        details.awaitCount(1)
+        dao.remove(driving)
+        details.awaitDone(5, TimeUnit.SECONDS).assertComplete().assertNoErrors()
+        assertEquals(1, details.values().count { view -> view.groups.none { it.id == driving.id } })
         assertEquals(saved, dao.artists().blockingFirst().single())
         await { children(ID_MUSIC).singleOrNull()?.mediaId == ID_ARTISTS + "0" }
         dao.unfollow(saved)

@@ -26,7 +26,11 @@ internal data class ArtistCursor(
     val cards: List<ArtistCard> = emptyList(),
     val more: Page? = null,
     val playedRound: Boolean = false,
-) : Serializable
+    val uploads: Page? = null,
+    val releasesPending: Boolean = false,
+) : Serializable {
+    val hasMore get() = more != null || uploads != null || releasesPending
+}
 
 /** A null limit means everything. The empty run still identifies an artist-only queue tail. */
 internal data class ArtistRun(
@@ -40,6 +44,8 @@ internal data class ArtistRun(
             mapOf(
                 "channel" to artist.channel, "round" to artist.playedRound,
                 "more" to artist.more?.checkpoint(),
+                "uploads" to artist.uploads?.checkpoint(),
+                "releasesPending" to artist.releasesPending,
                 "cards" to artist.cards.map { card ->
                     mapOf(
                         "url" to card.url, "next" to card.next?.checkpoint(),
@@ -65,7 +71,8 @@ internal data class ArtistRun(
                         (card["next"] as? JsonObject)?.restorePage(), card.getBoolean("started"))
                 } ?: return null
                 ArtistCursor(artist.getString("channel") ?: return null, cards,
-                    (artist["more"] as? JsonObject)?.restorePage(), artist.getBoolean("round"))
+                    (artist["more"] as? JsonObject)?.restorePage(), artist.getBoolean("round"),
+                    (artist["uploads"] as? JsonObject)?.restorePage(), artist.getBoolean("releasesPending"))
             } ?: return null
             return ArtistRun(order, artists, (json["remaining"] as? Number)?.toInt())
         }

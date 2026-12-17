@@ -73,6 +73,16 @@ class ArtistAlbumsTest {
     }
 
     @Test
+    fun conflictingSingleArtistIdWinsOverAnAmbiguousNameButExplicitCollaborationsRemain() {
+        val other = "UCQr37RLNViAkEwli9WiaUug"
+        val namesake = album("Other").apply { uploaderId = other }
+        val collaboration = album("Joint", "Another artist, Cartoons").apply { uploaderId = other }
+        val match = album("Correct").apply { uploaderId = id }
+        val page = ArtistAlbums(channel(namesake, collaboration, match, greatest))
+        assertEquals(listOf(collaboration, match, greatest), page.featured)
+    }
+
+    @Test
     fun releasesKeepReturnedOrder() {
         val albums = ArtistAlbums(channel(duda, releases = true))
         assertEquals(listOf(greatest, toons), albums.releases(listOf(greatest, toons, greatest)))

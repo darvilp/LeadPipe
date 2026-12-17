@@ -84,8 +84,11 @@ abstract class ArtistDao {
     @Query("SELECT * FROM artist_members ORDER BY position")
     abstract fun members(): Flowable<List<ArtistMember>>
 
-    fun observe(): Flowable<ArtistLibrary> =
-        Flowable.combineLatest(artists(), groups(), members(), ::ArtistLibrary).distinctUntilChanged()
+    fun observe(groupId: Long? = null): Flowable<ArtistLibrary> =
+        Flowable.combineLatest(artists(), groups(), members(), ::ArtistLibrary)
+            .distinctUntilChanged()
+            // A cascading membership delete can emit several snapshots. Close a group only once.
+            .takeUntil { library -> groupId != null && library.groups.none { it.id == groupId } }
 
     @Query("SELECT * FROM music_artists WHERE service = :service AND channel = :channel")
     abstract fun followed(service: Int, channel: String): Flowable<List<Artist>>

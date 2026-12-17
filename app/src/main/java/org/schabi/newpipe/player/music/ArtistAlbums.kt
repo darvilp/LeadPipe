@@ -59,7 +59,10 @@ internal class ArtistAlbums(private val channel: ChannelInfo) {
         }
         val artist = MusicRecommendations.artistName(channel.name)
         val credits = MusicRecommendations.artistName(item.uploaderName)
-        return credits.equals(artist, ignoreCase = true) || credits.split(", ").any {
+        // The extractor reports the first credited channel on a collaboration.
+        // A single credit with a different ID is a namesake, even if the labels match.
+        if (credits.equals(artist, ignoreCase = true)) return item.uploaderId.isNullOrBlank()
+        return credits.split(", ").any {
             artist.equals(MusicRecommendations.artistName(it), ignoreCase = true)
         }
     }

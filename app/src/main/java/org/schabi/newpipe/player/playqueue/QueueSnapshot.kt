@@ -7,6 +7,7 @@ import com.grack.nanojson.JsonParserException
 import com.grack.nanojson.JsonWriter
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.player.RepeatMode
+import org.schabi.newpipe.player.mediaitem.ItemKeys
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
 
 internal data class QueueSnapshot(
@@ -75,7 +76,9 @@ internal data class QueueSnapshot(
             "title" to it.title, "uploader" to it.uploader, "uploaderUrl" to it.uploaderUrl,
             "duration" to it.duration, "thumbnail" to it.thumbnailUrl,
             "type" to it.streamType.name,
-        )
+        ).let { fields ->
+            if (it.extras.has(ItemKeys.ARTIST_SELECTION)) fields + ("artistSelection" to true) else fields
+        }
 
         fun decodeEntry(entry: JsonObject): PlayerMediaItem? {
             val id = entry.getString("id")?.takeIf(String::isNotBlank) ?: return null
@@ -90,6 +93,7 @@ internal data class QueueSnapshot(
                 .duration(entry.getLong("duration"))
                 .thumbnailUrl(entry.getString("thumbnail"))
                 .streamType(type)
+                .apply { if (entry.getBoolean("artistSelection")) putExtra(ItemKeys.ARTIST_SELECTION, true) }
                 .build()
         }
     }

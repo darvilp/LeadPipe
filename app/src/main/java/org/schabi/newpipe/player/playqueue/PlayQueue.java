@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import org.schabi.newpipe.MainActivity;
+import org.schabi.newpipe.player.mediaitem.ItemKeys;
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem;
 import org.schabi.newpipe.player.playqueue.events.AppendEvent;
 import org.schabi.newpipe.player.playqueue.events.ErrorEvent;
@@ -219,8 +220,9 @@ public abstract class PlayQueue implements Serializable {
         return music.hasMusic();
     }
 
-    public boolean hasArtistTail() {
-        return music.artistTail(size());
+    public synchronized boolean hasArtistTail() {
+        return !streams.isEmpty() && streams.get(streams.size() - 1).getExtras()
+                .has(ItemKeys.ARTIST_SELECTION);
     }
 
     public boolean hasPendingMusic() {

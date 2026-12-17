@@ -12,6 +12,10 @@ import org.schabi.newpipe.extractor.stream.StreamInfo
  * own [Extras.Key] next to them.
  */
 object ItemKeys {
+    /** Keep music recommendations inside a user-selected artist pool, even after queue edits. */
+    @JvmField
+    val ARTIST_SELECTION = Extras.Key<Boolean>("artistSelection")
+
     /**
      * The resolved stream, set once a [PlayerMediaItem] actually became playable.
      */

@@ -66,6 +66,43 @@ class ArtistPagesTest {
     }
 
     @Test
+    fun mixedChannelsKeepUploadAndReleasePagesAcrossRestarts() {
+        val id = "UCVUqQBZtiy34_iN0040XUkA"
+        val url = "https://www.youtube.com/channel/$id"
+        val youtube = ServiceList.YouTube
+        val info = ChannelInfo(0, id, url, url, "Cartoons - Topic", youtube.channelLHFactory.fromUrl(url))
+            .apply {
+                relatedItems = listOf(song(1))
+                nextPage = Page("uploads")
+                tabs = listOf(youtube.channelTabLHFactory.fromUrl("$url/releases"))
+            }
+        for (order in ArtistOrder.entries) {
+            val requests = mutableListOf<String>()
+            val catalogue = ArtistCatalogue(info, { _, page ->
+                requests.add(page.url)
+                Single.just(CataloguePage(listOf(song(2), song(12).apply { uploaderId = "UCother" }), null))
+            }, { _, page ->
+                requests.add(page?.url ?: "albums")
+                val n = if (page == null) 3 else 4
+                val album = PlaylistInfoItem(0, "https://www.youtube.com/playlist?list=OLAK5uy_1234567$n", "Album $n")
+                Single.just(CataloguePage(listOf(album), if (page == null) Page("more-albums") else null))
+            })
+            val pages = ArtistPages(catalogue::read, { pin ->
+                Single.just(MusicPage(listOf(song(pin.url.last().digitToInt()))))
+            })
+            val first = pages.start(listOf(id), order).blockingGet()
+            if (order == ArtistOrder.PAGE) assertTrue(requests.isEmpty())
+            val queue = AllMusicPlayQueue.start(first, false)!!
+            val checkpoint = QueueSnapshot.decode(queue.snapshot(0, 0).encode())!!
+            val songs = pages.drain(first.copy(progress = checkpoint.musicSections.single().progress)).map { it.title }
+            val expected = (if (order.albums) 3..4 else 1..4).map { "Song $it" }
+            assertEquals(order.name, expected, if (order == ArtistOrder.PAGE) songs else songs.sorted())
+            assertEquals(if (order.albums) 0 else 1, requests.count { it == "uploads" })
+            assertEquals(1, requests.count { it == "more-albums" })
+        }
+    }
+
+    @Test
     fun oneAlbumLimitIncludesItsContinuationAcrossRestartAndLeavesGlobalShuffleOff() {
         val requests = mutableListOf<String>()
         val pages = albums(100) { cursor ->
@@ -87,6 +124,54 @@ class ArtistPagesTest {
         assertEquals(listOf("Song 3"), batch.items.map { it.title })
         assertTrue(batch.progress.artist!!.artists.isEmpty())
         assertEquals(listOf("album1", "album1"), requests)
+    }
+
+    @Test
+    fun unavailableLastPageStillCountsTheAlbumAlreadyStarted() {
+        for (empty in listOf(false, true)) {
+            val requested = mutableListOf<String>()
+            val pages = albums(2) { pin ->
+                requested.add(pin.url)
+                when {
+                    pin.url == "album2" -> Single.just(MusicPage(listOf(song(99))))
+                    pin.page == null -> Single.just(MusicPage(listOf(song(1)), pin.copy(page = Page("next"))))
+                    empty -> Single.just(MusicPage(emptyList()))
+                    else -> Single.error(IOException())
+                }
+            }
+            val first = pages.start(listOf("a"), ArtistOrder.ALBUMS, 1).blockingGet()
+            assertEquals(listOf("Song 1"), pages.drain(first).map { it.title })
+            assertEquals(listOf("album1", "album1"), requested)
+        }
+    }
+
+    @Test
+    fun artistAutoQueueBoundaryFollowsTheTrackAcrossEditsAndRestore() {
+        val pages = albums(1) { Single.just(MusicPage(listOf(song(3)))) }
+        val batch = pages.start(listOf("a"), ArtistOrder.PAGE).blockingGet()
+        val queue = SinglePlayQueue(listOf(song(1), song(2)), 0).withMusicMode()
+        queue.addSelection(AllMusicPlayQueue.start(batch, false)!!, next = true, ordered = true)
+        assertFalse(queue.hasArtistTail())
+        queue.move(1, 2)
+        assertTrue(queue.hasArtistTail())
+        val restored = PlayQueue.restore(QueueSnapshot.decode(queue.snapshot(0, 0).encode())!!)!!
+        assertTrue(restored.hasArtistTail())
+        val undo = restored.removeWithUndo(2)!!
+        assertFalse(restored.hasArtistTail())
+        assertTrue(restored.undoRemoval(undo))
+        assertTrue(restored.hasArtistTail())
+    }
+
+    @Test
+    fun albumModesNeverTreatIndividualUploadsAsAlbums() {
+        val id = "UCVUqQBZtiy34_iN0040XUkA"
+        val url = "https://www.youtube.com/channel/$id"
+        val info = ChannelInfo(0, id, url, url, "Cartoons - Topic", ServiceList.YouTube.channelLHFactory.fromUrl(url))
+            .apply { relatedItems = listOf(song(1), song(2)) }
+        val pages = ArtistPages(ArtistCatalogue(info)::read)
+        val batch = pages.start(listOf(id), ArtistOrder.SHUFFLE_ALBUMS, 1).blockingGet()
+        assertTrue(batch.items.isEmpty())
+        assertEquals(1, batch.progress.skipped)
     }
 
     @Test

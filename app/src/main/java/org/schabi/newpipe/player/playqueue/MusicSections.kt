@@ -68,9 +68,6 @@ internal class MusicSections : Serializable {
     fun dispose() = sections.forEach { it.cancel() }
     fun hasMusic() = sections.isNotEmpty()
     fun hasPending() = sections.any { it.pending }
-    fun artistTail(size: Int) = sections.lastOrNull()?.let {
-        it.end == size && it.progress.artist != null
-    } == true
     fun hasSkipped() = sections.any { it.progress.skipped > 0 }
     fun at(index: Int) = sections.any { it.pending && it.end == index }
 

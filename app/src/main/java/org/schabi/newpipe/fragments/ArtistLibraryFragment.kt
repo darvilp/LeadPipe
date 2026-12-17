@@ -11,10 +11,13 @@ import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import io.reactivex.rxjava3.schedulers.Schedulers
+import kotlinx.coroutines.launch
 import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.artist.Artist
@@ -47,10 +50,13 @@ class ArtistLibraryFragment : Fragment(R.layout.fragment_artist_library) {
         actions = ArtistActions(requireContext())
         val rows = Rows()
         binding.libraryList.adapter = rows
-        subscriptions.add(dao.observe().observeOn(AndroidSchedulers.mainThread()).subscribe({ library ->
+        subscriptions.add(dao.observe(groupId).observeOn(AndroidSchedulers.mainThread()).subscribe({ library ->
             val group = library.groups.firstOrNull { it.id == groupId }
             if (groupId != null && group == null) {
-                if (!parentFragmentManager.isStateSaved) parentFragmentManager.popBackStack()
+                val owner = viewLifecycleOwner
+                owner.lifecycleScope.launch {
+                    owner.lifecycle.withResumed { parentFragmentManager.popBackStack() }
+                }
                 return@subscribe
             }
             val artists = library.selection(groupId)
