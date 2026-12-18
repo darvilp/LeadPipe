@@ -49,6 +49,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.snackbar.Snackbar
 import com.xwray.groupie.GroupieAdapter
 import com.xwray.groupie.Item
 import com.xwray.groupie.OnItemClickListener
@@ -117,6 +118,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
     private var updateListViewModeOnResume = false
     private var updatePullToRefreshOnResume = false
     private var isRefreshing = false
+    private var retrySnackbar: Snackbar? = null
 
     private var lastNewItemsCount = 0
 
@@ -487,6 +489,8 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         tryGetNewItemsLoadedButton()?.clearAnimation()
 
         selection.setListener(null)
+        retrySnackbar?.dismiss()
+        retrySnackbar = null
         feedBinding.itemsList.adapter = null
         _feedBinding = null
         playlistControlBinding?.let { binding ->
@@ -757,6 +761,8 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
     }
 
     private fun handleProgressState(progressState: FeedState.ProgressState) {
+        retrySnackbar?.dismiss()
+        retrySnackbar = null
         val previousContent = progressState.previousContent
         val keepContentVisible = FeedRefreshUiPolicy.shouldKeepContentVisible(
             displayedItemCount = originalItems.size,
@@ -911,6 +917,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         // Store original items for filtering
         originalItems.clear()
         originalItems.addAll(loadedState.items)
+        val previousErrors = displayedContent?.itemsErrors
         displayedContent = loadedState
         filteredItems.clear()
         filteredItems.addAll(originalItems)
@@ -933,11 +940,9 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         notLoadedCount = loadedState.notLoadedCount
         restoreRefreshSubtitle()
 
-        if (handleItemsErrors &&
-            (oldestSubscriptionUpdate != loadedState.oldestUpdate ||
-                (oldestSubscriptionUpdate == null && loadedState.oldestUpdate == null))
-        ) {
-            // ignore errors if they have already been handled for the current update
+        // A failed refresh can leave the oldest successful update unchanged. The same
+        // result list is reused when the view model redraws a refresh after filtering.
+        if (handleItemsErrors && loadedState.itemsErrors !== previousErrors) {
             handleItemsErrors(loadedState.itemsErrors)
         }
         oldestSubscriptionUpdate = loadedState.oldestUpdate
@@ -1002,7 +1007,14 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
             }
         }
 
-        if (errors.isNotEmpty()) {
+        if (FeedRefreshUiPolicy.hasOnlyDnsFailures(errors)) {
+            val root = view ?: return
+            retrySnackbar = Snackbar.make(root, R.string.feed_connection_error, Snackbar.LENGTH_LONG)
+                .setAction(R.string.retry) {
+                    if (view === root && !isRefreshing) reloadContent()
+                }
+            retrySnackbar?.show()
+        } else if (errors.isNotEmpty()) {
             ErrorUtil.showSnackbar(this, ErrorInfo(errors, UserAction.REQUESTED_FEED, ""))
         }
     }
