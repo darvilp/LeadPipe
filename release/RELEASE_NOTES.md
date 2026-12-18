@@ -1,4 +1,14 @@
-# LeadPipe 5.6.2.70
+# LeadPipe 5.6.2.71
+
+## Experimental subscription sync
+
+Export a backup before installing. Opening this build upgrades the local database to Room 906, even if sync stays off. Earlier builds cannot open the upgraded database.
+
+Choose **Settings → Backup → Subscriptions → Experimental subscription sync**. Enable sync on each device. YouTube, BiliBili and NicoNico subscriptions are supported. Playlists, My Artists, feed groups, alert preferences and plugin channels stay on each device.
+
+- **Local network** · Tap **Start local network sync** on both devices. Allow incoming pairing on one and select it under **Nearby devices** on the other. Compare the codes before confirming. Select the device again, choose send or receive directions and tap **Sync now**. Leaving the screen stops discovery and the listener.
+- **Shared folder** · Choose the same private folder on each device, then tap **Sync shared folder now** on each in turn. Sync the first device again to pick up changes from the second. Files are unencrypted. Anyone with write access can change synced lists.
+- Use **Keep on this device** to retain a channel independently of the device that shared it. **Pause subscription sync** keeps everything. **Remove synced subscriptions** pauses sync and removes channels kept only by other devices from this device.
 
 ## Feed notifications
 
@@ -27,4 +37,4 @@ Switching queues no longer shares pending media sources between players. This fi
 
 Choose **Music → All Artists** to start Artist radio. To make a group available in the car, open its menu on the phone and choose **Pin to Android Auto**. **All Music** continues to use your pinned playlists.
 
-Based on PipePipe v5.6.2. Includes Buffer ahead and uses the existing LeadPipe signing certificate. Room schema 905 adds notification history. It keeps stream URLs for 13 weeks and removes them when you unsubscribe.
+Based on PipePipe v5.6.2. Includes Buffer ahead and uses the existing LeadPipe signing certificate. Notification history keeps stream URLs for 13 weeks and removes them when you unsubscribe.
