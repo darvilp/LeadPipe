@@ -195,5 +195,102 @@ class SubscriptionSyncStoreTest {
         }
     }
 
+    @Test
+    fun adoptingAndUnfollowingAChannelPreservesOtherOwnersAndMatchesExactUrls() {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val dao = db.subscriptionDAO()
+            val store = SubscriptionSyncStore(db)
+            val similar = channel("abcXdef")
+            val adopted = channel("abc_def")
+            val local = SubscriptionEntity.from(SubscriptionItem(0, similar.url, similar.name))
+            assertTrue(dao.subscribeLocally(local))
+            assertTrue(dao.getSubscription(0, adopted.url).isEmpty.blockingGet())
+            assertTrue(store.apply(SubscriptionSnapshot(origin, 1, listOf(adopted))))
+            val id = dao.exactId(0, adopted.url)!!
+            assertEquals(id, dao.getSubscription(0, adopted.url).blockingGet()!!.uid)
+            val copy = SubscriptionEntity.from(SubscriptionItem(0, adopted.url, adopted.name))
+            assertTrue(dao.subscribeLocally(copy))
+            assertFalse(dao.subscribeLocally(copy))
+            assertEquals(id, copy.uid)
+            assertFalse(dao.unsubscribeLocally(id))
+            assertEquals(id, dao.exactId(0, adopted.url))
+            assertTrue(dao.subscribeLocally(copy))
+            assertEquals(0, store.purge())
+            assertEquals(2, dao.localSubscriptions().size)
+            assertTrue(dao.unsubscribeLocally(id))
+            assertEquals(local.uid, dao.exactId(0, similar.url))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun pausePreservesDataAndRejectsLateOrUntrustedTransfers() {
+        val directory = Files.createTempDirectory(context.cacheDir.toPath(), "sync-pause").toFile()
+        val isolated = object : ContextWrapper(context) {
+            override fun getNoBackupFilesDir(): File = directory
+        }
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val store = SubscriptionSyncStore(db)
+            SubscriptionSync.enable(isolated)
+            val session = SubscriptionSync.session(isolated)
+            val peer = SubscriptionPeer(origin, "first", send = true, receive = true)
+            SubscriptionSync.savePeer(isolated, session, peer)
+            val first = SubscriptionSnapshot(origin, 1, listOf(channel("remote")))
+            assertTrue(SubscriptionSync.apply(isolated, session, first, peer.pin, store))
+            assertTrue(SubscriptionSync.outgoing(isolated, session, store).snapshot.channels.isEmpty())
+            val next = SubscriptionSnapshot(origin, 2, emptyList())
+            SubscriptionSync.pause(isolated)
+            assertFalse(SubscriptionSync.isEnabled(isolated))
+            SubscriptionSync.enable(isolated)
+            assertFalse(SubscriptionSync.apply(isolated, session, next, store = store))
+            val resumed = SubscriptionSync.session(isolated)
+            assertEquals(peer, SubscriptionSync.peer(isolated, origin))
+            assertTrue(runCatching { SubscriptionSync.apply(isolated, resumed, next, "wrong", store) }.isFailure)
+            SubscriptionSync.savePeer(isolated, resumed, peer.copy(receive = false))
+            assertTrue(runCatching { SubscriptionSync.apply(isolated, resumed, next, peer.pin, store) }.isFailure)
+            SubscriptionSync.forgetPeer(isolated, resumed, origin)
+            assertTrue(runCatching { SubscriptionSync.apply(isolated, resumed, next, peer.pin, store) }.isFailure)
+            assertTrue(runCatching { store.purge(0) }.isFailure)
+            assertEquals(1, db.subscriptionDAO().peerOnlyCount())
+            assertEquals(1, store.purge(1))
+        } finally {
+            db.close()
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun outgoingOmitsPluginsButRejectsAnIncompleteBuiltInList() {
+        val directory = Files.createTempDirectory(context.cacheDir.toPath(), "sync-outgoing").toFile()
+        val isolated = object : ContextWrapper(context) {
+            override fun getNoBackupFilesDir(): File = directory
+        }
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val dao = db.subscriptionDAO()
+            val store = SubscriptionSyncStore(db)
+            SubscriptionSync.enable(isolated)
+            val session = SubscriptionSync.session(isolated)
+            val item = channel("sample")
+            dao.subscribeLocally(SubscriptionEntity.from(SubscriptionItem(0, item.url, item.name)))
+            dao.subscribeLocally(SubscriptionEntity.from(SubscriptionItem(1, "plugin", "Plugin")))
+            val first = SubscriptionSync.outgoing(isolated, session, store)
+            assertEquals(1, first.skipped)
+            assertEquals(listOf(item), first.snapshot.channels)
+            val invalid = SubscriptionEntity.from(SubscriptionItem(0, "invalid", "Broken"))
+            dao.subscribeLocally(invalid)
+            assertTrue(runCatching { SubscriptionSync.outgoing(isolated, session, store) }.isFailure)
+            dao.unsubscribeLocally(invalid.uid)
+            val next = SubscriptionSync.outgoing(isolated, session, store)
+            assertEquals(first.snapshot.revision + 1, next.snapshot.revision)
+        } finally {
+            db.close()
+            directory.deleteRecursively()
+        }
+    }
+
     private fun channel(handle: String) = SnapshotChannel("youtube", "https://www.youtube.com/@$handle", handle)
 }

@@ -15,6 +15,7 @@ import org.java_websocket.handshake.ServerHandshake
 import org.java_websocket.protocols.Protocol
 import org.java_websocket.server.WebSocketServer
 import org.json.JSONObject
+import org.schabi.newpipe.NewPipeDatabase
 import java.net.InetSocketAddress
 import java.net.URI
 import java.util.ArrayDeque
@@ -32,10 +33,12 @@ internal class SubscriptionLan(
     private val tls: SubscriptionTls,
     private val onDevices: (List<DiscoveredSubscriptionPeer>) -> Unit,
     private val onStatus: (String) -> Unit,
-    private val onPairing: (String, (Boolean) -> Unit) -> Unit
+    private val onPairing: (String, (Boolean) -> Unit) -> Unit,
+    private val store: SubscriptionSyncStore = SubscriptionSyncStore(NewPipeDatabase.getInstance(context)),
+    private val bindAddress: InetSocketAddress = InetSocketAddress(0)
 ) : AutoCloseable {
     private val main = Handler(Looper.getMainLooper())
-    private val nsd = context.getSystemService(Context.NSD_SERVICE) as NsdManager
+    private val nsd by lazy { context.getSystemService(Context.NSD_SERVICE) as NsdManager }
     private val exchanges = ConcurrentHashMap<WebSocket, Exchange>()
     private val pairingActions = Executors.newSingleThreadExecutor()
     private val devices = LinkedHashMap<String, DiscoveredSubscriptionPeer>()
@@ -44,10 +47,11 @@ internal class SubscriptionLan(
     @Volatile private var closed = false
     @Volatile private var pairUntil = 0L
     @Volatile private var registration: NsdManager.RegistrationListener? = null
-    private var outgoingClient: WebSocketClient? = null
+    @Volatile private var outgoingClient: WebSocketClient? = null
 
-    private val server = object : WebSocketServer(InetSocketAddress(0), listOf(draft())) {
+    private val server = object : WebSocketServer(bindAddress, 2, listOf(draft())) {
         override fun onStart() {
+            if (bindAddress.address.isLoopbackAddress) return
             val serverPort = this.port
             val service = NsdServiceInfo().apply {
                 serviceName = "LeadPipe-" + session.deviceId.take(8)
@@ -102,9 +106,13 @@ internal class SubscriptionLan(
         }
     }
 
+    val port: Int get() = server.port
+
     fun start() {
         server.start()
-        nsd.discoverServices(SERVICE, NsdManager.PROTOCOL_DNS_SD, discovery)
+        if (!bindAddress.address.isLoopbackAddress) {
+            nsd.discoverServices(SERVICE, NsdManager.PROTOCOL_DNS_SD, discovery)
+        }
     }
 
     private fun advertise(service: NsdServiceInfo) {
@@ -126,7 +134,7 @@ internal class SubscriptionLan(
         if (resolving || closed) return
         val pending = resolves.pollFirst() ?: return
         resolving = true
-        nsd.resolveService(pending, object : NsdManager.ResolveListener {
+        val listener = object : NsdManager.ResolveListener {
             override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
                 main.post { resolving = false; resolveNext() }
             }
@@ -147,7 +155,14 @@ internal class SubscriptionLan(
                     resolveNext()
                 }
             }
-        })
+        }
+        try {
+            nsd.resolveService(pending, listener)
+        } catch (failure: RuntimeException) {
+            resolving = false
+            status("Could not resolve a nearby device.")
+            main.post { resolveNext() }
+        }
     }
 
     fun allowPairing() {
@@ -169,6 +184,10 @@ internal class SubscriptionLan(
             override fun onSetSSLParameters(sslParameters: SSLParameters) = Unit
 
             override fun onOpen(handshakedata: ServerHandshake) {
+                if (closed || outgoingClient !== this) {
+                    close()
+                    return
+                }
                 exchange = Exchange(this, device.id, peer == null)
                 exchanges[this] = exchange
                 exchange.start(peer)
@@ -200,7 +219,7 @@ internal class SubscriptionLan(
         closed = true
         outgoingClient?.close()
         registration?.let { runCatching { nsd.unregisterService(it) } }
-        runCatching { nsd.stopServiceDiscovery(discovery) }
+        if (!bindAddress.address.isLoopbackAddress) runCatching { nsd.stopServiceDiscovery(discovery) }
         pairingActions.shutdownNow()
         Thread({ runCatching { server.stop(500) } }, "LeadPipe subscription listener shutdown").start()
     }
@@ -279,7 +298,8 @@ internal class SubscriptionLan(
                     check(!pairing && receiveSnapshot && !receivedSnapshot && !remoteDone)
                     val snapshot = SubscriptionSnapshot.decode(frame.getString("data"))
                     check(snapshot.origin == remoteId) { "The snapshot belongs to a different device." }
-                    SubscriptionSync.apply(context, session, snapshot, lan = true)
+                    check(!closed)
+                    SubscriptionSync.apply(context, session, snapshot, requireNotNull(remotePin), store)
                     receivedSnapshot = true
                     done()
                 }
@@ -323,7 +343,8 @@ internal class SubscriptionLan(
                 return
             }
             if (sendSnapshot) {
-                val outgoing = SubscriptionSync.outgoing(context, session)
+                val outgoing = SubscriptionSync.outgoing(context, session, store)
+                check(!closed && pairedPeer()?.send == true) { "Sending is disabled for this peer." }
                 skipped = outgoing.skipped
                 send("subscriptions") { put("data", outgoing.snapshot.encode()) }
             }
@@ -340,6 +361,7 @@ internal class SubscriptionLan(
 
         private fun completePair() {
             if (localApproved && remoteApproved && !localDone) {
+                check(!closed && socket.isOpen)
                 SubscriptionSync.savePeer(context, session,
                     SubscriptionPeer(requireNotNull(remoteId), requireNotNull(remotePin), send = true, receive = true))
                 done()

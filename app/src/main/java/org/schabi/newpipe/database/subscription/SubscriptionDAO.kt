@@ -106,10 +106,10 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
         filter: String
     ): Flowable<List<SubscriptionEntity>>
 
-    @Query("SELECT * FROM subscriptions WHERE url LIKE :url AND service_id = :serviceId")
+    @Query("SELECT * FROM subscriptions WHERE url = :url AND service_id = :serviceId")
     abstract fun getSubscriptionFlowable(serviceId: Int, url: String): Flowable<List<SubscriptionEntity>>
 
-    @Query("SELECT * FROM subscriptions WHERE url LIKE :url AND service_id = :serviceId")
+    @Query("SELECT * FROM subscriptions WHERE url = :url AND service_id = :serviceId")
     abstract fun getSubscription(serviceId: Int, url: String): Maybe<SubscriptionEntity>
 
     @Query("SELECT * FROM subscriptions WHERE uid = :subscriptionId")
@@ -117,12 +117,6 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
 
     @Query("DELETE FROM subscriptions")
     abstract override fun deleteAll(): Int
-
-    @Query("DELETE FROM subscriptions WHERE url LIKE :url AND service_id = :serviceId")
-    abstract fun deleteSubscription(serviceId: Int, url: String): Int
-
-    @Query("SELECT uid FROM subscriptions WHERE url LIKE :url AND service_id = :serviceId")
-    internal abstract fun getSubscriptionIdInternal(serviceId: Int, url: String): Long?
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     internal abstract fun silentInsertAllInternal(entities: List<SubscriptionEntity>): List<Long>
@@ -162,7 +156,7 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
     abstract fun syncCandidates(serviceIds: List<Int>): List<SubscriptionEntity>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    abstract fun addMembership(membership: SubscriptionMembership)
+    abstract fun addMembership(membership: SubscriptionMembership): Long
 
     @Query("SELECT subscription_id FROM subscription_memberships WHERE origin = :origin")
     abstract fun memberIds(origin: String): List<Long>
@@ -174,7 +168,22 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
         "DELETE FROM subscriptions WHERE uid = :id AND NOT EXISTS " +
             "(SELECT 1 FROM subscription_memberships WHERE subscription_id = :id)"
     )
-    abstract fun deleteIfUnowned(id: Long)
+    abstract fun deleteIfUnowned(id: Long): Int
+
+    /** Returns true only when this is a new local follow, including an adopted peer channel. */
+    @Transaction
+    open fun subscribeLocally(entity: SubscriptionEntity): Boolean {
+        val id = exactId(entity.serviceId, entity.url) ?: insert(entity)
+        entity.uid = id
+        return addMembership(SubscriptionMembership(id, SubscriptionMembership.LOCAL)) != -1L
+    }
+
+    /** A channel is still visible when another device owns it. */
+    @Transaction
+    open fun unsubscribeLocally(id: Long): Boolean {
+        if (removeMembership(id, SubscriptionMembership.LOCAL) == 0) return false
+        return deleteIfUnowned(id) > 0
+    }
 
     @Query(
         "SELECT COUNT(*) FROM subscriptions WHERE EXISTS " +
@@ -212,7 +221,7 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
             if (uidFromInsert != -1L) {
                 entity.uid = uidFromInsert
             } else {
-                val subscriptionIdFromDb = getSubscriptionIdInternal(entity.serviceId, entity.url)
+                val subscriptionIdFromDb = exactId(entity.serviceId, entity.url)
                     ?: throw IllegalStateException("Subscription cannot be null just after insertion.")
                 entity.uid = subscriptionIdFromDb
 

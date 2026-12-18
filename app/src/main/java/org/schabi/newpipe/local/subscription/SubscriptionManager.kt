@@ -143,7 +143,7 @@ class SubscriptionManager(context: Context) {
     fun deleteSubscription(serviceId: Int, url: String): Single<Boolean> {
         return Single.fromCallable {
             database.runInTransaction(Callable {
-                subscriptionTable.exactId(serviceId, url)?.let(::removeLocal) ?: false
+                subscriptionTable.exactId(serviceId, url)?.let(subscriptionTable::unsubscribeLocally) ?: false
             })
         }
             .subscribeOn(Schedulers.io())
@@ -156,22 +156,15 @@ class SubscriptionManager(context: Context) {
             .observeOn(AndroidSchedulers.mainThread())
     }
 
-    fun insertSubscription(subscriptionEntity: SubscriptionEntity, info: ChannelInfo) {
-        database.runInTransaction {
-            val subscriptionId = subscriptionTable.exactId(subscriptionEntity.serviceId, subscriptionEntity.url)
-                ?: subscriptionTable.insert(subscriptionEntity)
-            subscriptionTable.addMembership(SubscriptionMembership(subscriptionId, SubscriptionMembership.LOCAL))
-            feedDatabaseManager.upsertAll(subscriptionId, info.relatedItems)
-        }
+    fun insertSubscription(subscriptionEntity: SubscriptionEntity, info: ChannelInfo): Boolean {
+        return database.runInTransaction(Callable {
+            val subscribed = subscriptionTable.subscribeLocally(subscriptionEntity)
+            if (subscribed) feedDatabaseManager.upsertAll(subscriptionEntity.uid, info.relatedItems)
+            subscribed
+        })
     }
 
     fun deleteSubscription(subscriptionEntity: SubscriptionEntity) {
-        database.runInTransaction { removeLocal(subscriptionEntity.uid) }
-    }
-
-    private fun removeLocal(id: Long): Boolean {
-        val removed = subscriptionTable.removeMembership(id, SubscriptionMembership.LOCAL) > 0
-        if (removed) subscriptionTable.deleteIfUnowned(id)
-        return removed
+        subscriptionTable.unsubscribeLocally(subscriptionEntity.uid)
     }
 }

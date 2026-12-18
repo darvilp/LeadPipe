@@ -9,6 +9,8 @@ import java.util.concurrent.Callable
 import kotlin.math.absoluteValue
 
 internal class SubscriptionSyncStore(private val db: AppDatabase) {
+    fun localSubscriptions() = db.subscriptionDAO().localSubscriptions()
+
     fun apply(snapshot: SubscriptionSnapshot): Boolean {
         return db.runInTransaction(Callable {
             val dao = db.subscriptionDAO()
@@ -40,9 +42,12 @@ internal class SubscriptionSyncStore(private val db: AppDatabase) {
         })
     }
 
-    fun purge(): Int {
+    fun purge(confirmedCount: Int? = null): Int {
         return db.runInTransaction(Callable {
             val dao = db.subscriptionDAO()
+            check(confirmedCount == null || confirmedCount == dao.peerOnlyCount()) {
+                "The subscription list changed. Review the count and try again."
+            }
             val count = dao.deletePeerOnly()
             dao.deletePeerMemberships()
             dao.allowAcceptedRevisionReplay()

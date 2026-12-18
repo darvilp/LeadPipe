@@ -16,6 +16,9 @@ internal data class OutgoingSubscriptions(val snapshot: SubscriptionSnapshot, va
 internal data class SubscriptionPeer(val id: String, val pin: String, val send: Boolean, val receive: Boolean)
 
 object SubscriptionSync {
+    // Serialize changes in the background. Short settings reads on the UI thread should
+    // never wait for Room transactions or for encoding a large subscription list.
+    private val changes = Any()
     private var generation = 0L
 
     private fun file(context: Context) = AtomicFile(File(context.noBackupFilesDir, "subscription-sync.json"))
@@ -68,53 +71,70 @@ object SubscriptionSync {
     private fun requireActive(context: Context, session: SyncSession): JSONObject =
         checkNotNull(activeSettings(context, session)) { "Subscription sync was paused" }
 
-    @Synchronized
-    internal fun outgoing(context: Context, session: SyncSession): OutgoingSubscriptions {
-        val state = requireActive(context, session)
-        val subscriptions = NewPipeDatabase.getInstance(context).subscriptionDAO().localSubscriptions()
+    internal fun outgoing(
+        context: Context,
+        session: SyncSession,
+        store: SubscriptionSyncStore = SubscriptionSyncStore(NewPipeDatabase.getInstance(context))
+    ): OutgoingSubscriptions = synchronized(changes) {
+        val revision = synchronized(this) {
+            val state = requireActive(context, session)
+            Math.addExact(state.optLong("revision"), 1)
+        }
+        val subscriptions = store.localSubscriptions()
         val supported = subscriptions.mapNotNull {
             val service = SubscriptionSnapshot.serviceKey(it.serviceId) ?: return@mapNotNull null
-            val url = runCatching { SubscriptionSnapshot.canonicalUrl(service, it.url) }.getOrNull()
-                ?: return@mapNotNull null
+            // A missing item in a complete snapshot means "unsubscribe" at the receiver.
+            // Only skip unsupported services, never silently publish a partial built-in list.
+            val url = try {
+                SubscriptionSnapshot.canonicalUrl(service, it.url)
+            } catch (invalid: Exception) {
+                throw IllegalStateException("Cannot sync ${it.name ?: service}. Check its channel URL.", invalid)
+            }
             SnapshotChannel(service, url, it.name.orEmpty().ifBlank { url }.take(1024))
         }
-        val revision = Math.addExact(state.optLong("revision"), 1)
         val snapshot = SubscriptionSnapshot(session.deviceId, revision, supported.distinctBy { it.key })
         check(snapshot.channels.size <= SubscriptionSnapshot.MAX_CHANNELS &&
             snapshot.encode().toByteArray(Charsets.UTF_8).size <= SubscriptionSnapshot.MAX_BYTES) {
             "Subscription snapshot is too large"
         }
-        save(context, state.put("revision", revision))
-        return OutgoingSubscriptions(snapshot, subscriptions.size - supported.size)
+        synchronized(this) {
+            save(context, requireActive(context, session).put("revision", revision))
+        }
+        OutgoingSubscriptions(snapshot, subscriptions.size - supported.size)
     }
 
-    @Synchronized
     internal fun apply(
         context: Context,
         session: SyncSession,
         snapshot: SubscriptionSnapshot,
-        lan: Boolean = false,
+        lanPin: String? = null,
         store: SubscriptionSyncStore? = null
-    ): Boolean {
-        if (activeSettings(context, session) == null) return false
+    ): Boolean = synchronized(changes) {
         if (snapshot.origin == session.deviceId) return false
-        check(!lan || peer(context, snapshot.origin)?.receive == true) { "Receiving is disabled for this peer" }
-        return (store ?: SubscriptionSyncStore(NewPipeDatabase.getInstance(context))).apply(snapshot)
+        synchronized(this) {
+            if (activeSettings(context, session) == null) return false
+            if (lanPin != null) {
+                val peer = peer(context, snapshot.origin)
+                check(peer?.pin == lanPin && peer.receive) { "Receiving is disabled for this peer" }
+            }
+        }
+        (store ?: SubscriptionSyncStore(NewPipeDatabase.getInstance(context))).apply(snapshot)
     }
 
-    @Synchronized
     internal fun purgeCount(context: Context): Int =
         NewPipeDatabase.getInstance(context).subscriptionDAO().peerOnlyCount()
 
-    @Synchronized
-    internal fun purge(context: Context, store: SubscriptionSyncStore? = null): Int {
-        pause(context)
-        return (store ?: SubscriptionSyncStore(NewPipeDatabase.getInstance(context))).purge()
+    internal fun purge(
+        context: Context,
+        store: SubscriptionSyncStore? = null,
+        confirmedCount: Int? = null
+    ): Int = synchronized(changes) {
+        pauseLocked(context)
+        (store ?: SubscriptionSyncStore(NewPipeDatabase.getInstance(context))).purge(confirmedCount)
     }
 
-    @Synchronized
-    fun clearAll(context: Context) {
-        pause(context)
+    fun clearAll(context: Context) = synchronized(changes) {
+        pauseLocked(context)
         val db = NewPipeDatabase.getInstance(context)
         db.runInTransaction {
             db.subscriptionDAO().deleteAll()
@@ -122,7 +142,10 @@ object SubscriptionSync {
         }
     }
 
-    private fun pause(context: Context) {
+    internal fun pause(context: Context) = synchronized(changes) { pauseLocked(context) }
+
+    @Synchronized
+    private fun pauseLocked(context: Context) {
         val state = settings(context)
         if (state.optBoolean("enabled")) save(context, state.put("enabled", false))
         generation++
@@ -141,6 +164,10 @@ object SubscriptionSync {
         val peer = settings(context).optJSONObject("peers")?.optJSONObject(id) ?: return null
         return SubscriptionPeer(id, peer.getString("pin"), peer.optBoolean("send"), peer.optBoolean("receive"))
     }
+
+    @Synchronized
+    internal fun pairedIds(context: Context): List<String> =
+        settings(context).optJSONObject("peers")?.keys()?.asSequence()?.toList().orEmpty()
 
     @Synchronized
     internal fun knowsPin(context: Context, pin: String): Boolean {

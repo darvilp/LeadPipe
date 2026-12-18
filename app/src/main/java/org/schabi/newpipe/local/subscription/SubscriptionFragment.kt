@@ -327,10 +327,11 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
 
     private fun deleteChannel(selectedItem: ChannelInfoItem) {
         disposables.add(
-            subscriptionManager.deleteSubscription(selectedItem.serviceId, selectedItem.url).subscribe { removed ->
-                val message = if (removed) R.string.channel_unsubscribed else R.string.subscription_sync_from_peer
-                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
-            }
+            subscriptionManager.deleteSubscription(selectedItem.serviceId, selectedItem.url)
+                .subscribe({ removed ->
+                    val message = if (removed) R.string.channel_unsubscribed else R.string.subscription_sync_from_peer
+                    Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+                }, { showSnackBarError(ErrorInfo(it, UserAction.SUBSCRIPTION_CHANGE, "Unsubscribing")) })
         )
     }
 

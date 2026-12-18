@@ -26,6 +26,8 @@ internal object SubscriptionFolder {
             val output = context.contentResolver.openOutputStream(document.uri, "w")
                 ?: throw IOException("Cannot open snapshot for writing")
             output.use { it.write(outgoing.snapshot.encode().toByteArray(Charsets.UTF_8)) }
+            val written = Candidate(document.uri, outgoing.snapshot.origin, outgoing.snapshot.revision)
+            check(read(context, written) == outgoing.snapshot) { "Cannot verify the saved subscription list" }
         } catch (error: Exception) {
             runCatching { document.delete() }
             throw error
@@ -38,13 +40,12 @@ internal object SubscriptionFolder {
         for ((origin, versions) in candidates) {
             val newestFirst = versions.sortedByDescending { it.revision }
             if (origin == session.deviceId) {
-                val written = newestFirst.firstOrNull { it.revision == outgoing.snapshot.revision }
-                if (written != null && read(context, written) != null) {
-                    // Keep a complete predecessor, even if a newer file was interrupted.
-                    val previous = newestFirst.firstOrNull { it.revision < written.revision && read(context, it) != null }
-                    if (previous != null) newestFirst.filter { it.revision < previous.revision }.forEach {
-                        runCatching { DocumentsContract.deleteDocument(context.contentResolver, it.uri) }
-                    }
+                // Keep a complete predecessor, even if a newer file was interrupted.
+                val previous = newestFirst.firstOrNull {
+                    it.revision < outgoing.snapshot.revision && read(context, it) != null
+                }
+                if (previous != null) newestFirst.filter { it.revision < previous.revision }.forEach {
+                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, it.uri) }
                 }
                 continue
             }

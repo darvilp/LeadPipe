@@ -204,13 +204,8 @@ public enum StreamDialogDefaultEntry {
                         .observeOn(Schedulers.io())
                         .map(info -> {
                             final SubscriptionManager manager = new SubscriptionManager(appContext);
-                            if (manager.subscriptionTable()
-                                    .getSubscription(info.getServiceId(), info.getUrl())
-                                    .blockingGet() != null) {
-                                return R.string.already_subscribed;
-                            }
-                            manager.insertSubscription(SubscriptionEntity.from(info), info);
-                            return R.string.subscribed_button_title;
+                            return manager.insertSubscription(SubscriptionEntity.from(info), info)
+                                    ? R.string.subscribed_button_title : R.string.already_subscribed;
                         })
                         .observeOn(AndroidSchedulers.mainThread())
                         .subscribe(msg -> Toast.makeText(appContext, msg, Toast.LENGTH_SHORT)

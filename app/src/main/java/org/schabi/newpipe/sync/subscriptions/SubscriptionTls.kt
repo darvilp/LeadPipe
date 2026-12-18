@@ -81,12 +81,12 @@ internal class SubscriptionTls private constructor(
         private const val ALIAS = "leadpipe-subscription-sync-v1"
 
         @Synchronized
-        fun load(): SubscriptionTls {
+        fun load(alias: String = ALIAS): SubscriptionTls {
             val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-            if (!store.containsAlias(ALIAS)) {
+            if (!store.containsAlias(alias)) {
                 KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore").apply {
                     initialize(
-                        KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY)
+                        KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY)
                             .setDigests(KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
                             .setCertificateSubject(X500Principal("CN=LeadPipe subscription sync"))
                             .build()
@@ -94,7 +94,7 @@ internal class SubscriptionTls private constructor(
                     generateKeyPair()
                 }
             }
-            return SubscriptionTls(store.getCertificate(ALIAS) as X509Certificate, store.getKey(ALIAS, null) as PrivateKey)
+            return SubscriptionTls(store.getCertificate(alias) as X509Certificate, store.getKey(alias, null) as PrivateKey)
         }
 
         private fun pin(certificate: X509Certificate) = hash(certificate.publicKey.encoded)

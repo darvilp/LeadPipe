@@ -34,6 +34,7 @@ import android.text.TextWatcher
 import android.util.Log
 import android.view.*
 import android.view.inputmethod.InputMethodManager
+import android.widget.Toast
 import android.widget.Button
 import android.widget.EditText
 import androidx.activity.OnBackPressedCallback
@@ -1082,10 +1083,14 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
             .setPositiveButton(
                 R.string.unsubscribe
             ) { _, _ ->
-                SubscriptionManager(requireContext()).deleteSubscription(
+                disposables.add(SubscriptionManager(requireContext()).deleteSubscription(
                     subscriptionEntity.serviceId, subscriptionEntity.url
-                ).subscribe()
-                handleItemsErrors(nextItemsErrors)
+                ).subscribe({ removed ->
+                    if (!removed) {
+                        Toast.makeText(requireContext(), R.string.subscription_sync_from_peer, Toast.LENGTH_SHORT).show()
+                    }
+                    handleItemsErrors(nextItemsErrors)
+                }, { showSnackBarError(ErrorInfo(it, UserAction.SUBSCRIPTION_CHANGE, "Unsubscribing")) }))
             }
             .setNegativeButton(R.string.cancel) { _, _ -> }
 
