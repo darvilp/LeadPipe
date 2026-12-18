@@ -714,6 +714,7 @@
 <string name="feed_update_threshold_title">Feed update threshold</string>
 <string name="feed_update_threshold_summary">Time after last update before a subscription is considered outdated — %s</string>
 <string name="feed_update_threshold_option_always_update">Always update</string>
+<string name="feed_connection_error">Couldn’t refresh some subscriptions. Check your connection.</string>
 <string name="feed_load_error">Error loading feed</string>
 <string name="feed_load_error_account_info">Could not load feed for \'%s\'.</string>
 <string name="feed_load_error_terminated_new">The author\'s account has been terminated.\nLeadPipe will not be able to load this feed in the future.\nDo you want to unsubscribe from this channel?</string>

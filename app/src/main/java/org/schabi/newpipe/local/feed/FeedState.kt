@@ -1,7 +1,9 @@
 package org.schabi.newpipe.local.feed
 
 import androidx.annotation.StringRes
+import org.schabi.newpipe.ktx.hasAssignableCause
 import org.schabi.newpipe.local.feed.item.StreamItem
+import java.net.UnknownHostException
 import java.time.OffsetDateTime
 
 sealed class FeedState {
@@ -26,6 +28,9 @@ sealed class FeedState {
 }
 
 internal object FeedRefreshUiPolicy {
+    fun hasOnlyDnsFailures(errors: List<Throwable>): Boolean =
+        errors.isNotEmpty() && errors.all { it.hasAssignableCause<UnknownHostException>() }
+
     fun shouldKeepContentVisible(
         displayedItemCount: Int,
         previousItemCount: Int

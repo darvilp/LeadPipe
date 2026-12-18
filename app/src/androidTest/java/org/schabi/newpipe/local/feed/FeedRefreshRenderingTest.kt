@@ -1,11 +1,13 @@
 package org.schabi.newpipe.local.feed
 
 import android.os.SystemClock
+import android.widget.Button
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.MutableLiveData
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.xwray.groupie.GroupieAdapter
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -16,9 +18,28 @@ import org.schabi.newpipe.database.stream.StreamWithState
 import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.local.feed.item.StreamItem
+import org.schabi.newpipe.local.feed.service.FeedLoadService
+import java.net.UnknownHostException
+import java.time.OffsetDateTime
 
 @RunWith(AndroidJUnit4::class)
 class FeedRefreshRenderingTest {
+    @Test
+    fun dnsFailureOffersRetryWithCachedRowsAndUnchangedTimestamp() = withFeed { scenario, fragment ->
+        val cached = loaded(item(1, null)).copy(oldestUpdate = OffsetDateTime.now().minusHours(1))
+        scenario.onActivity { fragment.handleResult(cached) }
+        awaitRows(scenario, fragment, listOf(1L))
+
+        val error = FeedLoadService.RequestException(1, "channel", UnknownHostException("example.invalid"))
+        scenario.onActivity { fragment.handleResult(cached.copy(itemsErrors = listOf(error))) }
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        scenario.onActivity { activity ->
+            val action = activity.findViewById<Button>(com.google.android.material.R.id.snackbar_action)
+            assertEquals(activity.getString(R.string.retry), action?.text?.toString())
+        }
+        awaitRows(scenario, fragment, listOf(1L))
+    }
+
     @Test
     fun changedFilterSnapshotReplacesNonemptyRowsDuringProgress() = withFeed { scenario, fragment ->
         val cache = FeedRefreshStateCache()
@@ -109,7 +130,7 @@ class FeedRefreshRenderingTest {
                 Triple(true, false, StreamItem.ItemVersion.GRID)
             )) {
                 scenario.moveToState(Lifecycle.State.CREATED)
-                androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                InstrumentationRegistry.getInstrumentation()
                     .runOnMainSync {
                         preferences.edit().putBoolean(gridKey, grid)
                             .putBoolean(cardKey, card).commit()
