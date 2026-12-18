@@ -1,4 +1,10 @@
-# LeadPipe 5.6.2.69
+# LeadPipe 5.6.2.70
+
+## Feed notifications
+
+- If a channel returns a shorter list and later restores the missing videos, those videos no longer trigger repeat alerts. The badge still counts new videos.
+- The first successful refresh after upgrading or enabling alerts quietly records the current uploads. New uploads appear in the feed during this refresh, but alerts start on subsequent refreshes.
+- If a feed refresh fails only because Android cannot resolve server names, tap **Retry** to refresh the same feed. Cached items stay available.
 
 ## My Artists
 
@@ -21,4 +27,4 @@ Switching queues no longer shares pending media sources between players. This fi
 
 Choose **Music → All Artists** to start Artist radio. To make a group available in the car, open its menu on the phone and choose **Pin to Android Auto**. **All Music** continues to use your pinned playlists.
 
-Based on PipePipe v5.6.2. Includes Buffer ahead and uses the existing LeadPipe signing certificate. Room schema 904 adds the artist library.
+Based on PipePipe v5.6.2. Includes Buffer ahead and uses the existing LeadPipe signing certificate. Room schema 905 adds notification history. It keeps stream URLs for 13 weeks and removes them when you unsubscribe.
