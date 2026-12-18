@@ -8,6 +8,7 @@ import androidx.preference.Preference
 import com.google.android.material.snackbar.Snackbar
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.disposables.Disposable
+import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
@@ -50,8 +51,15 @@ class NotificationsSettingsFragment : BasePreferenceFragment(), OnSharedPreferen
             NotificationWorker.schedule(context, ScheduleOptions.from(context), true)
         } else if (key == getString(R.string.enable_streams_notifications)) {
             if (NotificationHelper.areNewStreamsNotificationsEnabled(context)) {
-                // Start the worker, because notifications were disabled previously.
-                NotificationWorker.schedule(context)
+                // Do not announce a backlog after the global switch was off.
+                val app = context.applicationContext
+                val database = NewPipeDatabase.getInstance(app)
+                database.transactionExecutor.execute {
+                    database.streamNotificationHistoryDao().resetAllBaselines()
+                    if (NotificationHelper.areNewStreamsNotificationsEnabled(app)) {
+                        NotificationWorker.schedule(app)
+                    }
+                }
             } else {
                 // The user disabled the notifications. Cancel the worker to save energy.
                 // A new one will be created once the notifications are enabled again.
