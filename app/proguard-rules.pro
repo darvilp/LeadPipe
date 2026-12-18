@@ -40,7 +40,10 @@
     private void readObject(java.io.ObjectInputStream);
 }
 
-# for some reason NotificationModeConfigFragment wasn't kept (only referenced in a preference xml)
+# SettingsActivity creates these fragments by name from preference XML.
+-keep class org.schabi.newpipe.settings.SubscriptionSyncSettingsFragment {
+    public <init>();
+}
 -keep class org.schabi.newpipe.settings.notifications.** { *; }
 
 -dontwarn org.slf4j.impl.StaticLoggerBinder

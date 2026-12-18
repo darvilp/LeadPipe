@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import zipfile
+from xml.etree import ElementTree
 
 parser = argparse.ArgumentParser()
 parser.add_argument('apk', type=Path)
@@ -38,6 +39,19 @@ with zipfile.ZipFile(args.apk) as archive:
     native_abis = {name.split('/')[1] for name in archive.namelist()
                    if name.startswith('lib/') and name.endswith('.so')}
 require(native_abis == {args.abi}, f'Unexpected native ABIs: {sorted(native_abis)}')
+# Preferences load fragments by name. Check the class definitions after shrinking,
+# since a debug test can open a screen that R8 removes from the signed APK.
+fragment_attr = '{http://schemas.android.com/apk/res/android}fragment'
+missing = {node.attrib[fragment_attr] for xml in (root / 'app/src/main/res/xml').glob('*.xml')
+           for node in ElementTree.parse(xml).iter() if fragment_attr in node.attrib}
+with subprocess.Popen([build_tools / 'dexdump', '-e', '-n', args.apk], stdout=subprocess.PIPE) as dex:
+    for line in dex.stdout:
+        if line.startswith(b'  Class descriptor'):
+            descriptor = line.split(b"'")[1]
+            missing.discard(descriptor[1:-1].decode().replace('/', '.'))
+    require(dex.wait() == 0, 'Could not inspect APK class definitions')
+require(not missing, f'Missing settings fragments in release APK: {sorted(missing)}')
+
 subprocess.run([str(build_tools / 'zipalign'), '-c', '-P', '16', '4', str(args.apk)], check=True)
 certificates = output(build_tools / 'apksigner', 'verify', '--verbose', '--print-certs', args.apk)
 signers = re.findall(
