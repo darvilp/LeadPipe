@@ -32,8 +32,8 @@ class FeedDatabaseManager(context: Context) {
         /**
          * Only items that are newer than this will be saved.
          */
-        val FEED_OLDEST_ALLOWED_DATE: OffsetDateTime = LocalDate.now().minusWeeks(13)
-            .atStartOfDay().atOffset(ZoneOffset.UTC)
+        val FEED_OLDEST_ALLOWED_DATE: OffsetDateTime
+            get() = LocalDate.now().minusWeeks(13).atStartOfDay().atOffset(ZoneOffset.UTC)
     }
 
     fun groups() = feedGroupTable.getAll()
@@ -78,8 +78,20 @@ class FeedDatabaseManager(context: Context) {
     fun markAsOutdated(subscriptionId: Long) = feedTable
         .setLastUpdatedForSubscription(FeedLastUpdatedEntity(subscriptionId, null))
 
-    fun doesStreamExist(stream: StreamInfoItem): Boolean {
-        return streamTable.exists(stream.serviceId, stream.url)
+    /** Called inside the feed write transaction, before the incoming streams are stored. */
+    fun newStreamsForNotification(
+        subscriptionId: Long,
+        items: List<StreamInfoItem>,
+        complete: Boolean
+    ): List<StreamInfoItem> {
+        val cutoff = FEED_OLDEST_ALLOWED_DATE
+        val eligible = items.filter { it.uploadDate?.offsetDateTime()?.isAfter(cutoff) == true }
+            .distinctBy { it.url }
+        val fresh = database.streamNotificationHistoryDao().record(
+            subscriptionId, eligible.map { it.url }, complete, System.currentTimeMillis()
+        )
+        // Preserve suppression for streams already in history, a playlist or another feed.
+        return eligible.filter { it.url in fresh && !streamTable.exists(it.serviceId, it.url) }
     }
 
     fun upsertAll(
@@ -119,6 +131,7 @@ class FeedDatabaseManager(context: Context) {
     }
 
     fun removeOrphansOrOlderStreams(oldestAllowedDate: OffsetDateTime = FEED_OLDEST_ALLOWED_DATE) {
+        database.streamNotificationHistoryDao().prune(oldestAllowedDate.toInstant().toEpochMilli())
         feedTable.unlinkStreamsOlderThan(oldestAllowedDate)
         streamTable.deleteOrphans()
     }

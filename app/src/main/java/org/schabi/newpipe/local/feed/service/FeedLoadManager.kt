@@ -324,9 +324,14 @@ class FeedLoadManager(private val context: Context) {
                             val info = notification.value!!
 
                             // skip channels unsubscribed while the feed was updating
-                            if (!subscriptionManager.updateFromInfo(info)) continue
-
-                            notification.value!!.newStreams = filterNewStreams(info.streams)
+                            val current = subscriptionManager.updateFromInfo(info) ?: continue
+                            info.newStreams = if (current.notificationMode == NotificationMode.ENABLED) {
+                                feedDatabaseManager.newStreamsForNotification(
+                                    info.uid, info.streams, info.errors.isEmpty()
+                                )
+                            } else {
+                                emptyList()
+                            }
 
                             feedDatabaseManager.upsertAll(info.uid, info.streams)
 
@@ -364,18 +369,6 @@ class FeedLoadManager(private val context: Context) {
                         }
                     }
                 }
-            }
-        }
-
-        private fun filterNewStreams(list: List<StreamInfoItem>): List<StreamInfoItem> {
-            return list.filter {
-                val uploadDate = it.uploadDate ?: return@filter false
-                // Streams older than this date are automatically removed from the feed.
-                // Therefore, streams which are not in the database,
-                // but older than this date, are considered old.
-                uploadDate.offsetDateTime().isAfter(
-                    FeedDatabaseManager.FEED_OLDEST_ALLOWED_DATE
-                ) && !feedDatabaseManager.doesStreamExist(it)
             }
         }
     }
