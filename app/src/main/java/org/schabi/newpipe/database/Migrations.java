@@ -33,6 +33,7 @@ public final class Migrations {
     public static final int DB_VER_902 = 902;
     public static final int DB_VER_903 = 903;
     public static final int DB_VER_904 = 904;
+    public static final int DB_VER_905 = 905;
 
     private static final String TAG = Migrations.class.getName();
     public static final boolean DEBUG = MainActivity.DEBUG;
@@ -493,6 +494,27 @@ public final class Migrations {
                     + "FOREIGN KEY(artistId) REFERENCES music_artists(id) ON DELETE CASCADE)");
             database.execSQL("CREATE INDEX index_artist_members_artistId "
                     + "ON artist_members(artistId)");
+        }
+    };
+
+    public static final Migration MIGRATION_904_905 = new Migration(DB_VER_904, DB_VER_905) {
+        @Override
+        public void migrate(@NonNull final SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE stream_notification_history ("
+                    + "subscription_id INTEGER NOT NULL, stream_url TEXT NOT NULL, seen_at INTEGER, "
+                    + "PRIMARY KEY(subscription_id, stream_url), "
+                    + "FOREIGN KEY(subscription_id) REFERENCES subscriptions(uid) ON DELETE CASCADE)");
+            database.execSQL("CREATE INDEX index_stream_notification_history_seen_at "
+                    + "ON stream_notification_history(seen_at)");
+            // Seed currently visible entries before any refresh can replace a partial page.
+            // The first complete refresh still establishes the baseline silently.
+            database.execSQL("INSERT OR IGNORE INTO stream_notification_history "
+                    + "(subscription_id, stream_url, seen_at) "
+                    + "SELECT f.subscription_id, s.url, ? FROM feed f "
+                    + "JOIN streams s ON s.uid = f.stream_id "
+                    + "JOIN subscriptions sub ON sub.uid = f.subscription_id "
+                    + "WHERE sub.notification_mode = 1 AND s.url <> ''",
+                    new Object[]{System.currentTimeMillis()});
         }
     };
 }

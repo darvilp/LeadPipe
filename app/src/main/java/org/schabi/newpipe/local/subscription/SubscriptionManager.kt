@@ -7,18 +7,13 @@ import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.database.feed.model.FeedGroupEntity
-import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.database.subscription.SubscriptionDAO
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
-import org.schabi.newpipe.extractor.ListInfo
 import org.schabi.newpipe.extractor.channel.ChannelInfo
-import org.schabi.newpipe.extractor.feed.FeedInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.subscription.SubscriptionItem
 import org.schabi.newpipe.local.feed.FeedDatabaseManager
 import org.schabi.newpipe.local.feed.service.FeedUpdateInfo
-import org.schabi.newpipe.util.ExtractorHelper
 
 class SubscriptionManager(context: Context) {
     private val database = NewPipeDatabase.getInstance(context)
@@ -96,25 +91,25 @@ class SubscriptionManager(context: Context) {
         }
 
     fun updateNotificationMode(serviceId: Int, url: String, @NotificationMode mode: Int): Completable {
-        return subscriptionTable().getSubscription(serviceId, url)
-            .flatMapCompletable { entity: SubscriptionEntity ->
-                Completable.fromAction {
-                    entity.notificationMode = mode
-                    subscriptionTable().update(entity)
-                }.apply {
-                    if (mode != NotificationMode.DISABLED) {
-                        // notifications have just been enabled, mark all streams as "old"
-                        andThen(rememberAllStreams(entity))
+        return subscriptionTable.getSubscription(serviceId, url).flatMapCompletable { subscription ->
+            Completable.fromAction {
+                database.runInTransaction {
+                    val current = subscriptionTable.getSubscription(subscription.uid)
+                        ?: return@runInTransaction
+                    if (current.notificationMode != mode) {
+                        current.notificationMode = mode
+                        subscriptionTable.update(current)
+                        // The next full feed refresh sees the configured tabs, unlike a channel lookup.
+                        database.streamNotificationHistoryDao().resetBaseline(current.uid)
                     }
                 }
             }
+        }
     }
 
-    /**
-     * @return false if the subscription no longer exists (e.g. removed while the feed was updating)
-     */
-    fun updateFromInfo(info: FeedUpdateInfo): Boolean {
-        val subscriptionEntity = subscriptionTable.getSubscription(info.uid) ?: return false
+    /** Return the current subscription, or null if removed while the feed was updating. */
+    fun updateFromInfo(info: FeedUpdateInfo): SubscriptionEntity? {
+        val subscriptionEntity = subscriptionTable.getSubscription(info.uid) ?: return null
 
         subscriptionEntity.name = info.name
 
@@ -126,7 +121,7 @@ class SubscriptionManager(context: Context) {
         info.subscriberCount?.let { subscriptionEntity.subscriberCount = it }
 
         subscriptionTable.update(subscriptionEntity)
-        return true
+        return subscriptionEntity
     }
 
     fun deleteSubscription(serviceId: Int, url: String): Completable {
@@ -150,20 +145,5 @@ class SubscriptionManager(context: Context) {
 
     fun deleteSubscription(subscriptionEntity: SubscriptionEntity) {
         subscriptionTable.delete(subscriptionEntity)
-    }
-
-    /**
-     * Fetches the list of videos for the provided channel and saves them in the database, so that
-     * they will be considered as "old"/"already seen" streams and the user will never be notified
-     * about any one of them.
-     */
-    private fun rememberAllStreams(subscription: SubscriptionEntity): Completable {
-        return ExtractorHelper.getChannelInfo(subscription.serviceId, subscription.url, false)
-            .map { channel -> channel.relatedItems.map { stream -> StreamEntity(stream) } }
-            .flatMapCompletable { entities ->
-                Completable.fromAction {
-                    database.streamDAO().upsertAll(entities)
-                }
-            }.onErrorComplete()
     }
 }

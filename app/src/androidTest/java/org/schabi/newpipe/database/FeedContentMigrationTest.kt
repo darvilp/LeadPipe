@@ -38,6 +38,38 @@ class FeedContentMigrationTest {
     }
 
     @Test
+    fun notificationHistorySeedsOnlyEnabledSubscriptionsWithoutChangingFeed() {
+        migrationHelper.createDatabase(TEST_DATABASE, 904).use { db ->
+            db.execSQL(
+                "INSERT INTO subscriptions (uid, service_id, url, name, notification_mode) " +
+                    "VALUES (1, 0, 'one', 'One', 1), (2, 0, 'two', 'Two', 0)"
+            )
+            insertStream(db, 1, "VIDEO_STREAM")
+            insertStream(db, 2, "VIDEO_STREAM")
+            db.execSQL(
+                "INSERT INTO feed (stream_id, subscription_id, content_selection) " +
+                    "VALUES (1, 1, 2), (2, 2, 1)"
+            )
+        }
+        migrationHelper.runMigrationsAndValidate(
+            TEST_DATABASE, 905, true, Migrations.MIGRATION_904_905
+        ).use { db ->
+            db.query("SELECT subscription_id, stream_url, seen_at FROM stream_notification_history").use {
+                assertEquals(1, it.count)
+                assertEquals(true, it.moveToFirst())
+                assertEquals(1L, it.getLong(0))
+                assertEquals("stream1", it.getString(1))
+                assertEquals(true, it.getLong(2) > 0)
+            }
+            db.query("SELECT content_selection FROM feed ORDER BY stream_id").use {
+                assertEquals(2, it.count)
+                assertEquals(true, it.moveToFirst())
+                assertEquals(2, it.getInt(0))
+            }
+        }
+    }
+
+    @Test
     fun addingArtistsLeavesExistingTopicSubscriptionsAlone() {
         migrationHelper.createDatabase(TEST_DATABASE, 903).use { db ->
             db.execSQL("INSERT INTO subscriptions (uid, service_id, url, name, notification_mode) " +
@@ -182,7 +214,8 @@ class FeedContentMigrationTest {
             database.execSQL("INSERT INTO feed (stream_id, subscription_id) VALUES (1, 1)")
         }
         migrationHelper.runMigrationsAndValidate(
-            TEST_DATABASE, 904, true, MIGRATION_901_902, MIGRATION_902_903, Migrations.MIGRATION_903_904
+            TEST_DATABASE, 905, true, MIGRATION_901_902, MIGRATION_902_903,
+            Migrations.MIGRATION_903_904, Migrations.MIGRATION_904_905
         ).close()
         val database = Room.databaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(),
