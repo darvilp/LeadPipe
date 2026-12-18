@@ -7,6 +7,7 @@ Export a backup before installing. Opening this build upgrades the local databas
 Choose **Settings → Backup → Subscriptions → Experimental subscription sync**. Enable sync on each device. YouTube, BiliBili and NicoNico subscriptions are supported. Playlists, My Artists, feed groups, alert preferences and plugin channels stay on each device.
 
 - **Local network** · Tap **Start local network sync** on both devices. Allow incoming pairing on one and select it under **Nearby devices** on the other. Compare the codes before confirming. Select the device again, choose send or receive directions and tap **Sync now**. Leaving the screen stops discovery and the listener.
+- If you paired devices in an earlier experimental build, forget those pairings on both devices and compare the new codes before pairing again.
 - **Shared folder** · Choose the same private folder on each device, then tap **Sync shared folder now** on each in turn. Sync the first device again to pick up changes from the second. Files are unencrypted. Anyone with write access can change synced lists.
 - Use **Keep on this device** to retain a channel independently of the device that shared it. **Pause subscription sync** keeps everything. **Remove synced subscriptions** pauses sync and removes channels kept only by other devices from this device.
 

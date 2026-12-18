@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import org.java_websocket.WebSocket
 import org.java_websocket.client.WebSocketClient
 import org.java_websocket.drafts.Draft_6455
@@ -15,6 +16,7 @@ import org.java_websocket.handshake.ServerHandshake
 import org.java_websocket.protocols.Protocol
 import org.java_websocket.server.WebSocketServer
 import org.json.JSONObject
+import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.NewPipeDatabase
 import java.net.InetSocketAddress
 import java.net.URI
@@ -203,7 +205,9 @@ internal class SubscriptionLan(
                 else if (!closed) status("Could not connect to ${device.name}.")
             }
 
-            override fun onError(ex: Exception) = Unit
+            override fun onError(ex: Exception) {
+                if (BuildConfig.DEBUG && !closed) Log.d("SubscriptionLan", "Connection error", ex)
+            }
         }
         client.setSocketFactory(tls.client(peer?.pin))
         outgoingClient = client

@@ -78,7 +78,9 @@ internal class SubscriptionTls private constructor(
     }
 
     companion object {
-        private const val ALIAS = "leadpipe-subscription-sync-v1"
+        // Keystore authorizations are immutable. The original experiment's key cannot
+        // sign TLS handshakes on Android. Never silently trust a peer's replacement key.
+        private const val ALIAS = "leadpipe-subscription-sync-v2"
 
         @Synchronized
         fun load(alias: String = ALIAS): SubscriptionTls {
@@ -87,7 +89,9 @@ internal class SubscriptionTls private constructor(
                 KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore").apply {
                     initialize(
                         KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY)
-                            .setDigests(KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
+                            // Conscrypt hashes the handshake itself and requests NONEwithECDSA
+                            // over that digest. SHA-256 also permits signing the certificate.
+                            .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256)
                             .setCertificateSubject(X500Principal("CN=LeadPipe subscription sync"))
                             .build()
                     )
