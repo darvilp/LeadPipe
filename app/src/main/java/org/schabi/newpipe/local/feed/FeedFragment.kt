@@ -49,6 +49,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.snackbar.Snackbar
 import com.xwray.groupie.GroupieAdapter
 import com.xwray.groupie.Item
 import com.xwray.groupie.OnItemClickListener
@@ -76,6 +77,7 @@ import org.schabi.newpipe.info_list.ItemViewMode
 import org.schabi.newpipe.info_list.dialog.InfoItemDialog
 import org.schabi.newpipe.ktx.animate
 import org.schabi.newpipe.ktx.animateHideRecyclerViewAllowingScrolling
+import org.schabi.newpipe.ktx.hasAssignableCause
 import org.schabi.newpipe.ktx.slideUp
 import org.schabi.newpipe.local.feed.item.StreamItem
 import org.schabi.newpipe.local.feed.service.FeedLoadService
@@ -93,6 +95,7 @@ import org.schabi.newpipe.util.ThemeHelper.getGridSpanCountStreams
 import org.schabi.newpipe.util.ThemeHelper.getItemViewMode
 import org.schabi.newpipe.util.ThemeHelper.resolveDrawable
 import org.schabi.newpipe.util.ThemeHelper.shouldUseGridLayout
+import java.net.UnknownHostException
 import java.time.OffsetDateTime
 import java.util.function.Consumer
 
@@ -107,6 +110,8 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
 
     private var groupId = FeedGroupEntity.GROUP_ALL_ID
     private var groupName = ""
+    private var previousErrors: List<Throwable>? = null
+    private var retrySnackbar: Snackbar? = null
     private var oldestSubscriptionUpdate: OffsetDateTime? = null
 
     private lateinit var groupAdapter: GroupieAdapter
@@ -484,6 +489,9 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         tryGetNewItemsLoadedButton()?.clearAnimation()
 
         selection.setListener(null)
+        retrySnackbar?.dismiss()
+        retrySnackbar = null
+        previousErrors = null
         feedBinding.itemsList.adapter = null
         _feedBinding = null
         playlistControlBinding?.let { binding ->
@@ -733,6 +741,8 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
     }
 
     private fun handleProgressState() {
+        retrySnackbar?.dismiss()
+        retrySnackbar = null
         // progress is shown by the notification, only show the pull-to-refresh indicator here
         feedBinding.swipeRefreshLayout.isRefreshing = true
     }
@@ -825,10 +835,10 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
             )
         }
 
-        if (oldestSubscriptionUpdate != loadedState.oldestUpdate ||
-            (oldestSubscriptionUpdate == null && loadedState.oldestUpdate == null)
-        ) {
-            // ignore errors if they have already been handled for the current update
+        // A failed refresh can leave the oldest successful update unchanged. Redrawing
+        // the same result, on the other hand, reuses the list from SuccessResultEvent.
+        if (loadedState.itemsErrors !== previousErrors) {
+            previousErrors = loadedState.itemsErrors
             handleItemsErrors(loadedState.itemsErrors)
         }
         oldestSubscriptionUpdate = loadedState.oldestUpdate
@@ -881,6 +891,15 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         if (errors.isNotEmpty()) {
             // Optional field errors must not displace real channel failures in a capped report.
             val failures = errors.filterNot { it is FeedLoadService.RequestException && it.isWarning }
+            if (failures.isNotEmpty() && failures.all { it.hasAssignableCause<UnknownHostException>() }) {
+                val root = view ?: return
+                retrySnackbar = Snackbar.make(root, R.string.feed_connection_error, Snackbar.LENGTH_LONG)
+                    .setAction(R.string.retry) {
+                        if (view === root && !feedBinding.swipeRefreshLayout.isRefreshing) reloadContent()
+                    }
+                retrySnackbar?.show()
+                return
+            }
             val report = ErrorInfo(failures.ifEmpty { errors }, UserAction.REQUESTED_FEED, "")
             ErrorUtil.showSnackbar(this, if (failures.isEmpty()) report.asWarning() else report)
         }
