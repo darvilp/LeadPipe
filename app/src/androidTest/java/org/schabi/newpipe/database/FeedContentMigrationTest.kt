@@ -214,8 +214,9 @@ class FeedContentMigrationTest {
             database.execSQL("INSERT INTO feed (stream_id, subscription_id) VALUES (1, 1)")
         }
         migrationHelper.runMigrationsAndValidate(
-            TEST_DATABASE, 905, true, MIGRATION_901_902, MIGRATION_902_903,
-            Migrations.MIGRATION_903_904, Migrations.MIGRATION_904_905
+            TEST_DATABASE, 906, true, MIGRATION_901_902, MIGRATION_902_903,
+            Migrations.MIGRATION_903_904, Migrations.MIGRATION_904_905,
+            Migrations.MIGRATION_905_906
         ).close()
         val database = Room.databaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(),

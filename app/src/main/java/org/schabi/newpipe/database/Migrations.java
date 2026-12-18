@@ -34,6 +34,7 @@ public final class Migrations {
     public static final int DB_VER_903 = 903;
     public static final int DB_VER_904 = 904;
     public static final int DB_VER_905 = 905;
+    public static final int DB_VER_906 = 906;
 
     private static final String TAG = Migrations.class.getName();
     public static final boolean DEBUG = MainActivity.DEBUG;
@@ -515,6 +516,32 @@ public final class Migrations {
                     + "JOIN subscriptions sub ON sub.uid = f.subscription_id "
                     + "WHERE sub.notification_mode = 1 AND s.url <> ''",
                     new Object[]{System.currentTimeMillis()});
+        }
+    };
+
+    public static final Migration MIGRATION_905_906 = new Migration(DB_VER_905, DB_VER_906) {
+        @Override
+        public void migrate(@NonNull final SupportSQLiteDatabase database) {
+            // The standalone sync experiment used 904 for membership instead of artists.
+            // Preserve its peer ownership and revision data when importing that database.
+            try (Cursor tables = database.query("SELECT 1 FROM sqlite_master "
+                    + "WHERE type = 'table' AND name = 'music_artists'")) {
+                if (!tables.moveToFirst()) {
+                    MIGRATION_903_904.migrate(database);
+                }
+            }
+            database.execSQL("CREATE TABLE IF NOT EXISTS subscription_memberships ("
+                    + "subscription_id INTEGER NOT NULL, origin TEXT NOT NULL, "
+                    + "PRIMARY KEY(subscription_id, origin), "
+                    + "FOREIGN KEY(subscription_id) REFERENCES subscriptions(uid) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS index_subscription_memberships_origin "
+                    + "ON subscription_memberships(origin)");
+            database.execSQL("CREATE TABLE IF NOT EXISTS subscription_sync_revisions ("
+                    + "origin TEXT NOT NULL PRIMARY KEY, revision INTEGER NOT NULL)");
+            database.execSQL("INSERT INTO subscription_memberships (subscription_id, origin) "
+                    + "SELECT uid, 'local' FROM subscriptions s WHERE NOT EXISTS "
+                    + "(SELECT 1 FROM subscription_memberships m WHERE m.subscription_id = s.uid)");
         }
     };
 }
