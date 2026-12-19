@@ -29,9 +29,8 @@
         <RelativeLayout
             android:id="@+id/uploader_layout"
             android:layout_width="wrap_content"
-            android:layout_height="@dimen/playlist_detail_uploader_layout_height"
+            android:layout_height="@dimen/playlist_detail_meta_height"
             android:layout_toStartOf="@+id/playlist_stream_count"
-            android:layout_toLeftOf="@+id/playlist_stream_count"
             android:background="?attr/selectableItemBackground"
             android:gravity="left|center_vertical"
             android:visibility="gone"
@@ -67,16 +66,18 @@
         <org.schabi.newpipe.views.NewPipeTextView
             android:id="@+id/playlist_stream_count"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignTop="@+id/uploader_layout"
-            android:layout_alignBottom="@+id/uploader_layout"
-            android:layout_alignParentRight="true"
-            android:layout_marginLeft="6dp"
+            android:layout_height="@dimen/playlist_detail_meta_height"
+            android:layout_alignParentEnd="true"
+            android:layout_marginStart="6dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:drawablePadding="6dp"
+            android:focusable="true"
+            android:minWidth="48dp"
             android:ellipsize="end"
-            android:gravity="right|center_vertical"
+            android:gravity="center"
             android:maxLines="1"
             android:textSize="@dimen/playlist_detail_subtext_size"
-            tools:ignore="RtlHardcoded"
             tools:text="234 videos" />
     </RelativeLayout>
 

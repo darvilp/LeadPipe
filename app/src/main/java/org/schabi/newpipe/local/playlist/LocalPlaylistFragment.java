@@ -55,6 +55,7 @@ import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.player.music.MusicMode;
 import org.schabi.newpipe.player.music.MusicPlaylists;
+import org.schabi.newpipe.player.music.PlaylistQueueMode;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.util.*;
@@ -112,11 +113,19 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     /* Is the playlist currently being processed to remove duplicate streams */
     private boolean isRemovingDuplicateStreams = false;
     private boolean autoBackgroundPlaying = false;
-    private boolean musicPlaylist;
+    private final PlaylistQueueMode queueMode = new PlaylistQueueMode();
 
     public boolean isMusicPlaylist() {
-        return musicPlaylist;
+        return queueMode.isMusic();
     }
+
+    private void bindQueueMode() {
+        final boolean music = isMusicPlaylist();
+        queueMode.bind(headerBinding.playlistStreamCount, playlistControlBinding, music,
+                this::bindQueueMode);
+        itemListAdapter.setMusicQueue(music);
+    }
+
     private boolean randomBackgroundPlaying = false;
 
     private boolean isShowingAsTab = false;
@@ -152,6 +161,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     @Override
     public void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        queueMode.restore(savedInstanceState);
         playlistManager = new LocalPlaylistManager(NewPipeDatabase.getInstance(requireContext()));
         debouncedSaveSignal = PublishSubject.create();
 
@@ -284,7 +294,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 if (selectedItem instanceof PlaylistStreamEntry) {
                     final StreamEntity item =
                             ((PlaylistStreamEntry) selectedItem).getStreamEntity();
-                    if (musicPlaylist) {
+                    if (isMusicPlaylist()) {
                         MusicMode.playQueue(activity,
                                 getPlayQueueStartingAt((PlaylistStreamEntry) selectedItem), false);
                     } else if (autoBackgroundPlaying){
@@ -375,6 +385,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     @Override
     public void onSaveInstanceState(@NonNull final Bundle outState) {
         super.onSaveInstanceState(outState);
+        queueMode.save(outState);
         if (playlistId != null) {
             outState.putLong("playlistId", playlistId);
         }
@@ -969,8 +980,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             return;
         }
 
-        musicPlaylist = MusicPlaylists.isLocalPinned(requireContext(), playlistId);
-        itemListAdapter.setMusicQueue(musicPlaylist);
+        queueMode.setPinned(MusicPlaylists.isLocalPinned(requireContext(), playlistId));
+        bindQueueMode();
         itemListAdapter.addItems(result);
         if (itemsListState != null) {
             itemsList.getLayoutManager().onRestoreInstanceState(itemsListState);
@@ -979,7 +990,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         setStreamCountAndOverallDuration(itemListAdapter.getItemsList());
 
         playlistControlBinding.playlistCtrlPlayAllButton.setOnClickListener(view -> {
-            if (musicPlaylist) {
+            if (isMusicPlaylist()) {
                 MusicMode.playQueue(activity, getPlayQueue(), false);
             } else {
                 NavigationHelper.playOnMainPlayer(activity, getPlayQueue());
@@ -987,13 +998,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         });
         playlistControlBinding.playlistCtrlPlayPopupButton.setOnClickListener(view ->
                 NavigationHelper.playOnPopupPlayer(activity, getPlayQueue(), false));
-        if (musicPlaylist) {
-            playlistControlBinding.playlistCtrlPlayBgLabel.setText(R.string.notification_action_shuffle);
-            playlistControlBinding.playlistCtrlPlayBgLabel
-                    .setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
-        }
         playlistControlBinding.playlistCtrlPlayBgButton.setOnClickListener(view -> {
-            if (musicPlaylist) {
+            if (isMusicPlaylist()) {
                 MusicMode.playQueue(activity, getPlayQueue(), true);
                 return;
             }
@@ -1174,7 +1180,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             case "enqueue":
                 final SinglePlayQueue queue = new SinglePlayQueue(item.toStreamInfoItem());
                 NavigationHelper.enqueueOnPlayer(requireContext(),
-                        musicPlaylist ? queue.withMusicMode() : queue);
+                        isMusicPlaylist() ? queue.withMusicMode() : queue);
                 if (itemListAdapter != null) {
                     itemListAdapter.notifyItemChanged(viewHolder.getBindingAdapterPosition());
                 }
@@ -1451,7 +1457,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             }
         }
         final PlayQueue queue = new SinglePlayQueue(streamInfoItems, index);
-        return musicPlaylist ? queue.withMusicMode() : queue;
+        return isMusicPlaylist() ? queue.withMusicMode() : queue;
     }
 
     @Override

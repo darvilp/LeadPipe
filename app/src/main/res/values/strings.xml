@@ -992,6 +992,8 @@
 <string name="playlist_filter_video_empty">No video playlists. In All, tap a music note to switch a playlist to video.</string>
 <string name="playlist_switch_to_music">%1$s is a video playlist. Switch to Music and Android Auto</string>
 <string name="playlist_switch_to_video">%1$s is a music playlist. Switch to video and remove from Music and Android Auto suggestions</string>
+<string name="playlist_use_music_queue">Video queue. Switch to Music queue</string>
+<string name="playlist_use_video_queue">Music queue. Switch to Video queue</string>
 <string name="music_pinned_playlists">Pinned playlists</string>
 <string name="music_pins_no_playlists">Create a local playlist or bookmark a playlist first.</string>
 <string name="music_pin_label">%1$s · %2$s</string>

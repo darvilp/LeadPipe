@@ -123,7 +123,7 @@
     <dimen name="playlist_detail_subtext_size">12sp</dimen>
     <!-- Elements Size -->
     <dimen name="playlist_detail_uploader_image_size">24dp</dimen>
-    <dimen name="playlist_detail_uploader_layout_height">28dp</dimen>
+    <dimen name="playlist_detail_meta_height">48dp</dimen>
 
     <!-- Play queue thumbnail view dimensions (16:9) -->
     <dimen name="play_queue_thumbnail_width">62dp</dimen>

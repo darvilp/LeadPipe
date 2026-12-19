@@ -131,7 +131,10 @@ public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private boolean musicQueue;
 
     public void setMusicQueue(final boolean enabled) {
-        musicQueue = enabled;
+        if (this.musicQueue != enabled) {
+            musicQueue = enabled;
+            notifySelectionChanged();
+        }
     }
 
     public void setResolveShortsUploaders(final boolean enabled) {

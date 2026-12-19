@@ -49,6 +49,8 @@ import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.music.MusicMode;
+import org.schabi.newpipe.player.music.MusicPlaylists;
+import org.schabi.newpipe.player.music.PlaylistQueueMode;
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.Localization;
@@ -85,6 +87,7 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
     // Views
     //////////////////////////////////////////////////////////////////////////*/
 
+    private final PlaylistQueueMode queueMode = new PlaylistQueueMode();
     private PlaylistHeaderBinding headerBinding;
     private PlaylistControlBinding playlistControlBinding;
 
@@ -123,10 +126,17 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
     @Override
     public void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        queueMode.restore(savedInstanceState);
         disposables = new CompositeDisposable();
         isBookmarkButtonReady = new AtomicBoolean(false);
         remotePlaylistManager = new RemotePlaylistManager(NewPipeDatabase
                 .getInstance(requireContext()));
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        queueMode.save(outState);
     }
 
     @Override
@@ -154,6 +164,18 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
     protected void initViews(final View rootView, final Bundle savedInstanceState) {
         super.initViews(rootView, savedInstanceState);
         infoListAdapter.setUseMiniVariant(true);
+    }
+
+    @Override
+    public boolean isMusicMode() {
+        return queueMode.isMusic(super.isMusicMode());
+    }
+
+    private void bindQueueMode() {
+        final boolean music = isMusicMode();
+        queueMode.bind(headerBinding.playlistStreamCount, playlistControlBinding, music,
+                this::bindQueueMode);
+        infoListAdapter.setMusicQueue(music);
     }
 
     private PlayQueue getPlayQueueStartingAt(final StreamInfoItem infoItem) {
@@ -373,6 +395,7 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
                     result.getUrl(), result));
         }
 
+        bindQueueMode();
         remotePlaylistManager.getPlaylist(result)
                 .flatMap(lists -> getUpdateProcessor(lists, result), (lists, id) -> lists)
                 .onBackpressureLatest()
@@ -388,16 +411,13 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
         });
         playlistControlBinding.playlistCtrlPlayPopupButton.setOnClickListener(view ->
                 NavigationHelper.playOnPopupPlayer(activity, getPlayQueue(), false));
-        playlistControlBinding.playlistCtrlPlayBgButton.setOnClickListener(view ->
-                NavigationHelper.
-                        playOnBackgroundPlayer(activity, getPlayQueue(), false));
-        if (isMusicMode()) {
-            playlistControlBinding.playlistCtrlPlayBgLabel.setText(R.string.notification_action_shuffle);
-            playlistControlBinding.playlistCtrlPlayBgLabel
-                    .setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
-            playlistControlBinding.playlistCtrlPlayBgButton.setOnClickListener(view ->
-                    MusicMode.playQueue(requireContext(), getPlayQueue(), true));
-        }
+        playlistControlBinding.playlistCtrlPlayBgButton.setOnClickListener(view -> {
+            if (isMusicMode()) {
+                MusicMode.playQueue(requireContext(), getPlayQueue(), true);
+            } else {
+                NavigationHelper.playOnBackgroundPlayer(activity, getPlayQueue(), false);
+            }
+        });
 
         playlistControlBinding.getRoot().setEnqueueOnLongPress(this::getPlayQueue);
     }
@@ -505,6 +525,11 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
             @Override
             public void onNext(final List<PlaylistRemoteEntity> playlist) {
                 playlistEntity = playlist.isEmpty() ? null : playlist.get(0);
+                if (headerBinding != null) {
+                    queueMode.setPinned(playlistEntity != null
+                            && MusicPlaylists.isPinned(requireContext(), playlistEntity));
+                    bindQueueMode();
+                }
 
                 updateBookmarkButtons();
                 isBookmarkButtonReady.set(true);

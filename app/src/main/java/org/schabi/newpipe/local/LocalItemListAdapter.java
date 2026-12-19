@@ -104,7 +104,10 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
     private PlaylistFilter playlistFilter;
 
     public void setMusicQueue(final boolean musicQueue) {
-        this.musicQueue = musicQueue;
+        if (this.musicQueue != musicQueue) {
+            this.musicQueue = musicQueue;
+            notifySelectionChanged();
+        }
     }
 
     public void setPlaylistFilter(@NonNull final PlaylistFilter filter) {
