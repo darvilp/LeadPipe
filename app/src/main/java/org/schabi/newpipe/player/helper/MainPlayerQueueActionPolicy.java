@@ -1,8 +1,11 @@
 package org.schabi.newpipe.player.helper;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 
+import org.schabi.newpipe.R;
 import org.schabi.newpipe.player.helper.MainPlayerQueueBrowsingPolicy.Relation;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem;
@@ -19,29 +22,24 @@ public final class MainPlayerQueueActionPolicy {
     }
 
     public enum Action {
-        PLAY_NOW_KEEP_QUEUE,
-        ADD_TO_END,
-        REPLACE_QUEUE
+        PLAY_NOW_KEEP_QUEUE(R.string.main_player_queue_action_play_now, R.drawable.ic_playlist_play),
+        ENQUEUE_NEXT(R.string.enqueue_next_stream, R.drawable.ic_next),
+        ADD_TO_END(R.string.main_player_queue_action_add_to_end, R.drawable.ic_queue_add),
+        REPLACE_QUEUE(R.string.main_player_queue_action_replace, R.drawable.ic_replace_queue);
+
+        @StringRes public final int label;
+        @DrawableRes public final int icon;
+
+        Action(@StringRes final int label, @DrawableRes final int icon) {
+            this.label = label;
+            this.icon = icon;
+        }
     }
 
     public static boolean shouldShowDialog(@NonNull final Relation relation,
                                            final boolean playerStopped,
                                            final int queueSize) {
         return relation == Relation.OTHER_ITEM && !playerStopped && queueSize > 0;
-    }
-
-    @NonNull
-    public static Action actionAt(final int index) {
-        switch (index) {
-            case 0:
-                return Action.PLAY_NOW_KEEP_QUEUE;
-            case 1:
-                return Action.ADD_TO_END;
-            case 2:
-                return Action.REPLACE_QUEUE;
-            default:
-                throw new IllegalArgumentException("Unknown queue action index: " + index);
-        }
     }
 
     @Nullable

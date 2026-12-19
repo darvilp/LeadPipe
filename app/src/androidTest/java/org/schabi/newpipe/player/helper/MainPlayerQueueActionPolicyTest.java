@@ -1,9 +1,11 @@
 package org.schabi.newpipe.player.helper;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.schabi.newpipe.player.helper.MainPlayerQueueActionPolicy.Action.ADD_TO_END;
+import static org.schabi.newpipe.player.helper.MainPlayerQueueActionPolicy.Action.ENQUEUE_NEXT;
 import static org.schabi.newpipe.player.helper.MainPlayerQueueActionPolicy.Action.PLAY_NOW_KEEP_QUEUE;
 import static org.schabi.newpipe.player.helper.MainPlayerQueueActionPolicy.Action.REPLACE_QUEUE;
 import static org.schabi.newpipe.player.helper.MainPlayerQueueBrowsingPolicy.Relation.ACTIVE_ITEM;
@@ -11,6 +13,8 @@ import static org.schabi.newpipe.player.helper.MainPlayerQueueBrowsingPolicy.Rel
 import static org.schabi.newpipe.player.helper.MainPlayerQueueBrowsingPolicy.Relation.OTHER_ITEM;
 
 import org.junit.Test;
+import org.schabi.newpipe.R;
+import org.schabi.newpipe.player.helper.MainPlayerQueueActionPolicy.Action;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamType;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
@@ -30,14 +34,9 @@ public final class MainPlayerQueueActionPolicyTest {
 
     @Test
     public void dialogActionOrderIsStable() {
-        assertEquals(PLAY_NOW_KEEP_QUEUE, MainPlayerQueueActionPolicy.actionAt(0));
-        assertEquals(ADD_TO_END, MainPlayerQueueActionPolicy.actionAt(1));
-        assertEquals(REPLACE_QUEUE, MainPlayerQueueActionPolicy.actionAt(2));
-    }
-
-    @Test(expected = IllegalArgumentException.class)
-    public void rejectsUnknownActionIndex() {
-        MainPlayerQueueActionPolicy.actionAt(3);
+        assertArrayEquals(new Action[]{PLAY_NOW_KEEP_QUEUE, ENQUEUE_NEXT, ADD_TO_END, REPLACE_QUEUE},
+                Action.values());
+        assertEquals(R.string.enqueue_next_stream, ENQUEUE_NEXT.label);
     }
 
     @Test

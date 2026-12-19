@@ -848,22 +848,19 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
             replaceQueueAndPlayDisplayedVideo()
             return
         }
-        val choices = arrayOf(getString(R.string.main_player_queue_action_play_now),
-            getString(R.string.main_player_queue_action_add_to_end),
-            getString(R.string.main_player_queue_action_replace))
-        val icons = intArrayOf(R.drawable.ic_playlist_play, R.drawable.ic_queue_add,
-            R.drawable.ic_replace_queue)
+        val actions = Action.values()
+        val choices = actions.map { getString(it.label) }
         val rows = object : ArrayAdapter<String>(requireActivity(), R.layout.queue_action_dialog_row, choices) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 return (super.getView(position, convertView, parent) as TextView).apply {
-                    setCompoundDrawablesRelativeWithIntrinsicBounds(icons[position], 0, 0, 0)
+                    setCompoundDrawablesRelativeWithIntrinsicBounds(actions[position].icon, 0, 0, 0)
                 }
             }
         }
         AlertDialog.Builder(requireActivity())
             .setTitle(R.string.main_player_queue_action_title)
             .setAdapter(rows) { _, index ->
-                handleMainPlayerQueueAction(MainPlayerQueueActionPolicy.actionAt(index), info, snapshot)
+                handleMainPlayerQueueAction(actions[index], info, snapshot)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -885,6 +882,8 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         }
         when (action) {
             Action.PLAY_NOW_KEEP_QUEUE -> playDisplayedVideoNextInQueue(targetInfo)
+            Action.ENQUEUE_NEXT -> NavigationHelper.enqueueNextOnPlayer(requireActivity(),
+                SinglePlayQueue(targetInfo))
             Action.ADD_TO_END -> NavigationHelper.enqueueOnPlayer(requireActivity(),
                 SinglePlayQueue(targetInfo))
             Action.REPLACE_QUEUE -> replaceQueueAndPlayDisplayedVideo()
