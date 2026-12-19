@@ -7,6 +7,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.os.Build;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -56,18 +57,31 @@ public class AudioReactorTest {
     }
 
     @Test
-    public void repeatedDuckingStaysRelativeAndFocusGainRestoresTheOriginalVolume() {
+    public void onlyLegacyAndroidDucksThePlayerAndRepeatedPromptsDoNotStack() {
         onMain(() -> {
             player.setVolume(0.5f);
+            // On Oreo and later, Android attenuates the output outside ExoPlayer.
+            final float duringPrompt = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? 0.5f : 0.1f;
             reactor.onAudioFocusChange(AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK);
-            assertEquals(0.1f, player.getVolume(), TOLERANCE);
+            assertEquals(duringPrompt, player.getVolume(), TOLERANCE);
             reactor.onAudioFocusChange(AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK);
-            assertEquals(0.1f, player.getVolume(), TOLERANCE);
+            assertEquals(duringPrompt, player.getVolume(), TOLERANCE);
             reactor.onAudioFocusChange(AUDIOFOCUS_GAIN);
             assertEquals(0.5f, player.getVolume(), TOLERANCE);
             final String trace = AudioPlaybackDiagnostics.copyableTrace();
             assertTrue(trace.contains("focus callback=-3"));
             assertTrue(trace.contains("focus callback=1"));
+        });
+    }
+
+    @Test
+    public void volumeChangeDuringPromptSurvivesFocusGain() {
+        onMain(() -> {
+            player.setVolume(0.5f);
+            reactor.onAudioFocusChange(AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK);
+            player.setVolume(0.7f);
+            reactor.onAudioFocusChange(AUDIOFOCUS_GAIN);
+            assertEquals(0.7f, player.getVolume(), TOLERANCE);
         });
     }
 

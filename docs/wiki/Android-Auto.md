@@ -22,7 +22,9 @@ To request focus only in the car, open **Settings → Advanced** and turn **Requ
 
 **Upgrading to 5.6.2.67** keeps your phone setting. The car switch defaults to on unless a value is already saved. Test builds .64–.66 may have saved **off** even if you never touched it. Check the switch once if you used those builds.
 
-**Resume playing** controls whether to continue after a temporary interruption, such as a call. After a brief volume reduction, LeadPipe restores the previous level and respects an intentional mute. The car still controls which media source is selected.
+With audio focus enabled, Android 8 and later handle temporary volume changes during navigation prompts and notifications. On Android 7, LeadPipe lowers playback to 20% of its previous level and restores it afterward. If you mute or adjust the player during a prompt, LeadPipe keeps your change.
+
+**Resume playing** controls whether playback resumes after a temporary pause, such as a call. The car still controls which media source is selected.
 
 ### If the timer moves but you hear nothing
 

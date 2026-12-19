@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.AudioManager;
 import android.media.audiofx.AudioEffect;
+import android.os.Build;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -53,7 +54,7 @@ public class AudioReactor implements AudioManager.OnAudioFocusChangeListener, An
         player.addAnalyticsListener(this);
 
         final var builder = new AudioFocusRequestCompat.Builder(FOCUS_GAIN_TYPE)
-                .setWillPauseWhenDucked(true)
+                .setWillPauseWhenDucked(false)
                 .setOnAudioFocusChangeListener(this);
         if (carPlayer) {
             // Keep the actual output and the focus request on the same media stream.
@@ -153,7 +154,10 @@ public class AudioReactor implements AudioManager.OnAudioFocusChangeListener, An
                 onAudioFocusGain();
                 break;
             case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
-                duckVolume();
+                // Android 8+ ducks and restores media output independently of player volume.
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                    duckVolume();
+                }
                 break;
             case AudioManager.AUDIOFOCUS_LOSS:
                 hasAudioFocus = false;
