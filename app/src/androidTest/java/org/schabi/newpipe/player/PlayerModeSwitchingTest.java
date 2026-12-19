@@ -743,6 +743,15 @@ public class PlayerModeSwitchingTest {
 
     @Test
     public void musicVideoKeepsBufferedSourceAcrossHomeAndReturn() throws Exception {
+        checkBufferedSourceAcrossHomeAndReturn(true);
+    }
+
+    @Test
+    public void regularVideoKeepsBufferedSourceAcrossHomeAndReturn() throws Exception {
+        checkBufferedSourceAcrossHomeAndReturn(false);
+    }
+
+    private void checkBufferedSourceAcrossHomeAndReturn(final boolean music) throws Exception {
         final Context context = instrumentation.getTargetContext();
         PreferenceManager.getDefaultSharedPreferences(context).edit()
                 .putBoolean(context.getString(R.string.require_audio_focus_key), false)
@@ -752,7 +761,7 @@ public class PlayerModeSwitchingTest {
         final Player player = activity.player;
         final PlayQueue queue = player.getPlayQueue();
         instrumentation.runOnMainSync(() -> {
-            queue.changeMusicMode(true);
+            queue.changeMusicMode(music);
             player.simpleExoPlayer.setVolume(0f);
             player.simpleExoPlayer.play();
             DetailPlayerEvents.detailResumed();
@@ -786,6 +795,7 @@ public class PlayerModeSwitchingTest {
                         && player.getCurrentPosition() > before[0] + 100, "Playback advances");
                 instrumentation.runOnMainSync(() -> {
                     assertSame(queue, player.getPlayQueue());
+                    assertEquals(music, queue.isMusicMode());
                     assertSame(manager, field(player, "playQueueManager"));
                     assertEquals(PlayerType.VIDEO, player.getPlayerType());
                     final Set<Integer> disabled = player.getTrackSelector().getParameters()

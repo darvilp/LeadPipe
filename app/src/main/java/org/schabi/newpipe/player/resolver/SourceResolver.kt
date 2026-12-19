@@ -4,6 +4,7 @@ import android.content.Context
 import com.google.android.exoplayer2.source.MediaSource
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.stream.VideoStream
 import org.schabi.newpipe.player.PlaybackStartupTrace
 import org.schabi.newpipe.player.PlayerService.PlayerType
@@ -34,36 +35,16 @@ class SourceResolver(
     ): MediaSource? {
         PlaybackStartupTrace.mark(startupTraceId, "resolver_started")
 
-        if (playerType == PlayerType.AUDIO) {
-            val resolved = resolveAudio(info, initialPositionMs)
-            PlaybackStartupTrace.mark(startupTraceId, "resolver_finished")
-            return resolved
-        }
-
-        // A SABR source carries audio and video in one session and the video track is only
-        // disabled through track selection while in background. Resolving it with the audio
-        // resolver would build a source without quality metadata whose video is pinned to the
-        // lowest format, which stays in the playlist after returning to the foreground.
-        if (isAudioOnly && !isSabr(info) && videoResolver.streamSourceType.orElse(
-                SourceType.VIDEO_WITH_AUDIO_OR_AUDIO_ONLY
-            ) == SourceType.VIDEO_WITH_AUDIO_OR_AUDIO_ONLY
+        // An explicit Background selection takes precedence. Home and browsing only hide
+        // the picture. Keep video quality and subtitles available on the next queue item,
+        // even when the previous source was a combined file with a separate audio option.
+        val resolved = if (playerType == PlayerType.AUDIO ||
+            (isAudioOnly && !keepVideoWhileHidden(info))
         ) {
-            // If the current info has only video streams with audio and if the stream is played as
-            // audio, we need to use the audio resolver, otherwise the video stream will be played
-            // in background.
-            val resolved = resolveAudio(info, initialPositionMs)
-            PlaybackStartupTrace.mark(startupTraceId, "resolver_finished")
-            return resolved
+            resolveAudio(info, initialPositionMs)
+        } else {
+            videoResolver.resolve(info, initialPositionMs)
         }
-
-        // Even if the stream is played in background, we need to use the video resolver if the
-        // info played is separated video-only and audio-only streams; otherwise, if the audio
-        // resolver was called when the app was in background, the app will only stream audio when
-        // the user come back to the app and will never fetch the video stream.
-        // Note that the video is not fetched when the app is in background because the video
-        // renderer is fully disabled (see Player.useVideoSource), except for HLS streams
-        // (see https://github.com/google/ExoPlayer/issues/9282).
-        val resolved = videoResolver.resolve(info, initialPositionMs)
         PlaybackStartupTrace.mark(startupTraceId, "resolver_finished")
         return resolved
     }
@@ -76,9 +57,16 @@ class SourceResolver(
         return audioSource
     }
 
-    private fun isSabr(info: StreamInfo): Boolean =
-        info.videoOnlyStreams.any { it.deliveryMethod == DeliveryMethod.SABR }
+    private fun keepVideoWhileHidden(info: StreamInfo): Boolean {
+        if (info.streamType == StreamType.VIDEO_STREAM) {
+            return info.videoStreams.isNotEmpty() || info.videoOnlyStreams.isNotEmpty()
+        }
+        // Preserve the existing live and post-live source selection rules.
+        val sourceType = videoResolver.streamSourceType.orElse(SourceType.VIDEO_WITH_AUDIO_OR_AUDIO_ONLY)
+        return sourceType != SourceType.VIDEO_WITH_AUDIO_OR_AUDIO_ONLY
+            || info.videoOnlyStreams.any { it.deliveryMethod == DeliveryMethod.SABR }
             || info.videoStreams.any { it.deliveryMethod == DeliveryMethod.SABR }
+    }
 
     fun setSelectedStream(stream: VideoStream) {
         videoResolver.setSelectedStream(stream)

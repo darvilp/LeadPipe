@@ -5,6 +5,7 @@ import com.google.android.exoplayer2.trackselection.MappingTrackSelector
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamType
+import org.schabi.newpipe.extractor.stream.VideoStream
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
 import org.schabi.newpipe.player.resolver.VideoPlaybackResolver.SourceType
 
@@ -54,24 +55,22 @@ class PlayerSourceController(private val player: Player) {
             SourceType.VIDEO_WITH_AUDIO_OR_AUDIO_ONLY)
         val sabrVideoSource = sourceVideo?.deliveryMethod == DeliveryMethod.SABR
         // Check the playing queue slot. Metadata can lag behind a skip and the resolver
-        // may already be working on a different song.
-        val keepMusicVideo = playQueue.isMusicMode && player.videoPlayerSelected()
-            && !modeSwitch && sourceSwitchRecoveryItem == null
+        // may already be working on a different item. A hidden main or popup player
+        // still needs video, regardless of which queue owns the item.
+        val keepVideo = !player.audioPlayerSelected() && sourceSwitchRecoveryItem == null
             && info?.streamType == StreamType.VIDEO_STREAM && sourceVideo != null
             && metadata == playQueue.item
             && playQueue.index == player.simpleExoPlayer.currentMediaItemIndex
         // Browsing other details detaches the video surface just like leaving the app.
         // On a combined MP4, reselecting video can seek the shared sample queue and
-        // reset audio. Let SurfaceHolderCallback detach the display instead. The next
-        // song still resolves in audio-only mode while hidden.
-        if (keepMusicVideo && !videoEnabled && !sourceVideo.isVideoOnly()
-            && sourceVideo.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP) {
+        // reset audio. Let SurfaceHolderCallback detach the display instead.
+        if (keepVideo && !videoEnabled && sourceVideo.isCombinedFile()) {
             return
         }
         // An audio-origin SABR source lacks video quality and subtitle sources.
         val needsVideoSource = videoEnabled && sourceVideo == null
             && sourceType != SourceType.LIVE_STREAM && info?.hasVideo() == true
-        val reload = info == null || needsVideoSource || (!sabrVideoSource && !keepMusicVideo
+        val reload = info == null || needsVideoSource || (!sabrVideoSource && !keepVideo
             && playQueueManagerReloadingNeeded(sourceType, info, getVideoRendererIndex()))
         setVideoTracksEnabled(videoEnabled)
         if (reload && !player.isLiveIdle) {
@@ -87,8 +86,14 @@ class PlayerSourceController(private val player: Player) {
     private fun keepingVideoTracks() = player.isAudioOnly &&
         C.TRACK_TYPE_VIDEO !in player.trackSelector.parameters.disabledTrackTypes
 
-    fun onQueueItemChanged() {
-        if (keepingVideoTracks()) setVideoTracksEnabled(false)
+    private fun VideoStream?.isCombinedFile() =
+        this != null && !isVideoOnly() && deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP
+
+    fun onQueueItemChanged(tag: PlayerMediaItem) {
+        if (!keepingVideoTracks()) return
+        if (!player.audioPlayerSelected() && tag.streamType == StreamType.VIDEO_STREAM
+            && tag.maybeQuality.orElse(null)?.selectedVideoStream.isCombinedFile()) return
+        setVideoTracksEnabled(false)
     }
 
     private fun setVideoTracksEnabled(enabled: Boolean) {
@@ -97,23 +102,15 @@ class PlayerSourceController(private val player: Player) {
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !enabled))
     }
 
-    // A song preloaded by the audio resolver while minimized needs a picture again on
-    // return. A video resolver tag always carries quality, even if no video was playable.
+    // A preload started in Background can finish after a switch to main or popup.
+    // A video resolver tag always carries quality, even if no video was playable.
     fun needsVideoForPreload(tag: PlayerMediaItem): Boolean =
-        player.videoPlayerSelected() && !player.isAudioOnly && player.playQueue?.isMusicMode == true
+        !player.audioPlayerSelected() && !player.isAudioOnly
             && tag.streamType == StreamType.VIDEO_STREAM && !tag.maybeQuality.isPresent
             && tag.maybeStreamInfo.orElse(null)?.hasVideo() == true
 
     private fun StreamInfo.hasVideo() =
         !videoStreams.isNullOrEmpty() || !videoOnlyStreams.isNullOrEmpty()
-
-    // SABR can keep the selected quality while its video track is disabled. Only
-    // do this when a fallback to a combined file cannot consume video data.
-    fun keepSabrVideo(info: StreamInfo): Boolean =
-        player.videoPlayerSelected() && player.playQueue?.isMusicMode == true
-            && info.streamType == StreamType.VIDEO_STREAM && info.hasVideo()
-            && info.videoStreams.orEmpty().all { it.deliveryMethod == DeliveryMethod.SABR }
-            && info.videoOnlyStreams.orEmpty().all { it.deliveryMethod == DeliveryMethod.SABR }
 
     /**
      * Return whether the play queue manager needs to be reloaded when switching player type.

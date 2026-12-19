@@ -62,7 +62,7 @@ class PlayerMetadataController(private val player: Player) {
             }
             val previousInfo = Optional.ofNullable(currentMetadata)
                 .flatMap { item: PlayerMediaItem -> item.maybeStreamInfo }.orElse(null)
-            if (tag != currentMetadata) player.sourceController.onQueueItemChanged()
+            if (tag != currentMetadata) player.sourceController.onQueueItemChanged(tag)
             currentMetadata = tag
             player.sponsorBlockController.onMetadataChanged()
 

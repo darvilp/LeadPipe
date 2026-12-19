@@ -110,7 +110,8 @@ public class VideoPlaybackResolver implements PlaybackResolver {
         if (shouldMergeAudio(video, audio)) {
             try {
                 final MediaSource audioSource = MediaSourceBuilder.build(
-                        dataSource, audio, info, PlayerHelper.cacheKeyOf(info, audio), tag);
+                        dataSource, audio, info, PlayerHelper.cacheKeyOf(info, audio), tag,
+                        normalizedInitialPositionMs);
                 mediaSources.add(audioSource);
                 streamSourceType = SourceType.VIDEO_WITH_SEPARATED_AUDIO;
             } catch (final IOException e) {

@@ -47,7 +47,9 @@ Open another video's details while the current queue plays. When LeadPipe asks w
 
 Check **Settings → Player → Minimize on app switch**. Select **Minimize to background player** to keep listening when you leave the main video player. **None** pauses playback. **Minimize to popup player** moves the video to a floating window.
 
-With a Music queue in the main player, LeadPipe can keep the song buffered when you press Home or browse another video’s details. On supported streams this avoids reloading the song when you return. When video and audio share one file, keeping it open can use extra data and battery until that track ends. To request audio-only playback, use **Switch to Background**. Regular video queues retain their usual data-saving behavior.
+Both the Video and Music queues can keep the current item buffered when you press Home or browse another video’s details. When you return to the main player, the picture can come back without interrupting the audio. If the queue advances while you’re away, LeadPipe keeps video quality controls available for the next item. Keeping a combined audio and video file open can use extra data and battery.
+
+Choose **Switch to Background** to use an audio-only stream when available. Opening the app or browsing details keeps that choice until you switch players.
 
 ## Add a batch of suggestions
 

@@ -794,29 +794,28 @@ public class PlayerBrowsingPlaybackTest {
             cacheFixtureMetadata();
             NavigationHelper.openVideoDetailFragment(main, main.getSupportFragmentManager(),
                     0, OTHER_URL, "Other browsing fixture", null, false);
-            assertNotSame("Embedded audio plus a separate M4A must reload for browsing",
+            assertSame("Browsing must keep the MP4 even when separate audio is available",
                     videoManager, sourceManager());
         });
         await(() -> detailsShow("Other browsing fixture") && player.isAudioOnly()
-                && sourceManager() != videoManager
                 && engine.getPlaybackState() == ExoPlayer.STATE_READY,
-                "Other details displayed with the real audio-only source prepared");
+                "Other details displayed with the original source still playing");
         instrumentation.runOnMainSync(() -> {
+            assertSame(videoManager, sourceManager());
             assertPlaybackUnchanged(queue, engine, session, token, before);
             assertNull("Browsing details detaches the active video view",
                     player.getRootView().getParent());
         });
 
-        final Object audioManager = sourceManager();
         instrumentation.runOnMainSync(() ->
                 NavigationHelper.enqueueOnPlayer(main,
                         new SinglePlayQueue(fixtureMetadata.get(OTHER_URL))));
         await(() -> queue.size() == 2, "Queue append delivered while browsing details");
         instrumentation.runOnMainSync(() -> {
             assertSame(queue, player.getPlayQueue());
-            assertTrue("Enqueue while browsing must preserve the active audio-only source",
+            assertTrue("Enqueue while browsing must keep the picture hidden",
                     player.isAudioOnly());
-            assertSame(audioManager, sourceManager());
+            assertSame(videoManager, sourceManager());
         });
         instrumentation.runOnMainSync(() -> {
             before[0] = player.getCurrentPosition();
@@ -826,12 +825,13 @@ public class PlayerBrowsingPlaybackTest {
                     0, CURRENT_URL, "Current browsing fixture", null, false);
         });
         await(() -> detailsShow("Current browsing fixture") && !player.isAudioOnly()
-                && sourceManager() != audioManager
                 && engine.getPlaybackState() == ExoPlayer.STATE_READY
                 && player.getRootView().getParent() == main.findViewById(R.id.player_placeholder),
-                "Returning to the current details prepares and reattaches video");
-        instrumentation.runOnMainSync(() ->
-                assertPlaybackUnchanged(queue, engine, session, token, before));
+                "Returning to the current details reattaches video");
+        instrumentation.runOnMainSync(() -> {
+            assertSame(videoManager, sourceManager());
+            assertPlaybackUnchanged(queue, engine, session, token, before);
+        });
     }
 
     @Test
@@ -876,13 +876,18 @@ public class PlayerBrowsingPlaybackTest {
                 && Math.abs(engine.getCurrentPosition() - 7000) < 100,
                 "Paused real video prepared at seven seconds");
         instrumentation.runOnMainSync(() -> {
+            // Browsing alone keeps the MP4. Explicit Background is the real audio-only
+            // transition whose return can race a timestamp seek.
+            assertTrue(player.switchPlaybackMode(PlayerType.AUDIO));
             cacheFixtureMetadata();
             NavigationHelper.openVideoDetailFragment(main, main.getSupportFragmentManager(),
                     0, OTHER_URL, "Other browsing fixture", null, false);
         });
-        await(() -> detailsShow("Other browsing fixture") && player.isAudioOnly()
+        await(() -> detailsShow("Other browsing fixture") && player.audioPlayerSelected()
+                && !ExoMediaItems.fromMediaItem(engine.getCurrentMediaItem())
+                        .flatMap(PlayerMediaItem::getMaybeQuality).isPresent()
                 && engine.getPlaybackState() == ExoPlayer.STATE_READY,
-                "Browsing prepares the active item's real audio-only source");
+                "Background prepares the active item's audio-only source");
 
         final Object audioManager = sourceManager();
         final Object[] returnManager = new Object[1];
@@ -894,8 +899,8 @@ public class PlayerBrowsingPlaybackTest {
             assertEquals(7000, engine.getCurrentPosition(), 100);
             assertFalse(ExoMediaItems.fromMediaItem(engine.getCurrentMediaItem())
                     .flatMap(PlayerMediaItem::getMaybeQuality).isPresent());
-            // Start the fragment's return-source action here to gate metadata before queued loads.
-            player.setMainPlayerDetailsBrowsing(false);
+            // Gate the return to Video before its queued loads can run.
+            assertTrue(player.switchPlaybackMode(PlayerType.VIDEO));
             returnManager[0] = sourceManager();
             assertNotSame(audioManager, returnManager[0]);
             final long recovery = queue.getRecoveryPosition(queue.getItem());
@@ -997,9 +1002,9 @@ public class PlayerBrowsingPlaybackTest {
         assertEquals(PlayerService.PlayerType.VIDEO, player.getPlayerType());
         assertTrue("Browsing must preserve play intent", player.getPlayWhenReady());
         final long position = player.getCurrentPosition();
-        assertTrue("Source reload must preserve nonzero progress: " + position,
+        assertTrue("Browsing must preserve nonzero progress: " + position,
                 position >= before[0] - 1000);
-        assertTrue("Source reload must not jump forward: " + position,
+        assertTrue("Browsing must not jump forward: " + position,
                 position <= before[0] + (SystemClock.elapsedRealtime() - before[1])
                         * engine.getPlaybackParameters().speed + 1000);
     }
