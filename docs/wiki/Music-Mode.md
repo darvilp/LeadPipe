@@ -57,7 +57,7 @@ Use **Play All**, **Shuffle** or quick enqueue on a pinned list to send its trac
 
 ## Play an artist’s albums
 
-**Public release 5.6.2.67.** For test builds **5.6.2.68–5.6.2.71**, see [My Artists](https://github.com/darvilp/LeadPipe/wiki/My-Artists) for the new **Play** menu, artist groups and radio.
+See [My Artists](https://github.com/darvilp/LeadPipe/wiki/My-Artists) for the new **Play** menu, artist groups and radio.
 
 Search **Music → Artists** for **Cartoons** and tap the Danish group’s result. LeadPipe opens the selected channel directly, in this case **Cartoons - Topic**. Back returns to the artist results.
 

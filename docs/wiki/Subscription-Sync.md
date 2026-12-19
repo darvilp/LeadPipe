@@ -1,4 +1,4 @@
-**Experimental in test build 5.6.2.71.** Sync is manual and off by default. Before installing, use **Settings → Backup → Export database** on each device and keep the backup somewhere safe. Opening this build upgrades the database to Room 906 even with sync off. Earlier builds cannot open that database.
+**Experimental.** Sync is manual and off by default. Use **Settings → Backup → Export database** on each device before starting. See [upgrade guidance](https://github.com/darvilp/LeadPipe/wiki/Home#upgrading-to-57074) if you use 5.6.2.70 or earlier.
 
 ## What gets shared
 

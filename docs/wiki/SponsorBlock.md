@@ -1,6 +1,6 @@
 ## Mark or skip hooks and greetings
 
-[LeadPipe 5.6.2.67](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.67) supports **Hook/Greetings** on YouTube. This category covers a video’s opening hook or greeting. Detection starts off.
+LeadPipe supports **Hook/Greetings** on YouTube. This category covers a video’s opening hook or greeting. Detection starts off.
 
 1. Open **Settings → SponsorBlock** and enable SponsorBlock.
 2. Open **SponsorBlock Categories**. Under **Hook/Greetings**, switch on **Enable**.
@@ -21,10 +21,10 @@ A draft follows its video while you browse. Once you set a start time, an open e
 
 1. Open **Settings → SponsorBlock** and enable SponsorBlock.
 2. Open **YouTube SponsorBlock server** or **BiliBili SponsorBlock server**. Enter the HTTPS base URL of your compatible server and save it. Each service has its own setting.
-3. Clearing YouTube’s field restores `sponsor.ajay.app`. In the 5.7 candidate, clearing BiliBili’s field turns off SponsorBlock for that service because its previous server has retired. Custom servers need a certificate Android trusts.
+3. Clearing YouTube’s field restores `sponsor.ajay.app`. Clearing BiliBili’s field turns off SponsorBlock for that service because its previous server has retired. Custom servers need a certificate Android trusts.
 
 The chosen server handles segment lookups, submissions, and votes for that service. **Music: Non-Music Section** segments also drive automatic skipping in [Music mode](https://github.com/darvilp/LeadPipe/wiki/Music-Mode) when SponsorBlock is enabled.
 
 ## Add chapters to downloaded videos
 
-In the 5.7 candidate, enable **Settings → SponsorBlock → Add chapters to downloads** to mark segments in new YouTube MP4 and WebM video downloads. This option starts off. The video stays intact, so you can jump between chapters in a compatible player. LeadPipe asks your configured YouTube SponsorBlock server for the segments. If there are no matching segments, the download continues without chapters.
+Enable **Settings → SponsorBlock → Add chapters to downloads** to mark segments in new YouTube MP4 and WebM video downloads. This option starts off. The video stays intact, so you can jump between chapters in a compatible player. LeadPipe asks your configured YouTube SponsorBlock server for the segments. If there are no matching segments, the download continues without chapters.

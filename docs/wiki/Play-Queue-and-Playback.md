@@ -27,7 +27,7 @@ You can leave a video partway through, listen to music in the car and pick up th
 
 Each queue remembers its place, track order, shuffle, repeat, playback speed, pitch and silence skipping. Only one queue plays at a time. **All Music** remembers which playlists to load next. Other online playlists retain the tracks already loaded. Live streams resume at the live edge.
 
-In **test builds 5.6.2.68–5.6.2.71**, [My Artists](https://github.com/darvilp/LeadPipe/wiki/My-Artists) also saves the remaining selection, so the next batch can load after you resume.
+[My Artists](https://github.com/darvilp/LeadPipe/wiki/My-Artists) also saves the remaining selection, so the next batch can load after you resume.
 
 ### Choose where a track goes
 
@@ -93,7 +93,7 @@ Once the current item is fully buffered, LeadPipe can preload the start of the n
 
 Watch the thin bar on the **next item’s thumbnail** in the queue. It estimates how much of that track is buffered. The current player’s seek bar still describes the current track. The next bar appears only after some of the next track has buffered and its duration is known. You won’t see it with repeat-one, during a live stream or when there’s no eligible next item.
 
-## Stable volume in the 5.7 development build
+## Stable volume
 
 Under **Settings → Advanced → Player**, turn on **Stable volume for Music** or **Stable volume for Video** to reduce the difference between loud and quiet passages. Both start off. Android Auto uses Music. Moving a video to the background keeps the Video queue setting.
 
@@ -101,9 +101,9 @@ LeadPipe chooses YouTube’s processed audio when available for your language. O
 
 Downloads have their own choice. For audio, choose a format marked **Stable volume**. For video, tick **Stable volume** when a compatible alternate track is available. Automatic downloads prefer regular audio.
 
-## Playlist and video controls in development
+## Playlist and video controls
 
-**These controls are still in development after 5.6.2.71.** On released and test builds through 5.6.2.71, hold [Quick Enqueue](#add-items-without-leaving-your-screen) to put a track next.
+Hold [Quick Enqueue](#add-items-without-leaving-your-screen) to put a track next.
 
 - **Open playlist** — Tap the count (for example, **12 videos**) on a local or online playlist, including one opened from a link. The TV means Video and the note means Music. The choice sets the destination for **Play All** and Quick Enqueue. The **Background** button changes to **Shuffle** in Music. Tapping the count leaves playback and [saved playlist pins](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) alone. The choice survives refresh and rotation. Reopening the playlist restores the usual destination for that link or pin.
 - **Video details** — With an active main player queue, the dialog offers **Play now and keep queue**, **Enqueue next**, **Add to end of queue** and **Replace queue and play**. **Enqueue next** puts the video immediately after the one playing without interrupting it.

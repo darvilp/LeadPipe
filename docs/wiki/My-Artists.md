@@ -1,4 +1,4 @@
-**Test builds 5.6.2.68–5.6.2.71.** On the public release, 5.6.2.67, use [Play an artist’s albums](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#play-an-artists-albums). Before installing a test build, [back up your database](https://github.com/darvilp/LeadPipe/wiki/Home#test-builds).
+Use **My Artists** to save artists, make groups and play a mix without adding their uploads to your regular feed.
 
 ## Follow an artist
 

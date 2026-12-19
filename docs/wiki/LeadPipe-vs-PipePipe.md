@@ -1,8 +1,8 @@
-These tables compare [LeadPipe 5.6.2.67](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.67) with [PipePipe 5.6.2](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.6.2). References to **upstream dev** describe changes after that PipePipe release. See the [wiki home](https://github.com/darvilp/LeadPipe/wiki) for walkthroughs.
+These tables compare [LeadPipe 5.7.0.74](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.74) with [PipePipe 5.7.0](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.7.0). See the [wiki home](https://github.com/darvilp/LeadPipe/wiki) for walkthroughs.
 
 ## Features
 
-| Feature | LeadPipe | PipePipe 5.6.2 |
+| Feature | LeadPipe | PipePipe 5.7.0 |
 | --- | --- | --- |
 | [Video and Music queues](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues) | Keep your place, playback speed, shuffle and repeat separately. Browse and edit one queue while the other plays. | One active queue. |
 | [Music search](https://github.com/darvilp/LeadPipe/wiki/Music-Mode) | Play YouTube Music songs in the background and get song suggestions in the Music queue. | YouTube Music search filters and background playback are available separately. |
@@ -11,7 +11,10 @@ These tables compare [LeadPipe 5.6.2.67](https://github.com/darvilp/LeadPipe/rel
 | [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#music-shortcuts-and-search) | Resume the Music queue, start pinned playlists or All Music, and search YouTube Music songs. | Browse playlists and history. Search uses the service’s default filter. |
 | [Audio focus in Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons) | Request media focus in the car while leaving phone audio focus off. | General audio focus applies to both phone and car. |
 | [Artist albums](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#play-an-artists-albums) | Open the selected artist’s channel. Play or enqueue the albums in order or shuffle whole albums. Topic channels can show a Featured tab. | Search for artists and open albums individually. |
-| Browsing while playing | Browse other videos while the active queue keeps playing. Choose whether to play now and keep the queue, add to the end, or replace it. | Opening or playing another video can replace the active queue. |
+| [My Artists](https://github.com/darvilp/LeadPipe/wiki/My-Artists) | Follow artists separately from channel subscriptions. Play groups or start Artist radio on the phone or in Android Auto. | Use channel subscriptions and playlists. |
+| [Stable volume](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#stable-volume) | Choose separate defaults for Music and Video. Both start off. | One YouTube playback preference. |
+| [Subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) | Exchange supported channel lists manually over a local network or through a shared folder. Off by default. | Import or export subscriptions. |
+| Browsing while playing | Browse other videos while the active queue keeps playing. Play now and keep the queue, enqueue next, add to the end or replace the queue. | Opening or playing another video can replace the active queue. |
 | Add to queue from playback buttons | Long-press Background or Popup on video details, or a playback button in a list header, to append and keep the active player mode. | Use the queue actions in item menus or the detail view. |
 | Quick Enqueue | Tap to append or hold to put a selection next. A message identifies the destination queue. Long-press a track to add it to the other queue. | Enqueue and Enqueue next are available in item menus. |
 | [Add from Up Next](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-batch-of-suggestions) | Append a batch of related items. Hold to include suggestions based on other queued entries. Suggestions skip entries already in the queue. | Auto-enqueue extends the queue during playback. |
@@ -28,7 +31,7 @@ These tables compare [LeadPipe 5.6.2.67](https://github.com/darvilp/LeadPipe/rel
 | [Subscription-group content](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups) | Choose videos, Shorts and live streams for each group, with per-channel overrides. | Subscription groups organize channels. |
 | [SponsorBlock editing](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#edit-a-segment) | Edit exact segment times and keep unfinished drafts tied to their video while browsing. | Enter exact segment times in the editor for the current video. |
 | [Hook/Greetings](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#mark-or-skip-hooks-and-greetings) | Mark, skip or submit YouTube greetings and opening hooks. Detection starts off. | No separate Hook/Greetings category. |
-| [SponsorBlock servers](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#choose-a-server) | Set separate HTTPS server URLs for YouTube and BiliBili in SponsorBlock settings. Leave either field blank to use its default server. | Each service uses its default SponsorBlock server. |
+| [SponsorBlock servers](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#choose-a-server) | Set separate HTTPS server URLs for YouTube and BiliBili in SponsorBlock settings. Clearing the YouTube field restores its default. BiliBili requires an explicit server. | YouTube uses its default server. BiliBili support was removed. |
 | Check for updates | Check from **About** or **Settings → Updates**. | Check from **Settings → Updates**. |
 | Error reports | Copy a formatted report with the device make and model, build details and report orientation, or open the LeadPipe bug form to add reproduction steps. | Reports include app and Android versions, request details and the stack trace. |
 
@@ -37,7 +40,7 @@ These tables compare [LeadPipe 5.6.2.67](https://github.com/darvilp/LeadPipe/rel
 | Fix | What changed | Upstream status |
 | --- | --- | --- |
 | [Android Auto disconnect](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#connect-and-play) | Stops the active car session and saves the queue position when projection disconnects, so audio stays off the phone speaker. | LeadPipe fix. |
-| [Audio focus](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons) | Restores the previous volume after temporary ducking and preserves a deliberate mute. Fallback Play and Pause commands reach the active session with **Require audio focus** off. | LeadPipe fix. |
+| [Audio focus](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons) | Android 8 and later manage ducking. Fallback Play and Pause commands reach the active session with **Require audio focus** off. | PipePipe 5.7.0 also uses Android-managed ducking. |
 | [Playback while browsing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-listening-when-you-press-home) | Both queues can keep the current video buffered when you press Home or browse another video’s details. Keeping a combined audio and video file open can use extra data and battery. | Builds on [PipePipe’s background quality fix](https://github.com/InfinityLoop1308/PipePipeClient/commit/2fdb6a9f6cdb403dd41610e10177f11a15f56af4). |
 | Android Auto playback | Requests media focus before starting or resuming audio when enabled. Follows a selected track after a reorder, reports removed items and refreshes Now Playing when artwork arrives. | LeadPipe fix. |
 | Playlist reordering | The drag handle has a full-height touch area separate from Quick Enqueue. | LeadPipe fix. |
@@ -46,17 +49,19 @@ These tables compare [LeadPipe 5.6.2.67](https://github.com/darvilp/LeadPipe/rel
 | Channel search | Reads more YouTube layouts and checks recent upload titles when a search returns nothing and a public uploads list is available. | LeadPipe fix. |
 | Interrupted downloads | Retries interrupted transfers, preserves completed tracks on restart and retains file sizes over 2 GB in older histories. | LeadPipe fix. |
 | Comment replies after rotation | Restores one parent comment and one reply list. Back returns to the original comments. | LeadPipe fix. |
-| Browse the feed during refresh | Scroll and open saved items while the feed refreshes. Cached items also remain available when you open the feed mid-refresh or when a refresh fails. | [Upstream dev](https://github.com/InfinityLoop1308/PipePipeClient/commit/7cdb1ff77b96b98e3e4bd141a46cc1b7ba91648a) also keeps the feed visible during refresh. |
-| Comment sorting | Restores the available YouTube and BiliBili comment orders in a compact dropdown. | Upstream restored sorting on [dev](https://github.com/InfinityLoop1308/PipePipeClient/commit/497efcf48b60e42f40a0bd0796add0e52a511c30). |
+| Browse the feed during refresh | Scroll and open saved items while the feed refreshes. Cached items also remain available when you open the feed mid-refresh or when a refresh fails. | [PipePipe 5.7.0](https://github.com/InfinityLoop1308/PipePipeClient/commit/7cdb1ff77b96b98e3e4bd141a46cc1b7ba91648a) also keeps the feed visible during refresh. |
+| Comment sorting | Restores the available YouTube and BiliBili comment orders in a compact dropdown. | Upstream restored sorting in [5.7.0](https://github.com/InfinityLoop1308/PipePipeClient/commit/497efcf48b60e42f40a0bd0796add0e52a511c30). |
 | Mini-player track details | The title and thumbnail follow skips. Tapping either opens the current track’s details, even in Background mode. | LeadPipe fix. |
 | YouTube labels | Corrects generated Zulu labels for Mixes, albums, Topic channels and saved Favorites. Custom playlist names stay unchanged. | LeadPipe fix. |
+| Playback after a network failure | Press Play to retry the current item after automatic recovery stops. Phone and Android Auto controls use the same recovery path. | LeadPipe fix. |
+| Older plugins | Restores APIs used by existing 1.x plugins and preserves service IDs when upgrading. | LeadPipe fix. |
 | Plugin withdrawals | Prevents one plugin repository from withdrawing a version installed from a different repository. | LeadPipe fix. |
-| Experimental UI thumbnails | Fixes thumbnails that could stay blank in search and other lists until you scrolled away and back. | [#136](https://github.com/InfinityLoop1308/PipePipeClient/pull/136) closed without merging. Upstream later [removed the experimental UI on dev](https://github.com/InfinityLoop1308/PipePipeClient/commit/d76e6800da4903bca40c583a08916690ef0952a6). |
+| Experimental UI thumbnails | Fixes thumbnails that could stay blank in search and other lists until you scrolled away and back. | [#136](https://github.com/InfinityLoop1308/PipePipeClient/pull/136) closed without merging. Upstream later [removed the experimental UI in 5.7.0](https://github.com/InfinityLoop1308/PipePipeClient/commit/d76e6800da4903bca40c583a08916690ef0952a6). |
 | Crash when pressing Home during playback | Keeps video-detail tabs from crashing when leaving the app mid-playback. | LeadPipe [PR #131](https://github.com/InfinityLoop1308/PipePipeClient/pull/131) closed without merging. Upstream addressed it in its [details refactor revert](https://github.com/InfinityLoop1308/PipePipeClient/commit/efde5863b6b5c429c3ebb3232a847225d0b7062f). |
 | Queue and playlist dragging | Keeps the list steady and prevents extra reorders when dragging near the edges. | **Merged upstream** in PipePipe 5.6.0 [#118](https://github.com/InfinityLoop1308/PipePipeClient/pull/118). |
 | Long comments with links | Tap the text to collapse a long comment, including replies. Links remain tappable. | LeadPipe fix. |
 | Rapid swipe and Undo | Fixes a crash in the queue list during rapid removals and Undo. | LeadPipe fix. |
-| DNS failures while loading a video | Retries temporary DNS failures when loading video details. The queue can keep the upcoming video pending through a short outage and resume when its stream becomes available. | [Upstream dev](https://github.com/InfinityLoop1308/PipePipeClient/commit/1b1dafec286f98a6f97130e8137de55ee7721c15) also retries failed DNS lookups for asynchronous requests. |
+| DNS failures while loading a video | Retries temporary DNS failures when loading video details. The queue can keep the upcoming video pending through a short outage and resume when its stream becomes available. | [PipePipe 5.7.0](https://github.com/InfinityLoop1308/PipePipeClient/commit/1b1dafec286f98a6f97130e8137de55ee7721c15) also retries failed DNS lookups for asynchronous requests. |
 | YouTube Shorts uploaders | Shows the channel name when available and looks up missing bylines on visible Shorts search results. | LeadPipe fix. |
 
 ## Related playback fixes in PipePipe

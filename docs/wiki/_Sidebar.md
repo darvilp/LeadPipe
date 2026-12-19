@@ -10,11 +10,12 @@
 - [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock)
 - [LeadPipe vs. PipePipe](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe)
 
-**[Test builds](https://github.com/darvilp/LeadPipe/wiki/Home#test-builds)**
+**[What’s new in 5.7.0.74](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.74)**
 
-- [My Artists and radio (5.6.2.68)](https://github.com/darvilp/LeadPipe/wiki/My-Artists)
-- [Feed alerts and retry (5.6.2.70)](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#feed-alerts-and-retry)
-- [Subscription sync (5.6.2.71)](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync)
-- [In development](https://github.com/darvilp/LeadPipe/wiki/Home#in-development)
+- [My Artists and radio](https://github.com/darvilp/LeadPipe/wiki/My-Artists)
+- [Feed alerts and retry](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#feed-alerts-and-retry)
+- [Experimental subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync)
+- [Stable volume](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#stable-volume)
+- [SponsorBlock chapters](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#add-chapters-to-downloaded-videos)
 
 [Download](https://github.com/darvilp/LeadPipe/releases/latest) · [Report an issue](https://github.com/darvilp/LeadPipe/issues)

@@ -2,7 +2,7 @@ In LeadPipe, channel groups make separate feeds from your subscriptions. Use **C
 
 ## Sort subscriptions
 
-In [5.6.2.67](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.67), open **Subscriptions** or a group’s channel list. Tap the sort icon or open **⋮ → Sort subscriptions**. The choice applies to both lists.
+Open **Subscriptions** or a group’s channel list. Tap the sort icon or open **⋮ → Sort subscriptions**. The choice applies to both lists.
 
 | Order | How it works |
 | --- | --- |
@@ -70,10 +70,10 @@ Tap the refresh icon and keep scrolling or opening videos. When you open a feed 
 
 ## Feed alerts and retry
 
-**Test builds 5.6.2.70 and 5.6.2.71.** When you first upgrade from 5.6.2.69 or earlier, or turn on alerts for a channel, the first complete refresh quietly records that channel’s current uploads. You can still see those uploads in the feed. If the refresh was incomplete, try again to finish this step.
+When you first upgrade from 5.6.2.69 or earlier, or turn on alerts for a channel, the first complete refresh quietly records that channel’s current uploads. You can still see those uploads in the feed. If the refresh was incomplete, try again to finish this step.
 
 Later refreshes count new uploads for alerts and badges. If a channel briefly returns fewer videos, the missing videos can reappear without generating another round of alerts. LeadPipe remembers video URLs for each channel for 13 weeks. Unsubscribing clears that channel’s notification history.
 
 If all refresh errors are DNS failures, Android couldn’t look up the servers’ addresses. Check your connection and tap **Retry** to refresh the same feed. You can keep browsing saved items.
 
-In **5.6.2.71**, [subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) shares supported channel subscriptions. Set up groups, content filters and alerts separately on each device.
+[Subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) shares supported channel subscriptions. Set up groups, content filters and alerts separately on each device.

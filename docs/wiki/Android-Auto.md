@@ -20,11 +20,13 @@ To request focus only in the car, open **Settings → Advanced** and turn **Requ
 | **Require audio focus** off, **Audio focus in Android Auto** on | Skips focus | Requests focus |
 | Both off | Skips focus | Skips focus |
 
-**Upgrading to 5.6.2.67** keeps your phone setting. The car switch defaults to on unless a value is already saved. Test builds .64–.66 may have saved **off** even if you never touched it. Check the switch once if you used those builds.
+Upgrading keeps your phone setting. The car switch defaults to on unless a value is already saved. Test builds .64–.66 may have saved **off** even if you never touched it. Check the switch once if you used those builds.
 
 With audio focus enabled, Android 8 and later handle temporary volume changes during navigation prompts and notifications. On Android 7, LeadPipe lowers playback to 20% of its previous level and restores it afterward. If you mute or adjust the player during a prompt, LeadPipe keeps your change.
 
 **Resume playing** controls whether playback resumes after a temporary pause, such as a call. The car still controls which media source is selected.
+
+If the player pauses after losing its connection, reconnect and press **Play** to retry the current track.
 
 ### If the timer moves but you hear nothing
 
@@ -57,7 +59,7 @@ With at least two playable pins, choose **Music → All Music** to play them in 
 
 ## Artist radio
 
-**Test builds 5.6.2.68–5.6.2.71.** After you [follow an artist](https://github.com/darvilp/LeadPipe/wiki/My-Artists) on the phone, **Music** also appears without a saved queue or playlist pins.
+After you [follow an artist](https://github.com/darvilp/LeadPipe/wiki/My-Artists) on the phone, **Music** also appears without a saved queue or playlist pins.
 
 - Choose **Music → All Artists** to hear one random song per available artist each round.
 - For a smaller selection, open **Music → My Artists** on the phone, open a group’s menu and choose **Pin to Android Auto**. Add members if the group is empty. Select the group under **Music** in the car to start radio.
