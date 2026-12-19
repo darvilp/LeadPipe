@@ -1,0 +1,46 @@
+**Experimental in test build 5.6.2.71.** Sync is manual and off by default. Before installing, use **Settings → Backup → Export database** on each device and keep the backup somewhere safe. Opening this build upgrades the database to Room 906 even with sync off. Earlier builds cannot open that database.
+
+## What gets shared
+
+LeadPipe shares the YouTube, BiliBili and NicoNico channels you subscribe to locally. Each device keeps its own playlists, queues, history, My Artists, feed groups, notification settings and plugin subscriptions.
+
+For example, if you send your phone’s subscriptions to your tablet, the tablet shows both lists. If you unsubscribe on the phone, the next successful transfer from that phone removes the channel from the tablet only if no other device supplies it and you haven’t kept it locally.
+
+A device only sends its own subscriptions. To keep a received channel independently and include it in that device’s outgoing list, open the channel and choose **Keep on this device**.
+
+## Enable sync
+
+On each device, open **Settings → Backup → Subscriptions → Experimental subscription sync** and choose **Enable subscription sync**. If you use experimental full database sync, clear its server setting first. The two sync modes can’t run together.
+
+Choose a local network for a direct transfer or a private shared folder for devices that are online at different times.
+
+## Pair two devices on a local network
+
+1. Connect both devices to the same trusted network. Open the sync screen and tap **Start local network sync** on both. Keep both screens open.
+2. On one device, tap **Allow incoming pairing**. On the other, select the first device under **Nearby devices** and tap **Pair device** within two minutes.
+3. Compare the codes. Tap **Codes match** on both devices only if the codes are identical.
+4. Select the nearby device again. Check **Send my subscriptions** and **Receive this device’s subscriptions** for the directions you want, then tap **Sync now**.
+
+Pairing allows both directions by default. The first transfer happens when you sync. For a one-way transfer, allow sending on the source and receiving on the destination, and disable the reverse direction. You can edit permissions under **Paired devices** even when the other device is offline.
+
+Tap **Stop local network sync** or leave the screen to stop discovery and incoming connections. Next time, start local network sync on both devices and select the paired device again. If you paired in an earlier experimental build, use **Forget pairing** on both devices and pair again.
+
+## Use a shared folder
+
+**The files are unencrypted.** Anyone who can read the folder can see your subscription lists. Anyone who can write there can change them. Use a private folder you control. Local network pairing and direction settings don’t apply to folder sync.
+
+1. On both devices, tap **Choose shared folder** and grant read and write access to the same folder using Android’s folder picker.
+2. Tap **Sync shared folder now** on your phone. Wait for the files to reach the tablet through your storage provider.
+3. Run **Sync shared folder now** on the tablet. Once its changes reach the phone, run it on the phone again to complete the exchange.
+
+The result counts updated **device lists**. One list can contain many channels. Check the separate counts for unsupported subscriptions and unreadable files if a channel is missing.
+
+## Stop sharing or remove received channels
+
+| Action | What happens on this device |
+| --- | --- |
+| **Pause subscription sync** | Stops sync and keeps all subscriptions, pairings and folder settings. |
+| **Forget pairing** | Removes that network pairing. Existing subscriptions stay in place. |
+| **Remove synced subscriptions** | Shows how many channels would be removed. Confirm to pause sync and remove channels supplied only by other devices. |
+
+Keep any channels you want before removing synced subscriptions. Removal leaves other devices and existing shared files alone. Syncing again can bring those channels back.

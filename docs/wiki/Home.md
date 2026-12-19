@@ -20,3 +20,23 @@ Check **About** for your four-part version. The public release is [LeadPipe 5.6.
 | Mark or skip a greeting, edit timestamps or choose a server | [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock) |
 
 For installation help, see [choosing an APK](https://github.com/darvilp/LeadPipe#install-or-update).
+
+## Test builds
+
+**Before installing a test build**, open **Settings → Backup → Export database** and keep a copy of the export. These builds update the same app. Opening a build with a newer database version upgrades your data, even if you leave experimental features off. Older builds cannot open the upgraded database.
+
+The latest [successful CI build, 5.6.2.71](https://github.com/darvilp/LeadPipe/actions/runs/50394881892), includes the changes in all four rows. The public release remains **5.6.2.67**.
+
+| First test build | What changed | Room database version |
+| --- | --- | --- |
+| 5.6.2.68 | [Follow artists, create groups and choose a play order](https://github.com/darvilp/LeadPipe/wiki/My-Artists). Start [Artist radio in Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#artist-radio). | 904 |
+| 5.6.2.69 | Fixes a startup error when switching between Video and Music while the previous player is closing. | 904 |
+| 5.6.2.70 | [Feed alerts and retry](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#feed-alerts-and-retry) reduce repeated notifications and let you retry a feed after a DNS failure. | 905 |
+| 5.6.2.71 | [Experimental subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) lets you exchange channel lists manually over a local network or a shared folder. | 906 |
+
+## In development
+
+The following changes came after 5.6.2.71 and haven’t shipped in a release or test build yet.
+
+- YouTube Music search results use sharper artwork and show play counts when available. Android Auto receives the counts too, though the car decides which details to display.
+- [Choose Video or Music for an open playlist and enqueue next from video details](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#playlist-and-video-controls-in-development).

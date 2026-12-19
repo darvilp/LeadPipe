@@ -52,3 +52,11 @@ Choose **Music → Resume Music** to pick up where you left off. It appears firs
 ## All Music
 
 With at least two playable pins, choose **Music → All Music** to play them in saved order. [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music) loads more tracks as you listen and skips repeats across the pins. This works with **Auto-enqueue music** off. Individual playlists remain available below it.
+
+## Artist radio
+
+**Test builds 5.6.2.68–5.6.2.71.** After you [follow an artist](https://github.com/darvilp/LeadPipe/wiki/My-Artists) on the phone, **Music** also appears without a saved queue or playlist pins.
+
+- Choose **Music → All Artists** to hear one random song per available artist each round.
+- For a smaller selection, open **Music → My Artists** on the phone, open a group’s menu and choose **Pin to Android Auto**. Add members if the group is empty. Select the group under **Music** in the car to start radio.
+- **Unpin from Android Auto** removes the shortcut and keeps the group. Artist groups and follows don’t count toward the two playlists needed for **All Music**.
