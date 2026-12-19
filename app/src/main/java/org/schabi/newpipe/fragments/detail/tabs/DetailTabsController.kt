@@ -42,8 +42,8 @@ import org.schabi.newpipe.views.FocusAwareCoordinator
  * Owns the tabs of the video detail page: which tabs exist for a stream, the pager showing them,
  * the tab layout, the remembered tab and the related items side panel of tablets and TV.
  *
- * The tabs are always derived from the settings and the stream as a whole list, see [buildTabs];
- * nothing is patched in place.
+ * [buildTabs] derives the pages from the settings and the stream. Each page has its own
+ * ID so a restored page that lost its data can be replaced independently.
  */
 class DetailTabsController(
     private val fragment: Fragment,
@@ -126,11 +126,14 @@ class DetailTabsController(
         override fun onChildViewDetachedFromWindow(view: View) = Unit
     }
 
+    private fun bindEditor(child: SponsorBlockFragment) {
+        host.configureSponsorBlockEditor(child)
+        child.setSponsorBlockMode(SponsorBlockHelper.getSkippingMode(child.requireContext()))
+    }
+
     private val attachListener = FragmentOnAttachListener { _, child ->
-        // also covers SponsorBlock fragments restored by the fragment manager
         if (child is SponsorBlockFragment) {
-            host.configureSponsorBlockEditor(child)
-            child.setSponsorBlockMode(SponsorBlockHelper.getSkippingMode(child.requireContext()))
+            bindEditor(child)
         }
     }
 
@@ -146,8 +149,7 @@ class DetailTabsController(
         pagesView.addOnChildAttachStateChangeListener(pageAttachListener)
         mediator.attach()
         childFm.addFragmentOnAttachListener(attachListener)
-        childFm.fragments.filterIsInstance<SponsorBlockFragment>()
-            .forEach { host.configureSponsorBlockEditor(it) }
+        childFm.fragments.filterIsInstance<SponsorBlockFragment>().forEach(::bindEditor)
         ChatStore.available.observe(fragment.viewLifecycleOwner) { syncChatTab() }
 
         // The views were recreated: show the very same tabs again, unless they were built for
@@ -156,6 +158,7 @@ class DetailTabsController(
             submit()
         } else {
             state.tabs = emptyList()
+            state.infoServiceId = null
             state.infoUrl = null
         }
     }
@@ -187,7 +190,7 @@ class DetailTabsController(
 
     fun updateRelatedMusicMode() {
         val info = host.currentInfo ?: return
-        if (state.infoUrl != info.url) return
+        if (!matchesStream(info)) return
         val artist = host.relatedMusicArtist(info)
         if (state.relatedMusicArtist == artist) return
         state.relatedMusicArtist = artist
@@ -210,19 +213,42 @@ class DetailTabsController(
         tabLayout.visibility = View.GONE
     }
 
+    private fun matchesStream(info: StreamInfo) =
+        state.infoServiceId == info.serviceId && state.infoUrl == info.url
+
     /** Whether the tabs show [info] and are up to date. */
     fun isShowing(info: StreamInfo): Boolean =
-        state.infoUrl == info.url && !state.pendingSubmit && state.settings == currentSettings()
+        matchesStream(info) && !state.pendingSubmit && state.settings == currentSettings()
 
     /** Applies what changed while the page was not visible. */
     fun onResume() {
         val info = host.currentInfo
-        if (info != null && state.settings != currentSettings()) {
-            // the tab settings changed
+        if (info != null && (!matchesStream(info) || state.settings != currentSettings())) {
             showInfo(info)
-        } else if (state.pendingSubmit) {
+            return
+        }
+        if (state.pendingSubmit) {
             submit()
         }
+        if (info != null) repairRestoredTabs(info)
+    }
+
+    // FragmentManager can restore the pages even if StateSaver lost their StreamInfo.
+    // A page not yet created will already get the right stream from its factory.
+    private fun repairRestoredTabs(info: StreamInfo) {
+        val description = adapter.fragmentOf(DetailTab.DESCRIPTION) as? DescriptionFragment
+        val replaceDescription = description?.isForVideo(info.serviceId, info.url) == false
+        val replaceEditor = sponsorBlockFragment()?.isForVideo(info.serviceId, info.url) == false
+        if (!replaceDescription && !replaceEditor) return
+
+        val generation = ++state.generation
+        state.tabs = state.tabs.map { spec ->
+            if ((replaceDescription && spec.tab == DetailTab.DESCRIPTION)
+                || (replaceEditor && spec.tab == DetailTab.SPONSOR_BLOCK)) {
+                TabSpec(spec.tab, itemIdOf(spec.tab, generation), spec.create)
+            } else spec
+        }
+        submit()
     }
 
     /** Selects the remembered tab again, overriding the page restored by the pager itself. */
@@ -232,6 +258,7 @@ class DetailTabsController(
 
     fun onFullscreenChanged(fullscreen: Boolean) {
         relatedPanel?.visibility = if (fullscreen) View.GONE else View.VISIBLE
+        if (!fullscreen) host.currentInfo?.takeIf(::isShowing)?.let(::repairRestoredTabs)
     }
 
     /** Lets the comments tab handle back presses, as it owns the comment replies. */
@@ -502,6 +529,7 @@ class DetailTabsController(
         val enabled = state.settings.orEmpty()
         val capabilities = capabilitiesOf(info?.serviceId ?: host.serviceId)
         val generation = state.generation
+        state.infoServiceId = info?.serviceId
         state.infoUrl = info?.url
         state.withSidePanel = relatedPanel != null
         val tabs = mutableListOf<TabSpec>()

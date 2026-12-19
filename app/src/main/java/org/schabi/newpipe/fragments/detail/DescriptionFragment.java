@@ -71,6 +71,11 @@ public class DescriptionFragment extends StateSaverFragment {
         this.streamInfo = streamInfo;
     }
 
+    public boolean isForVideo(final int serviceId, final String url) {
+        return streamInfo != null && streamInfo.getServiceId() == serviceId
+                && streamInfo.getUrl().equals(url);
+    }
+
     @Override
     public View onCreateView(@NonNull final LayoutInflater inflater,
                              @Nullable final ViewGroup container,

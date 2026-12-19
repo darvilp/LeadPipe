@@ -63,7 +63,8 @@ class DetailTabsState {
     /** The tabs last shown, without the chat tab, which comes and goes on its own. */
     var tabs: List<TabSpec> = emptyList()
 
-    /** URL of the stream the tabs were built for, null for the loading placeholders. */
+    /** Identity of the stream the tabs were built for, null for loading placeholders. */
+    var infoServiceId: Int? = null
     var infoUrl: String? = null
 
     /** Artist used by the Next panel for a playing Music queue. */

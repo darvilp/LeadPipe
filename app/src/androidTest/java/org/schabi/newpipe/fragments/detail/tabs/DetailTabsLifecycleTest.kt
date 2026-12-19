@@ -2,6 +2,7 @@ package org.schabi.newpipe.fragments.detail.tabs
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.CompoundButton
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
@@ -23,11 +24,90 @@ import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.extractor.stream.StreamType
+import org.schabi.newpipe.fragments.detail.DescriptionFragment
 import org.schabi.newpipe.fragments.list.sponsorblock.SponsorBlockFragment
 import org.schabi.newpipe.fragments.list.videos.RelatedItemsFragment
 
 @RunWith(AndroidJUnit4::class)
 class DetailTabsLifecycleTest {
+    @Test
+    fun resumeRepairsDescriptionWithoutReplacingTheEditor() =
+        checkRestoredPages(DetailTab.DESCRIPTION)
+
+    @Test
+    fun leavingFullscreenRepairsSponsorBlockWithoutReplacingDescription() =
+        checkRestoredPages(DetailTab.SPONSOR_BLOCK)
+
+    // Attach the same fragments FragmentManager would restore, with one missing the
+    // separately cached StreamInfo. Leave the device's actual StateSaver files untouched.
+    private fun checkRestoredPages(missing: DetailTab) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
+                val tabsKey = activity.getString(R.string.video_tabs_key)
+                val enabledKey = activity.getString(R.string.sponsor_block_enable_key)
+                val previousTabs = prefs.getStringSet(tabsKey, null)
+                val previousEnabled = prefs.all[enabledKey] as Boolean?
+                prefs.edit().putStringSet(tabsKey, setOf("description", "sponsorblock"))
+                    .putBoolean(enabledKey, true).apply()
+                val parent = Fragment(R.layout.fragment_empty)
+                val manager = activity.supportFragmentManager
+                manager.beginTransaction().add(android.R.id.content, parent).commitNow()
+                val info = StreamInfo(ServiceList.YouTube.serviceId, "video",
+                    "https://example.invalid/video", "Video").apply {
+                    streamType = StreamType.VIDEO_STREAM
+                }
+                val state = DetailTabsState().apply { preferredTag = missing.tag }
+                val pager = ViewPager2(activity)
+                val controller = DetailTabsController(
+                    parent, pager, TabLayout(activity), null, state, TestHost(info))
+                try {
+                    controller.showInfo(info)
+                    val adapter = pager.adapter as DetailTabsAdapter
+                    val before = state.tabs.associate { it.tab to it.itemId }
+                    val transaction = parent.childFragmentManager.beginTransaction()
+                    for (spec in state.tabs) {
+                        val restored = when {
+                            spec.tab != missing -> spec.create()
+                            missing == DetailTab.DESCRIPTION -> DescriptionFragment()
+                            else -> SponsorBlockFragment()
+                        }
+                        transaction.add(restored, "f${spec.itemId}")
+                    }
+                    transaction.commitNow()
+
+                    if (missing == DetailTab.DESCRIPTION) controller.onResume()
+                    else controller.onFullscreenChanged(false)
+
+                    val after = state.tabs.associate { it.tab to it.itemId }
+                    assertNotEquals(before.getValue(missing), after.getValue(missing))
+                    assertEquals(before - missing, after - missing)
+                    assertEquals(missing, adapter.specs[pager.currentItem].tab)
+                    val replacement = adapter.createFragment(adapter.positionOf(missing))
+                    parent.childFragmentManager.beginTransaction()
+                        .add(replacement, "f${after.getValue(missing)}").commitNow()
+                    val description = adapter.fragmentOf(DetailTab.DESCRIPTION) as DescriptionFragment
+                    assertTrue(description.isForVideo(info.serviceId, info.url))
+                    assertEquals(View.GONE, description.requireView()
+                        .findViewById<View>(R.id.detail_staffs_bar_header_view).visibility)
+                    assertTrue(controller.sponsorBlockFragment()!!.isForVideo(info.serviceId, info.url))
+                    controller.onResume()
+                    assertEquals(after, state.tabs.associate { it.tab to it.itemId })
+                } finally {
+                    controller.release()
+                    manager.beginTransaction().remove(parent).commitNow()
+                    prefs.edit().putStringSet(tabsKey, previousTabs).apply {
+                        if (previousEnabled == null) remove(enabledKey)
+                        else putBoolean(enabledKey, previousEnabled)
+                    }.apply()
+                }
+            }
+        }
+    }
+
     @Test
     fun musicNextTabRestoresWithoutStateSaverObjects() {
         // This test only needs a fragment host. A launcher intent would restore a saved
