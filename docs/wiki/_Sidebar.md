@@ -10,4 +10,11 @@
 - [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock)
 - [LeadPipe vs. PipePipe](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe)
 
+**[Test builds](https://github.com/darvilp/LeadPipe/wiki/Home#test-builds)**
+
+- [My Artists and radio (5.6.2.68)](https://github.com/darvilp/LeadPipe/wiki/My-Artists)
+- [Feed alerts and retry (5.6.2.70)](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#feed-alerts-and-retry)
+- [Subscription sync (5.6.2.71)](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync)
+- [In development](https://github.com/darvilp/LeadPipe/wiki/Home#in-development)
+
 [Download](https://github.com/darvilp/LeadPipe/releases/latest) · [Report an issue](https://github.com/darvilp/LeadPipe/issues)

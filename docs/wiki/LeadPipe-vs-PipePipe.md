@@ -41,7 +41,7 @@ These tables compare [LeadPipe 5.6.2.67](https://github.com/darvilp/LeadPipe/rel
 | [Music playback while browsing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-listening-when-you-press-home) | The main player can keep a song buffered while you browse other videos or leave and return to the app. Combined audio and video files can use extra data until the song ends. | LeadPipe also adapts a [quality fix from upstream dev](https://github.com/InfinityLoop1308/PipePipeClient/commit/2fdb6a9f6cdb403dd41610e10177f11a15f56af4). |
 | Android Auto playback | Requests media focus before starting or resuming audio when enabled. Follows a selected track after a reorder, reports removed items and refreshes Now Playing when artwork arrives. | LeadPipe fix. |
 | Playlist reordering | The drag handle has a full-height touch area separate from Quick Enqueue. | LeadPipe fix. |
-| Play queue in landscape | Opening the queue or rotating the phone with the queue open no longer causes a crash. | LeadPipe fix. |
+| Play queue in landscape | You can open the queue in landscape or rotate the phone with the queue open without a crash. Elapsed and total playtime appear above the list. | LeadPipe fix. |
 | Next tab after Android restores a screen | Reopens the tab even if the cached recommendations are missing. | LeadPipe fix. |
 | Channel search | Reads more YouTube layouts and checks recent upload titles when a search returns nothing and a public uploads list is available. | LeadPipe fix. |
 | Interrupted downloads | Retries interrupted transfers, preserves completed tracks on restart and retains file sizes over 2 GB in older histories. | LeadPipe fix. |
@@ -55,7 +55,6 @@ These tables compare [LeadPipe 5.6.2.67](https://github.com/darvilp/LeadPipe/rel
 | Crash when pressing Home during playback | Keeps video-detail tabs from crashing when leaving the app mid-playback. | LeadPipe [PR #131](https://github.com/InfinityLoop1308/PipePipeClient/pull/131) closed without merging. Upstream addressed it in its [details refactor revert](https://github.com/InfinityLoop1308/PipePipeClient/commit/efde5863b6b5c429c3ebb3232a847225d0b7062f). |
 | Queue and playlist dragging | Keeps the list steady and prevents extra reorders when dragging near the edges. | **Merged upstream** in PipePipe 5.6.0 [#118](https://github.com/InfinityLoop1308/PipePipeClient/pull/118). |
 | Long comments with links | Tap the text to collapse a long comment, including replies. Links remain tappable. | LeadPipe fix. |
-| Play Queue in landscape | Fixes a crash opening the full queue in landscape and shows elapsed and total playtime above the list. | LeadPipe fix. |
 | Rapid swipe and Undo | Fixes a crash in the queue list during rapid removals and Undo. | LeadPipe fix. |
 | DNS failures while loading a video | Retries temporary DNS failures when loading video details. The queue can keep the upcoming video pending through a short outage and resume when its stream becomes available. | [Upstream dev](https://github.com/InfinityLoop1308/PipePipeClient/commit/1b1dafec286f98a6f97130e8137de55ee7721c15) also retries failed DNS lookups for asynchronous requests. |
 | YouTube Shorts uploaders | Shows the channel name when available and looks up missing bylines on visible Shorts search results. | LeadPipe fix. |
