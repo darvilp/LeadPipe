@@ -41,7 +41,7 @@ final class SabrSegmentKey {
         final String xtags = Objects.toString(format.getXtags(), "");
         return "sabr:" + videoId + ':' + format.getItag() + ':' + format.getLastModified()
                 + ':' + xtags.length() + ':' + xtags + ':'
-                + (initialization ? "init" : sequenceNumber);
+                + (format.isDrc() ? "drc:" : "") + (initialization ? "init" : sequenceNumber);
     }
 
     @Override
@@ -52,6 +52,7 @@ final class SabrSegmentKey {
         return format.getItag() == that.format.getItag()
                 && format.getLastModified() == that.format.getLastModified()
                 && Objects.equals(format.getXtags(), that.format.getXtags())
+                && format.isDrc() == that.format.isDrc()
                 && initialization == that.initialization
                 && sequenceNumber == that.sequenceNumber;
     }
@@ -59,6 +60,6 @@ final class SabrSegmentKey {
     @Override
     public int hashCode() {
         return Objects.hash(format.getItag(), format.getLastModified(), format.getXtags(),
-                initialization, sequenceNumber);
+                format.isDrc(), initialization, sequenceNumber);
     }
 }

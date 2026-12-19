@@ -76,6 +76,12 @@ public class VideoPlaybackResolver implements PlaybackResolver {
 
     @Nullable
     public MediaSource resolve(@NonNull final StreamInfo info, final long initialPositionMs) {
+        return resolve(info, initialPositionMs, false);
+    }
+
+    @Nullable
+    MediaSource resolve(@NonNull final StreamInfo info, final long initialPositionMs,
+                        final boolean stableVolume) {
         final long normalizedInitialPositionMs = Math.max(0, initialPositionMs);
         final MediaSource liveSource = MediaSourceBuilder.buildLive(dataSource, info);
         if (liveSource != null) {
@@ -93,7 +99,7 @@ public class VideoPlaybackResolver implements PlaybackResolver {
             try {
                 final MediaSource streamSource = MediaSourceBuilder.build(
                         dataSource, video, info, PlayerHelper.cacheKeyOf(info, video), tag,
-                        normalizedInitialPositionMs);
+                        normalizedInitialPositionMs, stableVolume);
                 mediaSources.add(streamSource);
             } catch (final IOException e) {
                 if (video.getDeliveryMethod()
@@ -105,13 +111,13 @@ public class VideoPlaybackResolver implements PlaybackResolver {
             }
         }
 
-        final AudioStream audio = selectAudio(info);
+        final AudioStream audio = selectAudio(info, stableVolume);
 
         if (shouldMergeAudio(video, audio)) {
             try {
                 final MediaSource audioSource = MediaSourceBuilder.build(
                         dataSource, audio, info, PlayerHelper.cacheKeyOf(info, audio), tag,
-                        normalizedInitialPositionMs);
+                        normalizedInitialPositionMs, stableVolume);
                 mediaSources.add(audioSource);
                 streamSourceType = SourceType.VIDEO_WITH_SEPARATED_AUDIO;
             } catch (final IOException e) {
@@ -175,7 +181,7 @@ public class VideoPlaybackResolver implements PlaybackResolver {
     }
 
     /** Updates source switching metadata without creating or preparing media sources. */
-    public void updateStreamSourceType(@NonNull final StreamInfo info) {
+    void updateStreamSourceType(@NonNull final StreamInfo info, final boolean stableVolume) {
         if (MediaSourceBuilder.hasLiveManifest(info)) {
             streamSourceType = SourceType.LIVE_STREAM;
             return;
@@ -184,7 +190,7 @@ public class VideoPlaybackResolver implements PlaybackResolver {
         final VideoStream video = tag.getMaybeQuality()
                 .map(MediaItemQuality::getSelectedVideoStream)
                 .orElse(null);
-        streamSourceType = shouldMergeAudio(video, selectAudio(info))
+        streamSourceType = shouldMergeAudio(video, selectAudio(info, stableVolume))
                 ? SourceType.VIDEO_WITH_SEPARATED_AUDIO
                 : SourceType.VIDEO_WITH_AUDIO_OR_AUDIO_ONLY;
     }
@@ -268,12 +274,14 @@ public class VideoPlaybackResolver implements PlaybackResolver {
     }
 
     @Nullable
-    private AudioStream selectAudio(@NonNull final StreamInfo info) {
-        final List<AudioStream> audioStreams = AudioStreamSelector.getFilteredAudioStreams(context,
-                info.getAudioStreams()
-                        .stream().filter(s -> !blacklistUrls.contains(s.getContent()))
-                        .collect(Collectors.toList()));
-        final int audioIndex = AudioStreamSelector.getAudioFormatIndex(context, audioStreams, audioTrack);
+    private AudioStream selectAudio(@NonNull final StreamInfo info, final boolean stableVolume) {
+        final List<AudioStream> candidates = info.getAudioStreams().stream()
+                .filter(s -> !blacklistUrls.contains(s.getContent()))
+                .collect(Collectors.toList());
+        final List<AudioStream> audioStreams = AudioStreamSelector.getFilteredAudioStreams(
+                context, candidates, stableVolume);
+        final int audioIndex = AudioStreamSelector.getAudioFormatIndex(
+                context, audioStreams, audioTrack, stableVolume);
         return audioStreams.isEmpty() || audioIndex == -1
                 ? null : audioStreams.get(audioIndex);
     }

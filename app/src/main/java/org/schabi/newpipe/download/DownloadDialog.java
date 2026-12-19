@@ -63,6 +63,7 @@ import org.schabi.newpipe.streams.io.StoredDirectoryHelper;
 import org.schabi.newpipe.streams.io.StoredFileHelper;
 import org.schabi.newpipe.util.FilePickerActivityHelper;
 import org.schabi.newpipe.util.FilenameUtils;
+import org.schabi.newpipe.util.AudioStreamDrcFilter;
 import org.schabi.newpipe.util.AudioStreamSelector;
 import org.schabi.newpipe.util.StreamFilters;
 import org.schabi.newpipe.util.VideoStreamSelector;
@@ -122,6 +123,8 @@ public class DownloadDialog extends DialogFragment
     private Context context;
     private boolean askForSavePath;
 
+    private final SparseArray<SecondaryStreamHelper<AudioStream>> standardAudio = new SparseArray<>();
+    private final SparseArray<SecondaryStreamHelper<AudioStream>> stableAudio = new SparseArray<>();
     private StreamItemAdapter<AudioStream, Stream> audioStreamsAdapter;
     private StreamItemAdapter<VideoStream, AudioStream> videoStreamsAdapter;
     private StreamItemAdapter<SubtitlesStream, Stream> subtitleStreamsAdapter;
@@ -270,14 +273,22 @@ public class DownloadDialog extends DialogFragment
             if (!videoStreams.get(i).isVideoOnly()) {
                 continue;
             }
-            final AudioStream audioStream = SecondaryStreamHelper
-                    .getAudioStreamFor(getContext(), SabrDownloadStreamHelper.audioStreamsForVideo(
-                            wrappedAudioStreams.getStreamsList(), videoStreams.get(i)), videoStreams.get(i));
+            final List<AudioStream> candidates = SabrDownloadStreamHelper.audioStreamsForVideo(
+                    wrappedAudioStreams.getStreamsList(), videoStreams.get(i));
+            final AudioStream audioStream = SecondaryStreamHelper.getAudioStreamFor(
+                    context, candidates, videoStreams.get(i));
 
             if (audioStream != null && SabrDownloadStreamHelper
                     .isCompatibleSecondaryStream(videoStreams.get(i), audioStream)) {
-                secondaryStreams
-                        .append(i, new SecondaryStreamHelper<>(wrappedAudioStreams, audioStream));
+                final SecondaryStreamHelper<AudioStream> normal =
+                        new SecondaryStreamHelper<>(wrappedAudioStreams, audioStream);
+                secondaryStreams.append(i, normal);
+                final AudioStream alternate = AudioStreamDrcFilter.downloadVariant(
+                        candidates, audioStream, true);
+                if (alternate != audioStream) {
+                    standardAudio.append(i, normal);
+                    stableAudio.append(i, new SecondaryStreamHelper<>(wrappedAudioStreams, alternate));
+                }
             } else if (DEBUG) {
                 Log.w(TAG, "No audio stream candidates for video format "
                         + videoStreams.get(i).getFormat().name());
@@ -332,8 +343,18 @@ public class DownloadDialog extends DialogFragment
 
         dialogBinding.fileName.setText(FilenameUtils.createFilename(getContext(),
                 currentInfo.getName()));
-        selectedAudioIndex = AudioStreamSelector
-                .getDefaultAudioFormat(getContext(), wrappedAudioStreams.getStreamsList());
+        if (savedInstanceState == null || selectedAudioIndex >= audioStreamsAdapter.getCount()) {
+            selectedAudioIndex = AudioStreamSelector
+                    .getDefaultAudioFormat(getContext(), wrappedAudioStreams.getStreamsList());
+        }
+        dialogBinding.videoStableVolume.setOnCheckedChangeListener((button, checked) -> {
+            final SparseArray<SecondaryStreamHelper<AudioStream>> choices =
+                    checked ? stableAudio : standardAudio;
+            for (int i = 0; i < choices.size(); i++) {
+                videoStreamsAdapter.getAllSecondary().put(choices.keyAt(i), choices.valueAt(i));
+            }
+            videoStreamsAdapter.notifyDataSetChanged();
+        });
 
         selectedSubtitleIndex = getSubtitleIndexBy(subtitleStreamsAdapter.getAll());
 
@@ -343,6 +364,7 @@ public class DownloadDialog extends DialogFragment
 
         initToolbar(dialogBinding.toolbarLayout.toolbar);
         setupDownloadOptions();
+        updateStableVolumeOption();
 
         prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
 
@@ -607,6 +629,7 @@ public class DownloadDialog extends DialogFragment
             flag = false;
         }
 
+        updateStableVolumeOption();
         dialogBinding.threads.setEnabled(flag);
     }
 
@@ -626,7 +649,13 @@ public class DownloadDialog extends DialogFragment
         } else if (checkedId1 == R.id.subtitle_button) {
             selectedSubtitleIndex = position;
         }
+        updateStableVolumeOption();
         onItemSelectedSetFileName();
+    }
+
+    private void updateStableVolumeOption() {
+        dialogBinding.videoStableVolume.setVisibility(dialogBinding.videoButton.isChecked()
+                && stableAudio.get(selectedVideoIndex) != null ? View.VISIBLE : View.GONE);
     }
 
     private void onItemSelectedSetFileName() {

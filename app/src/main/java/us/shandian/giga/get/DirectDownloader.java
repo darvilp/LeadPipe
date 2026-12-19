@@ -63,6 +63,9 @@ public class DirectDownloader {
                 .filterDownloadableAudioStreams(info.getAudioStreams());
         HlsDownloadStreamHelper.addAudioFallbackIfNeeded(downloadableAudio, info);
         this.setAudioStreams(downloadableAudio);
+        if (type == DownloadType.AUDIO && downloadableAudio.stream().anyMatch(AudioStream::isDrc)) {
+            selectedAudioIndex = AudioStreamSelector.getDefaultAudioFormat(context, downloadableAudio);
+        }
         this.setInfo(info);
         this.type = type;
         this.context = context;

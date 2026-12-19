@@ -57,6 +57,7 @@ object MediaSourceBuilder {
         val cacheKey: String,
         val metadata: PlayerMediaItem,
         val initialPositionMs: Long,
+        val stableVolume: Boolean,
         val headers: Map<String, String>,
     ) {
         /** The cache policy declared by the stream, or [default] if it declares none. */
@@ -109,10 +110,12 @@ object MediaSourceBuilder {
         cacheKey: String,
         metadata: PlayerMediaItem,
         initialPositionMs: Long = 0,
+        stableVolume: Boolean = false,
     ): MediaSource {
         val playback = playbackOf(info)
         val request = Request(
             dataSource, stream, info, cacheKey, metadata, initialPositionMs,
+            stableVolume,
             headersOf(playback, info, stream),
         )
         return playback.build(request) ?: buildGeneric(request)
@@ -374,7 +377,7 @@ object MediaSourceBuilder {
             val sabrInfo = stream.deliveryMethodInfo as? YoutubeSabrInfo
             val spec = try {
                 SabrSessionHelper.createSourceSpec(
-                    videoId, preferredVideoItag, request.info.audioStreams, sabrInfo
+                    videoId, preferredVideoItag, request.info.audioStreams, sabrInfo, request.stableVolume
                 )
             } catch (e: ExtractionException) {
                 throw IOException("Could not describe SABR source for $videoId", e)

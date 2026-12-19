@@ -1082,6 +1082,12 @@
 <string name="fullscreen_gesture_control_title">Fullscreen gesture control</string>
 <string name="require_audio_focus_summary">Make sure only LeadPipe is playing audio</string>
 <string name="require_audio_focus_title">Require audio focus</string>
+<string name="youtube_drc_music_title">Stable volume for Music</string>
+<string name="youtube_drc_music_summary">Even out loud and quiet passages in the Music queue and Android Auto. Applies to newly loaded YouTube tracks when available.</string>
+<string name="youtube_drc_video_title">Stable volume for Video</string>
+<string name="youtube_drc_video_summary">Even out loud and quiet passages in the Video queue, including background playback. Applies to newly loaded YouTube tracks when available.</string>
+<string name="youtube_drc_download">Stable volume</string>
+<string name="youtube_drc_download_suffix">" · Stable volume"</string>
 <string name="android_auto_audio_focus_title">Audio focus in Android Auto</string>
 <string name="android_auto_audio_focus_summary">Request audio focus before playback in Android Auto. This can help when the timer advances without sound. Other media apps may pause.</string>
 <string name="decoder_init_failure">Decoder initialization failed</string>

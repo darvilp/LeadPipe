@@ -190,6 +190,12 @@ public class StreamItemAdapter<T extends Stream, U extends Stream> extends BaseA
             formatNameView.setText(text);
         }
 
+        final Stream audio = hasSecondaryStream(position)
+                ? secondaryStreams.get(position).getStream() : stream;
+        if (audio instanceof AudioStream && ((AudioStream) audio).isDrc()) {
+            formatNameView.append(context.getString(R.string.youtube_drc_download_suffix));
+        }
+
         qualityView.setText(qualityString);
         woSoundIconView.setVisibility(woSoundIconVisibility);
 
@@ -300,7 +306,11 @@ public class StreamItemAdapter<T extends Stream, U extends Stream> extends BaseA
             YoutubeSabrInfo.Format format = null;
             for (final YoutubeSabrInfo.Format candidate
                     : ((YoutubeSabrInfo) stream.getDeliveryMethodInfo()).getFormats()) {
-                if (candidate.getItag() == itag) {
+                if (candidate.getItag() == itag
+                        && (!(stream instanceof AudioStream)
+                            || (candidate.isDrc() == ((AudioStream) stream).isDrc()
+                                && java.util.Objects.equals(candidate.getAudioTrackId(),
+                                        ((AudioStream) stream).getAudioTrackId())))) {
                     format = candidate;
                     break;
                 }

@@ -49,6 +49,12 @@ public class AudioPlaybackResolver implements PlaybackResolver {
 
     @Nullable
     public MediaSource resolve(@NonNull final StreamInfo info, final long initialPositionMs) {
+        return resolve(info, initialPositionMs, false);
+    }
+
+    @Nullable
+    MediaSource resolve(@NonNull final StreamInfo info, final long initialPositionMs,
+                        final boolean stableVolume) {
         final MediaSource liveSource = MediaSourceBuilder.buildLive(dataSource, info);
         if (liveSource != null) {
             return liveSource;
@@ -59,7 +65,8 @@ public class AudioPlaybackResolver implements PlaybackResolver {
         removeTorrentStreams(audioStreams);
         audioStreams = filterUnsupportedFormats(audioStreams, context);
 
-        final int index = AudioStreamSelector.getAudioFormatIndex(context, audioStreams, audioTrack);
+        final int index = AudioStreamSelector.getAudioFormatIndex(
+                context, audioStreams, audioTrack, stableVolume);
         if (index < 0 || index >= audioStreams.size()) {
             return null;
         }
@@ -70,7 +77,7 @@ public class AudioPlaybackResolver implements PlaybackResolver {
         try {
             return MediaSourceBuilder.build(
                     dataSource, audio, info, PlayerHelper.cacheKeyOf(info, audio), tag,
-                    Math.max(0, initialPositionMs));
+                    Math.max(0, initialPositionMs), stableVolume);
         } catch (final IOException e) {
             Log.e(TAG, "Unable to create audio source:", e);
             return null;

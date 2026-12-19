@@ -28,21 +28,30 @@ public final class AudioStreamSelector {
 
     public static int getDefaultAudioFormat(final Context context,
                                             final List<AudioStream> audioStreams) {
+        return getAudioFormatIndex(context, audioStreams, null, false);
+    }
+
+    public static int getAudioFormatIndex(final Context context,
+                                          final List<AudioStream> audioStreams,
+                                          @Nullable final String trackId,
+                                          final boolean stableVolume) {
         if (audioStreams == null || audioStreams.isEmpty()) {
             return -1;
         }
 
         final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        final String preferredAudioLanguage = prefs.getString(
-                context.getString(R.string.preferred_audio_language_key), "original");
-
-        List<AudioStream> filteredStreams = StreamFilters.filterAudioStreamsByLanguage(
-                audioStreams, preferredAudioLanguage);
-
-        if (filteredStreams.isEmpty()) {
-            filteredStreams = audioStreams;
+        List<AudioStream> candidates = Collections.emptyList();
+        if (trackId != null) {
+            candidates = audioStreams.stream()
+                    .filter(stream -> trackId.equals(stream.getAudioTrackId()))
+                    .collect(Collectors.toList());
         }
-
+        if (candidates.isEmpty()) {
+            final String preferredLanguage = prefs.getString(
+                    context.getString(R.string.preferred_audio_language_key), "original");
+            candidates = StreamFilters.filterAudioStreamsByLanguage(audioStreams, preferredLanguage);
+        }
+        final List<AudioStream> filteredStreams = AudioStreamDrcFilter.filter(candidates, stableVolume);
         final AudioStream selectedStream;
         final String quality = prefs.getString(
                 context.getString(R.string.preferred_audio_quality_key), "high");
@@ -110,14 +119,23 @@ public final class AudioStreamSelector {
     public static List<AudioStream> getFilteredAudioStreams(
             @NonNull final Context context,
             @Nullable final List<AudioStream> audioStreams) {
+        return getFilteredAudioStreams(context, audioStreams, false);
+    }
+
+    public static List<AudioStream> getFilteredAudioStreams(
+            @NonNull final Context context,
+            @Nullable final List<AudioStream> audioStreams,
+            final boolean stableVolume) {
         if (audioStreams == null) {
             return Collections.emptyList();
         }
 
         final Map<String, AudioStream> collectedStreams = new LinkedHashMap<>();
 
-        final Comparator<AudioStream> cmp = (s1, s2) ->
-                compareAudioStreamBitrate(s1, s2, AUDIO_FORMAT_QUALITY_RANKING);
+        // Choose the variant before collapsing each language to a single menu entry.
+        final Comparator<AudioStream> cmp = Comparator
+                .comparing((AudioStream stream) -> stream.isDrc() == stableVolume)
+                .thenComparing((s1, s2) -> compareAudioStreamBitrate(s1, s2, AUDIO_FORMAT_QUALITY_RANKING));
 
         for (final AudioStream stream : audioStreams) {
             if (stream.getDeliveryMethod() == DeliveryMethod.TORRENT
@@ -141,21 +159,6 @@ public final class AudioStreamSelector {
         return collectedStreams.values().stream()
                 .sorted(getAudioTrackNameComparator())
                 .collect(Collectors.toList());
-    }
-
-    public static int getAudioFormatIndex(final Context context,
-                                          final List<AudioStream> audioStreams,
-                                          @Nullable final String trackId) {
-        if (trackId != null) {
-            for (int i = 0; i < audioStreams.size(); i++) {
-                final AudioStream s = audioStreams.get(i);
-                if (s.getAudioTrackId() != null
-                        && s.getAudioTrackId().equals(trackId)) {
-                    return i;
-                }
-            }
-        }
-        return getDefaultAudioFormat(context, audioStreams);
     }
 
     private static Comparator<AudioStream> getAudioTrackNameComparator() {

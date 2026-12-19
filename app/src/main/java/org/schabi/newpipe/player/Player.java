@@ -1333,15 +1333,17 @@ public final class Player {
                 || item.equals(sourceController.getSourceSwitchRecoveryItem()))
                 && recoveryPosition != PlayQueue.RECOVERY_UNSET
                 ? recoveryPosition : 0;
+        final boolean musicQueue = service instanceof PlayerServiceForAuto
+                || (playQueue != null && playQueue.isMusicMode());
         if (bufferAhead == null) {
             return sourceResolver.resolve(playerType, isAudioOnly, info, initialPositionMs,
-                    startupTraceId);
+                    startupTraceId, musicQueue);
         }
         final BufferAheadSession.Source scope = bufferAhead.source(item.getUuid(),
                 !StreamTypeUtil.isLiveStream(info.getStreamType()) && info.getDuration() > 0);
         final MediaSource resolved = dataSource.withBufferAheadSource(scope,
                 () -> sourceResolver.resolve(playerType, isAudioOnly, info, initialPositionMs,
-                        startupTraceId));
+                        startupTraceId, musicQueue));
         return resolved == null ? null : scope.wrap(resolved);
     }
 

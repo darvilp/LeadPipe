@@ -12,6 +12,7 @@ import org.schabi.newpipe.extractor.services.youtube.sabr.YoutubeSabrSession;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.DeliveryMethod;
 import org.schabi.newpipe.player.PlaybackStartupTrace;
+import org.schabi.newpipe.util.AudioStreamDrcFilter;
 import org.schabi.newpipe.util.AudioStreamSelector;
 import org.schabi.newpipe.youtube.SabrPlayerReloader;
 
@@ -48,14 +49,15 @@ public final class SabrSessionHelper {
     public static SabrSourceSpec createSourceSpec(@NonNull final String videoId,
                                                   final int preferredVideoItag,
                                                   @NonNull final List<AudioStream> audioStreams,
-                                                  @Nullable final YoutubeSabrInfo extractorInfo)
+                                                  @Nullable final YoutubeSabrInfo extractorInfo,
+                                                  final boolean stableVolume)
             throws IOException, ExtractionException {
         PlaybackStartupTrace.markForVideoId(videoId, "sabr_source_spec_started");
         if (!isUsableExtractorInfo(extractorInfo, videoId)) {
             throw new IOException("SABR extractor info is missing for " + videoId);
         }
         final YoutubeSabrInfo info = Objects.requireNonNull(extractorInfo);
-        final AudioSelection audio = selectAudioGroup(App.getApp(), info, audioStreams);
+        final AudioSelection audio = selectAudioGroup(App.getApp(), info, audioStreams, stableVolume);
         final YoutubeSabrInfo.Format preferredVideo = pickVideoFormat(info, preferredVideoItag);
         if (audio == null || preferredVideo == null) {
             throw new IOException("Could not select SABR formats for " + videoId);
@@ -99,7 +101,8 @@ public final class SabrSessionHelper {
     @Nullable
     private static AudioSelection selectAudioGroup(@NonNull final Context context,
                                                     @NonNull final YoutubeSabrInfo info,
-                                                    @NonNull final List<AudioStream> streams) {
+                                                    @NonNull final List<AudioStream> streams,
+                                                    final boolean stableVolume) {
         final List<AudioStream> candidates = new ArrayList<>();
         for (final AudioStream stream : streams) {
             if (stream.getDeliveryMethod() == DeliveryMethod.SABR
@@ -109,13 +112,15 @@ public final class SabrSessionHelper {
                 candidates.add(stream);
             }
         }
-        final int selectedIndex = AudioStreamSelector.getDefaultAudioFormat(context, candidates);
-        if (selectedIndex < 0 || selectedIndex >= candidates.size()) return null;
+        final int selectedIndex = AudioStreamSelector.getAudioFormatIndex(
+                context, candidates, null, stableVolume);
+        if (selectedIndex < 0) return null;
         final AudioStream selected = candidates.get(selectedIndex);
         final String selectedCodec = codecGroup(selected);
         final List<YoutubeSabrInfo.Format> formats = new ArrayList<>();
-        for (final AudioStream stream : candidates) {
-            if (!selectedCodec.equals(codecGroup(stream))) continue;
+        // Retain alternate languages whose preferred variant uses a different codec.
+        candidates.removeIf(stream -> !selectedCodec.equals(codecGroup(stream)));
+        for (final AudioStream stream : AudioStreamDrcFilter.filter(candidates, stableVolume)) {
             final YoutubeSabrInfo.Format format = findAudioFormat(info, stream);
             if (format != null && !formats.contains(format)) formats.add(format);
         }
@@ -136,6 +141,7 @@ public final class SabrSessionHelper {
             @NonNull final YoutubeSabrInfo info, @NonNull final AudioStream stream) {
         for (final YoutubeSabrInfo.Format format : info.getFormats()) {
             if (format.isAudio() && format.getItag() == stream.getItag()
+                    && format.isDrc() == stream.isDrc()
                     && Objects.equals(format.getAudioTrackId(), stream.getAudioTrackId())) {
                 return format;
             }

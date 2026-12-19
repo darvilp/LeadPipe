@@ -71,7 +71,7 @@ public class SecondaryStreamHelper<T extends Stream> {
 
         for (final AudioStream audio : filteredStreams) {
             if (audio.getFormat() == targetFormat) {
-                return audio;
+                return AudioStreamDrcFilter.downloadVariant(filteredStreams, audio, false);
             }
         }
 
@@ -82,7 +82,7 @@ public class SecondaryStreamHelper<T extends Stream> {
         for (int i = filteredStreams.size() - 1; i >= 0; i--) {
             final AudioStream audio = filteredStreams.get(i);
             if (audio.getFormat() == MediaFormat.WEBMA_OPUS) {
-                return audio;
+                return AudioStreamDrcFilter.downloadVariant(filteredStreams, audio, false);
             }
         }
 

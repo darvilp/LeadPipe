@@ -93,6 +93,14 @@ Once the current item is fully buffered, LeadPipe can preload the start of the n
 
 Watch the thin bar on the **next item’s thumbnail** in the queue. It estimates how much of that track is buffered. The current player’s seek bar still describes the current track. The next bar appears only after some of the next track has buffered and its duration is known. You won’t see it with repeat-one, during a live stream or when there’s no eligible next item.
 
+## Stable volume in the 5.7 development build
+
+Under **Settings → Advanced → Player**, turn on **Stable volume for Music** or **Stable volume for Video** to reduce the difference between loud and quiet passages. Both start off. Android Auto uses Music. Moving a video to the background keeps the Video queue setting.
+
+LeadPipe chooses YouTube’s processed audio when available for your language. Otherwise it keeps the regular track. Changing a switch leaves the current track and already buffered items alone. The new setting applies as LeadPipe loads more items.
+
+Downloads have their own choice. For audio, choose a format marked **Stable volume**. For video, tick **Stable volume** when a compatible alternate track is available. Automatic downloads prefer regular audio.
+
 ## Playlist and video controls in development
 
 **These controls are still in development after 5.6.2.71.** On released and test builds through 5.6.2.71, hold [Quick Enqueue](#add-items-without-leaving-your-screen) to put a track next.
