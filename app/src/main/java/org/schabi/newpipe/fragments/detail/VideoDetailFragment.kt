@@ -1138,11 +1138,6 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         playerView?.addVideoPlayerView()
     }
 
-    /** Scrolls down to the description after a long click on the "more options" button. */
-    override fun onMoreOptionsLongClicked() {
-        playerView?.scrollPastPlayer()
-    }
-
     override fun hideSystemUiIfNeeded() {
         playerView?.hideSystemUiIfNeeded()
     }

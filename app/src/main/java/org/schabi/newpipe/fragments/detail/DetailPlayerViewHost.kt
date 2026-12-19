@@ -1,6 +1,5 @@
 package org.schabi.newpipe.fragments.detail
 
-import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.os.Build
@@ -9,10 +8,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.WindowManager
-import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatActivity
-import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
 import com.google.android.material.appbar.AppBarLayout
@@ -290,21 +287,6 @@ class DetailPlayerViewHost(
         if (lp.screenBrightness != -1f) {
             lp.screenBrightness = -1f
             window.attributes = lp
-        }
-    }
-
-    /** Scrolls the player out of the way, down to the description. */
-    fun scrollPastPlayer() {
-        val params = binding.appBarLayout.layoutParams as CoordinatorLayout.LayoutParams
-        val behavior = params.behavior as? AppBarLayout.Behavior ?: return
-        ValueAnimator.ofInt(0, -thumbnail.playerPlaceholder.height).apply {
-            interpolator = DecelerateInterpolator()
-            duration = 500
-            addUpdateListener {
-                behavior.topAndBottomOffset = it.animatedValue as Int
-                binding.appBarLayout.requestLayout()
-            }
-            start()
         }
     }
 

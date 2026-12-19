@@ -83,7 +83,6 @@ class PlayerClickController(private val player: Player) :
         binding.playNextButton.setOnClickListener(this)
 
         binding.moreOptionsButton.setOnClickListener(this)
-        binding.moreOptionsButton.setOnLongClickListener(this)
         binding.share.setOnClickListener(this)
         binding.share.setOnLongClickListener(this)
         binding.fullScreenButton.setOnClickListener(this)
@@ -179,11 +178,7 @@ class PlayerClickController(private val player: Player) :
 
     override fun onLongClick(v: View): Boolean {
         val binding = player.binding
-        if (v.id == binding.moreOptionsButton.id && player.isFullscreen) {
-            player.listeners.onMoreOptionsLongClicked()
-            player.hideControls(0L, 0L)
-            player.hideSystemUIIfNeeded()
-        } else if (v.id == binding.share.id) {
+        if (v.id == binding.share.id) {
             ShareUtils.copyToClipboard(player.context, player.getVideoUrlAtCurrentTime())
         } else if (v.id == binding.sleepTimer.id) {
             onSleepTimerLongClicked()
