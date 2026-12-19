@@ -248,6 +248,8 @@ object LoginSessions {
         val webView = WebView(context)
         var finished = false
         var evaluating = false
+        var navigation = 0
+        val startingAccount = account.stored
 
         fun finish() {
             if (finished) return
@@ -258,10 +260,10 @@ object LoginSessions {
             done()
         }
 
-        fun recordResult(cookies: String?, valid: Boolean, stored: String?) {
+        fun recordResult(cookies: String?, valid: Boolean) {
             if (finished) return
             // Ignore a result if the user changed accounts while checking.
-            if (!account.isLoggedIn() || account.stored != stored) return finish()
+            if (!account.isLoggedIn() || account.stored != startingAccount) return finish()
             val states = state(context)
             if (valid) {
                 CookieManager.getInstance().flush()
@@ -282,21 +284,23 @@ object LoginSessions {
             finish()
         }
 
-        fun evaluate() {
-            if (finished) return
-            if (!account.isLoggedIn()) return finish()
-            val stored = account.stored
+        fun currentPage(generation: Int): Boolean = !finished && generation == navigation &&
+            (!account.checkYoutubeAttestation || isYoutubeSessionHome(webView.url))
+
+        fun evaluate(generation: Int) {
+            if (!currentPage(generation)) return
+            if (!account.isLoggedIn() || account.stored != startingAccount) return finish()
             val cookies = CookieManager.getInstance().getCookie(account.cookieUrl)
             if (!account.hasLoginCookies(cookies)) {
-                recordResult(cookies, false, stored)
+                recordResult(cookies, false)
                 return
             }
             if (!account.checkYoutubeAttestation) {
-                recordResult(cookies, true, stored)
+                recordResult(cookies, true)
                 return
             }
             webView.checkYoutubeInitialAttestationChallenge { result ->
-                if (finished) return@checkYoutubeInitialAttestationChallenge
+                if (!currentPage(generation)) return@checkYoutubeInitialAttestationChallenge
                 result.fold(
                     onSuccess = { hasChallenge ->
                         val refreshedCookies = CookieManager.getInstance()
@@ -304,7 +308,6 @@ object LoginSessions {
                         recordResult(
                             refreshedCookies,
                             account.hasLoginCookies(refreshedCookies) && hasChallenge,
-                            stored,
                         )
                     },
                     onFailure = { error ->
@@ -320,11 +323,18 @@ object LoginSessions {
         webView.settings.domStorageEnabled = true
         account.userAgent?.let { webView.settings.userAgentString = it }
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                navigation++
+                evaluating = false
+            }
+
             override fun onPageFinished(view: WebView, url: String) {
-                if (evaluating) return
+                if (finished || evaluating) return
+                // Redirects to consent or sign-in pages cannot establish session expiry.
+                if (account.checkYoutubeAttestation && !isYoutubeSessionHome(url)) return
                 evaluating = true
-                // give the page scripts time to rotate the cookies
-                handler.postDelayed({ evaluate() }, SETTLE_DELAY_MS)
+                val generation = navigation
+                handler.postDelayed({ evaluate(generation) }, SETTLE_DELAY_MS)
             }
 
             override fun onReceivedError(
@@ -348,4 +358,14 @@ object LoginSessions {
         seed(account)
         webView.loadUrl(account.refreshUrl)
     }
+}
+
+internal fun isYoutubeSessionHome(url: String?): Boolean {
+    val uri = try {
+        java.net.URI(url ?: return false)
+    } catch (_: java.net.URISyntaxException) {
+        return false
+    }
+    return uri.scheme == "https" && uri.host in setOf("www.youtube.com", "m.youtube.com", "youtube.com") &&
+        uri.rawUserInfo == null && uri.port in listOf(-1, 443) && uri.rawPath == "/"
 }
