@@ -1,6 +1,7 @@
 package org.schabi.newpipe.fragments.list.search
 
 import android.content.Context
+import android.widget.FrameLayout
 import android.widget.PopupMenu
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
@@ -23,18 +24,55 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory.MUSIC_ARTISTS
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.fragments.MainFragment
 import org.schabi.newpipe.fragments.MusicFragment
 import org.schabi.newpipe.fragments.list.channel.ChannelFragment
+import org.schabi.newpipe.info_list.InfoItemBuilder
 import org.schabi.newpipe.info_list.InfoListAdapter
+import org.schabi.newpipe.info_list.buildInfoItemState
+import org.schabi.newpipe.info_list.holder.StreamInfoItemHolder
 import org.schabi.newpipe.player.music.MusicMode
 import org.schabi.newpipe.settings.tabs.Tab
 import org.schabi.newpipe.settings.tabs.TabsManager
+import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.ServiceHelper
 
 @RunWith(AndroidJUnit4::class)
 class MusicTabSearchTest {
+    @Test
+    fun bothSearchLayoutsShowMusicPlaysAndClearRecycledCounts() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val holder = StreamInfoItemHolder(InfoItemBuilder(activity), FrameLayout(activity))
+                fun checkRow(item: StreamInfoItem, expected: String) {
+                    holder.updateFromItem(item, null)
+                    assertEquals(expected, holder.itemAdditionalDetails.text.toString())
+                    assertEquals(expected, buildInfoItemState(activity, item, null)?.details.orEmpty())
+                }
+                val song = StreamInfoItem(
+                    ServiceList.YouTube.serviceId, "https://music.youtube.com/watch?v=bbbbBBBBbbb",
+                    "Song", StreamType.VIDEO_STREAM,
+                )
+                song.viewCount = 1L
+                checkRow(song, activity.resources.getQuantityString(R.plurals.plays, 1,
+                    Localization.shortCount(activity, 1)))
+                song.viewCount = 0L
+                checkRow(song, activity.getString(R.string.no_plays))
+                song.viewCount = -1L
+                checkRow(song, "")
+                val video = StreamInfoItem(
+                    ServiceList.YouTube.serviceId, "https://www.youtube.com/watch?v=bbbbBBBBbbb",
+                    "Video", StreamType.VIDEO_STREAM,
+                )
+                video.viewCount = 42L
+                checkRow(video, Localization.shortViewCount(activity, 42))
+            }
+        }
+    }
+
     @Test
     fun artistResultOpensChannelDirectlyAndBackReturnsToArtists() {
         val context = ApplicationProvider.getApplicationContext<Context>()

@@ -175,30 +175,17 @@ public class StreamInfoItemHolder extends InfoItemHolder {
     }
 
     private String getStreamInfoDetailLine(final StreamInfoItem infoItem) {
-        String viewsAndDate = "";
-        if (infoItem.getViewCount() >= 0) {
-            if (infoItem.getStreamType().equals(StreamType.AUDIO_LIVE_STREAM)) {
-                viewsAndDate = Localization
-                        .listeningCount(itemBuilder.getContext(), infoItem.getViewCount());
-            } else if (infoItem.getStreamType().equals(StreamType.LIVE_STREAM)) {
-                viewsAndDate = Localization
-                        .shortWatchingCount(itemBuilder.getContext(), infoItem.getViewCount());
-            } else {
-                viewsAndDate = Localization
-                        .shortViewCount(itemBuilder.getContext(), infoItem.getViewCount());
-            }
-        }
-
+        final String count = Localization.shortStreamCount(itemBuilder.getContext(), infoItem);
         final String uploadDate = getFormattedRelativeUploadDate(infoItem);
         if (!TextUtils.isEmpty(uploadDate)) {
-            if (viewsAndDate.isEmpty()) {
+            if (count.isEmpty()) {
                 return uploadDate;
             }
 
-            return Localization.concatenateStrings(viewsAndDate, uploadDate);
+            return Localization.concatenateStrings(count, uploadDate);
         }
 
-        return viewsAndDate;
+        return count;
     }
 
     private String getFormattedRelativeUploadDate(final StreamInfoItem infoItem) {

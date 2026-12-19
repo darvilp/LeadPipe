@@ -235,15 +235,7 @@ fun buildInfoItemState(
             item as StreamInfoItem
             val state = historyRecordManager?.loadStreamState(item)?.blockingGet()?.firstOrNull()
             val details = buildString {
-                if (item.viewCount >= 0) {
-                    append(
-                        when (item.streamType) {
-                            StreamType.AUDIO_LIVE_STREAM -> Localization.listeningCount(context, item.viewCount)
-                            StreamType.LIVE_STREAM -> Localization.shortWatchingCount(context, item.viewCount)
-                            else -> Localization.shortViewCount(context, item.viewCount)
-                        }
-                    )
-                }
+                append(Localization.shortStreamCount(context, item))
                 val uploadDate = item.uploadDate?.let {
                     Localization.relativeTime(it.offsetDateTime())
                 } ?: item.textualUploadDate

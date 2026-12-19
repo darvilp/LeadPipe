@@ -14,6 +14,7 @@ import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.subjects.SingleSubject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +42,7 @@ import org.schabi.newpipe.player.playqueue.AllMusicPages
 import org.schabi.newpipe.player.playqueue.MusicCursor
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.util.InfoCache
+import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.SerializedCache
 import java.time.OffsetDateTime
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -460,6 +462,21 @@ class MusicBrowserTest {
             errors.remove()
         }
         assertTrue(starts.isEmpty())
+    }
+
+    @Test
+    fun songSearchKeepsArtistAndCoverAndAddsAvailablePlayCount() {
+        track.uploaderName = "Cartoons"
+        track.thumbnailUrl = "https://yt3.googleusercontent.com/cover=w480-h480"
+        fun result() = browser.search("song") { Single.just(listOf(track)) }
+            .blockingGet().single().description
+        assertNull(result().description)
+        track.viewCount = 5_600_000L
+        val song = result()
+        assertEquals("Cartoons", song.subtitle)
+        assertEquals(track.thumbnailUrl, song.iconUri.toString())
+        assertEquals(context.resources.getQuantityString(R.plurals.plays, 5_600_000,
+            Localization.shortCount(context, track.viewCount)), song.description)
     }
 
     @Test

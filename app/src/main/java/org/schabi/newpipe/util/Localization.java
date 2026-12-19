@@ -20,6 +20,8 @@ import org.ocpsoft.prettytime.units.Decade;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.localization.ContentCountry;
+import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.schabi.newpipe.extractor.stream.StreamType;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -187,6 +189,24 @@ public final class Localization {
     public static String shortWatchingCount(final Context context, final long watchingCount) {
         return getQuantity(context, R.plurals.watching, R.string.no_one_watching, watchingCount,
                 shortCount(context, watchingCount));
+    }
+
+    public static String shortStreamCount(final Context context, final StreamInfoItem item) {
+        final long count = item.getViewCount();
+        if (count < 0) {
+            return "";
+        }
+        if (item.getStreamType() == StreamType.AUDIO_LIVE_STREAM) {
+            return listeningCount(context, count);
+        }
+        if (item.getStreamType() == StreamType.LIVE_STREAM) {
+            return shortWatchingCount(context, count);
+        }
+        if (item.getUrl() != null && item.getUrl().startsWith("https://music.youtube.com/watch?")) {
+            return getQuantity(context, R.plurals.plays, R.string.no_plays, count,
+                    shortCount(context, count));
+        }
+        return shortViewCount(context, count);
     }
 
     public static String shortViewCount(final Context context, final long viewCount) {

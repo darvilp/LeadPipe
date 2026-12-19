@@ -36,6 +36,7 @@ import org.schabi.newpipe.player.music.MusicMode
 import org.schabi.newpipe.player.music.MusicPlaylists
 import org.schabi.newpipe.player.music.MusicRecommendations
 import org.schabi.newpipe.util.ExtractorHelper
+import org.schabi.newpipe.util.Localization
 import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
 
@@ -273,6 +274,7 @@ class MediaBrowserImpl @JvmOverloads constructor(
             .appendQueryParameter(ID_URL, MusicMode.canonicalUrl(item.url)).build().toString())
             .setTitle(item.name)
             .setSubtitle(item.uploaderName)
+            .setDescription(Localization.shortStreamCount(context, item).takeIf { it.isNotEmpty() })
             .setIconUri(item.thumbnailUrl?.let(Uri::parse))
 
         return MediaBrowserCompat.MediaItem(

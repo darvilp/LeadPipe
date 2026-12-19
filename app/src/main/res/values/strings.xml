@@ -277,6 +277,11 @@
 <item quantity="other">%s subscribers</item>
 </plurals>
 <string name="subscribers_count_not_available">Subscriber count unavailable</string>
+<string name="no_plays">No plays</string>
+<plurals name="plays">
+<item quantity="one">%s play</item>
+<item quantity="other">%s plays</item>
+</plurals>
 <string name="no_views">No views</string>
 <plurals name="views">
 <item quantity="one">%s view</item>
