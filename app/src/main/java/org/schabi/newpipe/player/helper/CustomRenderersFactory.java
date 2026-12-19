@@ -20,14 +20,8 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 
 /**
- * A {@link DefaultRenderersFactory} which only uses {@link CustomMediaCodecVideoRenderer} as an
- * implementation of video codec renders.
- *
- * <p>
- * As no ExoPlayer extension is currently used, the reflection code used by ExoPlayer to try to
- * load video extension libraries is not needed in our case and has been removed. This should be
- * changed in the case an extension is shipped with the app, such as the AV1 one.
- * </p>
+ * Discards audio preceding the latest seek or player handoff. The video surface workaround
+ * remains optional. This factory assumes the app ships no extension audio renderers.
  */
 public final class CustomRenderersFactory extends DefaultRenderersFactory {
 
@@ -76,6 +70,8 @@ public final class CustomRenderersFactory extends DefaultRenderersFactory {
                     final int bufferFlags, final int sampleCount,
                     final long bufferPresentationTimeUs, final boolean isDecodeOnlyBuffer,
                     final boolean isLastBuffer, final Format format) throws ExoPlaybackException {
+                // A decoder may start before the requested position. Consume that pre-roll
+                // without playing it again (backport of androidx/media da99f9937).
                 return super.processOutputBuffer(positionUs, elapsedRealtimeUs, codec, buffer,
                         bufferIndex, bufferFlags, sampleCount, bufferPresentationTimeUs,
                         isDecodeOnlyBuffer || bufferPresentationTimeUs < getLastResetPositionUs(),

@@ -23,6 +23,9 @@ import org.junit.runner.RunWith
 import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockAction
+import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockCategory
+import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockSegment
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.fragments.detail.DescriptionFragment
@@ -59,6 +62,8 @@ class DetailTabsLifecycleTest {
                 val info = StreamInfo(ServiceList.YouTube.serviceId, "video",
                     "https://example.invalid/video", "Video").apply {
                     streamType = StreamType.VIDEO_STREAM
+                    addSponsorBlockSegment(SponsorBlockSegment("id", 500.0, 1500.0,
+                        SponsorBlockCategory.SPONSOR, SponsorBlockAction.SKIP, serviceId))
                 }
                 val state = DetailTabsState().apply { preferredTag = missing.tag }
                 val pager = ViewPager2(activity)
@@ -79,8 +84,11 @@ class DetailTabsLifecycleTest {
                     }
                     transaction.commitNow()
 
-                    if (missing == DetailTab.DESCRIPTION) controller.onResume()
-                    else controller.onFullscreenChanged(false)
+                    if (missing == DetailTab.DESCRIPTION) {
+                        controller.onResume()
+                    } else {
+                        controller.onFullscreenChanged(false)
+                    }
 
                     val after = state.tabs.associate { it.tab to it.itemId }
                     assertNotEquals(before.getValue(missing), after.getValue(missing))
@@ -93,7 +101,10 @@ class DetailTabsLifecycleTest {
                     assertTrue(description.isForVideo(info.serviceId, info.url))
                     assertEquals(View.GONE, description.requireView()
                         .findViewById<View>(R.id.detail_staffs_bar_header_view).visibility)
-                    assertTrue(controller.sponsorBlockFragment()!!.isForVideo(info.serviceId, info.url))
+                    val editor = requireNotNull(controller.sponsorBlockFragment())
+                    assertTrue(editor.isForVideo(info.serviceId, info.url))
+                    val segments = editor.requireView().findViewById<RecyclerView>(R.id.segment_list)
+                    assertEquals(1, segments.adapter?.itemCount)
                     controller.onResume()
                     assertEquals(after, state.tabs.associate { it.tab to it.itemId })
                 } finally {
