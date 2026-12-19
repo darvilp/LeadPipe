@@ -111,6 +111,11 @@ public class PlayerMediaSession implements MediaSessionCallback {
     }
 
     @Override
+    public void prepare() {
+        player.onPrepare();
+    }
+
+    @Override
     public void play() {
         refresh();
         player.play();

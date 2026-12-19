@@ -15,6 +15,8 @@ public interface MediaSessionCallback {
 
     MediaDescriptionCompat getQueueMetadata(int index);
 
+    void prepare();
+
     void play();
 
     void pause();

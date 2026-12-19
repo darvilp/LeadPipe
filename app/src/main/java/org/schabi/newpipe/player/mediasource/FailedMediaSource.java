@@ -47,8 +47,10 @@ public class FailedMediaSource extends BaseMediaSource implements ManagedMediaSo
         this.error = error;
         this.retryPolicy = ErrorResolver.retryPolicy(error);
         this.retryTimestamp = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(3);
-        this.mediaItem = ExoMediaItems.asExoMediaItem(
-                playQueueItem.withErrors(Collections.singletonList(error)));
+        // Automatic failures are reported by PlayerErrorHandler after recovery is exhausted.
+        // Publishing the same error on the timeline would bypass its grace period.
+        this.mediaItem = ExoMediaItems.asExoMediaItem(retryPolicy == RetryPolicy.AUTOMATIC
+                ? playQueueItem : playQueueItem.withErrors(Collections.singletonList(error)));
     }
 
     public static FailedMediaSource of(@NonNull final PlayerMediaItem playQueueItem,

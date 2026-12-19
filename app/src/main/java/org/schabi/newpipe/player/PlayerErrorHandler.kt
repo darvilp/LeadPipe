@@ -39,6 +39,7 @@ import org.schabi.newpipe.ktx.isNetworkRelated
 import org.schabi.newpipe.player.PlayerError.CodecIssue
 import org.schabi.newpipe.player.PlayerError.Type
 import org.schabi.newpipe.player.datasource.SabrLogicException
+import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.util.InfoCache
 import java.io.IOException
 
@@ -46,6 +47,7 @@ import java.io.IOException
 class PlayerErrorHandler(private val player: Player) {
     private val recoveryHandler = Handler(Looper.getMainLooper())
     private var recovery: Recovery? = null
+    private var retryOnPlayId: String? = null
 
     private class Recovery(val itemId: String, val httpStatus: Int?) {
         fun repeatedRejection(status: Int, youtube: Boolean): Type? {
@@ -54,13 +56,28 @@ class PlayerErrorHandler(private val player: Player) {
     }
 
     fun onItemSynchronized(itemId: String) {
-        val pending = recovery ?: return
-        if (pending.itemId != itemId) clearRecoveryReport()
+        val pendingId = recovery?.itemId ?: retryOnPlayId ?: return
+        if (pendingId != itemId) clearRecoveryReport()
     }
 
     fun clearRecoveryReport() {
         recoveryHandler.removeCallbacksAndMessages(null)
         recovery = null
+        retryOnPlayId = null
+    }
+
+    /** Setting playWhenReady alone cannot restart an idle engine after a fatal error. */
+    fun retryOnRequest(): Boolean {
+        val failed = retryOnPlayId ?: return false
+        retryOnPlayId = null
+        if (!player.isStopped || player.playQueue?.item?.uuid != failed) return false
+        player.reloadPlayQueueManager()
+        return true
+    }
+
+    private fun saveRecoveryIfNeeded() {
+        val queue = player.playQueue ?: return
+        if (queue.getRecoveryPosition(queue.index) == PlayQueue.RECOVERY_UNSET) player.setRecovery()
     }
 
     private fun recoverWithGracePeriod(error: PlayerError, httpStatus: Int? = null) {
@@ -89,7 +106,7 @@ class PlayerErrorHandler(private val player: Player) {
             // A rebuilt source would otherwise reuse the same cached, possibly expired URL.
             InfoCache.getInstance().removeInfo(item.serviceId, item.url, InfoItem.InfoType.STREAM)
         }
-        player.setRecovery()
+        saveRecoveryIfNeeded()
         player.reloadPlayQueueManager()
     }
 
@@ -179,7 +196,11 @@ class PlayerErrorHandler(private val player: Player) {
 
     private fun pauseAndReport(error: PlayerError) {
         clearRecoveryReport()
-        if (!player.exoPlayerIsNull() && player.playQueue != null) player.onBufferingFailed()
+        if (!player.exoPlayerIsNull() && player.playQueue != null) {
+            saveRecoveryIfNeeded()
+            retryOnPlayId = player.playQueue?.item?.uuid
+            player.onBufferingFailed()
+        }
         ErrorUtil.createNotification(player.context, buildErrorInfo(error))
     }
 

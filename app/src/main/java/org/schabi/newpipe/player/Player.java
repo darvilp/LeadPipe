@@ -1086,8 +1086,12 @@ public final class Player {
         layoutController.onCues(cueGroup);
     }
 
+    boolean retryFailedItem() {
+        return playerErrorHandler.retryOnRequest();
+    }
+
     public void onPrepare() {
-        if (!exoPlayerIsNull()) {
+        if (!exoPlayerIsNull() && !retryFailedItem()) {
             playbackStateController.prepare();
         }
     }

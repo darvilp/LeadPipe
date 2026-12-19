@@ -58,6 +58,7 @@ class PlayerTransportController(private val player: Player) {
         }
 
         player.playWhenReady = true
+        if (player.retryFailedItem()) return
         player.saveStreamProgressState()
     }
 

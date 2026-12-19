@@ -60,7 +60,7 @@ public final class HeaderEnqueueNavigationTest {
         });
     }
 
-    private static Player createPlayer(final Context context) {
+    static Player createPlayer(final Context context) {
         final Service service = new LocalService(context);
         final PlayerServiceInterface serviceInterface = (PlayerServiceInterface)
                 Proxy.newProxyInstance(PlayerServiceInterface.class.getClassLoader(),
@@ -325,7 +325,7 @@ public final class HeaderEnqueueNavigationTest {
         }
     }
 
-    private static StreamInfoItem item(final String name) {
+    static StreamInfoItem item(final String name) {
         final StreamInfoItem item = new StreamInfoItem(0,
                 "https://example.invalid/" + name, name, StreamType.VIDEO_STREAM);
         item.setUploaderName("Uploader");

@@ -124,6 +124,13 @@ public class MediaSessionManager {
                 callback.fastForward();
             }
 
+            // The connector prepares an idle phone player before dispatching play().
+            // Route this through the same failed-source recovery used by the car preparer.
+            @Override
+            public void prepare() {
+                callback.prepare();
+            }
+
             @Override
             public void play() {
                 callback.play();
