@@ -650,7 +650,7 @@
     \nPor favor, instala un gestor de archivos compatible con el marco de acceso a almacenamiento</string>
 <string name="georestricted_content">Este contenido no está disponible en tu país.</string>
 <string name="soundcloud_go_plus_content_new">Esta es una pista de SoundCloud Go+, al menos en tu país, por lo que no se puede transmitir o descargar por LeadPipe.</string>
-<string name="private_content_new">Este contenido es privado, por lo que no se puede transmitir o descargar por LeadPipe.</string>
+<string name="private_content_new">Este contenido es privado.</string>
 <string name="youtube_music_premium_content_new">Este vídeo está disponible solo para miembros de YouTube Music Premium, por lo que no se puede transmitir o descargar por LeadPipe.</string>
 <string name="live_not_started">El directo no ha comenzado aún.</string>
 <string name="account_terminated">Cuenta terminada</string>
@@ -1257,12 +1257,9 @@
 <string name="sponsor_block_download_chapters_summary">Marcar los segmentos de SponsorBlock como capítulos en los videos de YouTube descargados (MP4 y WebM)</string>
 <string name="plugin_revoked">Retirado por los administradores del repositorio. Desinstálalo.</string>
 <string name="plugin_revoked_reason">Retirado por los administradores del repositorio: %1$s. Desinstálalo.</string>
-<string name="feed_use_dedicated_fetch_method_title">Habilitar feed RSS para YouTube</string>
-<string name="feed_use_dedicated_fetch_method_summary">Obtiene los videos recientes, transmisiones en vivo y shorts de un canal a través de su feed RSS. Es más rápido que el método predeterminado.</string>
 <string name="plugin_token_title">Token de acceso</string>
 <string name="plugin_token_summary">Introduce el token de acceso proporcionado por el servicio.</string>
 <string name="parsing_error">No se pudieron analizar los datos.</string>
-<string name="private_content_new">Este contenido es privado.</string>
 <string name="webview_unavailable_youtube_hint">Android WebView no se pudo inicializar.</string>
 <string name="show_error_warnings_summary">Mostrar advertencias sobre datos incompletos o tareas en segundo plano que fallaron, como la carga de miniaturas y sugerencias de búsqueda.</string>
 <string name="show_error_warnings">Mostrar advertencias no críticas</string>

@@ -694,7 +694,7 @@ nSự khác biệt giữa hai loại này là cái nào nhanh thường thiếu 
 \nHãy cài đặt trình quản lý tệp tương thích với Khung truy cập lưu trữ</string>
 <string name="georestricted_content">Nội dung này không có ở quốc gia của bạn.</string>
 <string name="soundcloud_go_plus_content_new">Đây là bản nhạc SoundCloud Go+, ít nhất là ở quốc gia của bạn, vì vậy LeadPipe không thể phát trực tuyến hoặc tải xuống bản nhạc này.</string>
-<string name="private_content_new">Nội dung này là riêng tư nên LeadPipe không thể phát trực tuyến hoặc tải xuống.</string>
+<string name="private_content_new">Nội dung này là riêng tư.</string>
 <string name="youtube_music_premium_content_new">Băng hình này chỉ dành cho thành viên YouTube Music Premium nên LeadPipe không thể phát trực tuyến hoặc tải xuống.</string>
 <string name="live_not_started">Buổi phát trực tiếp vẫn chưa bắt đầu.</string>
 <string name="account_terminated">Tài khoản bị chấm dứt</string>
@@ -1308,12 +1308,9 @@ nSự khác biệt giữa hai loại này là cái nào nhanh thường thiếu 
 <string name="sponsor_block_download_chapters_summary">Đánh dấu các phân đoạn SponsorBlock thành chương trong video YouTube đã tải xuống (MP4 và WebM)</string>
 <string name="plugin_revoked">Đã bị người duy trì kho lưu trữ thu hồi. Hãy gỡ cài đặt.</string>
 <string name="plugin_revoked_reason">Đã bị người duy trì kho lưu trữ thu hồi: %1$s. Hãy gỡ cài đặt.</string>
-<string name="feed_use_dedicated_fetch_method_title">Bật nguồn cấp RSS cho YouTube</string>
-<string name="feed_use_dedicated_fetch_method_summary">Tải các video gần đây, luồng trực tiếp và Shorts của kênh thông qua nguồn cấp RSS. Nhanh hơn phương thức mặc định.</string>
 <string name="plugin_token_title">Mã truy cập</string>
 <string name="plugin_token_summary">Nhập mã truy cập do dịch vụ cung cấp.</string>
 <string name="parsing_error">Não thể phân tích dữ liệu.</string>
-<string name="private_content_new">Nội dung này là riêng tư.</string>
 <string name="webview_unavailable_youtube_hint">Android WebView không thể khởi tạo.</string>
 <string name="show_error_warnings_summary">Hiển thị cảnh báo về dữ liệu chưa đầy đủ hoặc các tác vụ nền bị lỗi, chẳng hạn như tải ảnh thu nhỏ và gợi ý tìm kiếm.</string>
 <string name="show_error_warnings">Hiển thị cảnh báo không nghiêm trọng</string>

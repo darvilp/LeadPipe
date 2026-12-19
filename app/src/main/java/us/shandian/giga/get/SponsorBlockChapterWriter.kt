@@ -9,6 +9,8 @@ import com.arthenica.ffmpegkit.FFprobeKit
 import com.arthenica.ffmpegkit.MediaInformation
 import com.arthenica.ffmpegkit.ReturnCode
 import org.schabi.newpipe.DownloaderImpl
+import org.schabi.newpipe.extractor.downloader.Request
+import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.exceptions.ParsingException
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeStreamLinkHandlerFactory
@@ -93,7 +95,11 @@ internal class SponsorBlockChapterWriter(
 
     @Throws(Exception::class)
     private fun fetchSegments(videoId: String): List<SponsorBlockChapters.Segment> {
-        val response = DownloaderImpl.getInstance().get(SponsorBlockChapters.requestUrl(videoId))
+        val request = Request.newBuilder().get(SponsorBlockChapters.requestUrl(videoId))
+            .localization(Localization.DEFAULT)
+            .followSslRedirects(false)
+            .build()
+        val response = DownloaderImpl.getInstance().execute(request)
         // The API answers 404 when it knows no segment for the prefix of the hash.
         if (response.responseCode() != HTTP_OK) {
             return emptyList()

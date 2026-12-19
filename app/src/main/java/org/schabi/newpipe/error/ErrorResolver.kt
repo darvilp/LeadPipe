@@ -20,12 +20,15 @@ import org.schabi.newpipe.extractor.exceptions.PrivateContentException
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import org.schabi.newpipe.extractor.exceptions.VideoNotReleaseException
 import org.schabi.newpipe.extractor.exceptions.WebViewUnavailableException
+import org.schabi.newpipe.ktx.hasAssignableCause
 import org.schabi.newpipe.ktx.isNetworkRelated
+import java.net.UnknownHostException
 import org.schabi.newpipe.player.PlayerError
 import org.schabi.newpipe.settings.SettingsActivity
 
 object ErrorResolver {
     private fun isNetworkError(error: Throwable?): Boolean = error?.isNetworkRelated == true ||
+        error.hasAssignableCause<UnknownHostException>() ||
         (error is PlayerError && error.type == PlayerError.Type.NETWORK)
 
     /** Only the failure supplied by the caller determines retry eligibility. */

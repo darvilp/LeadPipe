@@ -589,7 +589,7 @@
 <string name="no_appropriate_file_manager_message_android_10">Es wurde kein geeigneter Dateimanager für diese Aktion gefunden.\n\nBitte installieren Sie einen mit dem Storage Access Framework kompatiblen Dateimanager</string>
 <string name="georestricted_content">Dieser Inhalt ist in Ihrem Land nicht verfügbar.</string>
 <string name="soundcloud_go_plus_content_new">Dies ist ein SoundCloud Go+-Track, zumindest in Ihrem Land, daher kann er von LeadPipe nicht gestreamt oder heruntergeladen werden.</string>
-<string name="private_content_new">Dieser Inhalt ist privat, daher kann er von LeadPipe nicht gestreamt oder heruntergeladen werden.</string>
+<string name="private_content_new">Dieser Inhalt ist privat.</string>
 <string name="youtube_music_premium_content_new">Dieses Video ist nur für Mitglieder von YouTube Music Premium verfügbar, daher kann es von LeadPipe nicht gestreamt oder heruntergeladen werden.</string>
 <string name="live_not_started">Das Live ist noch nicht gestartet.</string>
 <string name="account_terminated">Konto beendet</string>
@@ -1253,12 +1253,9 @@
 <string name="sponsor_block_download_chapters_summary">SponsorBlock-Segmente in heruntergeladenen YouTube-Videos als Kapitel markieren (MP4 und WebM)</string>
 <string name="plugin_revoked">Von den Repository-Maintainern zurückgezogen. Deinstallieren.</string>
 <string name="plugin_revoked_reason">Von den Repository-Maintainern zurückgezogen: %1$s. Deinstallieren.</string>
-<string name="feed_use_dedicated_fetch_method_title">RSS-Feed für YouTube aktivieren</string>
-<string name="feed_use_dedicated_fetch_method_summary">Ruft aktuelle Videos, Livestreams und Shorts eines Kanals über dessen RSS-Feed ab. Schneller als die Standardmethode.</string>
 <string name="plugin_token_title">Zugriffstoken</string>
 <string name="plugin_token_summary">Geben Sie das vom Dienst bereitgestellte Zugriffstoken ein.</string>
 <string name="parsing_error">Die Daten konnten nicht verarbeitet werden.</string>
-<string name="private_content_new">Dieser Inhalt ist privat.</string>
 <string name="webview_unavailable_youtube_hint">Android WebView konnte nicht initialisiert werden.</string>
 <string name="show_error_warnings_summary">Warnungen zu unvollständigen Daten oder fehlgeschlagenen Hintergrundaufgaben anzeigen, z. B. beim Laden von Miniaturansichten und Suchvorschlägen.</string>
 <string name="show_error_warnings">Unkritische Warnungen anzeigen</string>

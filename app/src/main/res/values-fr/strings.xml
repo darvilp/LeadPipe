@@ -538,7 +538,7 @@ Voulez-vous continuer?</string>
 \nVeuillez installer un gestionnaire de fichiers compatible avec le Framework Storage Access</string>
 <string name="georestricted_content">Ce contenu n\'est pas disponible dans votre pays.</string>
 <string name="soundcloud_go_plus_content_new">Il s\'agit d\'une piste SoundCloud Go+, au moins dans votre pays, elle ne peut donc pas être diffusée ou téléchargée par LeadPipe.</string>
-<string name="private_content_new">Ce contenu est privé, il ne peut donc pas être diffusé ou téléchargé par LeadPipe.</string>
+<string name="private_content_new">Ce contenu est privé.</string>
 <string name="youtube_music_premium_content_new">Cette vidéo est uniquement disponible pour les membres de YouTube Music Premium, elle ne peut donc pas être diffusée ou téléchargée par LeadPipe.</string>
 <string name="live_not_started">Le direct n\'a pas encore commencé.</string>
 <string name="account_terminated">Compte résilié</string>
@@ -1270,12 +1270,9 @@ Voulez-vous continuer?</string>
 <string name="sponsor_block_download_chapters_summary">Marquer les segments SponsorBlock comme des chapitres dans les vidéos YouTube téléchargées (MP4 et WebM)</string>
 <string name="plugin_revoked">Retiré par les mainteneurs du dépôt. Désinstallez-le.</string>
 <string name="plugin_revoked_reason">Retiré par les mainteneurs du dépôt : %1$s. Désinstallez-le.</string>
-<string name="feed_use_dedicated_fetch_method_title">Activer le flux RSS pour YouTube</string>
-<string name="feed_use_dedicated_fetch_method_summary">Récupère les vidéos récentes, les diffusions en direct et les Shorts d\'une chaîne via son flux RSS. Plus rapide que la méthode par défaut.</string>
 <string name="plugin_token_title">Jeton d\'accès</string>
 <string name="plugin_token_summary">Saisissez le jeton d\'accès fourni par le service.</string>
 <string name="parsing_error">Impossible de lire les données.</string>
-<string name="private_content_new">Ce contenu est privé.</string>
 <string name="webview_unavailable_youtube_hint">Échec de l\'initialisation d\'Android WebView.</string>
 <string name="show_error_warnings_summary">Afficher les avertissements concernant les données incomplètes ou les tâches en arrière-plan ayant échoué, comme le chargement des miniatures et des suggestions de recherche.</string>
 <string name="show_error_warnings">Afficher les avertissements non critiques</string>

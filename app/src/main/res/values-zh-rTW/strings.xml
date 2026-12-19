@@ -697,7 +697,7 @@
 <string name="sponsor_block_skip_filler_toast">已跳過填充 / 笑話</string>
 <string name="sponsor_block_confirm_reset_colors">您確定要重設分類顏色嗎？</string>
 <string name="content_not_supported_new">LeadPipe 尚不支援此內容。\n\n希望未來版本能支援此內容。</string>
-<string name="private_content_new">此內容為私人內容，因此無法透過 LeadPipe 進行串流或下載。</string>
+<string name="private_content_new">此內容為私人內容。</string>
 <string name="live_not_started">直播尚未開始。</string>
 <string name="paid_content_new">此內容僅適用於付費用戶，因此無法透過 LeadPipe 進行串流或下載。</string>
 <string name="metadata_subscribers">訂閱者</string>
@@ -1262,7 +1262,6 @@
 <string name="show_error_warnings_summary">例如資料不完整、縮圖或搜尋建議載入失敗。</string>
 <string name="report_all_panel_errors">允許在錯誤面板中回報所有類型的錯誤</string>
 <string name="parsing_error">無法解析資料。</string>
-<string name="private_content_new">此內容為私人內容。</string>
 <string name="webview_unavailable_youtube_hint">Android WebView 初始化失敗。</string>
 <string name="playlist_shortcut_unavailable">無法將播放清單捷徑新增至主畫面。</string>
 <string name="service_instances_unavailable">此服務無法使用執行個體設定。</string>

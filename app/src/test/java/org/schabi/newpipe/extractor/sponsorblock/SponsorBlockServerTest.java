@@ -24,7 +24,7 @@ public class SponsorBlockServerTest {
         final int youtubeId = ServiceList.YouTube.getServiceId();
         final int biliBiliId = ServiceList.BiliBili.getServiceId();
         assertEquals("https://sponsor.ajay.app/api/", SponsorBlockExtractorHelper.getApiUrl(youtubeId));
-        assertEquals("https://bsbsb.top/api/", SponsorBlockExtractorHelper.getApiUrl(biliBiliId));
+        assertEquals("", SponsorBlockExtractorHelper.getApiUrl(biliBiliId));
         assertEquals("https://example.test/api/",
                 SponsorBlockExtractorHelper.normalizeApiUrl(" https://example.test "));
         assertEquals("https://example.test:8443/sb/api/",
@@ -78,7 +78,7 @@ public class SponsorBlockServerTest {
             updatedSettings.biliBiliApiUrl = " ";
             youtube.setSponsorBlockApiSettings(updatedSettings);
             biliBili.setSponsorBlockApiSettings(updatedSettings);
-            assertEquals("https://bsbsb.top/api/",
+            assertEquals("",
                     SponsorBlockExtractorHelper.getApiUrl(biliBili.getServiceId()));
 
             SponsorBlockExtractorHelper.submitSponsorBlockSegmentVote(segment, 1, "test-user");

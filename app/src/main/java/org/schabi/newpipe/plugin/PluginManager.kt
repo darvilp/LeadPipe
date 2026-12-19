@@ -634,6 +634,14 @@ object PluginManager {
         }
     }
 
+    internal fun checkServiceOwnership(plugin: InstalledPlugin, other: InstalledPlugin, id: Int) {
+        if (other.pluginId == plugin.pluginId) {
+            if (id != plugin.serviceId) throw PluginException("Updates cannot change the service ID")
+        } else if (id == plugin.serviceId) {
+            throw PluginException("Service $id is in use. Uninstall ${other.name} first.")
+        }
+    }
+
     // Recheck ownership after downloading: another install or removal may have finished.
     @Synchronized
     private fun commitInstall(context: Context, tmp: File, target: File, plugin: InstalledPlugin) {
@@ -646,11 +654,7 @@ object PluginManager {
         for (other in installed) {
             // Older installations did not persist the ID. Include pending and disabled plugins.
             val id = other.serviceId ?: serviceIdFor(PluginPackage.readManifest(File(dir, other.fileName)))
-            if (other.pluginId == plugin.pluginId) {
-                if (id != plugin.serviceId) throw PluginException("Updates cannot change the service ID")
-            } else if (id == plugin.serviceId) {
-                throw PluginException("Service $id is in use. Uninstall ${other.name} first.")
-            }
+            checkServiceOwnership(plugin, other, id)
         }
         if (!tmp.renameTo(target)) {
             throw IOException("Cannot move plugin package")

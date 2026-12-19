@@ -1223,8 +1223,6 @@
 <string name="sponsor_block_download_chapters_summary">ダウンロードしたYouTube動画（MP4およびWebM）にSponsorBlockのセグメントをチャプターとしてマークします</string>
 <string name="plugin_revoked">リポジトリのメンテナーによって取り下げられました。アンインストールしてください。</string>
 <string name="plugin_revoked_reason">リポジトリのメンテナーによって取り下げられました: %1$s。アンインストールしてください。</string>
-<string name="feed_use_dedicated_fetch_method_title">YouTubeのRSSフィードを有効にする</string>
-<string name="feed_use_dedicated_fetch_method_summary">RSSフィードを介して、チャンネルの最新動画、ライブ配信、ショートを取得します。デフォルトの方法より高速です。</string>
 <string name="plugin_token_title">アクセストークン</string>
 <string name="plugin_token_summary">サービスから提供されたアクセストークンを入力してください。</string>
 <string name="parsing_error">Não foi possível analisar os dados.</string>

@@ -354,7 +354,7 @@ class FeedLoadManager(private val context: Context) {
                             val current = subscriptionManager.updateFromInfo(info) ?: continue
                             info.newStreams = if (current.notificationMode == NotificationMode.ENABLED) {
                                 feedDatabaseManager.newStreamsForNotification(
-                                    info.uid, info.streams.map { it.stream }, reportableErrors.isEmpty()
+                                    info.uid, info.streams.map { it.stream }, info.errors.isEmpty()
                                 )
                             } else {
                                 emptyList()

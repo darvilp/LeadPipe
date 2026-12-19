@@ -61,13 +61,18 @@ public class SponsorBlockSettingsFragment extends BasePreferenceFragment {
         preference.setSummaryProvider(item -> {
             final String normalized = SponsorBlockExtractorHelper
                     .normalizeApiUrl(preference.getText());
+            if (serviceId == ServiceList.BiliBili.getServiceId()
+                    && (normalized == null || normalized.startsWith("https://bsbsb.top/"))) {
+                return getString(R.string.sponsor_block_bilibili_disabled);
+            }
             return normalized == null ? getString(R.string.sponsor_block_api_url_default_summary,
                     SponsorBlockExtractorHelper.getDefaultApiUrl(serviceId)) : normalized;
         });
         preference.setOnBindEditTextListener(input -> {
             input.setSingleLine(true);
             input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-            input.setHint(R.string.sponsor_block_api_url_hint);
+            input.setHint(serviceId == ServiceList.BiliBili.getServiceId()
+                    ? R.string.sponsor_block_bilibili_disabled : R.string.sponsor_block_api_url_hint);
         });
         preference.setOnPreferenceChangeListener((item, value) -> {
             final String url = ((String) value).trim();

@@ -22,6 +22,7 @@ import com.google.android.material.tabs.TabLayoutMediator
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockExtractorHelper
 import org.schabi.newpipe.extractor.StreamingService.ServiceInfo.MediaCapability
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
 import org.schabi.newpipe.extractor.services.bilibili.utils.isFirstP
@@ -611,6 +612,7 @@ class DetailTabsController(
         /** No SponsorBlock for live streams and for parts of BiliBili videos but the first. */
         fun supportsSponsorBlock(info: StreamInfo): Boolean =
             info.streamType != StreamType.LIVE_STREAM
-                && (info.serviceId != ServiceList.BiliBili.serviceId || isFirstP(info.id))
+                && (info.serviceId != ServiceList.BiliBili.serviceId ||
+                    (isFirstP(info.id) && SponsorBlockExtractorHelper.getApiUrl(info).isNotEmpty()))
     }
 }

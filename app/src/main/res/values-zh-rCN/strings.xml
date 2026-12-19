@@ -614,7 +614,7 @@
         \n请安装兼容存储访问框架的文件管理器</string>
 <string name="georestricted_content">此内容在您所在的国家不可用。</string>
 <string name="soundcloud_go_plus_content_new">这是 SoundCloud Go+ 曲目，至少在您所在的国家是这样，因此无法通过 LeadPipe 进行流式传输或下载。</string>
-<string name="private_content_new">此内容是私有的，因此无法通过 LeadPipe 流式传输或下载。</string>
+<string name="private_content_new">此内容为私密内容。</string>
 <string name="youtube_music_premium_content_new">该视频仅供 YouTube Music Premium 会员观看，因此无法通过 LeadPipe 进行流式传输或下载。</string>
 <string name="live_not_started">直播尚未开始。</string>
 <string name="account_terminated">账户已失效</string>
@@ -1308,7 +1308,6 @@
 <string name="show_error_warnings_summary">例如数据不完整、缩略图或搜索建议加载失败。</string>
 <string name="report_all_panel_errors">允许在错误面板中报告所有类型的错误</string>
 <string name="parsing_error">无法解析数据。</string>
-<string name="private_content_new">此内容为私密内容。</string>
 <string name="webview_unavailable_youtube_hint">Android WebView 初始化失败。</string>
 <string name="playlist_shortcut_unavailable">无法将播放列表快捷方式添加到主屏幕。</string>
 <string name="service_instances_unavailable">此服务的实例设置不可用。</string>

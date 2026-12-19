@@ -536,7 +536,7 @@
 <string name="no_appropriate_file_manager_message_android_10">Nessun file manager appropriato è stato trovato per questa azione. \n\nSi prega di installare un file manager compatibile con il Framework di Accesso allo Storage</string>
 <string name="georestricted_content">Questo contenuto non è disponibile nel tuo paese.</string>
 <string name="soundcloud_go_plus_content_new">Questa è una traccia di SoundCloud Go+, almeno nel tuo paese, quindi non può essere trasmessa o scaricata da LeadPipe.</string>
-<string name="private_content_new">Questo contenuto è privato, quindi non può essere trasmesso o scaricato da LeadPipe.</string>
+<string name="private_content_new">Questo contenuto è privato.</string>
 <string name="youtube_music_premium_content_new">Questo video è disponibile solo per i membri di YouTube Music Premium, quindi non può essere trasmesso o scaricato da LeadPipe.</string>
 <string name="live_not_started">La diretta non è ancora iniziata.</string>
 <string name="account_terminated">Account terminato</string>
@@ -1206,12 +1206,9 @@
 <string name="sponsor_block_download_chapters_summary">Contrassegna i segmenti SponsorBlock come capitoli nei video di YouTube scaricati (MP4 e WebM)</string>
 <string name="plugin_revoked">Revocato dai manutentori del repository. Disinstallalo.</string>
 <string name="plugin_revoked_reason">Revocato dai manutentori del repository: %1$s. Disinstallalo.</string>
-<string name="feed_use_dedicated_fetch_method_title">Abilita feed RSS per YouTube</string>
-<string name="feed_use_dedicated_fetch_method_summary">Recupera video recenti, dirette e shorts di un canale tramite il suo feed RSS. Più veloce del metodo predefinito.</string>
 <string name="plugin_token_title">Token di accesso</string>
 <string name="plugin_token_summary">Inserisci il token di accesso fornito dal servizio.</string>
 <string name="parsing_error">Impossible analizzare i dati.</string>
-<string name="private_content_new">Questo contenuto è privato.</string>
 <string name="webview_unavailable_youtube_hint">Android WebView non è riuscito a inizializzarsi.</string>
 <string name="show_error_warnings_summary">Mostra avvisi su dati incompleti o attività in background non riuscite, come il caricamento delle miniature e dei suggerimenti di ricerca.</string>
 <string name="show_error_warnings">Mostra avvisi non critici</string>

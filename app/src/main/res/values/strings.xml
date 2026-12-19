@@ -763,6 +763,7 @@
 <string name="sponsor_block_youtube_api_url_title">YouTube SponsorBlock server</string>
 <string name="sponsor_block_bilibili_api_url_title">BiliBili SponsorBlock server</string>
 <string name="sponsor_block_api_url_default_summary">Default: %s</string>
+<string name="sponsor_block_bilibili_disabled">Off until you enter a compatible HTTPS server</string>
 <string name="sponsor_block_api_url_hint">HTTPS server URL. Leave blank to use the default.</string>
 <string name="sponsor_block_api_url_invalid">Enter an HTTPS URL without credentials, a query, or a fragment.</string>
 <string name="sponsor_block_notifications_title">Notify when sponsors are skipped</string>
@@ -1577,9 +1578,7 @@ Only add repositories you trust.</string>
 <string name="queue_save_failed">Couldn’t save the queue</string>
 <string name="queue_resume_failed">Couldn’t resume the queue</string>
 <string name="queue_car_music_only">Disconnect Android Auto to play the Video queue.</string>
-</resources>
-<string name="plugin_revoked">Withdrawn by the repository maintainers. Uninstall it.</string>
-<string name="plugin_revoked_reason">Withdrawn by the repository maintainers: %1$s. Uninstall it.</string>
+
     <string name="plugin_token_title">Access token</string>
     <string name="plugin_token_summary">Enter the access token provided by the service.</string>
     <string name="show_error_warnings_summary">Show warnings about incomplete data or failed background tasks, such as loading thumbnails and search suggestions.</string>
@@ -1598,3 +1597,4 @@ Only add repositories you trust.</string>
 <string name="player_live_window_failure">Could not catch up to the live stream.</string>
 <string name="settings_category_errors_title">Errors</string>
 <string name="report_all_panel_errors">Allow reporting all errors from the error panel</string>
+</resources>
