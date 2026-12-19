@@ -121,16 +121,7 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
             infoListAdapter.setFooterSupplier(null);
         }
         showListFooter(hasMoreItems());
-        if (!localFilterActive && itemsList != null) {
-            // resume paging if the unfiltered list doesn't fill the screen
-            itemsList.post(() -> {
-                if (itemsList != null && !localFilterActive && hasMoreItems()
-                        && !isLoading.get() && !manualFilterContinuation
-                        && !itemsList.canScrollVertically(1)) {
-                    loadMoreItems();
-                }
-            });
-        }
+        resumePagingIfNotFilled();
     }
 
     private int searchHiddenCount() {
