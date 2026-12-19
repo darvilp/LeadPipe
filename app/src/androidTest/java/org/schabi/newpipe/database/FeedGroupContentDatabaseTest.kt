@@ -11,6 +11,9 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.schabi.newpipe.database.feed.model.FeedContentSelection
+import org.schabi.newpipe.database.feed.model.FeedEntity
+import org.schabi.newpipe.database.stream.model.StreamEntity
+import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.local.feed.FeedDatabaseManager
 import org.schabi.newpipe.local.subscription.FeedGroupIcon
 import java.util.concurrent.TimeUnit
@@ -31,6 +34,51 @@ class FeedGroupContentDatabaseTest {
     @After
     fun closeDatabase() {
         database.close()
+    }
+
+    @Test
+    fun batchRefreshMergesTabsAndUnlinksOnlyTheRequestedSubscription() {
+        insertSubscription(1)
+        insertSubscription(2)
+        insertStream(1, "shared")
+        val feed = database.feedDAO()
+        feed.upsertAll(
+            listOf(
+                FeedEntity(1, 1, FeedContentSelection.VIDEOS),
+                FeedEntity(1, 1, FeedContentSelection.LIVE),
+                FeedEntity(1, 2, FeedContentSelection.SHORTS)
+            )
+        )
+        feed.upsertAll(listOf(FeedEntity(1, 2, FeedContentSelection.LIVE)))
+
+        fun selections() = database.openHelper.readableDatabase.query(
+            "SELECT content_selection FROM feed ORDER BY subscription_id"
+        ).use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
+        }
+
+        assertEquals(listOf(5, 6), selections())
+        feed.unlinkOldLivestreams(1)
+        assertEquals(listOf(6), selections())
+    }
+
+    @Test
+    fun mixedBatchReturnsInputOrderAndPreservesKnownDuration() {
+        insertStream(1, "old")
+        val fresh = StreamEntity(
+            serviceId = 0, url = "new", title = "new", streamType = StreamType.VIDEO_STREAM,
+            duration = 120, uploader = "Channel"
+        )
+        val existing = fresh.copy(url = "stream1", title = "renamed", duration = -1)
+        val streams = database.streamDAO()
+        val ids = streams.upsertAll(listOf(fresh, existing))
+
+        assertTrue(fresh.uid > 1)
+        assertEquals(listOf(fresh.uid, 1L), ids)
+        val stored = streams.getAll().blockingFirst().associateBy { it.uid }
+        assertEquals("renamed", stored.getValue(1).title)
+        assertEquals(60L, stored.getValue(1).duration)
+        assertEquals(120L, stored.getValue(fresh.uid).duration)
     }
 
     @Test

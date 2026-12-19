@@ -177,11 +177,9 @@ abstract class FeedDAO {
         
         WHERE feed.subscription_id = :subscriptionId
 
-        AND feed.stream_id IN (
-            SELECT s.uid FROM streams s
-
-            INNER JOIN feed f
-            ON s.uid = f.stream_id
+        AND EXISTS (
+            SELECT 1 FROM streams s
+            WHERE s.uid = feed.stream_id
         )
         """
     )
@@ -208,13 +206,16 @@ abstract class FeedDAO {
 
     @Transaction
     open fun upsertAll(entities: List<FeedEntity>) {
-        insertAllInternal(entities)
-        entities.forEach { entity ->
-            addContentSelection(
-                entity.streamId,
-                entity.subscriptionId,
-                entity.contentSelection.mask
-            )
+        val inserted = insertAllInternal(entities)
+        entities.forEachIndexed { index, entity ->
+            // Only ignored inserts need to merge a second tab into an existing feed link.
+            if (inserted[index] == -1L) {
+                addContentSelection(
+                    entity.streamId,
+                    entity.subscriptionId,
+                    entity.contentSelection.mask
+                )
+            }
         }
     }
 
