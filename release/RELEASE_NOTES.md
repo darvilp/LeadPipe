@@ -1,8 +1,14 @@
-# LeadPipe 5.6.2.71
+# LeadPipe 5.6.2.72
+
+## Music search and queue controls
+
+- YouTube Music results use higher-resolution artwork and show play counts when available. Android Auto also receives song play counts where supported by the car display.
+- Tap the item count on an open playlist to choose the Video or Music queue, including on direct playlist links. The TV or note shows the current choice. This leaves your saved pins unchanged and lasts until you leave the playlist.
+- Choose **Enqueue next** in the main player’s video dialog to put a video immediately after the current item without interrupting playback.
 
 ## Experimental subscription sync
 
-Export a backup before installing. Opening this build upgrades the local database to Room 906, even if sync stays off. Earlier builds cannot open the upgraded database.
+Before upgrading from 5.6.2.70 or earlier, use **Settings → Backup → Export database**. Opening this build upgrades those databases to Room 906, even if sync stays off. Older builds using Room 905 or earlier cannot open the upgraded database. The database version is unchanged from 5.6.2.71.
 
 Choose **Settings → Backup → Subscriptions → Experimental subscription sync**. Enable sync on each device. YouTube, BiliBili and NicoNico subscriptions are supported. Playlists, My Artists, feed groups, alert preferences and plugin channels stay on each device.
 
