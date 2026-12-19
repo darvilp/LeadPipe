@@ -81,6 +81,14 @@ object PluginManager {
     const val AWESOME_REPOSITORY =
         "https://raw.githubusercontent.com/InfinityLoop1308/awesome-pipepipe-plugins/main/index.json"
 
+    // Up to 5.6.2.72 only these plugin IDs could claim a former built-in service.
+    private val LEGACY_IDS = mapOf(
+        "org.pipepipe.plugin.soundcloud" to 1,
+        "org.pipepipe.plugin.mediaccc" to 2,
+        "org.pipepipe.plugin.peertube" to 3,
+        "org.pipepipe.plugin.bandcamp" to 4,
+    )
+
     data class InstalledPlugin(
         val pluginId: String,
         val name: String,
@@ -174,10 +182,9 @@ object PluginManager {
     }
 
     /**
-     * Service ids are stored in the database (subscriptions, history, playlists), so they
-     * are independent of repository and signer and are the same on every device: ex built-in
-     * services keep their legacy id, the others get a hash of the plugin id above
-     * [ServiceList.FIRST_DYNAMIC_PLUGIN_ID].
+     * ID for a new installation. Replacements may claim a legacy service and other plugins
+     * get a hash of the plugin ID above [ServiceList.FIRST_DYNAMIC_PLUGIN_ID].
+     * Use [installedServiceId] for upgrades so subscriptions and history keep working.
      */
     @JvmStatic
     fun serviceIdFor(manifest: PluginManifest): Int {
@@ -186,8 +193,26 @@ object PluginManager {
             if (legacy !in 1..4) throw PluginException("Invalid legacyServiceId: $legacy")
             return legacy
         }
+        return dynamicServiceId(manifest.pluginId)
+    }
+
+    /** Old installations predate persisted IDs. Their history must keep the original namespace. */
+    internal fun installedServiceId(plugin: InstalledPlugin, manifest: PluginManifest): Int {
+        if (manifest.pluginId != plugin.pluginId) {
+            throw PluginException("Package does not match installed plugin")
+        }
+        val dynamic = dynamicServiceId(plugin.pluginId)
+        val stored = plugin.serviceId ?: LEGACY_IDS[plugin.pluginId]
+            ?.takeIf { it == manifest.legacyServiceId } ?: dynamic
+        if (stored != dynamic && stored != serviceIdFor(manifest)) {
+            throw PluginException("Installed service ID does not match package")
+        }
+        return stored
+    }
+
+    private fun dynamicServiceId(pluginId: String): Int {
         val digest = MessageDigest.getInstance("SHA-256")
-            .digest(manifest.pluginId.toByteArray(Charsets.UTF_8))
+            .digest(pluginId.toByteArray(Charsets.UTF_8))
         val hash = ((digest[0].toInt() and 0x7F) shl 24) or
             ((digest[1].toInt() and 0xFF) shl 16) or
             ((digest[2].toInt() and 0xFF) shl 8) or
@@ -240,36 +265,34 @@ object PluginManager {
             return
         }
         migrateLegacySettings(context)
-        for (plugin in getInstalled(context)) {
+        val installed = getInstalled(context)
+        val resolved = installed.toMutableList()
+        for ((index, plugin) in installed.withIndex()) {
             try {
-                load(context, plugin)
+                val id = load(context, plugin)
+                if (plugin.serviceId == null) resolved[index] = plugin.copy(serviceId = id)
             } catch (e: Throwable) {
                 // plugins are untrusted, also catch errors such as LinkageError
                 Log.e(TAG, "Failed to load plugin ${plugin.pluginId}", e)
                 loadErrors[plugin.pluginId] = e.message ?: e.javaClass.simpleName
             }
         }
+        if (resolved != installed) saveInstalled(context, resolved)
         PluginThemeLoader.load(context, loaded)
         refreshRevocations(context)
     }
 
-    private fun load(context: Context, plugin: InstalledPlugin) {
+    private fun load(context: Context, plugin: InstalledPlugin): Int {
         val file = File(pluginDir(context), plugin.fileName)
         if (!file.isFile) {
             throw PluginException("Package file missing")
         }
         val manifest = PluginPackage.readManifest(file)
-        if (manifest.pluginId != plugin.pluginId) {
-            throw PluginException("Package does not match installed plugin")
-        }
+        val serviceId = installedServiceId(plugin, manifest)
         findCachedRevocation(
             getRevocations(context), plugin.repositoryUrl, plugin.pluginId, manifest.versionCode,
         )?.let {
             throw PluginException(revokedMessage(context, it))
-        }
-        val serviceId = serviceIdFor(manifest)
-        if (plugin.serviceId != null && plugin.serviceId != serviceId) {
-            throw PluginException("Installed service ID does not match package")
         }
         loaded[serviceId]?.let {
             throw PluginException("Service id $serviceId is already used by ${it.pluginId}")
@@ -279,6 +302,13 @@ object PluginManager {
             file.absolutePath, optimizedDir.absolutePath, null, PluginManager::class.java.classLoader
         )
         val prefs = AndroidPluginPreferences(context, manifest.pluginId, manifest.settings)
+        manifest.login?.let { login ->
+            // A new login key can have an old, incompatible setting in this plugin's file.
+            // Clean only incorrectly typed values before any host or plugin typed reads.
+            val stored = prefs.sharedPreferences.all
+            val invalid = invalidLoginKeys(login, stored)
+            if (invalid.isNotEmpty()) prefs.sharedPreferences.edit { invalid.forEach { remove(it) } }
+        }
         val service = PluginLoader.createService(
             classLoader, manifest, serviceId,
             object : PluginContext {
@@ -291,7 +321,19 @@ object PluginManager {
         loadIcon(file, manifest, serviceId)
         classLoaders.add(manifest to classLoader)
         Log.i(TAG, "Loaded plugin ${manifest.pluginId} ${manifest.versionName} as $serviceId")
+        return serviceId
     }
+
+    internal fun invalidLoginKeys(login: PluginLogin, values: Map<String, *>): List<String> =
+        listOf(login.key, PluginLogin.OVERRIDE_ENABLED_KEY, PluginLogin.OVERRIDE_VALUE_KEY,
+            PluginLogin.FUNCTIONS_KEY).filter { key ->
+            val value = values[key] ?: return@filter false
+            when (key) {
+                PluginLogin.OVERRIDE_ENABLED_KEY -> value !is Boolean
+                PluginLogin.FUNCTIONS_KEY -> value !is Set<*> || value.any { it !is String }
+                else -> value !is String
+            }
+        }
 
     /** A broken icon must not keep the plugin from working, the default icon is used then. */
     private fun loadIcon(file: File, manifest: PluginManifest, serviceId: Int) {
@@ -620,7 +662,12 @@ object PluginManager {
             if (!PluginPackage.hasDex(tmp)) {
                 throw PluginException("Package has no Android code")
             }
-            val id = serviceIdFor(manifest)
+            val id = if (existing == null) serviceIdFor(manifest) else {
+                val prior = existing.serviceId ?: installedServiceId(
+                    existing, PluginPackage.readManifest(File(dir, existing.fileName))
+                )
+                installedServiceId(existing.copy(serviceId = prior), manifest)
+            }
             if (expectedServiceId != null && expectedServiceId != id) {
                 throw PluginException("Plugin does not provide service $expectedServiceId")
             }
@@ -653,7 +700,9 @@ object PluginManager {
         val dir = pluginDir(context)
         for (other in installed) {
             // Older installations did not persist the ID. Include pending and disabled plugins.
-            val id = other.serviceId ?: serviceIdFor(PluginPackage.readManifest(File(dir, other.fileName)))
+            val id = other.serviceId ?: installedServiceId(
+                other, PluginPackage.readManifest(File(dir, other.fileName))
+            )
             checkServiceOwnership(plugin, other, id)
         }
         if (!tmp.renameTo(target)) {
