@@ -53,6 +53,10 @@ Tap the **Tech** card to open the feed. In this example it shows regular videos 
 
 Press and hold the group card and reopen **Configure content**. Tap the exception to change which channels it applies to. Deselecting a channel restores its group default. Use the delete button next to the exception to restore the default for every channel on that rule. Tap **OK** on each screen to save.
 
+## Choose how to fetch updates
+
+LeadPipe checks full channel pages by default. This gives the feed more information to distinguish Videos, Shorts, Live and Tracks. To try faster updates, turn on **Settings → Advanced → Fetch from dedicated feed when available**. YouTube RSS can return fewer items and less detail. Switching back leaves your group rules and channel exceptions intact.
+
 ## Browse while the feed refreshes
 
 Tap the refresh icon and keep scrolling or opening videos. When you open a feed during a refresh, LeadPipe can show its saved items while it loads new ones. The header shows refresh progress. If a refresh fails and the feed has saved items, those items stay visible.

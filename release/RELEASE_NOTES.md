@@ -1,4 +1,18 @@
-# LeadPipe 5.6.2.72
+# LeadPipe 5.7.0.73
+
+## Playback and audio
+
+- **Settings → Advanced → Player** has independent YouTube Stable volume switches for Music and Video. Both start off. Changes take effect when a new source loads. Downloads have a separate choice when an alternate track is available.
+- Pressing Home and returning keeps the current source open when possible. Combined video and audio files can continue using video data. Explicit background playback still prefers audio.
+- Android 8 and later manage ducking. The Android Auto focus switch remains independent of phone audio focus.
+- The Description and SponsorBlock tabs recover after navigation. Holding More keeps fullscreen controls visible.
+
+## Feeds, downloads and accounts
+
+- Full channel fetching stays the default. You can opt into faster RSS fetching in **Settings → Advanced**. Existing choices, channel tab filters, group rules and exceptions are preserved.
+- Supported downloads can include the title, uploader and artwork. To add SponsorBlock chapters to YouTube MP4 and WebM videos, turn on **Settings → SponsorBlock → Add chapters to downloads**. It starts off.
+- The former BiliBili SponsorBlock server has retired. Enter a compatible HTTPS server to use this feature on BiliBili. YouTube keeps its own server setting.
+- Includes YouTube sign-in updates, clearer error messages and retry handling, and plugin API 1.3 support for token sign-in and single or multiple selections.
 
 ## Music search and queue controls
 
@@ -44,4 +58,4 @@ Switching queues no longer shares pending media sources between players. This fi
 
 Choose **Music → All Artists** to start Artist radio. To make a group available in the car, open its menu on the phone and choose **Pin to Android Auto**. **All Music** continues to use your pinned playlists.
 
-Based on PipePipe v5.6.2. Includes Buffer ahead and uses the existing LeadPipe signing certificate. Notification history keeps stream URLs for 13 weeks and removes them when you unsubscribe.
+Based on PipePipe v5.7.0. Includes Buffer ahead and uses the existing LeadPipe signing certificate. Notification history keeps stream URLs for 13 weeks and removes them when you unsubscribe.

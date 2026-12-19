@@ -18,11 +18,9 @@ LeadPipe is an independently maintained Android streaming app based on PipePipe.
 
 ### Test builds
 
-[5.6.2.71](https://github.com/darvilp/LeadPipe/wiki/Home#test-builds) is the latest CI candidate. It includes [My Artists and Artist radio](https://github.com/darvilp/LeadPipe/wiki/My-Artists), [feed notification fixes and DNS retry](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#feed-alerts-and-retry) and [experimental subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync).
+The **5.7.0.73** candidate includes [My Artists and Artist radio](docs/wiki/My-Artists.md), [feed filters and retry](docs/wiki/Subscription-Groups.md), [experimental subscription sync](docs/wiki/Subscription-Sync.md), Music search improvements and **Enqueue next**. It adds [independent Stable volume controls](docs/wiki/Play-Queue-and-Playback.md#stable-volume-in-the-57-development-build), download metadata and optional [SponsorBlock chapters](docs/wiki/SponsorBlock.md#add-chapters-to-downloaded-videos).
 
-**Before installing**, use **Settings → Backup → Export database**. Opening 5.6.2.71 upgrades your database to Room 906 even with sync off. Earlier builds cannot open it.
-
-Music search improvements, a temporary playlist queue switch and **Enqueue next** in the video dialog are [still in development](https://github.com/darvilp/LeadPipe/wiki/Home#in-development).
+**Before installing**, use **Settings → Backup → Export database**. This candidate keeps Room 906 from .71 and .72. Opening it upgrades earlier database versions even with sync off. Builds using Room 905 or earlier cannot open the upgraded database.
 
 ## LeadPipe and PipePipe
 
