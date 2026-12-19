@@ -196,18 +196,24 @@ class FeedLoadManager(private val context: Context) {
                                                 tab
                                             )
                                         }
-                                        .map {
-                                            Pair(
-                                                getChannelTab(subscriptionEntity.serviceId, it, true)
-                                                    .onErrorReturn(storeOriginalErrorAndRethrow)
-                                                    .blockingGet(),
-                                                it
-                                            )
-                                        }
-                                        .flatMap { (channelTabInfo, linkHandler) ->
-                                            errors.addAll(channelTabInfo.errors)
+                                        .flatMap { linkHandler ->
                                             val tabName = linkHandler.contentFilters
                                                 .firstOrNull()?.name.orEmpty()
+                                            // YouTube's channel page already contains its first
+                                            // Videos page. Empty responses may be deferred.
+                                            if (FeedContentClassifier.canReuseChannelPage(
+                                                    channelInfo.serviceId, tabName,
+                                                    channelInfo.relatedItems
+                                                )
+                                            ) {
+                                                return@flatMap channelInfo.relatedItems.map { stream ->
+                                                    FeedStreamItem(stream, FeedContentClassifier.fromStream(stream))
+                                                }
+                                            }
+                                            val channelTabInfo = getChannelTab(
+                                                subscriptionEntity.serviceId, linkHandler, true
+                                            ).onErrorReturn(storeOriginalErrorAndRethrow).blockingGet()
+                                            errors.addAll(channelTabInfo.errors)
                                             val items = if (channelTabInfo.relatedItems.isEmpty()) {
                                                 if (channelTabInfo.nextPage == null) {
                                                     return@flatMap emptyList()

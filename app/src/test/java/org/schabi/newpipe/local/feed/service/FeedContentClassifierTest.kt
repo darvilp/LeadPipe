@@ -11,6 +11,18 @@ import org.schabi.newpipe.extractor.stream.StreamType
 class FeedContentClassifierTest {
 
     @Test
+    fun `reuse only a populated YouTube Videos page`() {
+        val page = listOf(stream("recent", StreamType.VIDEO_STREAM))
+        val service = org.schabi.newpipe.extractor.ServiceList.YouTube.serviceId
+        assertEquals(true, FeedContentClassifier.canReuseChannelPage(service, ChannelTabs.VIDEOS, page))
+        assertEquals(false, FeedContentClassifier.canReuseChannelPage(service, ChannelTabs.VIDEOS, emptyList()))
+        assertEquals(false, FeedContentClassifier.canReuseChannelPage(-1, ChannelTabs.VIDEOS, page))
+        for (tab in listOf(ChannelTabs.SHORTS, ChannelTabs.LIVESTREAMS, ChannelTabs.TRACKS)) {
+            assertEquals(false, FeedContentClassifier.canReuseChannelPage(service, tab, page))
+        }
+    }
+
+    @Test
     fun `channel tabs retain their content provenance`() {
         assertEquals(
             FeedContentSelection.VIDEOS,

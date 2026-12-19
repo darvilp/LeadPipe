@@ -1,6 +1,7 @@
 package org.schabi.newpipe.local.feed.service
 
 import org.schabi.newpipe.database.feed.model.FeedContentSelection
+import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.linkhandler.ChannelTabs
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
@@ -11,6 +12,9 @@ data class FeedStreamItem(
 )
 
 object FeedContentClassifier {
+
+    internal fun canReuseChannelPage(serviceId: Int, tab: String, items: List<StreamInfoItem>) =
+        serviceId == ServiceList.YouTube.serviceId && tab == ChannelTabs.VIDEOS && items.isNotEmpty()
 
     fun fromChannelTab(channelTab: String, stream: StreamInfoItem): FeedContentSelection {
         return when (channelTab) {
