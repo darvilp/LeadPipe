@@ -167,7 +167,7 @@ class DetailTabsController(
     /** Shows the placeholders of the tabs while a stream loads. */
     fun showLoading() {
         state.generation++
-        state.settings = currentSettings()
+        state.settings = currentSettings(null)
         state.tabs = buildTabs(null)
         submit()
         relatedPanel?.visibility = when {
@@ -180,7 +180,7 @@ class DetailTabsController(
     /** Builds the tabs for [info]. */
     fun showInfo(info: StreamInfo) {
         state.generation++
-        state.settings = currentSettings()
+        state.settings = currentSettings(info)
         state.relatedMusicArtist = host.relatedMusicArtist(info)
         state.tabs = buildTabs(info)
         submit()
@@ -219,12 +219,12 @@ class DetailTabsController(
 
     /** Whether the tabs show [info] and are up to date. */
     fun isShowing(info: StreamInfo): Boolean =
-        matchesStream(info) && !state.pendingSubmit && state.settings == currentSettings()
+        matchesStream(info) && !state.pendingSubmit && state.settings == currentSettings(info)
 
     /** Applies what changed while the page was not visible. */
     fun onResume() {
         val info = host.currentInfo
-        if (info != null && (!matchesStream(info) || state.settings != currentSettings())) {
+        if (info != null && (!matchesStream(info) || state.settings != currentSettings(info))) {
             showInfo(info)
             return
         }
@@ -557,8 +557,7 @@ class DetailTabsController(
             add(DetailTab.DESCRIPTION) { DescriptionFragment(it) }
         }
         if (DetailTab.SPONSOR_BLOCK.prefValue in enabled
-            && MediaCapability.SPONSORBLOCK in capabilities
-            && (info == null || supportsSponsorBlock(info))) {
+            && MediaCapability.SPONSORBLOCK in capabilities) {
             add(DetailTab.SPONSOR_BLOCK, ::SponsorBlockFragment)
         }
         return tabs
@@ -585,15 +584,17 @@ class DetailTabsController(
             && ChatStore.available.value != false
             // the video tabs option only controls whether the tab is added, the fullscreen chat
             // is unaffected
-            && DetailTab.CHAT.prefValue in currentSettings()
+            && DetailTab.CHAT.prefValue in currentSettings(info)
     }
 
     /** The enabled tabs, also reflecting the settings which turn tabs off elsewhere. */
-    private fun currentSettings(): Set<String> {
+    private fun currentSettings(info: StreamInfo?): Set<String> {
         val prefs = prefs
         val enabled = prefs.getStringSet(context.getString(R.string.video_tabs_key),
             DetailTab.DEFAULT_PREF_VALUES)!!.toMutableSet()
-        if (!prefs.getBoolean(context.getString(R.string.sponsor_block_enable_key), true)) {
+        if (!prefs.getBoolean(context.getString(R.string.sponsor_block_enable_key), true)
+            || (info != null && !supportsSponsorBlock(info))
+        ) {
             enabled.remove(DetailTab.SPONSOR_BLOCK.prefValue)
         }
         if (!prefs.getBoolean(context.getString(R.string.bullet_comments_chat_mode_key), true)) {
