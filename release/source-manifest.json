@@ -9,14 +9,14 @@
     "extractor_commit": "58b8f9469401c3c0c3e11ce3510da6ab9f494d7d"
   },
   "extractor_repository": "https://github.com/darvilp/PipePipeExtractor.git",
-  "extractor_commit": "0ee3e0220a572681c898cfadabeac9edde4faae8",
+  "extractor_commit": "49cf14d0cf58b4719c4f44ad52b335704355af69",
   "ffmpeg_aar_sha256": "19d064dd952a51dd3015007007bf7740c66ce65c09812abbe573a3ec6858f968",
   "gradle_version": "9.5.1",
   "java_version": 25,
   "compile_sdk": 37,
   "build_tools": "37.0.0",
   "application_id": "InfinityLoop1309.NewPipeEnhanced.debug.allfeatures",
-  "version_name": "5.7.0.73",
-  "base_version_code": 1181,
+  "version_name": "5.7.0.74",
+  "base_version_code": 1182,
   "signer_sha256": "2bb91a5aa3f4c2f2c8d5edba770f14c7cd10619fb737439a1ba7bf868468ed91"
 }

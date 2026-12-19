@@ -1,6 +1,10 @@
-# LeadPipe 5.7.0.73
+# LeadPipe 5.7.0.74
+
+**Back up before upgrading from 5.6.2.70 or earlier.** Use **Settings → Backup → Export database**. Opening LeadPipe upgrades the database to Room 906 even if sync is off. Earlier database versions cannot read the upgraded data. Builds from 5.6.2.71 through 5.7.0.73 already use Room 906.
 
 ## Playback and audio
+
+- If playback stops after a network error, pressing **Play** retries the current item at the saved position. This works from the app, phone media controls and Android Auto. Temporary failures have a chance to recover before an alert appears.
 
 - **Settings → Advanced → Player** has independent YouTube Stable volume switches for Music and Video. Both start off. Changes take effect when a new source loads. Downloads have a separate choice when an alternate track is available.
 - Pressing Home and returning keeps the current source open when possible. Combined video and audio files can continue using video data. Explicit background playback still prefers audio.
@@ -13,6 +17,8 @@
 - Supported downloads can include the title, uploader and artwork. To add SponsorBlock chapters to YouTube MP4 and WebM videos, turn on **Settings → SponsorBlock → Add chapters to downloads**. It starts off.
 - The former BiliBili SponsorBlock server has retired. Enter a compatible HTTPS server to use this feature on BiliBili. YouTube keeps its own server setting.
 - Includes YouTube sign-in updates, clearer error messages and retry handling, and plugin API 1.3 support for token sign-in and single or multiple selections.
+- Older plugins keep their service IDs and access to saved subscriptions, playlists and history. The extractor restores APIs used by 1.x plugins.
+- YouTube session checks ignore stale results and consent redirects. Changing the BiliBili SponsorBlock server updates the tab when you return to the video.
 
 ## Music search and queue controls
 
@@ -21,8 +27,6 @@
 - Choose **Enqueue next** in the main player’s video dialog to put a video immediately after the current item without interrupting playback.
 
 ## Experimental subscription sync
-
-Before upgrading from 5.6.2.70 or earlier, use **Settings → Backup → Export database**. Opening this build upgrades those databases to Room 906, even if sync stays off. Older builds using Room 905 or earlier cannot open the upgraded database. The database version is unchanged from 5.6.2.71.
 
 Choose **Settings → Backup → Subscriptions → Experimental subscription sync**. Enable sync on each device. YouTube, BiliBili and NicoNico subscriptions are supported. Playlists, My Artists, feed groups, alert preferences and plugin channels stay on each device.
 

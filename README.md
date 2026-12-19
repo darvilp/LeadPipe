@@ -8,23 +8,23 @@ LeadPipe is an independently maintained Android streaming app based on PipePipe.
 
 - **First install** — LeadPipe runs on Android 7.0 or later. Open the release’s **Assets** and select the APK for your device. Most recent Android phones use `arm64-v8a`. The release also includes `armeabi-v7a`, `x86` and `x86_64` APKs, checksums and source manifests.
 - **Already installed** — Check for updates in **About** or **Settings → Updates**. Install over your existing LeadPipe app to keep your settings and playlists. The updater follows published releases.
-- **Version numbers** — In [5.6.2.67](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.67), `5.6.2` is the PipePipe base and `67` is the LeadPipe release number. The last number keeps increasing across PipePipe updates. See the [versioning policy](release/README.md#versioning).
+- **Version numbers** — In [5.7.0.74](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.74), `5.7.0` is the PipePipe base and `74` is the LeadPipe release number. The last number keeps increasing across PipePipe updates. See the [versioning policy](release/README.md#versioning).
 
 ## User guides
 
 [Music Mode](https://github.com/darvilp/LeadPipe/wiki/Music-Mode) · [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto) · [Play Queue and Playback](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback) · [Subscription Groups](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups) · [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock)
 
-**Public release [5.6.2.67](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.67)** — Keep your place in a video while you listen to music in the car. Open [Play queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues) to switch between **Video** and **Music**. In Android Auto, choose **Music → Resume Music**. [Car audio focus](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons) now defaults to on when there’s no saved setting. Phone settings stay unchanged.
+Keep your place in a video while you listen to music in the car. Open [Play queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues) to switch between **Video** and **Music**. In Android Auto, choose **Music → Resume Music**. [Car audio focus](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons) now defaults to on when there’s no saved setting. Phone settings stay unchanged.
 
-### Test builds
+### What’s new in 5.7.0.74
 
-The **5.7.0.73** candidate includes [My Artists and Artist radio](docs/wiki/My-Artists.md), [feed filters and retry](docs/wiki/Subscription-Groups.md), [experimental subscription sync](docs/wiki/Subscription-Sync.md), Music search improvements and **Enqueue next**. It adds [independent Stable volume controls](docs/wiki/Play-Queue-and-Playback.md#stable-volume-in-the-57-development-build), download metadata and optional [SponsorBlock chapters](docs/wiki/SponsorBlock.md#add-chapters-to-downloaded-videos).
+[LeadPipe 5.7.0.74](release/RELEASE_NOTES.md) includes [My Artists and Artist radio](docs/wiki/My-Artists.md), [feed filters and retry](docs/wiki/Subscription-Groups.md), [experimental subscription sync](docs/wiki/Subscription-Sync.md), Music search improvements and **Enqueue next**. It adds [independent Stable volume controls](docs/wiki/Play-Queue-and-Playback.md#stable-volume-in-the-57-development-build), download metadata and optional [SponsorBlock chapters](docs/wiki/SponsorBlock.md#add-chapters-to-downloaded-videos).
 
-**Before installing**, use **Settings → Backup → Export database**. This candidate keeps Room 906 from .71 and .72. Opening it upgrades earlier database versions even with sync off. Builds using Room 905 or earlier cannot open the upgraded database.
+**Before upgrading from .70 or earlier**, use **Settings → Backup → Export database**. This release keeps Room 906 from .71 through .73. Opening it upgrades earlier database versions even with sync off. Builds using Room 905 or earlier cannot open the upgraded database.
 
 ## LeadPipe and PipePipe
 
-These tables compare [LeadPipe 5.6.2.67](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.67) with [PipePipe 5.6.2](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.6.2). The [wiki comparison](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) also covers related changes on PipePipe’s development branch.
+These tables cover the previous release. They compare [LeadPipe 5.6.2.67](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.6.2.67) with [PipePipe 5.6.2](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.6.2). The [wiki comparison](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) also covers related changes on PipePipe’s development branch.
 
 ### Features
 
