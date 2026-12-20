@@ -14,6 +14,24 @@
         android:animateLayoutChanges="true">
 
         <org.schabi.newpipe.views.NewPipeTextView
+            android:id="@+id/detail_ai_disclosure"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="8dp"
+            android:background="?attr/colorControlHighlight"
+            android:padding="12dp"
+            android:text="@string/ai_disclosure_description"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:visibility="visible" />
+
+        <org.schabi.newpipe.views.NewPipeTextView
             android:id="@+id/detail_upload_date_view"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -25,7 +43,7 @@
             android:textStyle="bold"
             app:layout_constraintEnd_toStartOf="@+id/detail_select_description_button"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/detail_ai_disclosure"
             tools:text="Published on Oct 2, 2009" />
 
         <ImageView
@@ -42,7 +60,7 @@
             app:layout_constraintBottom_toTopOf="@+id/barrier"
             app:layout_constraintDimensionRatio="1"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/detail_ai_disclosure"
             app:srcCompat="@drawable/ic_select_all" />
 
         <androidx.constraintlayout.widget.Barrier

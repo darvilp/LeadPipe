@@ -82,6 +82,8 @@ public class DescriptionFragment extends StateSaverFragment {
                              @Nullable final Bundle savedInstanceState) {
         binding = FragmentDescriptionBinding.inflate(inflater, container, false);
         if (streamInfo != null) {
+            binding.detailAiDisclosure.setVisibility(streamInfo.isAiDisclosed()
+                    ? View.VISIBLE : View.GONE);
             setupUploadDate();
             setupDescription();
             setupStaffs();

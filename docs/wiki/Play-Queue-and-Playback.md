@@ -51,6 +51,14 @@ Both the Video and Music queues can keep the current item buffered when you pres
 
 Choose **Switch to Background** to use an audio-only stream when available. Opening the app or browsing details keeps that choice until you switch players.
 
+## Keep disclosed AI content out of auto-enqueue
+
+Turn on **Settings → Player → Exclude AI content from auto-enqueue** to check YouTube suggestions in both Video and Music queues. This starts off. You can still play any item, enqueue it yourself or use **Add from Up Next**.
+
+Look at the top of **Description** for YouTube’s disclosure. Search results show **Made with AI** when a result includes a label or LeadPipe has recently seen the disclosure. A missing label means the app has no disclosure to show. Automatic dubbing alone does not count.
+
+When a suggestion has no label, LeadPipe can request YouTube’s watch metadata in the background. It checks up to three uncached suggestions, with a five-second limit in total. If none qualifies, the queue ends normally. Search results make no extra requests for these labels.
+
 ## Add a batch of suggestions
 
 Open Play Queue and find **Add from Up Next** beside **Add to playlist**.

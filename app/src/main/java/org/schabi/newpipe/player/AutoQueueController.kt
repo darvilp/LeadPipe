@@ -1,5 +1,6 @@
 package org.schabi.newpipe.player
 
+import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -15,6 +16,7 @@ import org.schabi.newpipe.player.music.MusicRecommendations
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.QueueRecommendations
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
+import org.schabi.newpipe.util.AiDisclosures
 
 /**
  * Owns the auto-queue feature: appending the next related stream when the queue is about to run
@@ -27,6 +29,26 @@ class AutoQueueController(private val player: Player) {
 
     private val handler = Handler(Looper.getMainLooper())
     private var enqueueTimer: Runnable? = null
+    private val disclosureCheck = SerialDisposable()
+    private val filterKey = context.getString(R.string.exclude_ai_auto_queue_key)
+    private val filterListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == filterKey && player.currentMetadata?.serviceId == ServiceList.YouTube.serviceId) {
+            if (prefs.getBoolean(filterKey, false)) {
+                player.playQueue?.removeUnplayedAutomaticTail()
+            }
+            refreshRecommendation()
+        }
+    }
+
+    init {
+        prefs.registerOnSharedPreferenceChangeListener(filterListener)
+    }
+
+    fun destroy() {
+        prefs.unregisterOnSharedPreferenceChangeListener(filterListener)
+        disclosureCheck.dispose()
+    }
+
     private val musicSearch = SerialDisposable()
     private var musicQueue: PlayQueue? = null
     private var musicSeedId: String? = null
@@ -88,12 +110,47 @@ class AutoQueueController(private val player: Player) {
         val candidates = QueueRecommendations.relatedStreams(info).filter {
             !skipLongVideos || it.duration < 360
         }
-        QueueRecommendations.nextAutomatic(candidates, playQueue.streams)?.let {
-            playQueue.appendAutoQueued(SinglePlayQueue(it).streams)
+        appendSuggestion(playQueue, candidates)
+    }
+
+    private fun appendSuggestion(queue: PlayQueue, candidates: Sequence<StreamInfoItem>) {
+        val music = queue.isMusicMode
+        fun append(item: StreamInfoItem) {
+            val next = if (music) MusicMode.queueFor(item) else SinglePlayQueue(item)
+            queue.appendAutoQueued(next.streams)
         }
+
+        if (!prefs.getBoolean(filterKey, false) ||
+            player.currentMetadata?.serviceId != ServiceList.YouTube.serviceId
+        ) {
+            QueueRecommendations.nextAutomatic(candidates, queue.streams)?.let(::append)
+            return
+        }
+
+        val seed = queue.item?.uuid ?: return
+        val eligible = QueueRecommendations.automaticCandidates(candidates, queue.streams).toList()
+        disclosureCheck.set(
+            AiDisclosures.firstAllowed(eligible)
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ item ->
+                    // A manual enqueue, queue switch or track change wins over a late response.
+                    if (player.playQueue !== queue || queue.isDisposed || queue.item?.uuid != seed
+                        || player.currentMetadata?.uuid != seed || queue.isMusicMode != music
+                        || queue.index != queue.size() - 1 || queue.hasPendingMusic()
+                        || player.repeatMode != RepeatMode.OFF || !prefs.getBoolean(filterKey, false)
+                    ) return@subscribe
+                    val enabled = if (music) {
+                        canAutoQueueMusic(queue, seed)
+                    } else {
+                        PlayerHelper.isAutoQueueEnabled(context)
+                    }
+                    if (enabled) append(item)
+                }, { error -> Log.w(Player.TAG, "Unable to check automatic suggestion", error) })
+        )
     }
 
     fun clearMusicSearch() {
+        disclosureCheck.set(null)
         musicSearch.set(null)
         musicQueue = null
         musicSeedId = null
@@ -126,6 +183,7 @@ class AutoQueueController(private val player: Player) {
     private fun maybeAutoQueueMusic(queue: PlayQueue, info: StreamInfo) {
         val item = queue.item ?: return
         if (musicQueue === queue && musicSeedId == item.uuid) return
+        disclosureCheck.set(null)
         musicSearch.set(null)
         musicQueue = queue
         musicSeedId = item.uuid
@@ -158,9 +216,7 @@ class AutoQueueController(private val player: Player) {
             player.repeatMode == RepeatMode.OFF && MusicMode.autoQueueEnabled(context)
 
     private fun appendMusicSuggestion(queue: PlayQueue, tracks: List<StreamInfoItem>) {
-        QueueRecommendations.nextAutomatic(tracks.asSequence(), queue.streams)?.let {
-            queue.appendAutoQueued(MusicMode.queueFor(it).streams)
-        }
+        appendSuggestion(queue, tracks.asSequence())
     }
 
     /**

@@ -27,6 +27,7 @@ import androidx.collection.LruCache;
 
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.extractor.Info;
+import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.InfoItem;
 
 import java.util.Map;
@@ -100,6 +101,9 @@ public final class InfoCache {
             Log.d(TAG, "putInfo() called with: info = [" + info + "]");
         }
 
+        if (info instanceof StreamInfo) {
+            AiDisclosures.remember((StreamInfo) info);
+        }
         final long expirationMillis = ServiceHelper.getCacheExpirationMillis(info.getServiceId());
         synchronized (LRU_CACHE) {
             final CacheData data = new CacheData(info, expirationMillis);
@@ -123,6 +127,7 @@ public final class InfoCache {
             Log.d(TAG, "clearCache() called");
         }
         synchronized (LRU_CACHE) {
+            AiDisclosures.clear();
             LRU_CACHE.evictAll();
         }
     }

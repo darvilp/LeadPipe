@@ -1556,6 +1556,7 @@
 <!--        <item>2</item>-->
     </string-array>
     <string name="playlist_sorting_key">playlist_sorting_key</string>
+    <string name="exclude_ai_auto_queue_key" translatable="false">exclude_ai_auto_queue</string>
     <string name="dont_auto_queue_long_key">dont_auto_queue_long_key</string>
     <string name="random_music_play_mode_key">random_music_play_mode_key</string>
     <string name="speeding_playback_key">speeding_playback_key</string>

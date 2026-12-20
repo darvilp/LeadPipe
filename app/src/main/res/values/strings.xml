@@ -1074,6 +1074,10 @@
 <string name="oldest_first">Oldest first</string>
 <string name="newest_first">Newest first</string>
 <string name="same_as_item_mode">Same as items</string>
+<string name="exclude_ai_auto_queue_title">Exclude AI content from auto-enqueue</string>
+<string name="exclude_ai_auto_queue_summary">Check YouTube suggestions for AI disclosures in Video and Music queues. This may use extra data. You can still play or add any video yourself.</string>
+<string name="ai_disclosure_label">Made with AI</string>
+<string name="ai_disclosure_description">YouTube labels this video as containing AI-generated or altered audio or visuals.</string>
 <string name="dont_auto_queue_long_title">Don\'t auto queue long videos</string>
 <string name="dont_auto_queue_long_description">Only auto queue videos shorter than 6 min</string>
 <string name="enable_notification_text">Please enable notifications for this app to ensure it functions normally. We will only alert you when necessary.</string>

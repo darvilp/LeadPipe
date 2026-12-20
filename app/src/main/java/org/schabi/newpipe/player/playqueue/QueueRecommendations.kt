@@ -51,10 +51,16 @@ internal object QueueRecommendations {
     fun nextAutomatic(
         candidates: Sequence<StreamInfoItem>,
         queued: List<PlayerMediaItem>,
-    ): StreamInfoItem? {
-        val alreadyQueued = queued.mapTo(HashSet()) { key(it.serviceId, it.url) }
-        return candidates.filter(::isPlayable).take(MAX_AUTOMATIC_CANDIDATES)
-            .firstOrNull { key(it.serviceId, it.url) !in alreadyQueued }
+    ): StreamInfoItem? = automaticCandidates(candidates, queued).firstOrNull()
+
+    fun automaticCandidates(
+        candidates: Sequence<StreamInfoItem>,
+        queued: List<PlayerMediaItem>,
+    ): Sequence<StreamInfoItem> = sequence {
+        val seen = queued.mapTo(HashSet()) { key(it.serviceId, it.url) }
+        for (item in candidates.filter(::isPlayable).take(MAX_AUTOMATIC_CANDIDATES)) {
+            if (seen.add(key(item.serviceId, item.url))) yield(item)
+        }
     }
 
     private fun isPlayable(item: StreamInfoItem): Boolean = when (item.streamType) {

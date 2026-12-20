@@ -17,6 +17,7 @@ import org.schabi.newpipe.ktx.ViewUtils;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
 import androidx.preference.PreferenceManager;
 
+import org.schabi.newpipe.util.AiDisclosures;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.dearrow.DeArrowBinder;
 import org.schabi.newpipe.util.dearrow.DeArrowRow;
@@ -149,7 +150,14 @@ public class StreamInfoItemHolder extends InfoItemHolder {
                 break;
         }
 
-        itemAdditionalDetails.setText(getStreamInfoDetailLine(item));
+        final String details = getStreamInfoDetailLine(item);
+        if (AiDisclosures.isDisclosed(item)) {
+            final String label = itemBuilder.getContext().getString(R.string.ai_disclosure_label);
+            itemAdditionalDetails.setText(details.isEmpty() ? label
+                    : Localization.concatenateStrings(label, details));
+        } else {
+            itemAdditionalDetails.setText(details);
+        }
     }
 
     @Override

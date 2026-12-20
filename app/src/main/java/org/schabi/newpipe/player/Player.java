@@ -478,6 +478,7 @@ public final class Player {
         
         destroyPlayer();
         broadcastReceiverController.unregister();
+        autoQueueController.destroy();
         sponsorBlockController.destroy();
 
         historyController.clear();
