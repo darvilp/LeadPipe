@@ -80,9 +80,21 @@
             android:id="@+id/skipping_is_enabled_switch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
+            android:minHeight="48dp"
             android:text="@string/sponsor_block_skip_marked_segments"
             android:textColor="?android:attr/textColorPrimary" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/disable_channel_skipping_switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:minHeight="48dp"
+            android:saveEnabled="false"
+            android:text="@string/sponsor_block_disable_for_channel"
+            android:textColor="?android:attr/textColorPrimary"
+            android:visibility="gone"
+            tools:visibility="visible" />
 
         <View
             android:layout_width="match_parent"

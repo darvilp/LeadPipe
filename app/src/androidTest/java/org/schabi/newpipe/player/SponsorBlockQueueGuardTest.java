@@ -6,14 +6,17 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Service;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.Intent;
 import android.os.IBinder;
+import android.view.View;
 import android.view.LayoutInflater;
 import android.view.ContextThemeWrapper;
 
 import org.schabi.newpipe.databinding.PlayerBinding;
 import org.schabi.newpipe.util.ThemeHelper;
 
+import androidx.preference.PreferenceManager;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -26,14 +29,22 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.schabi.newpipe.R;
+import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockAction;
+import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockCategory;
+import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockSegment;
+import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamType;
+import org.schabi.newpipe.local.sponsorblock.SponsorBlockChannel;
+import org.schabi.newpipe.player.mediaitem.ItemKeys;
 import org.schabi.newpipe.player.mediasession.PlayerServiceInterface;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -190,6 +201,77 @@ public class SponsorBlockQueueGuardTest {
             player.setSponsorBlockEditing(this, VIDEO_URL, false);
             assertFalse(exoPlayer.getPauseAtEndOfMediaItems());
         });
+    }
+
+    @Test
+    public void channelExceptionOverridesMusicSkipsAndFollowsPlayingMetadata() {
+        onMain(() -> {
+            final Context context = player.getContext();
+            final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            final String key = context.getString(R.string.sponsor_block_channel_exceptions_key);
+            final Set<String> original = prefs.getStringSet(key, null);
+            final int[] switches = {R.string.sponsor_block_enable_key,
+                    R.string.sponsor_block_skipping_enabled_key,
+                    R.string.sponsor_block_show_manual_skip_key};
+            final SharedPreferences.Editor restore = prefs.edit().putStringSet(key, original);
+            final SharedPreferences.Editor setup = prefs.edit().remove(key);
+            for (final int id : switches) {
+                final String toggle = context.getString(id);
+                if (prefs.contains(toggle)) {
+                    restore.putBoolean(toggle, prefs.getBoolean(toggle, false));
+                } else {
+                    restore.remove(toggle);
+                }
+                setup.putBoolean(toggle, true);
+            }
+            try {
+                setup.apply();
+                queue.withMusicMode();
+                final SponsorBlockController controller = player.getSponsorBlockController();
+                final StreamInfo first = musicInfo(0, "UC0000000000000000000000");
+                final StreamInfo second = musicInfo(1, "UC1111111111111111111111");
+                final SponsorBlockChannel channel = SponsorBlockChannel.fromStream(first);
+                final View skip = player.getBinding().skipButton;
+                setField("currentMetadata", queue.getItem(0).withExtra(ItemKeys.STREAM_INFO, first));
+                controller.onMetadataChanged();
+                player.setSponsorBlockEditing(this, VIDEO_URL, true);
+                skip.setVisibility(View.VISIBLE);
+                channel.setExcluded(context, true);
+                assertEquals(View.GONE, skip.getVisibility());
+                assertTrue(controller.isEditingCurrentVideo());
+                assertEquals(1, first.getSponsorBlockSegments().length);
+                exoPlayer.seekTo(1500);
+                controller.onProgress(1500, false, false, false, false);
+                controller.onProgress(1500, false, false, true, false);
+                assertEquals(1500, exoPlayer.getCurrentPosition());
+                assertEquals(View.GONE, skip.getVisibility());
+
+                setField("currentMetadata", queue.getItem(1).withExtra(ItemKeys.STREAM_INFO, second));
+                controller.onMetadataChanged();
+                controller.onProgress(1500, false, false, false, false);
+                assertEquals(View.VISIBLE, skip.getVisibility());
+
+                setField("currentMetadata", queue.getItem(0).withExtra(ItemKeys.STREAM_INFO, first));
+                controller.onMetadataChanged();
+                assertEquals(View.GONE, skip.getVisibility());
+                channel.setExcluded(context, false);
+                controller.onProgress(1500, false, false, false, false);
+                assertEquals(View.VISIBLE, skip.getVisibility());
+            } finally {
+                restore.apply();
+            }
+        });
+    }
+
+    private StreamInfo musicInfo(final int index, final String channelId) {
+        final StreamInfo info = new StreamInfo(0, "track" + index, queue.getItem(index).getUrl(),
+                "Track");
+        info.setUploaderName("Artist");
+        info.setUploaderUrl("https://www.youtube.com/channel/" + channelId);
+        info.setSponsorBlockSegments(new SponsorBlockSegment[]{
+                new SponsorBlockSegment("id", 1000, 3000, SponsorBlockCategory.NON_MUSIC,
+                        SponsorBlockAction.SKIP, 0)});
+        return info;
     }
 
     private void setField(final String name, final Object value) {

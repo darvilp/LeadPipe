@@ -37,7 +37,7 @@ New [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto) queues
 
 Suggestions use the artist’s name to search **Songs** and can include other artists. Automatic additions and **Add from Up Next** skip tracks already in the queue. You can enqueue a repeat yourself.
 
-With [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock) enabled, Music queues automatically skip reported **Music: Non-Music Section** segments when markers are available.
+With [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock) enabled, Music queues automatically skip reported **Music: Non-Music Section** segments when markers are available, unless you disabled skipping for that channel.
 
 ## Pin playlists for Music and Android Auto
 

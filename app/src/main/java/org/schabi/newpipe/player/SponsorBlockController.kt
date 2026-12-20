@@ -12,6 +12,7 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockSegment
 import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockCategory
 import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.local.sponsorblock.SponsorBlockChannel
 import org.schabi.newpipe.util.SponsorBlockHelper
 import org.schabi.newpipe.util.SponsorBlockMode
 import org.schabi.newpipe.util.SponsorBlockSecondaryMode
@@ -47,6 +48,22 @@ class SponsorBlockController(private val player: Player) {
 
     fun onMetadataChanged() {
         if (editingOwner != null && !isEditingCurrentVideo()) clearEditing()
+        refreshChannelException()
+    }
+
+    // Resolve on metadata or preference changes, never on the playback progress loop.
+    private var videoUrl: String? = null
+    private var channelExcluded = false
+
+    private fun refreshChannelException() {
+        val info = player.currentStreamInfo.orElse(null)
+        val excluded = SponsorBlockChannel.fromStream(info)?.isExcluded(context) == true
+        if (videoUrl != info?.url || channelExcluded != excluded) {
+            videoUrl = info?.url
+            channelExcluded = excluded
+            onNonGracedRewind()
+            hideUnskipButtons()
+        }
     }
 
     fun clearEditing() {
@@ -73,8 +90,11 @@ class SponsorBlockController(private val player: Player) {
 
     private val preferenceChangeListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (context.getString(R.string.sponsor_block_skipping_enabled_key) == key) {
+            if (key == null || context.getString(R.string.sponsor_block_skipping_enabled_key) == key) {
                 mode = SponsorBlockHelper.getSkippingMode(context)
+            }
+            if (key == null || context.getString(R.string.sponsor_block_channel_exceptions_key) == key) {
+                refreshChannelException()
             }
         }
 
@@ -100,7 +120,7 @@ class SponsorBlockController(private val player: Player) {
         bypassSecondaryMode: Boolean,
         isUnSkip: Boolean,
     ) {
-        if (mode != SponsorBlockMode.ENABLED ||
+        if (channelExcluded || mode != SponsorBlockMode.ENABLED ||
             !prefs.getBoolean(context.getString(R.string.sponsor_block_enable_key), true)
         ) {
             return
@@ -275,7 +295,8 @@ class SponsorBlockController(private val player: Player) {
         if (MainActivity.DEBUG) {
             Log.d(TAG, "Hiding manual skip buttons (UNSKIP)")
         }
-        player.binding.skipButton.visibility = View.GONE
-        player.binding.unskipButton.visibility = View.GONE
+        val binding = player.binding ?: return
+        binding.skipButton.visibility = View.GONE
+        binding.unskipButton.visibility = View.GONE
     }
 }

@@ -798,6 +798,11 @@
 <string name="sponsor_block_mark_the_end_of_a_segment">Mark the end of a segment</string>
 <string name="sponsor_block_clear_segment">Clear segment</string>
 <string name="sponsor_block_submit_segment">Submit segment</string>
+<string name="sponsor_block_disable_for_channel">Disable skipping for this channel</string>
+<string name="sponsor_block_channel_menu">Disable SponsorBlock skipping</string>
+<string name="sponsor_block_channel_exceptions">Channel exceptions</string>
+<string name="sponsor_block_channel_exceptions_empty">No exceptions. Add one from the SponsorBlock tab on a video or from a channel’s menu.</string>
+<string name="sponsor_block_channel_exceptions_summary">Skipping is disabled for selected channels. Uncheck a channel to restore normal skipping.</string>
 <string name="sponsor_block_skip_marked_segments">Skip marked segments</string>
 <string name="settings_category_sponsor_block_categories_quick_actions">Quick Actions</string>
 <string name="settings_category_sponsor_block_categories_title">SponsorBlock Categories</string>

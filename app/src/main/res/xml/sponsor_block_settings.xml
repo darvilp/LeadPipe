@@ -26,6 +26,11 @@
             android:summary="@string/sponsor_block_enable_summary"
             android:title="@string/sponsor_block_enable_title"/>
 
+        <MultiSelectListPreference
+            app:iconSpaceReserved="false"
+            android:key="@string/sponsor_block_channel_exceptions_key"
+            android:title="@string/sponsor_block_channel_exceptions" />
+
         <EditTextPreference
             app:iconSpaceReserved="false"
             android:dependency="@string/sponsor_block_enable_key"

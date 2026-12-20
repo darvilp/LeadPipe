@@ -23,6 +23,7 @@ import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockCategory;
 import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockSegment;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.fragments.StateSaverFragment;
+import org.schabi.newpipe.local.sponsorblock.SponsorBlockChannel;
 import org.schabi.newpipe.util.SponsorBlockHelper;
 import org.schabi.newpipe.util.SponsorBlockMode;
 import org.schabi.newpipe.util.SponsorBlockTime;
@@ -206,6 +207,28 @@ public class SponsorBlockFragment extends StateSaverFragment
 
     public void setListener(final SponsorBlockFragmentListener value) {
         listener = value;
+    }
+
+    @Override
+    public void onViewCreated(@NonNull final View view, @Nullable final Bundle savedState) {
+        super.onViewCreated(view, savedState);
+        SponsorBlockHelper.observeChannelExceptions(this, this::bindChannelSwitch);
+    }
+
+    private void bindChannelSwitch() {
+        if (binding == null) {
+            return;
+        }
+        // The open details page can be different from the stream playing in the background.
+        final SponsorBlockChannel channel = SponsorBlockChannel.fromStream(streamInfo);
+        final CompoundButton toggle = binding.disableChannelSkippingSwitch;
+        toggle.setOnCheckedChangeListener(null);
+        toggle.setVisibility(channel == null ? View.GONE : View.VISIBLE);
+        if (channel != null) {
+            toggle.setChecked(channel.isExcluded(requireContext()));
+            toggle.setOnCheckedChangeListener((button, checked) ->
+                    channel.setExcluded(requireContext(), checked));
+        }
     }
 
     public void setSponsorBlockMode(@Nullable final SponsorBlockMode mode) {

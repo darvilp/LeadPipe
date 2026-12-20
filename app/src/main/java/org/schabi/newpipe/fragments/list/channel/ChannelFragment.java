@@ -38,6 +38,7 @@ import org.schabi.newpipe.extractor.search.filter.FilterItem;
 import org.schabi.newpipe.fragments.BaseStateFragment;
 import org.schabi.newpipe.fragments.detail.TabAdapter;
 import org.schabi.newpipe.local.feed.notifications.NotificationHelper;
+import org.schabi.newpipe.local.sponsorblock.SponsorBlockChannel;
 import org.schabi.newpipe.local.subscription.SubscriptionManager;
 import org.schabi.newpipe.player.music.ArtistAlbums;
 import org.schabi.newpipe.player.music.MusicMode;
@@ -45,6 +46,7 @@ import org.schabi.newpipe.util.ChannelTabHelper;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.NavigationHelper;
+import org.schabi.newpipe.util.SponsorBlockHelper;
 import org.schabi.newpipe.util.StateSaver;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
 
@@ -77,6 +79,7 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     private int lastTab;
 
     private MenuItem menuNotifyButton;
+    private MenuItem menuChannelException;
     private MenuItem menuSearchButton;
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -146,6 +149,7 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     protected void initViews(final View rootView, final Bundle savedInstanceState) {
         super.initViews(rootView, savedInstanceState);
 
+        SponsorBlockHelper.observeChannelExceptions(this, this::updateChannelException);
         tabAdapter = new TabAdapter(getChildFragmentManager());
         binding.viewPager.setAdapter(tabAdapter);
         binding.tabLayout.setupWithViewPager(binding.viewPager);
@@ -201,8 +205,9 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                     + "menu = [" + menu + "], inflater = [" + inflater + "]");
         }
         menuNotifyButton = menu.findItem(R.id.menu_item_notify);
+        menuChannelException = menu.findItem(R.id.menu_item_sponsor_block_channel);
         menuSearchButton = menu.findItem(R.id.menu_item_search);
-        updateSearchButton();
+        updateChannelActions();
         monitorSubscription();
     }
 
@@ -210,6 +215,12 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     public boolean onOptionsItemSelected(final MenuItem item) {
         if (item.getItemId() == R.id.action_music_queue) {
             MusicMode.openQueue(requireContext());
+        } else if (item.getItemId() == R.id.menu_item_sponsor_block_channel) {
+            final SponsorBlockChannel channel = SponsorBlockChannel.fromChannel(currentInfo);
+            if (channel != null) {
+                final boolean excluded = !channel.isExcluded(requireContext());
+                channel.setExcluded(requireContext(), excluded);
+            }
         } else if (item.getItemId() == R.id.menu_item_notify) {
             final boolean value = !item.isChecked();
             item.setEnabled(false);
@@ -236,7 +247,16 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         return true;
     }
 
-    private void updateSearchButton() {
+    private void updateChannelException() {
+        if (menuChannelException != null) {
+            final SponsorBlockChannel channel = SponsorBlockChannel.fromChannel(currentInfo);
+            menuChannelException.setVisible(channel != null);
+            menuChannelException.setChecked(channel != null && channel.isExcluded(requireContext()));
+        }
+    }
+
+    private void updateChannelActions() {
+        updateChannelException();
         if (menuSearchButton != null) {
             menuSearchButton.setVisible(currentInfo != null && supportsChannelSearch(currentInfo));
         }
@@ -419,6 +439,7 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         super.startLoading(forceLoad);
 
         currentInfo = null;
+        updateChannelActions();
         updateTabs();
         if (currentWorker != null) {
             currentWorker.dispose();
@@ -468,7 +489,7 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         setInitialData(result.getServiceId(), result.getOriginalUrl(), result.getName());
 
         updateTabs();
-        updateSearchButton();
+        updateChannelActions();
         monitorSubscription();
     }
 }

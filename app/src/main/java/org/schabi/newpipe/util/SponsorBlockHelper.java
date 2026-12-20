@@ -7,6 +7,9 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.LifecycleOwner;
 import androidx.preference.PreferenceManager;
 
 import org.schabi.newpipe.MainActivity;
@@ -31,6 +34,30 @@ public final class SponsorBlockHelper {
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
     private SponsorBlockHelper() {
+    }
+
+    /** A video tab can change the exception while the channel underneath stays open. */
+    public static void observeChannelExceptions(final Fragment fragment, final Runnable refresh) {
+        final SharedPreferences prefs =
+                PreferenceManager.getDefaultSharedPreferences(fragment.requireContext());
+        final String key = fragment.getString(R.string.sponsor_block_channel_exceptions_key);
+        final SharedPreferences.OnSharedPreferenceChangeListener listener = (store, changed) -> {
+            if (changed == null || key.equals(changed)) {
+                refresh.run();
+            }
+        };
+        fragment.getViewLifecycleOwner().getLifecycle().addObserver(new DefaultLifecycleObserver() {
+            @Override
+            public void onStart(@NonNull final LifecycleOwner owner) {
+                prefs.registerOnSharedPreferenceChangeListener(listener);
+                refresh.run();
+            }
+
+            @Override
+            public void onStop(@NonNull final LifecycleOwner owner) {
+                prefs.unregisterOnSharedPreferenceChangeListener(listener);
+            }
+        });
     }
 
     public static String getUserId(final Context context) {

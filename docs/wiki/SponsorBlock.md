@@ -8,6 +8,14 @@ LeadPipe supports **Hook/Greetings** on YouTube. This category covers a video’
 
 The video needs a submitted segment for that category. To add one, choose **Hook/Greetings** in the editor and check the boundaries before submitting.
 
+## Keep a channel’s segments
+
+On a video’s **SponsorBlock** tab, turn on **Disable skipping for this channel**. You can also choose **Disable SponsorBlock skipping** from the channel’s menu. These controls appear when LeadPipe can identify the YouTube or BiliBili channel.
+
+The change takes effect during playback. It also applies to Music queues, background playback, the popup player and Android Auto. Segment markers stay visible and you can still vote, edit and submit segments. **Skip marked segments** remains the global switch.
+
+To restore your usual settings, turn off the channel switch or go to **Settings → SponsorBlock → Channel exceptions**, uncheck the channel and tap **OK**. The list is saved on this device.
+
 ## Edit a segment
 
 1. Open a supported video and select its **SponsorBlock** tab. Choose the segment category in the editor.
