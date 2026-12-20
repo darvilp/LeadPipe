@@ -16,13 +16,20 @@ LeadPipe is an independently maintained Android streaming app based on PipePipe.
 
 Keep your place in a video while you listen to music in the car. Open [Play queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues) to switch between **Video** and **Music**. In Android Auto, choose **Music → Resume Music**. [Car audio focus](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons) now defaults to on when there’s no saved setting. Phone settings stay unchanged.
 
+### In the 5.7.0.75 test build
+
+Check **About** for your version. The [public release](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.74) is 5.7.0.74. The .75 test build adds two controls and keeps the same database version.
+
+- [YouTube AI disclosures](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue) appear in **Description** and on search results when available. Turn on **Settings → Player → Exclude AI content from auto-enqueue** to filter automatic suggestions in both queues. You can still play or add any result yourself.
+- [SponsorBlock channel exceptions](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel) let you hear every segment on selected channels. Open a video’s **SponsorBlock** tab and turn on **Disable skipping for this channel**.
+
 ### What’s new in 5.7.0.74
 
 [LeadPipe 5.7.0.74](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.74) includes [My Artists and Artist radio](https://github.com/darvilp/LeadPipe/wiki/My-Artists), [feed filters and retry](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups), [experimental subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync), Music search improvements and **Enqueue next**. It adds [independent Stable volume controls](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#stable-volume), download metadata and optional [SponsorBlock chapters](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#add-chapters-to-downloaded-videos).
 
 If a network outage interrupts playback, reconnect and press **Play** to retry the current item. This works in LeadPipe, in Android Auto and from phone media controls.
 
-**Before upgrading from 5.6.2.70 or earlier**, use **Settings → Backup → Export database**. LeadPipe uses Room 906, the same version as .71 through .73. It upgrades earlier databases even with sync off. Builds using Room 905 or earlier cannot open the upgraded database.
+**Before upgrading from 5.6.2.70 or earlier**, use **Settings → Backup → Export database**. LeadPipe has used Room 906 since 5.6.2.71. It upgrades earlier databases even with sync off. Builds using Room 905 or earlier cannot open the upgraded database.
 
 ## LeadPipe and PipePipe
 
