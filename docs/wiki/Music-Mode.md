@@ -37,7 +37,9 @@ New [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto) queues
 
 Suggestions use the artist’s name to search **Songs** and can include other artists. Automatic additions and **Add from Up Next** skip tracks already in the queue. You can enqueue a repeat yourself.
 
-With [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock) enabled, Music queues automatically skip reported **Music: Non-Music Section** segments when markers are available, unless you disabled skipping for that channel.
+With [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock) and **Skip marked segments** on, Music queues automatically skip reported **Music: Non-Music Section** segments when markers are available.
+
+**5.7.0.75 test build.** You can [keep every segment on selected channels](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel) or [filter automatic song suggestions using YouTube’s AI disclosures](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue). You can still add any song yourself or use **Add from Up Next**.
 
 ## Pin playlists for Music and Android Auto
 
@@ -57,13 +59,13 @@ Use **Play All**, **Shuffle** or quick enqueue on a pinned list to send its trac
 
 ## Play an artist’s albums
 
-See [My Artists](https://github.com/darvilp/LeadPipe/wiki/My-Artists) for the new **Play** menu, artist groups and radio.
+Search **Music → Artists** for **Cartoons** and tap the Danish group’s result. LeadPipe opens **Cartoons - Topic**. Back returns to the artist results.
 
-Search **Music → Artists** for **Cartoons** and tap the Danish group’s result. LeadPipe opens the selected channel directly, in this case **Cartoons - Topic**. Back returns to the artist results.
+1. Tap **Play All** on the artist page to open the **Play** menu. To keep the current track playing, tap **Enqueue** to append or hold it to put the selection next.
+2. Choose **Album order** to follow the listed albums or **Shuffle albums** to mix whole albums. Both preserve the track order within each album. **Shuffle songs** mixes individual tracks. **Page order** follows the artist page and expands releases where they appear.
+3. When enqueuing albums, select **1 album**, **3 albums** or **Everything**. To open just one specific album, tap its cover.
 
-- Choose **Play All** to start a new Music queue or **Enqueue** to append.
-- Choose **In order** for the channel’s release order as listed. **Shuffle albums** changes the order of whole albums and preserves the track order within each one. For individual tracks, use **Shuffle** in the play queue.
-- Tap an album cover to open just that album. You can cancel a bulk load before it changes playback.
+See [My Artists](https://github.com/darvilp/LeadPipe/wiki/My-Artists) to follow artists, create groups or start radio.
 
 LeadPipe looks for the artist’s releases and can fall back to albums on **Featured**. Available controls depend on the channel’s content. In regular YouTube search you can also open Topic channels. When a channel has a Home page and no Videos tab, **Featured** shows its first page of videos, playlists and stations.
 

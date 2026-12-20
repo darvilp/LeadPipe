@@ -8,13 +8,18 @@ LeadPipe supports **Hook/Greetings** on YouTube. This category covers a video’
 
 The video needs a submitted segment for that category. To add one, choose **Hook/Greetings** in the editor and check the boundaries before submitting.
 
-## Keep a channel’s segments
+## Turn off skipping for one channel
 
-On a video’s **SponsorBlock** tab, turn on **Disable skipping for this channel**. You can also choose **Disable SponsorBlock skipping** from the channel’s menu. These controls appear when LeadPipe can identify the YouTube or BiliBili channel.
+**5.7.0.75 test build.** To hear every segment on a favorite channel while keeping your usual skip rules elsewhere, use either control.
 
-The change takes effect during playback. It also applies to Music queues, background playback, the popup player and Android Auto. Segment markers stay visible and you can still vote, edit and submit segments. **Skip marked segments** remains the global switch.
+- **On a video**, open the **SponsorBlock** tab and turn on **Disable skipping for this channel**. This selects the channel of the video you’re viewing, even if another track is playing.
+- **On a channel page**, open **⋮** and check **Disable SponsorBlock skipping**.
 
-To restore your usual settings, turn off the channel switch or go to **Settings → SponsorBlock → Channel exceptions**, uncheck the channel and tap **OK**. The list is saved on this device.
+LeadPipe saves the exception on this device. It takes effect immediately in both queues, including background, popup and Android Auto playback. It also stops automatic skips of **Music: Non-Music Section**. Markers, voting and editing remain available. Leave **Skip marked segments** on for other channels.
+
+To resume skipping, turn off the same control. To review all exceptions, open **Settings → SponsorBlock → Channel exceptions**, uncheck any channels you want to remove and tap **OK**.
+
+**Missing the switch?** LeadPipe needs a YouTube or BiliBili channel ID. If the video lacks one, try its channel page. Channels with the same name can have different IDs.
 
 ## Edit a segment
 
@@ -31,7 +36,7 @@ A draft follows its video while you browse. Once you set a start time, an open e
 2. Open **YouTube SponsorBlock server** or **BiliBili SponsorBlock server**. Enter the HTTPS base URL of your compatible server and save it. Each service has its own setting.
 3. Clearing YouTube’s field restores `sponsor.ajay.app`. Clearing BiliBili’s field turns off SponsorBlock for that service because its previous server has retired. Custom servers need a certificate Android trusts.
 
-The chosen server handles segment lookups, submissions, and votes for that service. **Music: Non-Music Section** segments also drive automatic skipping in [Music mode](https://github.com/darvilp/LeadPipe/wiki/Music-Mode) when SponsorBlock is enabled.
+The chosen server handles segment lookups, submissions, and votes for that service. See [Music queue settings](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#get-more-songs) for how LeadPipe handles **Music: Non-Music Section** segments.
 
 ## Add chapters to downloaded videos
 

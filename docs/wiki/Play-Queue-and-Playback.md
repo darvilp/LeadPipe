@@ -41,7 +41,7 @@ Regular browsing adds to **Video**. Music search, artist albums, music-tagged pl
 
 ## Browse, switch players, or open details
 
-Open another video's details while the current queue plays. When LeadPipe asks what to do with an active queue, choose **Play now and keep queue**, **Add to end of queue**, or **Replace queue and play** as available. Use the **Switch to Main**, **Switch to Background**, or **Switch to Popup** actions to move a session and keep the queue, position, and play/pause state.
+When you open another video’s details, you can [play it now, choose **Enqueue next**, add it to the end or replace the queue](#playlist-and-video-controls). To move the same session to another player, choose **Switch to Main**, **Switch to Background** or **Switch to Popup**. These actions keep your queue, position and play/pause state.
 
 ### Keep listening when you press Home
 
@@ -51,13 +51,26 @@ Both the Video and Music queues can keep the current item buffered when you pres
 
 Choose **Switch to Background** to use an audio-only stream when available. Opening the app or browsing details keeps that choice until you switch players.
 
+## Choose when to add suggestions
+
+With repeat off, LeadPipe can add a suggestion when you reach the end of a queue. Each queue has its own switch.
+
+| Queue | Where to change it | Default |
+| --- | --- | --- |
+| Video | **Settings → Player → Auto-enqueue next stream** | Off |
+| Music | **Auto-enqueue music** on the Music tab or beside the **Next** list | On |
+
+Turning these off still lets you [add a batch yourself](#add-a-batch-of-suggestions). [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#how-the-queue-fills) and [Artist radio](https://github.com/darvilp/LeadPipe/wiki/My-Artists#artist-radio) keep loading tracks from your selection.
+
 ## Keep disclosed AI content out of auto-enqueue
 
-Turn on **Settings → Player → Exclude AI content from auto-enqueue** to check YouTube suggestions in both Video and Music queues. This starts off. You can still play any item, enqueue it yourself or use **Add from Up Next**.
+**5.7.0.75 test build.** Turn on **Settings → Player → Exclude AI content from auto-enqueue** to skip YouTube suggestions labeled as AI-generated or altered. This filter starts off. It applies to both queues and leaves their auto-enqueue switches as you set them.
 
-Look at the top of **Description** for YouTube’s disclosure. Search results show **Made with AI** when a result includes a label or LeadPipe has recently seen the disclosure. A missing label means the app has no disclosure to show. Automatic dubbing alone does not count.
+- **What changes** — LeadPipe rechecks the next automatic suggestion when you enable the filter. The current track keeps playing. You can still play search results, enqueue tracks, use playlists and choose **Add from Up Next**.
+- **Where to look** — Open a video’s **Description** to see YouTube’s disclosure at the top. Search results can show **Made with AI** when YouTube supplies the label or LeadPipe has recently seen it for that video. Search makes no extra requests for labels. You can see them with the filter off.
+- **What the label means** — YouTube can flag altered audio or visuals even when only part of a video uses AI. LeadPipe relies on YouTube’s disclosure. It ignores automatic dubbing alone and can miss undisclosed content.
 
-When a suggestion has no label, LeadPipe can request YouTube’s watch metadata in the background. It checks up to three uncached suggestions, with a five-second limit in total. If none qualifies, the queue ends normally. Search results make no extra requests for these labels.
+If a suggestion has no label, LeadPipe can check its video details in the background. Each round can use extra data for up to three new checks, with a five-second limit overall. LeadPipe skips suggestions it can’t check. If none qualifies, the queue ends after the current track.
 
 ## Add a batch of suggestions
 
@@ -65,7 +78,7 @@ Open Play Queue and find **Add from Up Next** beside **Add to playlist**.
 
 - Tap to append suggestions from the current video.
 - Press and hold to also use a limited selection of other queued items as seeds.
-- Review the new entries in the queue. Swipe any unwanted item away. This action skips videos already in the queue and duplicates within the batch. Regular enqueue still allows intentional repeats.
+- LeadPipe skips videos already in the queue and duplicates within the batch. Swipe to remove anything you don’t want. You can still enqueue repeats yourself.
 
 In a [Music queue](https://github.com/darvilp/LeadPipe/wiki/Music-Mode), the same button gets songs from YouTube Music instead of from the regular related videos list.
 

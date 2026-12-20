@@ -10,7 +10,7 @@ The welcome and upgrade messages are bundled with the app in [Android string res
 
 Use **Features** for new user capabilities or controls and **Fixes** for repaired or restored behavior. Keep both comparison tables in the README and the wiki. Mark the difference between a fix shipped in PipePipe and one still on its development branch. Give a feature a wiki walkthrough when users need setup steps, several controls, or an explanation of how the behavior changes across screens. Use a comparison row or a section in an existing guide for a small control or automatic improvement.
 
-The source copies of the public [wiki](https://github.com/darvilp/LeadPipe/wiki) pages live in [docs/wiki](../docs/wiki). Publish updates to the wiki's own Git repository and verify its page links. The landing README on `dev` and the maintained release branch README should match on user-visible features and fixes. The published tag remains the exact source for that APK.
+The source copies of the public [wiki](https://github.com/darvilp/LeadPipe/wiki) pages live in [docs/wiki](../docs/wiki). Publish updates to the wiki's own Git repository and verify its page links. The landing README on `dev` and the maintained release branch README should match on user-visible features and fixes. The published tag remains the exact source for that APK. Link version-specific summaries to their published release pages. The branch’s `RELEASE_NOTES.md` can already describe a newer candidate.
 
 For a documentation update, compare the release page with the candidate’s notes and the English labels in the app. Keep the comparison tables scoped to the published build. Mark test-build steps with their version and identify features still in development. Check the links in [Home](../docs/wiki/Home.md) and the [wiki sidebar](../docs/wiki/_Sidebar.md), including any screenshots. Use sample data for illustrations.
 
@@ -140,7 +140,7 @@ Require both cases to pass: the dragged first row is playing, and another row is
 
 ## Buffer ahead prototype
 
-The Gradle property defaults to off. The published 5.6.2.52, 5.6.2.54, 5.6.2.61, 5.6.2.62, 5.6.2.63 and 5.6.2.67 APKs enabled Buffer ahead. The [release workflow](../.github/workflows/publish-all-features.yaml) selects specific branch and tag names through `ORG_GRADLE_PROJECT_bufferAheadPrototype`. When preparing a candidate with this feature, check both names in that revision’s workflow. For the same behavior in a local signed build, set `ORG_GRADLE_PROJECT_bufferAheadPrototype=true` in the environment of `python3 tools/release.py`.
+The Gradle property defaults to off. The published 5.7.0.74 APKs have Buffer ahead enabled, as did 5.6.2.52, 5.6.2.54, 5.6.2.61, 5.6.2.62, 5.6.2.63 and 5.6.2.67. The [release workflow](../.github/workflows/publish-all-features.yaml) selects specific branch and tag names through `ORG_GRADLE_PROJECT_bufferAheadPrototype`. When preparing a candidate with this feature, check both names in that revision’s workflow. For the same behavior in a local signed build, set `ORG_GRADLE_PROJECT_bufferAheadPrototype=true` in the environment of `python3 tools/release.py`.
 
 For a local debug playback probe with the feature enabled, use a disposable emulator or test device.
 

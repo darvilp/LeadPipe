@@ -2,12 +2,12 @@
 
 ## YouTube AI disclosures
 
-- Look for YouTube’s AI disclosure at the top of **Description**. Search results show **Made with AI** when the result includes the label or LeadPipe has recently seen the disclosure. A missing label does not establish how a video was made.
-- Turn on **Settings → Player → Exclude AI content from auto-enqueue** to check suggestions in Video and Music queues. This optional check can use extra data. You can still play and enqueue videos yourself.
+- Look at the top of **Description** for YouTube’s disclosure about generated or altered audio or visuals. Search results show **Made with AI** when YouTube includes a label or LeadPipe has recently seen the disclosure for that video. Undisclosed content can still appear.
+- Turn on **Settings → Player → Exclude AI content from auto-enqueue** to [filter automatic suggestions](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue) in both Video and Music queues. The filter starts off and may use extra data. You can still play any result, enqueue it or use **Add from Up Next**.
 
 ## SponsorBlock channel exceptions
 
-- To keep segments on a particular channel, turn on **Disable skipping for this channel** in a video’s SponsorBlock tab or use the channel menu. This works in both queues and keeps markers and editing available.
-- To restore normal skipping, turn off the switch or remove the channel under **Settings → SponsorBlock → Channel exceptions**.
+- To [keep every segment on a channel](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel), turn on **Disable skipping for this channel** in a video’s **SponsorBlock** tab or select **Disable SponsorBlock skipping** from the channel menu. This works in both queues, including Android Auto. Markers and editing stay available.
+- To restore normal skipping, turn off the switch or uncheck the channel under **Settings → SponsorBlock → Channel exceptions** and tap **OK**.
 
-This update keeps Room 906. Back up your database before upgrading from 5.6.2.70 or earlier.
+Based on PipePipe v5.7.0. This build keeps Buffer ahead and Room 906. If you use 5.6.2.70 or earlier, choose **Settings → Backup → Export database** before upgrading.

@@ -10,7 +10,7 @@ Following an artist adds them to your music library. To see uploads in the regul
 
 ## Choose what plays
 
-Tap **Play** and choose an order. If the Music queue already has tracks, you may be asked whether to **Add to end of queue** or **Replace queue and play**. The choices depend on the selection and the releases available.
+Tap **Play All** on the artist page or **Play** in My Artists, then choose an order. If the Music queue already has tracks, you may be asked whether to **Add to end of queue** or **Replace queue and play**. The choices depend on the selection and the releases available.
 
 | Choose | What you’ll hear |
 | --- | --- |

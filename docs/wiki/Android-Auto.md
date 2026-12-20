@@ -43,11 +43,13 @@ When you [report a problem](https://github.com/darvilp/LeadPipe/issues), include
 
 | In the car | What to expect |
 | --- | --- |
-| **Music** | Appears first when you have a saved Music queue or a playable pin. Tap a playlist to start at its first track. |
+| **Music** | Appears first when you have a saved Music queue, a playable pin or a followed artist. Tap a playlist to start at its first track. |
 | **Playlists** | Browse individual tracks. Pinned lists come first and other saved lists remain available. |
 | **Search** | Browse YouTube Music song results while playback continues. A direct request to play a search starts the first matching song. |
 
 If a playlist changed, reopen it. LeadPipe follows the selected track after a reorder and reports an error if it was removed.
+
+**5.7.0.75 test build.** While parked, use the phone to [filter automatic suggestions](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue) or [turn off SponsorBlock skipping for one channel](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel). These settings also apply in the car. You can still play a song directly from search.
 
 ### Resume Music
 

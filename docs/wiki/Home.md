@@ -6,6 +6,13 @@ LeadPipe is an Android streaming app based on PipePipe and NewPipe. It adds sepa
 
 Check **About** for your four-part version. The public release is [LeadPipe 5.7.0.74](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.74). The in-app updater follows public releases.
 
+### In the 5.7.0.75 test build
+
+- [See YouTube’s AI labels and filter automatic suggestions](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue) in both queues. You can still choose any result yourself.
+- [Turn off SponsorBlock skipping for one channel](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel) and keep your settings for other channels.
+
+Both builds use Room 906, so moving from .74 to .75 leaves the database format unchanged.
+
 ## What would you like to do?
 
 | Task | Guide |
