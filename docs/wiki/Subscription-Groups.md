@@ -64,7 +64,7 @@ Tap the refresh icon and keep scrolling or opening videos. When you open a feed 
 ## If an item is missing
 
 - Check that the channel belongs to the group and that the group default or the channel’s exception includes the item’s type.
-- Check **Settings → Feed → Fetch channel tabs**. The group can show items the feed has fetched, so make sure the relevant tabs are enabled.
+- For full channel updates, check **Settings → Feed → Fetch channel tabs** and enable the tabs you need. This setting has no effect when a channel uses a fast feed.
 - If Shorts or livestreams are missing or show up as regular videos, turn off **Settings → Advanced → Fetch from dedicated feed when available** and refresh the group. Fast feeds can omit items or leave out the details LeadPipe uses to classify them.
 - Clear any feed search and turn on **Show watched items** if you are looking for something you already played.
 

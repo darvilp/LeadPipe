@@ -10,6 +10,11 @@
 - [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock)
 - [LeadPipe vs. PipePipe](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe)
 
+**5.7.0.75 test build**
+
+- [AI labels and auto-enqueue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue)
+- [SponsorBlock channel exceptions](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel)
+
 **[What’s new in 5.7.0.74](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.74)**
 
 - [My Artists and radio](https://github.com/darvilp/LeadPipe/wiki/My-Artists)
