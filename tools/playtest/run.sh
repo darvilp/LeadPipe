@@ -28,9 +28,11 @@ ADB="$(command -v adb)"
 mkdir -p evidence
 git rev-parse HEAD > evidence/source.txt
 adb shell getprop ro.build.fingerprint >> evidence/source.txt
+adb shell wm size >> evidence/source.txt
+echo "Layout $layout · Animations $ANIMATIONS" >> evidence/source.txt
 results=0
 flows=(playNow enqueueNext coveredVideoControl)
-if [[ "${BASELINE:-}" != true ]]; then
+if [[ "${BASELINE:-}" != true && "${SMOKE:-}" != true ]]; then
     flows+=(musicHome miniFullscreen playlistDrag androidAuto playNow-{2..5})
 fi
 for flow in "${flows[@]}"; do

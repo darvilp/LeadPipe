@@ -74,7 +74,13 @@ class PlaybackPlaytest {
     private fun title(i: Int) = "Clip " + ('A' + i - 1)
 
     private fun <T> ui(block: () -> T): T {
-        val task = FutureTask { block() }
+        val task = FutureTask {
+            // A rotation can replace the activity between two consecutive frame samples.
+            androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                .filterIsInstance<MainActivity>().firstOrNull()?.let { main = it }
+            block()
+        }
         inst.runOnMainSync(task)
         return task.get()
     }
@@ -188,12 +194,7 @@ class PlaybackPlaytest {
     private fun await(label: String, predicate: () -> Boolean) {
         val end = SystemClock.elapsedRealtime() + 12000
         do {
-            if (ui {
-                androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
-                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
-                    .filterIsInstance<MainActivity>().firstOrNull()?.let { main = it }
-                predicate()
-            }) return
+            if (ui(predicate)) return
             SystemClock.sleep(80)
         } while (SystemClock.elapsedRealtime() < end)
         error("Timed out waiting for $label")
@@ -452,10 +453,17 @@ class PlaybackPlaytest {
         tap("mini-player title") { rect(R.id.overlay_metadata_layout) }
         motion(1)
         control(R.id.screenRotationButton)
-        await("fullscreen") { player?.isFullscreen == true && main.hasWindowFocus() }
+        await("fullscreen") {
+            player?.isFullscreen == true && main.hasWindowFocus() && rect(R.id.surfaceView) != null
+        }
         SystemClock.sleep(700)
         save("fullscreen")
-        log("fullscreen surface " + ui { rect(R.id.surfaceView) })
+        log("fullscreen surface " + ui { rect(R.id.surfaceView) } +
+            " related " + ui { rect(R.id.relatedItemsLayout) })
+        await("fullscreen without an empty sidebar") {
+            main.hasWindowFocus() && rect(R.id.surfaceView) != null &&
+                rect(R.id.relatedItemsLayout) == null
+        }
         motion(1)
         control(R.id.screenRotationButton)
         await("exit fullscreen") { player?.isFullscreen == false && main.hasWindowFocus() }
@@ -486,12 +494,15 @@ class PlaybackPlaytest {
         val grid = b.left < a.left && b.top == a.top
         check(grid || b.top < a.top) { "Expected B before A, got $b and $a" }
         log("drag Clip B after Clip A $b to $a")
+        // ItemTouchHelper switches rows only once the dragged edge passes the target.
+        val dx = a.left - b.left + if (grid) b.width() / 3 else 0
+        val dy = a.top - b.top + if (grid) 0 else b.height() / 4
         val down = SystemClock.uptimeMillis()
         fun drag(action: Int, progress: Float) {
             // Grip close to the edge next to quick enqueue, not the handle's center.
             val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
-                b.left + b.width() * (if (grid) 0.5f else 0.18f) + (a.left - b.left) * progress,
-                b.top + b.height() * (if (grid) 0.18f else 0.5f) + (a.top - b.top) * progress, 0)
+                b.left + b.width() * (if (grid) 0.5f else 0.18f) + dx * progress,
+                b.top + b.height() * (if (grid) 0.18f else 0.5f) + dy * progress, 0)
             event.source = InputDevice.SOURCE_TOUCHSCREEN
             check(inst.uiAutomation.injectInputEvent(event, true))
             event.recycle()
@@ -501,6 +512,8 @@ class PlaybackPlaytest {
             SystemClock.sleep(24)
             drag(MotionEvent.ACTION_MOVE, step / 18f)
         }
+        SystemClock.sleep(120)
+        save("dragging")
         drag(MotionEvent.ACTION_UP, 1f)
         await("A before B") {
             val first = handle(1) ?: return@await false
