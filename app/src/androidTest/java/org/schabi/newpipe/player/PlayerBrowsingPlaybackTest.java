@@ -25,13 +25,16 @@ import android.text.style.URLSpan;
 import android.view.Menu;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.inspector.WindowInspector;
 import android.widget.FrameLayout;
+import android.widget.ListView;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.widget.TextView;
 
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.preference.PreferenceManager;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
@@ -86,6 +89,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -170,6 +174,54 @@ public class PlayerBrowsingPlaybackTest {
     @Test
     public void sameVideoZeroUrlTimestampSeeksPreparedSingleItem() throws Exception {
         checkUrlTimestamp(0);
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
+    public void playNowAndKeepQueueShowsVideoForResolvedLink() throws Exception {
+        browseTimestampedVideo(PlayerType.VIDEO, "https://youtu.be/brwtest0002?t=5");
+        final PlayQueue queue = player.getPlayQueue();
+        final ExoPlayer engine = player.simpleExoPlayer;
+        instrumentation.runOnMainSync(() -> {
+            queue.append(new SinglePlayQueue(fixtureMetadata.get(NEXT_URL)).getItem());
+            assertNull(player.getRootView().getParent());
+            assertTrue(main.findViewById(R.id.detail_thumbnail_root_layout).performClick());
+        });
+        // Click the actual dialog row. Sending the service intent directly misses the
+        // transition from the browsed thumbnail to the player in the detail page.
+        await(() -> {
+            final ArrayList<View> rows = new ArrayList<>();
+            final String action = main.getString(R.string.main_player_queue_action_play_now);
+            for (final View window : WindowInspector.getGlobalWindowViews()) {
+                window.findViewsWithText(rows, action, View.FIND_VIEWS_WITH_TEXT);
+            }
+            for (final View row : rows) {
+                if (row.isShown() && row.getParent() instanceof ListView) {
+                    final ListView list = (ListView) row.getParent();
+                    final int position = list.getPositionForView(row);
+                    return list.performItemClick(row, position, list.getItemIdAtPosition(position));
+                }
+            }
+            return false;
+        }, "Play now and keep queue must be available");
+        await(() -> engine.isPlaying() && !player.isAudioOnly()
+                && player.getCurrentStreamInfo().map(info -> OTHER_URL.equals(info.getUrl()))
+                        .orElse(false)
+                && player.getRootView().getParent() == main.findViewById(R.id.player_placeholder)
+                && player.getSurfaceView().isShown()
+                && player.getSurfaceView().getGlobalVisibleRect(new android.graphics.Rect())
+                && player.getSurfaceView().getHolder().getSurface().isValid()
+                && !main.findViewById(R.id.now_playing_bar).isShown(),
+                "The selected video must be visible during playback");
+        instrumentation.runOnMainSync(() -> {
+            assertSame(queue, player.getPlayQueue());
+            assertSame(engine, player.simpleExoPlayer);
+            assertEquals(3, queue.size());
+            assertEquals(1, queue.getIndex());
+            assertEquals(CURRENT_URL, queue.getItem(0).getUrl());
+            assertEquals(OTHER_URL, queue.getItem().getUrl());
+            assertEquals(NEXT_URL, queue.getItem(2).getUrl());
+        });
     }
 
     @Test
@@ -457,6 +509,11 @@ public class PlayerBrowsingPlaybackTest {
     }
 
     private void browseTimestampedVideo(final PlayerType type) throws Exception {
+        browseTimestampedVideo(type, OTHER_URL);
+    }
+
+    private void browseTimestampedVideo(final PlayerType type, final String originalUrl)
+            throws Exception {
         start(false);
         selectPlayerType(type);
         instrumentation.runOnMainSync(() -> {
@@ -465,11 +522,13 @@ public class PlayerBrowsingPlaybackTest {
                             main.getString(type == PlayerType.VIDEO
                                     ? R.string.autoplay_never_key : R.string.autoplay_always_key))
                     .commit());
-            fixtureMetadata.get(OTHER_URL).setDescription(
-                    new Description("0:12 jump", Description.PLAIN_TEXT));
+            final StreamInfo target = fixtureMetadata.get(OTHER_URL);
+            target.setDescription(new Description("0:12 jump", Description.PLAIN_TEXT));
+            target.setOriginalUrl(originalUrl);
+            fixtureMetadata.put(originalUrl, target);
             cacheFixtureMetadata();
             NavigationHelper.openVideoDetailFragment(main, main.getSupportFragmentManager(),
-                    0, OTHER_URL, "Other browsing fixture", null, false);
+                    0, originalUrl, "Other browsing fixture", null, false);
         });
         await(() -> detailsShow("Other browsing fixture")
                 && player.getPlayerType() == type

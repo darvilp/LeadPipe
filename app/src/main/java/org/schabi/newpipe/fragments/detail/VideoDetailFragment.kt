@@ -424,7 +424,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         // service keeps isFullscreen, so the fullscreen event is not re-emitted to this new
         // fragment and the restored collapsed offset would leave the player off-screen.
         if (player?.isFullscreen == true
-            && mainPlayerRelationFor(vm.serviceId, vm.url) == Relation.ACTIVE_ITEM) {
+            && displayedMainPlayerRelation() == Relation.ACTIVE_ITEM) {
             _binding?.appBarLayout?.setExpanded(true, false)
         }
         tabs?.onViewStateRestored()
@@ -652,7 +652,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         }
         // Replay the previous item of the queue, if any
         if (player != null && player.videoPlayerSelected()
-            && mainPlayerRelationFor(vm.serviceId, vm.url) == Relation.ACTIVE_ITEM
+            && displayedMainPlayerRelation() == Relation.ACTIVE_ITEM
             && player.playQueue?.previous() == true) {
             return true
         }
@@ -726,7 +726,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         val player = player
         if (player != null && !player.isStopped && info != null
             && pendingPlaybackQueue == null
-            && mainPlayerRelationFor(info.serviceId, info.originalUrl) == Relation.ACTIVE_ITEM) {
+            && displayedMainPlayerRelation() == Relation.ACTIVE_ITEM) {
             attachMainPlayerToDisplayedVideo()
             player.play()
             return
@@ -768,7 +768,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         if (player?.videoPlayerSelected() != true) {
             return
         }
-        when (mainPlayerRelationFor(vm.serviceId, vm.url)) {
+        when (displayedMainPlayerRelation()) {
             Relation.ACTIVE_ITEM -> return
             Relation.OTHER_ITEM -> {
                 continueAudioAndDetachMainPlayerForBrowsing()
@@ -803,6 +803,13 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
             item?.serviceId, item?.url, targetServiceId, targetUrl)
     }
 
+    private fun displayedMainPlayerRelation(): Relation {
+        // Details retain the original link for history, while Play now queues the resolved URL.
+        val item = player?.playQueue?.item
+        val url = if (item != null && displays(item)) item.url else vm.url
+        return mainPlayerRelationFor(vm.serviceId, url)
+    }
+
     private fun continueAudioAndDetachMainPlayerForBrowsing() {
         val player = player ?: return
         val view = playerService?.view ?: return
@@ -820,7 +827,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         val player = player ?: return
         val view = playerService?.view ?: return
         if (player.isStopped
-            || mainPlayerRelationFor(vm.serviceId, vm.url) != Relation.ACTIVE_ITEM) {
+            || displayedMainPlayerRelation() != Relation.ACTIVE_ITEM) {
             return
         }
         player.setMainPlayerDetailsBrowsing(false)
@@ -838,7 +845,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
             return
         }
         if (!MainPlayerQueueActionPolicy.shouldShowDialog(
-                mainPlayerRelationFor(info.serviceId, info.originalUrl),
+                displayedMainPlayerRelation(),
                 player?.isStopped != false, queue?.size() ?: 0)) {
             replaceQueueAndPlayDisplayedVideo()
             return
@@ -872,7 +879,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         if (!isAdded || vm.currentInfo !== targetInfo || player == null
             || !snapshot.matches(player.playQueue)
             || !MainPlayerQueueActionPolicy.shouldShowDialog(
-                mainPlayerRelationFor(targetInfo.serviceId, targetInfo.originalUrl),
+                displayedMainPlayerRelation(),
                 player.isStopped, player.playQueue?.size() ?: 0)) {
             if (isAdded) {
                 Toast.makeText(requireContext(), R.string.main_player_queue_changed,
@@ -905,6 +912,8 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         pendingStartupTraceId = PlaybackStartupTrace.begin(targetInfo.id, targetInfo.url)
         autoPlayEnabled = true
         player.setRecovery()
+        sheet?.expand()
+        scrollToTop()
         prepareMainPlayerUi(PlayerHelper.isStartMainPlayerFullscreenEnabled(requireContext()))
         val queue = SinglePlayQueue(targetInfo)
         PlaybackStartupTrace.mark(pendingStartupTraceId, "play_queue_ready")
@@ -918,9 +927,13 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         pendingPlaybackQueue = null
     }
 
-    private fun displays(item: PlayerMediaItem): Boolean =
-        (vm.serviceId == item.serviceId && vm.url == item.url)
-            || vm.currentInfo?.matchesQueueItem(item) == true
+    private fun displays(item: PlayerMediaItem): Boolean {
+        if (vm.serviceId != item.serviceId) return false
+        if (vm.url == item.url) return true
+        // History navigation can change the page URL before clearing the previous metadata.
+        val info = vm.currentInfo ?: return false
+        return (vm.url == info.originalUrl || vm.url == info.url) && info.matchesQueueItem(item)
+    }
 
     /** Navigation only. Read the selection at the time of the tap, even in Background mode. */
     fun showNowPlaying(): Boolean {
@@ -971,7 +984,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         if (!connectedPlayer.videoPlayerSelected() && !playAfterConnect) {
             return
         }
-        when (mainPlayerRelationFor(vm.serviceId, vm.url)) {
+        when (displayedMainPlayerRelation()) {
             Relation.ACTIVE_ITEM -> attachMainPlayerToDisplayedVideo()
             Relation.OTHER_ITEM -> continueAudioAndDetachMainPlayerForBrowsing()
             else -> Unit
@@ -1001,16 +1014,13 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         if (pendingPlaybackQueue != null) {
             return
         }
-        val relation = mainPlayerRelationFor(vm.serviceId, vm.url)
         // A queue refresh (including an append or a rebind) must not take over an
         // unrelated details page. The live queue still drives both playback bars.
         val followsQueue = vm.url == null || vm.playQueue === queue
             || queue.item?.let(::displays) == true
         if (followsQueue) {
             vm.playQueue = queue
-            if (relation == Relation.ACTIVE_ITEM) {
-                attachMainPlayerToDisplayedVideo()
-            }
+            attachMainPlayerToDisplayedVideo()
         }
         // The only place where the history grows while playing: it holds the live queue, so it
         // knows about the items added or removed in the background.
@@ -1033,8 +1043,14 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         applyPendingFullscreen()
         sheet?.setPlayPauseImage(player?.isPlaying == true)
         updateNowPlayingBar()
+        // The queue can select the displayed item while ExoPlayer is still idle. Its
+        // metadata may already be on screen, so no further detail render is guaranteed.
+        if ((state == PlayerPlaybackState.PLAYING || state == PlayerPlaybackState.PAUSED)
+            && pendingPlaybackQueue == null && playerService?.view?.visibility == View.GONE) {
+            attachMainPlayerToDisplayedVideo()
+        }
         if (state == PlayerPlaybackState.PLAYING
-            && player?.playQueue?.item?.url == vm.url) {
+            && player?.playQueue?.item?.let(::displays) == true) {
             header?.showPositionIfHidden()
         }
     }
@@ -1046,7 +1062,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
             return
         }
         sponsorBlock.onProgress()
-        if (player.playQueue?.item?.url == vm.url) {
+        if (player.playQueue?.item?.let(::displays) == true) {
             header?.showPlaybackProgress(currentProgress.toLong(), duration.toLong())
         }
     }
@@ -1125,7 +1141,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         playerView?.setupBrightness()
         val view = playerService?.view
         if (player?.parentActivity == null || view?.parent == null || _binding == null
-            || mainPlayerRelationFor(vm.serviceId, vm.url) != Relation.ACTIVE_ITEM) {
+            || displayedMainPlayerRelation() != Relation.ACTIVE_ITEM) {
             return
         }
         if (fullscreen) {
