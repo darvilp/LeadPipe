@@ -25,3 +25,6 @@ bin/
 /requirements.txt
 __pycache__
 .claude/settings.local.json
+
+# Generated only for disposable emulator playtests
+/app/src/androidTest/assets/playtest/
