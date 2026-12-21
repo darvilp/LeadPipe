@@ -1,8 +1,8 @@
-**Experimental.** Sync is manual and off by default. Use **Settings → Backup → Export database** on each device before starting. See [upgrade guidance](https://github.com/darvilp/LeadPipe/wiki/Home#upgrading-to-57077) if you use 5.6.2.70 or earlier.
+**Experimental.** Sync is manual and off by default. Use **Settings → Backup → Export database** on each device before starting. See [backup and upgrade guidance](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#before-updating-or-changing-apps) before updating an older installation.
 
 ## What gets shared
 
-LeadPipe shares the YouTube, BiliBili and NicoNico channels you subscribe to locally. Each device keeps its own playlists, queues, history, My Artists, feed groups, notification settings and plugin subscriptions.
+LeadPipe shares the YouTube, BiliBili and NicoNico channels you subscribe to locally. Each device keeps its own playlists, queues, history, My Artists, feed groups, [refresh and notification choices](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh) and plugin subscriptions.
 
 For example, if you send your phone’s subscriptions to your tablet, the tablet shows both lists. If you unsubscribe on the phone, the next successful transfer from that phone removes the channel from the tablet only if no other device supplies it and you haven’t kept it locally.
 

@@ -20,7 +20,7 @@ Open **Subscriptions → Manage → Notifications** or **Settings → Feed → C
 
 Paused channels keep their bell setting. Bulk notification changes skip them. When you resume a channel, its first complete refresh is silent so older uploads won’t trigger a burst of alerts.
 
-[Subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) leaves refresh and bell choices on each device. A full LeadPipe database backup includes both.
+[Subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) leaves refresh and bell choices on each device. A [full LeadPipe database backup](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore) includes both.
 
 ## Sort subscriptions
 
@@ -85,6 +85,7 @@ Tap the refresh icon and keep scrolling or opening videos. When you open a feed 
 
 ## If an item is missing
 
+- Look for a crossed-out refresh icon beside the channel in **Subscriptions**. Tap it to resume, then refresh the feed.
 - Check that the channel belongs to the group and that the group default or the channel’s exception includes the item’s type.
 - For full channel updates, check **Settings → Feed → Fetch channel tabs** and enable the tabs you need. This setting has no effect when a channel uses a fast feed.
 - If Shorts or livestreams are missing or show up as regular videos, turn off **Settings → Advanced → Fetch from dedicated feed when available** and refresh the group. Fast feeds can omit items or leave out the details LeadPipe uses to classify them.
@@ -98,4 +99,4 @@ Later refreshes count new uploads for alerts and badges. If a channel briefly re
 
 If all refresh errors are DNS failures, Android couldn’t look up the servers’ addresses. Check your connection and tap **Retry** to refresh the same feed. You can keep browsing saved items.
 
-[Subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) shares supported channel subscriptions. Set up groups, content filters and alerts separately on each device.
+[Subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) shares supported channel subscriptions. Set up groups, content filters, refresh choices and alerts separately on each device.

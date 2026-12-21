@@ -1,4 +1,6 @@
-**[LeadPipe guides](https://github.com/darvilp/LeadPipe/wiki)** · [Release 5.7.0.77](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.77)
+**[LeadPipe guides](https://github.com/darvilp/LeadPipe/wiki)** · [Release 5.7.1.80](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.80)
+
+**[Backup and Restore](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore)**
 
 **[Play Queue and Playback](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback)**
 
@@ -18,6 +20,8 @@
 
 **[Subscription Groups](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups)**
 
+- [Pause channels or groups](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh)
+- [Choose notification bells](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-send-notifications)
 - [Feed alerts and retry](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#feed-alerts-and-retry)
 - [Experimental subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync)
 

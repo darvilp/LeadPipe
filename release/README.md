@@ -151,7 +151,7 @@ Require both cases to pass: the dragged first row is playing, and another row is
 
 ## Buffer ahead prototype
 
-Buffer ahead ships enabled in [5.7.0.77](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.77). The Gradle property defaults to off. The [release workflow](../.github/workflows/publish-all-features.yaml) enables it on `unofficial/all-features` and on specific candidates and tags, including `candidate/leadpipe-5.7.0.77` and `leadpipe/v5.7.0.77`. Check both the candidate branch and the matching tag when preparing a new version. To match this configuration in a local signed build, set `ORG_GRADLE_PROJECT_bufferAheadPrototype=true` in the environment of `python3 tools/release.py`.
+Buffer ahead ships enabled in [5.7.1.80](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.80). The Gradle property defaults to off. The [release workflow](../.github/workflows/publish-all-features.yaml) enables it on `unofficial/all-features` and on specific candidates and tags, including `candidate/leadpipe-5.7.1.80` and `leadpipe/v5.7.1.80`. Check both the candidate branch and the matching tag when preparing a new version. To match this configuration in a local signed build, set `ORG_GRADLE_PROJECT_bufferAheadPrototype=true` in the environment of `python3 tools/release.py`.
 
 For a local debug playback probe with the feature enabled, use a disposable emulator or test device.
 
