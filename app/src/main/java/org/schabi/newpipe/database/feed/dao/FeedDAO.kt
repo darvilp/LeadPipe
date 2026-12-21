@@ -240,14 +240,17 @@ abstract class FeedDAO {
 
         INNER JOIN feed_group_subscription_join fgs
         ON fgs.subscription_id = lu.subscription_id AND fgs.group_id = :groupId
+        WHERE lu.subscription_id NOT IN (SELECT subscription_id FROM feed_refresh_pauses)
         """
     )
     abstract fun oldestSubscriptionUpdate(groupId: Long): Flowable<List<OffsetDateTime>>
 
-    @Query("SELECT MIN(last_updated) FROM feed_last_updated")
+    @Query("SELECT MIN(last_updated) FROM feed_last_updated " +
+        "WHERE subscription_id NOT IN (SELECT subscription_id FROM feed_refresh_pauses)")
     abstract fun oldestSubscriptionUpdateFromAll(): Flowable<List<OffsetDateTime>>
 
-    @Query("SELECT COUNT(*) FROM feed_last_updated WHERE last_updated IS NULL")
+    @Query("SELECT COUNT(*) FROM feed_last_updated WHERE last_updated IS NULL " +
+        "AND subscription_id NOT IN (SELECT subscription_id FROM feed_refresh_pauses)")
     abstract fun notLoadedCount(): Flowable<Long>
 
     @Query(
@@ -258,6 +261,7 @@ abstract class FeedDAO {
         ON s.uid = lu.subscription_id
 
         WHERE lu.last_updated IS NULL
+        AND s.uid NOT IN (SELECT subscription_id FROM feed_refresh_pauses)
 
         ORDER BY s.name COLLATE NOCASE ASC
         """
@@ -275,6 +279,7 @@ abstract class FeedDAO {
         ON s.uid = lu.subscription_id 
 
         WHERE lu.last_updated IS NULL
+        AND s.uid NOT IN (SELECT subscription_id FROM feed_refresh_pauses)
         """
     )
     abstract fun notLoadedCountForGroup(groupId: Long): Flowable<Long>
@@ -290,6 +295,7 @@ abstract class FeedDAO {
         ON s.uid = lu.subscription_id
 
         WHERE lu.last_updated IS NULL
+        AND s.uid NOT IN (SELECT subscription_id FROM feed_refresh_pauses)
 
         ORDER BY s.name COLLATE NOCASE ASC
         """
@@ -303,7 +309,8 @@ abstract class FeedDAO {
         LEFT JOIN feed_last_updated lu
         ON s.uid = lu.subscription_id 
 
-        WHERE lu.last_updated IS NULL OR lu.last_updated < :outdatedThreshold
+        WHERE (lu.last_updated IS NULL OR lu.last_updated < :outdatedThreshold)
+        AND s.uid NOT IN (SELECT subscription_id FROM feed_refresh_pauses)
         """
     )
     abstract fun getAllOutdated(outdatedThreshold: OffsetDateTime): Flowable<List<SubscriptionEntity>>
@@ -318,7 +325,8 @@ abstract class FeedDAO {
         LEFT JOIN feed_last_updated lu
         ON s.uid = lu.subscription_id
 
-        WHERE lu.last_updated IS NULL OR lu.last_updated < :outdatedThreshold
+        WHERE (lu.last_updated IS NULL OR lu.last_updated < :outdatedThreshold)
+        AND s.uid NOT IN (SELECT subscription_id FROM feed_refresh_pauses)
         """
     )
     abstract fun getAllOutdatedForGroup(groupId: Long, outdatedThreshold: OffsetDateTime): Flowable<List<SubscriptionEntity>>
@@ -333,6 +341,7 @@ abstract class FeedDAO {
         WHERE 
             (lu.last_updated IS NULL OR lu.last_updated < :outdatedThreshold)
             AND s.notification_mode = :notificationMode
+            AND s.uid NOT IN (SELECT subscription_id FROM feed_refresh_pauses)
         """
     )
     abstract fun getOutdatedWithNotificationMode(

@@ -41,6 +41,9 @@ abstract class StreamNotificationHistoryDao {
     @Query("DELETE FROM stream_notification_history WHERE subscription_id = :id AND stream_url = ''")
     abstract fun resetBaseline(id: Long)
 
+    @Query("DELETE FROM stream_notification_history WHERE subscription_id IN (:ids) AND stream_url = ''")
+    abstract fun resetBaselines(ids: List<Long>)
+
     @Query("DELETE FROM stream_notification_history WHERE stream_url = ''")
     abstract fun resetAllBaselines()
 

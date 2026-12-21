@@ -8,6 +8,7 @@ import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.database.feed.model.FeedGroupEntity
+import org.schabi.newpipe.database.subscription.ChannelSettingsStore
 import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.database.subscription.SubscriptionDAO
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
@@ -101,7 +102,7 @@ class SubscriptionManager(context: Context) {
             info.description,
             info.subscriberCount
         )
-        subscriptionTable.update(subscriptionEntity)
+        subscriptionTable.updateMetadata(subscriptionEntity)
         feedDatabaseManager.upsertAll(subscriptionId, info.relatedItems)
     }
 
@@ -110,7 +111,7 @@ class SubscriptionManager(context: Context) {
             Completable.fromRunnable {
                 if (info.name == null) return@fromRunnable
                 it.setData(info.name, info.avatarUrl, info.description, info.subscriberCount)
-                subscriptionTable.update(it)
+                subscriptionTable.updateMetadata(it)
                 feedDatabaseManager.upsertAll(it.uid, info.relatedItems)
             }
         }
@@ -118,16 +119,9 @@ class SubscriptionManager(context: Context) {
     fun updateNotificationMode(serviceId: Int, url: String, @NotificationMode mode: Int): Completable {
         return subscriptionTable.getSubscription(serviceId, url).flatMapCompletable { subscription ->
             Completable.fromAction {
-                database.runInTransaction {
-                    val current = subscriptionTable.getSubscription(subscription.uid)
-                        ?: return@runInTransaction
-                    if (current.notificationMode != mode) {
-                        current.notificationMode = mode
-                        subscriptionTable.update(current)
-                        // The next full feed refresh sees the configured tabs, unlike a channel lookup.
-                        database.streamNotificationHistoryDao().resetBaseline(current.uid)
-                    }
-                }
+                ChannelSettingsStore(database).save(
+                    emptyMap(), mapOf(subscription.uid to (mode == NotificationMode.ENABLED))
+                )
             }
         }
     }
@@ -145,7 +139,7 @@ class SubscriptionManager(context: Context) {
         info.description?.let { subscriptionEntity.description = it }
         info.subscriberCount?.let { subscriptionEntity.subscriberCount = it }
 
-        subscriptionTable.update(subscriptionEntity)
+        subscriptionTable.updateMetadata(subscriptionEntity)
         return subscriptionEntity
     }
 

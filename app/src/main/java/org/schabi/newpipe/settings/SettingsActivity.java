@@ -67,6 +67,7 @@ import java.util.concurrent.TimeUnit;
 public class SettingsActivity extends AppCompatActivity implements
         PreferenceFragmentCompat.OnPreferenceStartFragmentCallback,
         PreferenceSearchResultListener {
+    public static final String EXTRA_FEED = "feed_settings";
     public static final String EXTRA_CONTENT_FILTER = "content_filter";
     public static final String EXTRA_PLUGINS = "plugins";
     public static final String EXTRA_EXOPLAYER = "exoplayer";
@@ -126,6 +127,8 @@ public class SettingsActivity extends AppCompatActivity implements
                 initialFragment = new PluginSettingsFragment();
             } else if (getIntent().getBooleanExtra(EXTRA_EXOPLAYER, false)) {
                 initialFragment = new ExoPlayerSettingsFragment();
+            } else if (getIntent().getBooleanExtra(EXTRA_FEED, false)) {
+                initialFragment = new NotificationsSettingsFragment();
             } else if (getIntent().getBooleanExtra(EXTRA_CONTENT_FILTER, false)) {
                 initialFragment = new FilterSettingsFragment();
             } else {

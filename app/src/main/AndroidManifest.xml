@@ -111,6 +111,12 @@
             android:launchMode="singleTask" />
 
         <activity
+            android:name=".local.subscription.ManageChannelsActivity"
+            android:exported="false"
+            android:label="@string/manage_channels"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".settings.SettingsActivity"
             android:label="@string/settings" />
 

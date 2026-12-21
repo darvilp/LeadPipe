@@ -25,7 +25,7 @@ public final class NewPipeDatabase {
                         MIGRATION_5_6, MIGRATION_7_6, MIGRATION_8_6, MIGRATION_9_6,
                         MIGRATION_6_900, MIGRATION_9_900, MIGRATION_900_901,
                         MIGRATION_901_902, MIGRATION_902_903, MIGRATION_903_904, MIGRATION_904_905,
-                        MIGRATION_905_906)
+                        MIGRATION_905_906, MIGRATION_906_907)
                 .build();
     }
 

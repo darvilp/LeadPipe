@@ -35,6 +35,7 @@ public final class Migrations {
     public static final int DB_VER_904 = 904;
     public static final int DB_VER_905 = 905;
     public static final int DB_VER_906 = 906;
+    public static final int DB_VER_907 = 907;
 
     private static final String TAG = Migrations.class.getName();
     public static final boolean DEBUG = MainActivity.DEBUG;
@@ -542,6 +543,17 @@ public final class Migrations {
             database.execSQL("INSERT INTO subscription_memberships (subscription_id, origin) "
                     + "SELECT uid, 'local' FROM subscriptions s WHERE NOT EXISTS "
                     + "(SELECT 1 FROM subscription_memberships m WHERE m.subscription_id = s.uid)");
+        }
+    };
+
+    public static final Migration MIGRATION_906_907 = new Migration(DB_VER_906, DB_VER_907) {
+        @Override
+        public void migrate(@NonNull final SupportSQLiteDatabase database) {
+            // An empty table preserves the current refresh behavior for every subscription.
+            database.execSQL("CREATE TABLE IF NOT EXISTS feed_refresh_pauses ("
+                    + "subscription_id INTEGER NOT NULL PRIMARY KEY, "
+                    + "FOREIGN KEY(subscription_id) REFERENCES subscriptions(uid) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE)");
         }
     };
 }

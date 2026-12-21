@@ -31,6 +31,7 @@ import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.fragments.BaseStateFragment
 import org.schabi.newpipe.local.feed.FeedState
 import org.schabi.newpipe.local.subscription.item.ChannelItem
+import org.schabi.newpipe.local.subscription.item.ChannelManageItem
 import org.schabi.newpipe.local.subscription.item.EmptyPlaceholderItem
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.OnClickGesture
@@ -51,6 +52,7 @@ class SubscriptionListFragment : BaseStateFragment<FeedState>() {
     private val subscriptionsSection = Section()
 
     private var groupId: Long = FeedGroupEntity.GROUP_ALL_ID
+    private val manageChannels by lazy { ChannelManageItem(groupId) }
     private var groupName: String = ""
     private var currentQuery: String = ""
     private var searchView: SearchView? = null
@@ -91,6 +93,11 @@ class SubscriptionListFragment : BaseStateFragment<FeedState>() {
     ): View {
         _binding = FragmentSubscriptionListBinding.inflate(inflater, container, false)
         return binding.root
+    }
+
+    override fun onResume() {
+        super.onResume()
+        manageChannels.notifyChanged()
     }
 
     override fun doInitialLoadLogic() {
@@ -171,12 +178,16 @@ class SubscriptionListFragment : BaseStateFragment<FeedState>() {
         subscriptionsSection.setHideWhenEmpty(true)
 
         // Add section to adapter
+        groupAdapter.add(manageChannels)
         groupAdapter.add(subscriptionsSection)
 
         // Configure layout manager
         val useGrid = shouldUseGridLayout(context)
         binding.recyclerView.layoutManager = if (useGrid) {
-            GridLayoutManager(requireContext(), getGridSpanCountChannels(context))
+            groupAdapter.spanCount = getGridSpanCountChannels(context)
+            GridLayoutManager(requireContext(), groupAdapter.spanCount).apply {
+                spanSizeLookup = groupAdapter.spanSizeLookup
+            }
         } else {
             LinearLayoutManager(requireContext())
         }
@@ -192,21 +203,13 @@ class SubscriptionListFragment : BaseStateFragment<FeedState>() {
         hideErrorPanel()
 
         listQuery.set(
-            subscriptionManager.getSubscriptionsForGroup(
-                currentGroupId = groupId,
-                filterQuery = currentQuery
-            )
+            subscriptionManager.subscriptionTable().observeSettings(groupId, currentQuery)
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
                     { subscriptions ->
-                        val channelItems = subscriptions.map { entity ->
-                            ChannelItem(
-                                entity.toChannelInfoItem(),
-                                entity.uid,
-                                ChannelItem.ItemVersion.MINI
-                            )
-                        }
+                        val channelItems = subscriptions.map(::ChannelItem)
+                        manageChannels.update(channelItems, currentQuery)
                         hasChannels = channelItems.isNotEmpty()
                         binding.recyclerView.visibility = View.VISIBLE
                         updateSubscriptions(order.sort(channelItems))

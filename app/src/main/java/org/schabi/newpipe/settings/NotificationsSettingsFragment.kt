@@ -8,16 +8,18 @@ import androidx.preference.Preference
 import com.google.android.material.snackbar.Snackbar
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.disposables.Disposable
+import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
-import org.schabi.newpipe.database.subscription.NotificationMode
-import org.schabi.newpipe.database.subscription.SubscriptionEntity
+import org.schabi.newpipe.database.feed.model.FeedGroupEntity
+import org.schabi.newpipe.database.subscription.ChannelSettings
 import org.schabi.newpipe.error.ErrorInfo
 import org.schabi.newpipe.error.ErrorUtil
 import org.schabi.newpipe.error.UserAction
 import org.schabi.newpipe.local.feed.notifications.NotificationHelper
 import org.schabi.newpipe.local.feed.notifications.NotificationWorker
 import org.schabi.newpipe.local.feed.notifications.ScheduleOptions
+import org.schabi.newpipe.local.subscription.ManageChannelsActivity
 import org.schabi.newpipe.local.subscription.SubscriptionManager
 
 class NotificationsSettingsFragment : BasePreferenceFragment(), OnSharedPreferenceChangeListener {
@@ -27,6 +29,11 @@ class NotificationsSettingsFragment : BasePreferenceFragment(), OnSharedPreferen
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.notifications_settings)
+        findPreference<Preference>(getString(R.string.streams_notifications_channels_key))
+            ?.setOnPreferenceClickListener {
+                ManageChannelsActivity.open(requireContext(), notifications = true)
+                true
+            }
 
         // main check is done in onResume, but also do it here to prevent flickering
         preferenceScreen.isEnabled = true
@@ -101,7 +108,8 @@ class NotificationsSettingsFragment : BasePreferenceFragment(), OnSharedPreferen
         // (Re-)Create loader
         loader?.dispose()
         loader = SubscriptionManager(requireContext())
-            .subscriptions()
+            .subscriptionTable().observeSettings(FeedGroupEntity.GROUP_ALL_ID, "")
+            .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe(this::updateSubscriptions, this::onError)
     }
@@ -116,10 +124,12 @@ class NotificationsSettingsFragment : BasePreferenceFragment(), OnSharedPreferen
         super.onPause()
     }
 
-    private fun updateSubscriptions(subscriptions: List<SubscriptionEntity>) {
-        val notified = subscriptions.count { it.notificationMode != NotificationMode.DISABLED }
+    private fun updateSubscriptions(subscriptions: List<ChannelSettings>) {
+        val notified = subscriptions.count { it.refreshEnabled && it.alertsEnabled }
         val preference = findPreference<Preference>(getString(R.string.streams_notifications_channels_key))
-        preference?.apply { summary = "$notified/${subscriptions.size}" }
+        preference?.summary = getString(
+            R.string.channel_notification_count, notified, subscriptions.count { it.refreshEnabled }
+        )
     }
 
     private fun onError(e: Throwable) {

@@ -56,6 +56,7 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
     private var feedGroupsCarousel: FeedGroupCarouselItem? = null
     private lateinit var importExportItem: FeedImportExportItem
     private lateinit var feedGroupsSortMenuItem: HeaderWithMenuItem
+    private val manageChannels = ChannelManageItem()
     private val subscriptionsSection = Section()
 
     @JvmField
@@ -235,7 +236,7 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
             importExportItemExpandedState ?: false,
             { query -> viewModel.updateSearchQuery(query) }
         )
-        groupAdapter.add(Section(importExportItem, listOf(subscriptionsSection)))
+        groupAdapter.add(Section(importExportItem, listOf(manageChannels, subscriptionsSection)))
 
         // Subscriptions section
         subscriptionsSection.setPlaceholder(EmptyPlaceholderItem())
@@ -291,6 +292,7 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
             }
         }
 
+        manageChannels.update(items.filterIsInstance<ChannelItem>(), viewModel.getCurrentSearchQuery())
         subscriptionsSection.update(items)
     }
 

@@ -13,6 +13,39 @@ import org.schabi.newpipe.database.BasicDAO
 
 @Dao
 abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
+    @Query(
+        """
+        SELECT s.*, s.notification_mode = 1 AS alertsEnabled, p.subscription_id IS NULL AS refreshEnabled
+        FROM subscriptions s LEFT JOIN feed_refresh_pauses p ON s.uid = p.subscription_id
+        WHERE (:groupId = -1 OR s.uid IN (
+            SELECT subscription_id FROM feed_group_subscription_join WHERE group_id = :groupId
+        )) AND (:filter = '' OR s.name LIKE '%' || :filter || '%')
+        ORDER BY s.name COLLATE NOCASE ASC
+        """
+    )
+    abstract fun observeSettings(groupId: Long, filter: String): Flowable<List<ChannelSettings>>
+
+    @Query("SELECT s.*, s.notification_mode = 1 AS alertsEnabled, p.subscription_id IS NULL AS refreshEnabled FROM subscriptions s " +
+        "LEFT JOIN feed_refresh_pauses p ON s.uid = p.subscription_id WHERE s.uid IN (:ids)")
+    abstract fun settingsForIds(ids: List<Long>): List<ChannelSettings>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract fun pause(pauses: List<FeedRefreshPause>)
+
+    @Query("DELETE FROM feed_refresh_pauses WHERE subscription_id IN (:ids)")
+    abstract fun resume(ids: List<Long>)
+
+    @Query("UPDATE subscriptions SET notification_mode = :mode WHERE uid IN (:ids)")
+    abstract fun setNotificationMode(ids: List<Long>, @NotificationMode mode: Int)
+
+    @Query("UPDATE subscriptions SET name = :name, avatar_url = :avatar, " +
+        "description = :description, subscriber_count = :subscribers WHERE uid = :id")
+    abstract fun updateMetadata(id: Long, name: String?, avatar: String?, description: String?, subscribers: Long?)
+
+    fun updateMetadata(channel: SubscriptionEntity) = updateMetadata(
+        channel.uid, channel.name, channel.avatarUrl, channel.description, channel.subscriberCount
+    )
+
     @Query("SELECT COUNT(*) FROM subscriptions")
     abstract fun rowCount(): Flowable<Long>
 
@@ -225,7 +258,7 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
                     ?: throw IllegalStateException("Subscription cannot be null just after insertion.")
                 entity.uid = subscriptionIdFromDb
 
-                update(entity)
+                updateMetadata(entity)
             }
         }
 
