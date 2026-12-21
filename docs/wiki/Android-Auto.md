@@ -39,7 +39,9 @@ When you [report a problem](https://github.com/darvilp/LeadPipe/issues), include
 
 ## Music shortcuts and search
 
-[Pin playlists on the phone](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) before driving. Some head units also show these shortcuts as suggestions.
+Before driving, open **Bookmarked Playlists → All** on the phone. Tap the **TV** on a playlist thumbnail to [pin it to Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto). Check **Music & Auto** to see your saved pins. Some head units also show them as suggestions.
+
+If you tapped the video count inside a playlist, the [queue choice](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#choose-a-queue-for-an-open-playlist) lasts only for that visit. Use the thumbnail in **Bookmarked Playlists** to keep the shortcut in the car.
 
 | In the car | What to expect |
 | --- | --- |

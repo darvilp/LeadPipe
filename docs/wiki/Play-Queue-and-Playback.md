@@ -1,6 +1,6 @@
 ## Now playing
 
-Open another video’s details while you listen. The mini-player gives way to a **Now playing** bar above the tabs. It stays in reach as you scroll and follows the queue if you skip a track.
+Open another video’s details while you listen. Look for the **Now playing** bar with the current title and playback controls. It stays in reach as you scroll and follows the queue if you skip a track.
 
 - Tap the **thumbnail or title** to return to the current track’s details. The bar disappears once you’re there.
 - Tap **Pause** or **Play** on the right to keep your place on the page you’re reading.
@@ -124,7 +124,25 @@ Downloads have their own choice. For audio, choose a format marked **Stable volu
 
 ## Playlist and video controls
 
-Hold [Quick Enqueue](#add-items-without-leaving-your-screen) to put a track next.
+### Play a shared video now or next
 
-- **Open playlist** — Tap the count (for example, **12 videos**) on a local or online playlist, including one opened from a link. The TV means Video and the note means Music. The choice sets the destination for **Play All** and Quick Enqueue. The **Background** button changes to **Shuffle** in Music. Tapping the count leaves playback and [saved playlist pins](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) alone. The choice survives refresh and rotation. Reopening the playlist restores the usual destination for that link or pin.
-- **Video details** — With an active main player queue, the dialog offers **Play now and keep queue**, **Enqueue next**, **Add to end of queue** and **Replace queue and play**. **Enqueue next** puts the video immediately after the one playing without interrupting it.
+Suppose **A** is playing in the main player and **C** is next in your Video queue. A friend sends you **B**. To read its description first, open **Settings → Player**, set **Preferred 'open' action** to **Show info** and set **Autoplay** to **Never**.
+
+Open the link in LeadPipe. Tap **B**’s large thumbnail to bring up **Play this video**. Here’s what each choice does with shuffle and repeat off. The bold letter marks the item playing.
+
+| Choice | Queue after your choice | What happens |
+| --- | --- | --- |
+| **Play now and keep queue** | A → **B** → C | B starts on screen. C still comes next. |
+| **Enqueue next** | **A** → B → C | A keeps playing. B starts when A ends. |
+| **Add to end of queue** | **A** → C → B | A keeps playing. B waits until after C. |
+| **Replace queue and play** | **B** | B starts a new queue. A and C leave this queue. |
+
+To go back to **A** without adding **B**, tap the title or thumbnail in the [Now playing bar](#now-playing). If the queue changes while the dialog is open, press **Play** again to choose from the updated queue.
+
+**Music shortcut.** With a Music queue active, tapping Play on a different single video can insert it after the current song and start it immediately, skipping the dialog. To add it for later, check the [destination queue](#choose-where-a-track-goes), then tap [Quick Enqueue](#add-items-without-leaving-your-screen) to append or hold it to put the video next.
+
+### Choose a queue for an open playlist
+
+Tap the count, such as **12 videos**, on a local or online playlist, including one opened from a link. The TV means Video and the note means Music. This sets the destination for **Play All** and Quick Enqueue. In Music, **Shuffle** takes the place of **Background**.
+
+The choice survives refresh and rotation. Reopening the playlist restores the usual destination for that link or pin. To keep a playlist in Music and show it in the car, [pin it in Bookmarked Playlists](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto). Neither action interrupts playback.

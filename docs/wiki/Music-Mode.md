@@ -10,20 +10,22 @@ If a Music queue is playing in the Background player, tapping a different song p
 
 If LeadPipe asks what to do with a queue, **Add to end of queue** keeps the current session. **Replace queue and play** starts the new selection.
 
-If you open another video’s details, use [Now playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#now-playing) above the tabs to get back to the song. If you’re listening in Background mode, the song stays there. Choose **Switch to Main** to see the video.
+If you open another video’s details, use [Now playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#now-playing) to get back to the song. If you’re listening in Background mode, the song stays there. Choose **Switch to Main** to see the video.
 
 ## Tell which queue you are using
 
-Open **Play queue** to see [Video and Music tabs](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues). Tapping a tab previews the list. Tap **Resume Music** or **Resume Video** to switch playback. The two tabs replace the old **Music mode** switch.
+Open [Play queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues) to see the **Video** and **Music** tabs. Only one queue plays at a time. You can browse or edit the other one while you listen.
 
-Your previous queue moves to the matching tab on upgrade. If you used **Music mode**, look under **Music**. Otherwise, look under **Video**.
+| What you want to do | Control | What changes |
+| --- | --- | --- |
+| Keep a playlist handy in the car | Tap the **TV** on its thumbnail in [Bookmarked Playlists](#pin-playlists-for-music-and-android-auto) | The **music note** marks a saved pin for Music, All Music and Android Auto. Tap it again to unpin. |
+| Use a different queue just this time | Tap the [video count](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#choose-a-queue-for-an-open-playlist) inside the playlist | The TV or note sets the destination for this visit, including when you open a shared playlist. The saved pin stays as it was. |
+| Continue a saved queue | **Play queue → Music → Resume Music** or **Video → Resume Video** | Tapping the tab previews the list. **Resume** switches playback and picks up where you left off. |
+| Listen with the screen off or bring back the picture | **Switch to Background**, **Switch to Main** or **Switch to Popup** | Changes the player for the same queue. A Music queue can also play video in the main player. |
 
-You can still choose how the player opens and where it plays.
+**Settings → Player → Music Player Mode** controls what happens when you tap a track in an unpinned local playlist. It starts background playback, and **Random Order** can shuffle the tracks. To get Music suggestions for that list, pin it.
 
-| Control | What changes |
-| --- | --- |
-| **Settings → Player → Music Player Mode** | Starts background playback when you tap a track in an unpinned local playlist. **Random Order** can shuffle it. Pin a playlist to get Music suggestions. |
-| **Switch to Background**, **Switch to Main** or **Switch to Popup** | Changes the player used for the same queue. A Music queue can also play video in the main player. |
+If you upgraded from a version with a single queue, look for it under **Music** if you used the old **Music mode** switch, or **Video** otherwise.
 
 New [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto) queues use Music. To change how LeadPipe shares audio with other apps, see [audio focus](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons).
 
@@ -49,13 +51,19 @@ Open **Bookmarked Playlists**. You can use local playlists and bookmarks to onli
 2. Select **Music & Auto** to see your pins or **Video** to see the other lists. Name search works within the selected filter. If a row disappears after switching it, look under **All**.
 3. For several lists at once, open **Music → Pin playlists to Music and Android Auto**.
 
-To reorder songs in a local playlist, drag the handle at the edge of a track. You can grab the handle anywhere along its height. The nearby Quick Enqueue button adds a track to a queue without moving it in the playlist.
-
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/refs/heads/unofficial/all-features/docs/wiki/images/music/playlist-modes.png" alt="All filter with a music note on Road and a TV on Favorites" width="320">
 
 *In this example, Road is pinned. Tapping the TV on Favorites adds it to Music too.*
 
 Use **Play All**, **Shuffle** or quick enqueue on a pinned list to send its tracks to Music. In a pinned local playlist, tapping a track starts there even if **Music Player Mode** is off. [Android Auto shortcuts](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#music-shortcuts-and-search) let you start a list or browse individual tracks.
+
+### Reorder a saved playlist
+
+Open an editable local playlist. In list view, grab the drag handle at the end of the row beside Quick Enqueue. In grid view, look below Quick Enqueue. Drag the track past its neighbor and release once they swap places.
+
+If the track goes into the queue instead, you touched Quick Enqueue. Tapping that button appends the song and holding it puts the song next. Both leave the saved order alone.
+
+To change the order for this listening session only, drag tracks in [Play queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#edit-or-resume-the-queue).
 
 ## Play an artist’s albums
 

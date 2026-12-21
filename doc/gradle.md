@@ -10,15 +10,20 @@ From the client directory, these tasks run JVM tests and compile Android instrum
 ./gradlew :app:testDebugUnitTest :app:assembleDebugAndroidTest
 ```
 
-Use `-Pname=value` to set one of the project properties read by [app/build.gradle](../app/build.gradle) for a single run. All three default to `false`.
+`assembleDebugAndroidTest` compiles the instrumentation APK. The [playback workflow](../release/README.md#playback-checks-in-ci) generates media fixtures and explicitly enables the playback tests on a disposable emulator. Its [runner](../tools/playtest/run.sh) clears the test app’s data between scenarios.
+
+## Debug and test options
+
+Pass `-Pname=value` to Gradle for a single run. These properties in [app/build.gradle](../app/build.gradle) default to `false`.
 
 | Property | Effect |
 | --- | --- |
 | `-PbufferAheadPrototype=true` | Enables preloading for eligible queue items. See the [buffer probe](../release/README.md#buffer-ahead-prototype) for the local playback test. |
 | `-PandroidAutoDiagnostics=true` | Gives the debug app the separate `.aadiag` package suffix and the label **LeadPipe AA Debug**. It has its own settings and data. See the [diagnostic workflow](../.github/workflows/android-auto-diagnostics.yaml). |
+| `-PleadPipeSyncTest=true` | Builds **LeadPipe Sync Test** with the `.synctest` suffix and its own data. Produces one `LeadPipe-Sync-Test-<version>.apk` with ABI splits and the release variant disabled. Takes precedence over the Android Auto diagnostics option. |
 | `-PunofficialUpgradeProbe=true` | Selects the special upgrade-test runner. Reserve it for the [controlled upgrade probe](../release/README.md#repeat-the-controlled-upgrade-probe) on a disposable device. Omit it for ordinary Android tests. |
 
-The normal debug build shares the release application ID but uses a debug signing key. Use a separate test device or the Android Auto diagnostics variant for side-by-side testing. Uninstalling your regular copy can erase its data.
+The normal debug build shares the release application ID but uses a debug signing key. Use a separate test device for the normal debug build. The Android Auto diagnostics and sync test variants can coexist with a release install. Uninstalling your regular copy can erase its data.
 
 ## Signed builds
 

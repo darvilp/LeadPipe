@@ -1,27 +1,29 @@
-**[LeadPipe guides](https://github.com/darvilp/LeadPipe/wiki)**
+**[LeadPipe guides](https://github.com/darvilp/LeadPipe/wiki)** · [Release 5.7.0.77](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.77)
 
-- [Music Mode](https://github.com/darvilp/LeadPipe/wiki/Music-Mode)
-- [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto)
-  - [Silent playback](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#if-the-timer-moves-but-you-hear-nothing)
+**[Play Queue and Playback](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback)**
+
 - [Now playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#now-playing)
-- [Play Queue and Playback](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback)
-  - [Video and Music queues](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues)
-- [Subscription Groups](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups)
-- [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock)
-- [LeadPipe vs. PipePipe](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe)
-
-**[What’s new in 5.7.0.77](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.77)**
-
-- [Play now and keep queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#playlist-and-video-controls)
+- [Play now or enqueue next](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#playlist-and-video-controls)
+- [Switch queues](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues)
+- [Buffer ahead](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#buffer-ahead)
+- [Stable volume](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#stable-volume)
 - [AI labels and auto-enqueue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue)
-- [SponsorBlock channel exceptions](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel)
 
-**[What’s new in 5.7.0.74](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.74)**
+**[Music Mode](https://github.com/darvilp/LeadPipe/wiki/Music-Mode) · [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto)**
 
-- [My Artists and radio](https://github.com/darvilp/LeadPipe/wiki/My-Artists)
+- [Pin playlists](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) · [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music)
+- [Reorder a saved playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#reorder-a-saved-playlist)
+- [My Artists](https://github.com/darvilp/LeadPipe/wiki/My-Artists) · [Artist radio](https://github.com/darvilp/LeadPipe/wiki/My-Artists#artist-radio)
+- [Fix silent car audio](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#if-the-timer-moves-but-you-hear-nothing)
+
+**[Subscription Groups](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups)**
+
 - [Feed alerts and retry](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#feed-alerts-and-retry)
 - [Experimental subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync)
-- [Stable volume](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#stable-volume)
-- [SponsorBlock chapters](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#add-chapters-to-downloaded-videos)
 
-[Download](https://github.com/darvilp/LeadPipe/releases/latest) · [Report an issue](https://github.com/darvilp/LeadPipe/issues)
+**[SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock)**
+
+- [Channel exceptions](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel)
+- [Chapters in downloads](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#add-chapters-to-downloaded-videos)
+
+[LeadPipe vs. PipePipe](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) · [Download](https://github.com/darvilp/LeadPipe/releases/latest) · [Report an issue](https://github.com/darvilp/LeadPipe/issues)

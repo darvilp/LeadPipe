@@ -87,6 +87,16 @@ Before every newly distributed app build, increment the fork counter and base ve
 
 Run `python3 tools/test_release.py` when changing the entry point; CI runs the same checks before loading signing secrets.
 
+### Playback checks in CI
+
+The [release workflow](../.github/workflows/publish-all-features.yaml) runs the signed build and [playback checks](../.github/workflows/playtest.yaml) in parallel. The signed ARM64 artifact can appear while tests are still running. Check both jobs before accepting a candidate. On a tag, the draft release waits for both jobs to pass. Branch builds with Buffer ahead enabled also run the Android regression tests in the build job.
+
+- **Every release workflow run** uses a fresh Android 15 emulator with grid layout and animations enabled. Eight checks cover Play now, Enqueue next, detection of a covered video, Music playback across Home, mini-player and fullscreen transitions, queue rotation, playlist dragging and Android Auto media controls. The tests use a debug build and generated clips. They check for visible motion so audio playing behind a thumbnail can fail the test.
+- **For a major change such as an upstream merge**, push the revision to `ci/leadpipe-playtests`. This runs both the animated grid and a list with animations off. Each configuration runs Play now and Enqueue next five times apiece and each of the other six checks once. The longer run also measures tones from emulator playback. An unavailable audio monitor leaves that measurement inconclusive.
+- **To investigate a failure**, download `playtest-animations` or, for the list layout, `playtest-current` from the Actions run. Extract the archive and open `index.html` to compare the screenshots, steps and logs. GitHub keeps these artifacts for seven days. Raw audio stays on the runner.
+
+The Android Auto check simulates a media controller and a disconnect. Confirm audio routing on a real head unit when testing changes to car playback.
+
 ## Validation limits and lint baseline
 
 The original integration source `76cd32aa3` reports 1,237 lint error/fatal findings, including 1,132 `ExtraTranslation` findings. Current counts are reported by the release gate. Passing the baseline is **not a clean lint result**. `lint-errors-baseline.json` records the original findings by issue, message, relative path and count. The release script rejects additional error/fatal findings and reports the remaining existing findings. Do not regenerate that baseline from a failing candidate to make the check pass.
@@ -104,7 +114,8 @@ After candidate acceptance and publication approval:
 1. Make both exact source revisions available on the fork repositories using normal pushes.
 2. Tag the accepted client commit as `leadpipe/v<version_name>` or use the manifest's `legacy_release_tag` for the bridge. Refuse an existing tag.
 3. Let the tag workflow create a draft release in `darvilp/LeadPipe` with the four verified ABI APKs, checksums, generated manifests and release notes.
-4. Verify the draft target and downloaded asset hashes before publishing it as a regular GitHub release. Verify that both Draft and Pre-release are off after publication.
+4. Check that the draft names the exact tag from step 2 and that the tag points to the accepted commit. Match the client commit in `source-manifest.json` to the tag. Verify the downloaded APKs against `SHA256SUMS`, check the signer and compare hashes with the accepted candidate. If a rebuild differs, record both hashes and identify which file received device testing.
+5. Publish the draft as a regular release. Check that **Draft** and **Pre-release** are off and that [the latest release](https://github.com/darvilp/LeadPipe/releases/latest) resolves to that tag.
 
 Keep previous releases and local APK copies. A safe rollback may require rebuilding corrected source with a higher version code; do not assume an older APK can downgrade newer database state. Runtime acceptance remains device-specific even though every ABI split receives the same structural verification.
 
@@ -140,7 +151,7 @@ Require both cases to pass: the dragged first row is playing, and another row is
 
 ## Buffer ahead prototype
 
-The Gradle property defaults to off. The published 5.7.0.74 APKs have Buffer ahead enabled, as did 5.6.2.52, 5.6.2.54, 5.6.2.61, 5.6.2.62, 5.6.2.63 and 5.6.2.67. The [release workflow](../.github/workflows/publish-all-features.yaml) selects specific branch and tag names through `ORG_GRADLE_PROJECT_bufferAheadPrototype`. When preparing a candidate with this feature, check both names in that revision’s workflow. For the same behavior in a local signed build, set `ORG_GRADLE_PROJECT_bufferAheadPrototype=true` in the environment of `python3 tools/release.py`.
+Buffer ahead ships enabled in [5.7.0.77](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.77). The Gradle property defaults to off. The [release workflow](../.github/workflows/publish-all-features.yaml) enables it on `unofficial/all-features` and on specific candidates and tags, including `candidate/leadpipe-5.7.0.77` and `leadpipe/v5.7.0.77`. Check both the candidate branch and the matching tag when preparing a new version. To match this configuration in a local signed build, set `ORG_GRADLE_PROJECT_bufferAheadPrototype=true` in the environment of `python3 tools/release.py`.
 
 For a local debug playback probe with the feature enabled, use a disposable emulator or test device.
 
