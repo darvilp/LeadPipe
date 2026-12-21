@@ -33,7 +33,7 @@ echo "Layout $layout · Animations $ANIMATIONS" >> evidence/source.txt
 results=0
 flows=(playNow enqueueNext coveredVideoControl)
 if [[ "${BASELINE:-}" != true && "${SMOKE:-}" != true ]]; then
-    flows+=(musicHome miniFullscreen playlistDrag androidAuto playNow-{2..5})
+    flows+=(musicHome miniFullscreen queueRotation playlistDrag androidAuto playNow-{2..5} enqueueNext-{2..5})
 fi
 for flow in "${flows[@]}"; do
     dest="evidence/$flow"
@@ -81,7 +81,12 @@ for flow in "${flows[@]}"; do
         echo "$flow passed"
         continue
     fi
-    echo Failed > "$dest/result.txt"
+    if grep -q 'IllegalStateException: NO_VISIBLE_MOTION_A' "$dest/test.txt" &&
+       ! grep -q 'display calibrated' "$dest/steps.txt"; then
+        echo 'Inconclusive (display calibration)' > "$dest/result.txt"
+    else
+        echo Failed > "$dest/result.txt"
+    fi
     tail -55 "$dest/test.txt"
     echo "::error::$flow did not produce the expected result"
     results=1

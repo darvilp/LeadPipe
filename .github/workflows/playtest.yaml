@@ -67,7 +67,14 @@ jobs:
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg)
           python3 -m unittest discover -s tools/playtest
           python3 tools/playtest/fixtures.py
-          ./gradlew --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process :app:assembleDebug :app:assembleDebugAndroidTest
+          set -o pipefail
+          build=(./gradlew --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process :app:assembleDebug :app:assembleDebugAndroidTest)
+          if ! "${build[@]}" 2>&1 | tee "$RUNNER_TEMP/playtest-build.log"; then
+            grep -Eiq 'could not (resolve plugin artifact|download|GET|HEAD)|Read timed out' "$RUNNER_TEMP/playtest-build.log" || exit 1
+            echo "::warning::Retrying dependency resolution once before starting the emulator"
+            sleep 20
+            "${build[@]}"
+          fi
 
       - name: Verify scrcpy for emulator playback capture
         working-directory: ${{ runner.temp }}
@@ -86,12 +93,12 @@ jobs:
           script: bash PipePipeClient/tools/playtest/run.sh
 
       - name: Assemble the replay timeline
-        if: always()
+        if: always() && hashFiles('PipePipeClient/evidence/source.txt') != ''
         working-directory: PipePipeClient
         run: python3 tools/playtest/report.py evidence > evidence/index.html
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        if: always()
+        if: always() && hashFiles('PipePipeClient/evidence/source.txt') != ''
         with:
           name: playtest-${{ matrix.version }}
           path: PipePipeClient/evidence

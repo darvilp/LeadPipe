@@ -1,6 +1,8 @@
 package org.schabi.newpipe.player
 
+import android.app.UiAutomation
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
@@ -20,6 +22,8 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import java.io.File
 import java.util.concurrent.FutureTask
 import org.junit.After
@@ -76,8 +80,8 @@ class PlaybackPlaytest {
     private fun <T> ui(block: () -> T): T {
         val task = FutureTask {
             // A rotation can replace the activity between two consecutive frame samples.
-            androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
-                .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+            ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(Stage.RESUMED)
                 .filterIsInstance<MainActivity>().firstOrNull()?.let { main = it }
             block()
         }
@@ -168,6 +172,7 @@ class PlaybackPlaytest {
         check(prefs.edit().putString(app.getString(R.string.autoplay_key),
             app.getString(R.string.autoplay_never_key)).commit())
         motion(1)
+        log("display calibrated")
     }
 
     private fun playing(i: Int) = player?.simpleExoPlayer?.isPlaying == true &&
@@ -469,6 +474,40 @@ class PlaybackPlaytest {
         await("exit fullscreen") { player?.isFullscreen == false && main.hasWindowFocus() }
         motion(1)
         check(ui { playing(1) && player!!.currentPosition > start })
+    }
+
+    @Test
+    fun queueRotation() {
+        collapse()
+        tap("mini-player queue") { rect(R.id.overlay_play_queue_button) }
+        fun checkRows(label: String, orientation: Int) {
+            await(label) {
+                val activity = ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(Stage.RESUMED).filterIsInstance<PlayQueueActivity>()
+                    .firstOrNull() ?: return@await false
+                if (!activity.hasWindowFocus() || activity.resources.configuration.orientation != orientation)
+                    return@await false
+                val list = activity.findViewById<RecyclerView>(R.id.play_queue)
+                list.adapter?.itemCount == 2 && listOf(1, 3).withIndex().all { (index, clip) ->
+                    val row = list.findViewHolderForAdapterPosition(index)?.itemView
+                    val name = row?.findViewById<TextView>(R.id.itemVideoTitleView)
+                    bounds(name) != null && name?.text.toString() == title(clip) &&
+                        row?.isSelected == (index == 0)
+                }
+            }
+            save(label)
+        }
+        checkRows("portrait", Configuration.ORIENTATION_PORTRAIT)
+        try {
+            log("rotate to landscape")
+            check(inst.uiAutomation.setRotation(UiAutomation.ROTATION_FREEZE_90))
+            checkRows("landscape", Configuration.ORIENTATION_LANDSCAPE)
+            log("rotate back")
+            check(inst.uiAutomation.setRotation(UiAutomation.ROTATION_FREEZE_0))
+            checkRows("portrait-again", Configuration.ORIENTATION_PORTRAIT)
+        } finally {
+            inst.uiAutomation.setRotation(UiAutomation.ROTATION_UNFREEZE)
+        }
     }
 
     private fun playlistRow(i: Int): View? {
