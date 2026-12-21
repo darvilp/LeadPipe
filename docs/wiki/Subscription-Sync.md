@@ -1,4 +1,4 @@
-**Experimental.** Sync is manual and off by default. Use **Settings → Backup → Export database** on each device before starting. See [upgrade guidance](https://github.com/darvilp/LeadPipe/wiki/Home#upgrading-to-57074) if you use 5.6.2.70 or earlier.
+**Experimental.** Sync is manual and off by default. Use **Settings → Backup → Export database** on each device before starting. See [upgrade guidance](https://github.com/darvilp/LeadPipe/wiki/Home#upgrading-to-57077) if you use 5.6.2.70 or earlier.
 
 ## What gets shared
 

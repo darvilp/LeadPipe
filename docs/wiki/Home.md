@@ -4,14 +4,17 @@ LeadPipe is an Android streaming app based on PipePipe and NewPipe. It adds sepa
 
 ## Which build do I have?
 
-Check **About** for your four-part version. The public release is [LeadPipe 5.7.0.74](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.74). The in-app updater follows public releases.
+Check **About** for your four-part version. The public release is [LeadPipe 5.7.0.77](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.77). The in-app updater follows public releases.
 
-### In the 5.7.0.75 test build
+### What’s new in 5.7.0.77
+
+- [Play now and keep queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#playlist-and-video-controls) shows the new video as it starts, including when you open a shared link. The rest of the queue stays in place.
+- On larger screens, rotating into fullscreen no longer leaves an empty panel beside the video when Related is disabled or unavailable.
 
 - [See YouTube’s AI labels and filter automatic suggestions](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue) in both queues. You can still choose any result yourself.
 - [Turn off SponsorBlock skipping for one channel](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel) and keep your settings for other channels.
 
-Both builds use Room 906, so moving from .74 to .75 leaves the database format unchanged.
+Moving from .74, .75 or .76 to .77 keeps the database at Room 906.
 
 ## What would you like to do?
 
@@ -32,8 +35,8 @@ Both builds use Room 906, so moving from .74 to .75 leaves the database format u
 
 For installation help, see [choosing an APK](https://github.com/darvilp/LeadPipe#install-or-update).
 
-## Upgrading to 5.7.0.74
+## Upgrading to 5.7.0.77
 
-If you use **5.6.2.70 or earlier**, open **Settings → Backup → Export database** before updating and keep the export somewhere safe. Opening the new version upgrades the database to Room 906, even with sync off. Older builds using Room 905 or earlier cannot open the upgraded data. Builds from 5.6.2.71 through 5.7.0.73 already use Room 906.
+If you use **5.6.2.70 or earlier**, open **Settings → Backup → Export database** before updating and keep the export somewhere safe. Opening the new version upgrades the database to Room 906, even with sync off. Older builds using Room 905 or earlier cannot open the upgraded data. Builds from 5.6.2.71 through 5.7.0.76 already use Room 906.
 
 [LeadPipe 5.7.0.74](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.74) includes the changes from test builds .68 through .73. If playback stops after a network failure, reconnect and press **Play** to retry the same item from the app, phone controls or Android Auto.

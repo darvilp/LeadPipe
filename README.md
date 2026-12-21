@@ -8,7 +8,7 @@ LeadPipe is an independently maintained Android streaming app based on PipePipe.
 
 - **First install** — LeadPipe runs on Android 7.0 or later. Open the release’s **Assets** and select the APK for your device. Most recent Android phones use `arm64-v8a`. The release also includes `armeabi-v7a`, `x86` and `x86_64` APKs, checksums and source manifests.
 - **Already installed** — Check for updates in **About** or **Settings → Updates**. Install over your existing LeadPipe app to keep your settings and playlists. The updater follows published releases.
-- **Version numbers** — In [5.7.0.74](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.74), `5.7.0` is the PipePipe base and `74` is the LeadPipe release number. The last number keeps increasing across PipePipe updates. See the [versioning policy](release/README.md#versioning).
+- **Version numbers** — In [5.7.0.77](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.77), `5.7.0` is the PipePipe base and `77` is the LeadPipe release number. The last number keeps increasing across PipePipe updates. See the [versioning policy](release/README.md#versioning).
 
 ## User guides
 
@@ -16,14 +16,16 @@ LeadPipe is an independently maintained Android streaming app based on PipePipe.
 
 Keep your place in a video while you listen to music in the car. Open [Play queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues) to switch between **Video** and **Music**. In Android Auto, choose **Music → Resume Music**. [Car audio focus](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons) now defaults to on when there’s no saved setting. Phone settings stay unchanged.
 
-### In the 5.7.0.75 test build
+### What’s new in 5.7.0.77
 
-Check **About** for your version. The [public release](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.74) is 5.7.0.74. The .75 test build adds two controls and keeps the same database version.
+[LeadPipe 5.7.0.77](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.77) keeps the same database format as .74.
 
+- [Play now and keep queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#playlist-and-video-controls) shows the new video as it starts, including when you open a shared link. The rest of the queue stays in place.
+- On larger screens, rotating into fullscreen no longer leaves an empty panel beside the video when Related is disabled or unavailable.
 - [YouTube AI disclosures](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue) appear in **Description** and on search results when available. Turn on **Settings → Player → Exclude AI content from auto-enqueue** to filter automatic suggestions in both queues. You can still play or add any result yourself.
 - [SponsorBlock channel exceptions](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel) let you hear every segment on selected channels. Open a video’s **SponsorBlock** tab and turn on **Disable skipping for this channel**.
 
-### What’s new in 5.7.0.74
+### Also available since 5.7.0.74
 
 [LeadPipe 5.7.0.74](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.74) includes [My Artists and Artist radio](docs/wiki/My-Artists.md), [feed filters and retry](docs/wiki/Subscription-Groups.md), [experimental subscription sync](docs/wiki/Subscription-Sync.md), Music search improvements and **Enqueue next**. It adds [independent Stable volume controls](docs/wiki/Play-Queue-and-Playback.md#stable-volume), download metadata and optional [SponsorBlock chapters](docs/wiki/SponsorBlock.md#add-chapters-to-downloaded-videos).
 
@@ -33,7 +35,7 @@ If a network outage interrupts playback, reconnect and press **Play** to retry t
 
 ## LeadPipe and PipePipe
 
-These tables compare [LeadPipe 5.7.0.74](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.74) with [PipePipe 5.7.0](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.7.0).
+These tables compare [LeadPipe 5.7.0.77](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.77) with [PipePipe 5.7.0](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.7.0).
 
 ### Features
 
@@ -52,6 +54,8 @@ These tables compare [LeadPipe 5.7.0.74](https://github.com/darvilp/LeadPipe/rel
 | Browsing while playing | Browse other videos while the active queue keeps playing. Play now and keep the queue, enqueue next, add to the end or replace the queue. | Opening or playing another video can replace the active queue. |
 | Add to queue from playback buttons | Long-press Background or Popup on video details, or a playback button in a list header, to append and keep the active player mode. | Use the queue actions in item menus or the detail view. |
 | Quick Enqueue | Tap to append or hold to put a selection next. A message identifies the destination queue. Long-press a track to add it to the other queue. | Enqueue and Enqueue next are available in item menus. |
+| [YouTube AI disclosures](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue) | See available disclosures in Description and search results. Optionally exclude labeled items from automatic suggestions in both queues. | No disclosure filter for auto-enqueue. |
+| [SponsorBlock channel exceptions](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel) | Keep every segment on selected channels while retaining your usual skip settings elsewhere. | No per-channel toggle in the player. |
 | [Add from Up Next](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-batch-of-suggestions) | Append a batch of related items. Hold to include suggestions based on other queued entries. Suggestions skip entries already in the queue. | Auto-enqueue extends the queue during playback. |
 | Switch playback modes | Move the active session between main, background and popup playback while keeping the queue, position and play/pause state. | Mode switching is available from some player controls, such as background to main or popup. |
 | [Now playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#now-playing) | Tap the bar above another video’s tabs, the mini-player title or thumbnail, or **Now playing** in the drawer to return to the current track. In fullscreen or Play queue, tap the title bar. | Expand the mini-player or open Details from a queue row. |
@@ -76,6 +80,8 @@ These tables compare [LeadPipe 5.7.0.74](https://github.com/darvilp/LeadPipe/rel
 | --- | --- | --- |
 | [Android Auto disconnect](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#connect-and-play) | Stops the active car session and saves the queue position when projection disconnects, so audio stays off the phone speaker. | LeadPipe fix. |
 | [Audio focus](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons) | Android 8 and later manage ducking. Fallback Play and Pause commands reach the active session with **Require audio focus** off. | PipePipe 5.7.0 also uses Android-managed ducking. |
+| [Play now and keep queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#playlist-and-video-controls) | The new video replaces its thumbnail when playback starts, including from a shared link. | LeadPipe queue control. |
+| Landscape fullscreen | Hides the empty Related panel when the tab is disabled or unavailable. | LeadPipe fix. |
 | [Playback while browsing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-listening-when-you-press-home) | Both queues can keep the current video buffered when you press Home or browse another video’s details. Keeping a combined audio and video file open can use extra data and battery. | Builds on [PipePipe’s background quality fix](https://github.com/InfinityLoop1308/PipePipeClient/commit/2fdb6a9f6cdb403dd41610e10177f11a15f56af4). |
 | Android Auto playback | Requests media focus before starting or resuming audio when enabled. Follows a selected track after a reorder, reports removed items and refreshes Now Playing when artwork arrives. | LeadPipe fix. |
 | Playlist reordering | The drag handle has a full-height touch area separate from Quick Enqueue. | LeadPipe fix. |

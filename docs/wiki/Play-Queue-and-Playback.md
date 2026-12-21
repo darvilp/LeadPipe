@@ -64,7 +64,7 @@ Turning these off still lets you [add a batch yourself](#add-a-batch-of-suggesti
 
 ## Keep disclosed AI content out of auto-enqueue
 
-**5.7.0.75 test build.** Turn on **Settings → Player → Exclude AI content from auto-enqueue** to skip YouTube suggestions labeled as AI-generated or altered. This filter starts off. It applies to both queues and leaves their auto-enqueue switches as you set them.
+Turn on **Settings → Player → Exclude AI content from auto-enqueue** to skip YouTube suggestions labeled as AI-generated or altered. This filter starts off. It applies to both queues and leaves their auto-enqueue switches as you set them.
 
 - **What changes** — LeadPipe rechecks the next automatic suggestion when you enable the filter. The current track keeps playing. You can still play search results, enqueue tracks, use playlists and choose **Add from Up Next**.
 - **Where to look** — Open a video’s **Description** to see YouTube’s disclosure at the top. Search results can show **Made with AI** when YouTube supplies the label or LeadPipe has recently seen it for that video. Search makes no extra requests for labels. You can see them with the filter off.

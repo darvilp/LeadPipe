@@ -10,7 +10,7 @@ The video needs a submitted segment for that category. To add one, choose **Hook
 
 ## Turn off skipping for one channel
 
-**5.7.0.75 test build.** To hear every segment on a favorite channel while keeping your usual skip rules elsewhere, use either control.
+To hear every segment on a favorite channel while keeping your usual skip rules elsewhere, use either control.
 
 - **On a video**, open the **SponsorBlock** tab and turn on **Disable skipping for this channel**. This selects the channel of the video you’re viewing, even if another track is playing.
 - **On a channel page**, open **⋮** and check **Disable SponsorBlock skipping**.

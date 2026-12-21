@@ -49,7 +49,7 @@ When you [report a problem](https://github.com/darvilp/LeadPipe/issues), include
 
 If a playlist changed, reopen it. LeadPipe follows the selected track after a reorder and reports an error if it was removed.
 
-**5.7.0.75 test build.** While parked, use the phone to [filter automatic suggestions](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue) or [turn off SponsorBlock skipping for one channel](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel). These settings also apply in the car. You can still play a song directly from search.
+While parked, use the phone to [filter automatic suggestions](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue) or [turn off SponsorBlock skipping for one channel](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel). These settings also apply in the car. You can still play a song directly from search.
 
 ### Resume Music
 

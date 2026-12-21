@@ -39,7 +39,7 @@ Suggestions use the artist’s name to search **Songs** and can include other ar
 
 With [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock) and **Skip marked segments** on, Music queues automatically skip reported **Music: Non-Music Section** segments when markers are available.
 
-**5.7.0.75 test build.** You can [keep every segment on selected channels](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel) or [filter automatic song suggestions using YouTube’s AI disclosures](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue). You can still add any song yourself or use **Add from Up Next**.
+You can [keep every segment on selected channels](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel) or [filter automatic song suggestions using YouTube’s AI disclosures](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue). You can still add any song yourself or use **Add from Up Next**.
 
 ## Pin playlists for Music and Android Auto
 
