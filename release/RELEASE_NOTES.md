@@ -1,4 +1,10 @@
-# LeadPipe 5.7.1.79
+# LeadPipe 5.7.1.80
+
+## Restore backups from NewPipe and PipePipe
+
+LeadPipe checks a copy of your backup before replacing your library. This fixes imports from older NewPipe versions and preserves the order of bookmarked playlists from newer versions.
+
+Use **Settings → Backup → Import settings** to read just the settings from a backup ZIP or settings JSON file. Choosing a subscription export here leaves your settings untouched.
 
 ## Choose which subscriptions refresh
 
@@ -14,4 +20,4 @@ Fixed a cause of lag when entering or leaving fullscreen and when adjusting volu
 
 LeadPipe continues to fetch full channel pages by default. If you opted into faster RSS feeds, your choice stays in place. If recent uploads are missing, turn off **Settings → Advanced → Fetch from dedicated feed when available** and refresh the feed.
 
-Based on PipePipe v5.7.1. Buffer ahead stays enabled. **Before updating, use Settings → Backup → Export database.** This build upgrades to Room 907. Older builds cannot open the upgraded database.
+Based on PipePipe v5.7.1. Buffer ahead stays enabled. **Before updating, use Settings → Backup → Export database.** This build uses Room 907, the same database version as 5.7.1.79. Builds before .79 cannot open the upgraded database.
