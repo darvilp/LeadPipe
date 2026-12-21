@@ -22,6 +22,7 @@ jobs:
       matrix:
         version: ${{ fromJSON(inputs.compare && '["baseline-75","current","animations"]' || '["current","animations"]') }}
     env:
+      ANIMATIONS: ${{ matrix.version == 'animations' }}
       BASELINE: ${{ matrix.version == 'baseline-75' }}
       ORG_GRADLE_PROJECT_bufferAheadPrototype: 'true'
     steps:
@@ -62,28 +63,24 @@ jobs:
         run: |
           sudo chown "$USER" /dev/kvm
           sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg pulseaudio pulseaudio-utils
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg)
           python3 -m unittest discover -s tools/playtest
           python3 tools/playtest/fixtures.py
           ./gradlew --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process :app:assembleDebug :app:assembleDebugAndroidTest
 
-      - name: Route emulator output to a disposable monitor
+      - name: Verify scrcpy for emulator playback capture
+        working-directory: ${{ runner.temp }}
         run: |
-          pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-null-sink sink_name=playtest rate=48000
-          pactl set-default-sink playtest
+          curl --retry 3 -fsSL https://github.com/Genymobile/scrcpy/releases/download/v3.3.4/scrcpy-linux-x86_64-v3.3.4.tar.gz -o scrcpy.tar.gz
+          echo '0305d98c06178c67e12427bbf340c436d0d58c9e2a39bf9ffbbf8f54d7ef95a5  scrcpy.tar.gz' | sha256sum -c -
+          tar -xzf scrcpy.tar.gz
 
       - name: Replay on Android 15
-        env:
-          QEMU_AUDIO_DRV: pa
-          PULSE_SINK: playtest
         uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
           disable-animations: ${{ matrix.version != 'animations' }}
           script: bash PipePipeClient/tools/playtest/run.sh
 

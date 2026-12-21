@@ -7,8 +7,8 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.SystemClock
 import android.view.InputDevice
-import android.view.MotionEvent
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.inspector.WindowInspector
 import android.widget.ImageView
@@ -20,24 +20,23 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.util.concurrent.FutureTask
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
-import org.junit.Test
 import org.junit.Rule
+import org.junit.Test
 import org.junit.rules.TestName
-import org.schabi.newpipe.App
-import org.schabi.newpipe.NewPipeDatabase
-import org.schabi.newpipe.database.playlist.model.PlaylistEntity
-import org.schabi.newpipe.database.stream.model.StreamEntity
-import org.schabi.newpipe.local.playlist.LocalPlaylistManager
-import org.schabi.newpipe.player.helper.AudioPlaybackDiagnostics
-import org.schabi.newpipe.util.DeviceUtils
 import org.junit.runner.RunWith
+import org.schabi.newpipe.App
 import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.MainActivity
+import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
 import org.schabi.newpipe.RouterActivity
+import org.schabi.newpipe.database.playlist.model.PlaylistEntity
+import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.extractor.Image
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.MediaFormat
@@ -45,14 +44,15 @@ import org.schabi.newpipe.extractor.stream.Description
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.stream.VideoStream
+import org.schabi.newpipe.local.playlist.LocalPlaylistManager
+import org.schabi.newpipe.player.helper.AudioPlaybackDiagnostics
 import org.schabi.newpipe.player.helper.PlayerHolder
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 import org.schabi.newpipe.settings.tabs.Tab
 import org.schabi.newpipe.settings.tabs.TabsJsonHelper
+import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.InfoCache
 import org.schabi.newpipe.util.NavigationHelper
-import java.io.File
-import java.util.concurrent.FutureTask
 
 /** One instrumentation process per journey on a disposable emulator. See tools/playtest. */
 @RunWith(AndroidJUnit4::class)
@@ -94,6 +94,7 @@ class PlaybackPlaytest {
             android.os.Build.MODEL.contains("sdk") || android.os.Build.HARDWARE.startsWith("ranchu"))
         enabled = true
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
+        org.schabi.newpipe.player.music.MusicMode.setAutoQueueEnabled(app, false)
         val edit = prefs.edit().putInt("version_code", BuildConfig.VERSION_CODE)
         listOf(R.string.sponsor_block_enable_key, R.string.require_audio_focus_key,
             R.string.dearrow_enable_key, R.string.auto_queue_key, R.string.enable_watch_history_key,
@@ -122,6 +123,8 @@ class PlaybackPlaytest {
             }
         }
         if (flow.methodName == "playlistDrag") {
+            check(prefs.edit().putBoolean(app.getString(R.string.grid_layout_enabled_key),
+                args.getString("layout") == "grid").commit())
             val db = NewPipeDatabase.getInstance(app)
             val name = "Practice list"
             playlistId = db.playlistDAO().insert(PlaylistEntity(name, null, -1))
@@ -214,8 +217,9 @@ class PlaybackPlaytest {
 
     private fun tap(label: String, target: () -> Rect?) {
         await(label) { target() != null }
-        SystemClock.sleep(180)
+        SystemClock.sleep(240)
         val r = checkNotNull(ui(target)) { "Lost $label" }
+        if (label == "playNextButton") save("before-next")
         log("tap $label $r")
         val down = SystemClock.uptimeMillis()
         for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
@@ -259,12 +263,16 @@ class PlaybackPlaytest {
             val current = if (r == null) 0 else phase(shot, r, i)
             if (current != 0 && current != initial) {
                 save("clip$i-phase$current", shot)
-                if (initial != 0) return
+                if (initial != 0) {
+                    shot.recycle()
+                    return
+                }
                 initial = current
             }
             shot.recycle()
             SystemClock.sleep(140)
         } while (SystemClock.elapsedRealtime() < end)
+        log("motion missing, bounds " + ui { rect(R.id.surfaceView) })
         check(i != 2 || ui { playing(2) && (player?.currentPosition ?: 0) > 1000 }) {
             "B stopped before the display check"
         }
@@ -357,13 +365,14 @@ class PlaybackPlaytest {
             rect(R.id.itemsListClose) != null && row?.isSelected == true &&
                 bounds(label) != null && label?.text.toString() == title(selected)
         }
+        SystemClock.sleep(350)
         save("queue")
         ui {
             val q = requireNotNull(player?.playQueue)
             check(q.streams.map { it.url } == (1..3).map { url(it) } && q.index == selected - 1)
         }
         tap("close queue") { rect(R.id.itemsListClose) }
-        await("panel closed") { rect(R.id.itemsListClose) == null }
+        await("panel closed") { main.findViewById<View>(R.id.itemsListPanel)?.isShown == false }
         control(R.id.playNextButton)
         await("Next") { playing(selected + 1) }
         motion(selected + 1)
@@ -444,8 +453,10 @@ class PlaybackPlaytest {
         motion(1)
         control(R.id.screenRotationButton)
         await("fullscreen") { player?.isFullscreen == true && main.hasWindowFocus() }
-        motion(1)
+        SystemClock.sleep(700)
         save("fullscreen")
+        log("fullscreen surface " + ui { rect(R.id.surfaceView) })
+        motion(1)
         control(R.id.screenRotationButton)
         await("exit fullscreen") { player?.isFullscreen == false && main.hasWindowFocus() }
         motion(1)
@@ -472,24 +483,30 @@ class PlaybackPlaytest {
         fun handle(i: Int) = bounds(playlistRow(i)?.findViewById(R.id.itemHandle))
         await("playlist rows") { handle(1) != null && handle(2) != null }
         val (a, b) = ui { checkNotNull(handle(1)) to checkNotNull(handle(2)) }
-        check(b.top < a.top)
-        log("drag Clip B below Clip A $b to $a")
+        val grid = b.left < a.left && b.top == a.top
+        check(grid || b.top < a.top) { "Expected B before A, got $b and $a" }
+        log("drag Clip B after Clip A $b to $a")
         val down = SystemClock.uptimeMillis()
-        fun drag(action: Int, y: Float) {
+        fun drag(action: Int, progress: Float) {
             // Grip close to the edge next to quick enqueue, not the handle's center.
             val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
-                b.left + b.width() * 0.18f, y, 0)
+                b.left + b.width() * (if (grid) 0.5f else 0.18f) + (a.left - b.left) * progress,
+                b.top + b.height() * (if (grid) 0.18f else 0.5f) + (a.top - b.top) * progress, 0)
             event.source = InputDevice.SOURCE_TOUCHSCREEN
             check(inst.uiAutomation.injectInputEvent(event, true))
             event.recycle()
         }
-        drag(MotionEvent.ACTION_DOWN, b.exactCenterY())
+        drag(MotionEvent.ACTION_DOWN, 0f)
         for (step in 1..18) {
             SystemClock.sleep(24)
-            drag(MotionEvent.ACTION_MOVE, b.exactCenterY() + (a.centerY() - b.centerY()) * step / 18f)
+            drag(MotionEvent.ACTION_MOVE, step / 18f)
         }
-        drag(MotionEvent.ACTION_UP, a.exactCenterY())
-        await("A above B") { (handle(1)?.top ?: Int.MAX_VALUE) < (handle(2)?.top ?: 0) }
+        drag(MotionEvent.ACTION_UP, 1f)
+        await("A before B") {
+            val first = handle(1) ?: return@await false
+            val second = handle(2) ?: return@await false
+            if (grid) first.left < second.left else first.top < second.top
+        }
         SystemClock.sleep(450)
         save("reordered")
         check(ui { playing(1) && player?.playQueue?.size() == 2 })
