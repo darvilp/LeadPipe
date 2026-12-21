@@ -1,8 +1,9 @@
-# LeadPipe 5.7.0.76
+# LeadPipe 5.7.0.77
 
-## Play now and keep queue
+## Video playback
 
 - While a video is playing, open another video and choose **Play now and keep queue**. The new video now replaces its thumbnail as playback starts, including when you open a shared link. Your queue stays intact.
+- On larger screens, rotating into fullscreen no longer leaves a blank strip beside the video when Related is turned off or unavailable.
 
 ## YouTube AI disclosures
 
