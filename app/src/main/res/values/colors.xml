@@ -98,4 +98,5 @@
     <color name="filler_segment">#7300ff</color>
     <color name="pending_segment">#ffffff</color>
 
+    <color name="channel_action_dark">#FF9D94</color>
 </resources>
