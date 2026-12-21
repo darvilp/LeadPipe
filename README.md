@@ -10,7 +10,7 @@ LeadPipe is an independently maintained Android streaming app based on PipePipe.
 - **Already installed** — Check for updates in **About** or **Settings → Updates**. Install over your existing LeadPipe app to keep your settings and playlists. The updater follows published releases.
 - **Version numbers** — In [5.7.0.77](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.0.77), `5.7.0` is the PipePipe base and `77` is the LeadPipe release number. The last number keeps increasing across PipePipe updates. See the [versioning policy](release/README.md#versioning).
 
-**Before upgrading from 5.6.2.70 or earlier**, use **Settings → Backup → Export database**. LeadPipe has used Room 906 since 5.6.2.71. It upgrades earlier databases even with sync off. Builds using Room 905 or earlier cannot open the upgraded database.
+**Before upgrading**, use **Settings → Backup → Export database**. LeadPipe 5.7.1.79 upgrades to Room 907 even with sync off. Earlier builds cannot open the upgraded database. Keep your pre-upgrade export if you may need to go back.
 
 ## User guides
 
@@ -68,6 +68,7 @@ These tables compare [LeadPipe 5.7.0.77](https://github.com/darvilp/LeadPipe/rel
 | Remove before current | Use the Play Queue menu to remove every entry before the current one after confirming the count. | Swipe or use the item menu to remove individual entries. |
 | Move to play next | Long-press an existing queue entry and choose **Move to play next**. | Drag a queued entry to change its position. |
 | [Buffer ahead](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#buffer-ahead) | LeadPipe can preload the next track once the current one is fully buffered. A bar on the next thumbnail estimates how much has loaded. | Uses its regular playback buffer. |
+| [Selective refresh](docs/wiki/Subscription-Groups.md#choose-which-channels-refresh) | Pause a channel across feeds, or use Manage to edit refresh and notification settings by group or search. | Refresh all subscriptions or refresh a group. |
 | [Sort subscriptions](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#sort-subscriptions) | Sort the main list and group channel lists by name, subscriber count or when you added the channel. | Channels are listed alphabetically. |
 | [Subscription-group content](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups) | Choose videos, Shorts and live streams for each group, with per-channel overrides. | Subscription groups organize channels. |
 | [SponsorBlock editing](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#edit-a-segment) | Edit exact segment times and keep unfinished drafts tied to their video while browsing. | Enter exact segment times in the editor for the current video. |
