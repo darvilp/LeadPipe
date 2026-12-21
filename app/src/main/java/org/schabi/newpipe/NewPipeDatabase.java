@@ -8,6 +8,7 @@ import android.database.Cursor;
 
 import androidx.annotation.NonNull;
 import androidx.room.Room;
+import androidx.room.RoomDatabase;
 
 import org.schabi.newpipe.database.AppDatabase;
 
@@ -18,15 +19,30 @@ public final class NewPipeDatabase {
         //no instance
     }
 
-    private static AppDatabase getDatabase(final Context context) {
-        return Room
-                .databaseBuilder(context.getApplicationContext(), AppDatabase.class, DATABASE_NAME)
+    private static RoomDatabase.Builder<AppDatabase> builder(final Context context,
+                                                               final String name) {
+        return Room.databaseBuilder(context.getApplicationContext(), AppDatabase.class, name)
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5,
-                        MIGRATION_5_6, MIGRATION_7_6, MIGRATION_8_6, MIGRATION_9_6,
-                        MIGRATION_6_900, MIGRATION_9_900, MIGRATION_900_901,
+                        MIGRATION_5_6, MIGRATION_6_900, MIGRATION_7_900, MIGRATION_8_900,
+                        MIGRATION_9_900, MIGRATION_900_901,
                         MIGRATION_901_902, MIGRATION_902_903, MIGRATION_903_904, MIGRATION_904_905,
-                        MIGRATION_905_906, MIGRATION_906_907)
+                        MIGRATION_905_906, MIGRATION_906_907);
+    }
+
+    /** Migrate the private restore copy with the same Room configuration as the live DB. */
+    public static void migrateBackup(final Context context, final String path) {
+        // The restore only moves the main file. Never leave migrated pages in a WAL.
+        final AppDatabase staged = builder(context, path)
+                .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
                 .build();
+        try (Cursor violations = staged.getOpenHelper().getWritableDatabase()
+                .query("PRAGMA foreign_key_check")) {
+            if (violations.moveToFirst()) {
+                throw new IllegalStateException("Broken references in backup");
+            }
+        } finally {
+            staged.close();
+        }
     }
 
     @NonNull
@@ -36,7 +52,7 @@ public final class NewPipeDatabase {
             synchronized (NewPipeDatabase.class) {
                 result = databaseInstance;
                 if (result == null) {
-                    databaseInstance = getDatabase(context);
+                    databaseInstance = builder(context, DATABASE_NAME).build();
                     result = databaseInstance;
                 }
             }

@@ -254,178 +254,65 @@ public final class Migrations {
         }
     };
 
-    public static final Migration MIGRATION_7_6 = new Migration(DB_VER_7, DB_VER_6) {
-        @Override
-        public void migrate(@NonNull final SupportSQLiteDatabase database) {
-            // Re-create the thumbnail_url field in the playlist table
-            database.execSQL("CREATE TABLE IF NOT EXISTS `playlists_new`"
-                    + "(uid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
-                    + "name TEXT, "
-                    + "display_index INTEGER NOT NULL DEFAULT 0, "
-                    + "thumbnail_url TEXT)");
+    // Room only follows increasing version numbers when upgrading a backup to this fork.
+    public static final Migration MIGRATION_6_900 = migrateToPipePipe(DB_VER_6);
+    public static final Migration MIGRATION_7_900 = migrateToPipePipe(DB_VER_7);
+    public static final Migration MIGRATION_8_900 = migrateToPipePipe(DB_VER_8);
+    public static final Migration MIGRATION_9_900 = migrateToPipePipe(DB_VER_9);
 
-            database.execSQL("INSERT INTO playlists_new"
-                    + " SELECT uid, name, 0, thumbnail_stream_id "
-                    + " FROM playlists");
+    private static Migration migrateToPipePipe(final int version) {
+        return new Migration(version, DB_VER_900) {
+            @Override
+            public void migrate(@NonNull final SupportSQLiteDatabase database) {
+                // PipePipe and NewPipe both used version 6, with different playlist columns.
+                if (version == DB_VER_6 && !hasColumn(database, "playlists",
+                        "is_thumbnail_permanent")) {
+                    database.execSQL("UPDATE streams SET url = REPLACE(url, "
+                            + "'https://bilibili.com', 'https://www.bilibili.com/video') "
+                            + "WHERE url LIKE 'https://bilibili.com/%'");
+                    return;
+                }
 
-            database.execSQL("DROP TABLE playlists");
-            database.execSQL("ALTER TABLE playlists_new RENAME TO playlists");
-            database.execSQL("CREATE INDEX IF NOT EXISTS "
-                    + "`index_playlists_name` ON `playlists` (`name`)");
+                database.execSQL("CREATE TABLE playlists_new ("
+                        + "uid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                        + "name TEXT, thumbnail_url TEXT, display_index INTEGER NOT NULL)");
+                // NewPipe switched from thumbnail URLs to stream IDs in version 7.
+                if (version == DB_VER_6) {
+                    database.execSQL("INSERT INTO playlists_new "
+                            + "SELECT uid, name, thumbnail_url, 0 FROM playlists");
+                } else {
+                    database.execSQL("INSERT INTO playlists_new "
+                            + "SELECT p.uid, p.name, s.thumbnail_url, "
+                            + (version == DB_VER_9 ? "p.display_index" : "0")
+                            + " FROM playlists p LEFT JOIN streams s ON p.thumbnail_stream_id = s.uid");
+                }
+                database.execSQL("DROP TABLE playlists");
+                database.execSQL("ALTER TABLE playlists_new RENAME TO playlists");
+                database.execSQL("CREATE INDEX index_playlists_name ON playlists(name)");
 
-            database.execSQL("CREATE TABLE `remote_playlists_tmp` "
-                    + "(`uid` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
-                    + "`service_id` INTEGER NOT NULL, `name` TEXT, `url` TEXT, "
-                    + "`thumbnail_url` TEXT, `uploader` TEXT, "
-                    + "`display_index` INTEGER NOT NULL DEFAULT 0,"
-                    + "`stream_count` INTEGER)");
-            database.execSQL("INSERT INTO `remote_playlists_tmp` (`uid`, `service_id`, "
-                    + "`name`, `url`, `thumbnail_url`, `uploader`, `stream_count`)"
-                    + "SELECT `uid`, `service_id`, `name`, `url`, `thumbnail_url`, `uploader`, "
-                    + "`stream_count` FROM `remote_playlists`");
+                // Version 9 already stores the user's order for bookmarked playlists.
+                if (version < DB_VER_9) {
+                    database.execSQL("ALTER TABLE remote_playlists "
+                            + "ADD COLUMN display_index INTEGER NOT NULL DEFAULT 0");
+                }
+                database.execSQL("CREATE INDEX IF NOT EXISTS index_remote_playlists_name "
+                        + "ON remote_playlists(name)");
+            }
+        };
+    }
 
-            // Replace the old table.
-            database.execSQL("DROP TABLE `remote_playlists`");
-            database.execSQL("ALTER TABLE `remote_playlists_tmp` RENAME TO `remote_playlists`");
-            // Create index on the new table.
-            database.execSQL("CREATE INDEX `index_remote_playlists_name` "
-                    + "ON `remote_playlists` (`name`)");
-            database.execSQL("CREATE UNIQUE INDEX `index_remote_playlists_service_id_url` "
-                    + "ON `remote_playlists` (`service_id`, `url`)");
+    private static boolean hasColumn(final SupportSQLiteDatabase database, final String table,
+                                     final String column) {
+        try (Cursor columns = database.query("PRAGMA table_info(" + table + ")")) {
+            final int nameColumn = columns.getColumnIndexOrThrow("name");
+            while (columns.moveToNext()) {
+                if (column.equals(columns.getString(nameColumn))) {
+                    return true;
+                }
+            }
+            return false;
         }
-    };
-
-    public static final Migration MIGRATION_8_6 = new Migration(DB_VER_8, DB_VER_6) {
-        @Override
-        public void migrate(@NonNull final SupportSQLiteDatabase database) {
-            // Re-create the thumbnail_url field in the playlist table
-            database.execSQL("CREATE TABLE IF NOT EXISTS `playlists_new`"
-                    + "(uid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
-                    + "name TEXT, "
-                    + "display_index INTEGER NOT NULL DEFAULT 0, "
-                    + "thumbnail_url TEXT)");
-
-            database.execSQL("INSERT INTO playlists_new"
-                    + " SELECT uid, name, 0, thumbnail_stream_id "
-                    + " FROM playlists");
-
-            database.execSQL("DROP TABLE playlists");
-            database.execSQL("ALTER TABLE playlists_new RENAME TO playlists");
-            database.execSQL("CREATE INDEX IF NOT EXISTS "
-                    + "`index_playlists_name` ON `playlists` (`name`)");
-
-            database.execSQL("CREATE TABLE `remote_playlists_tmp` "
-                    + "(`uid` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
-                    + "`service_id` INTEGER NOT NULL, `name` TEXT, `url` TEXT, "
-                    + "`thumbnail_url` TEXT, `uploader` TEXT, "
-                    + "`display_index` INTEGER NOT NULL DEFAULT 0,"
-                    + "`stream_count` INTEGER)");
-            database.execSQL("INSERT INTO `remote_playlists_tmp` (`uid`, `service_id`, "
-                    + "`name`, `url`, `thumbnail_url`, `uploader`, `stream_count`)"
-                    + "SELECT `uid`, `service_id`, `name`, `url`, `thumbnail_url`, `uploader`, "
-                    + "`stream_count` FROM `remote_playlists`");
-
-            // Replace the old table.
-            database.execSQL("DROP TABLE `remote_playlists`");
-            database.execSQL("ALTER TABLE `remote_playlists_tmp` RENAME TO `remote_playlists`");
-            // Create index on the new table.
-            database.execSQL("CREATE INDEX `index_remote_playlists_name` "
-                    + "ON `remote_playlists` (`name`)");
-            database.execSQL("CREATE UNIQUE INDEX `index_remote_playlists_service_id_url` "
-                    + "ON `remote_playlists` (`service_id`, `url`)");
-        }
-    };
-
-    public static final Migration MIGRATION_9_6 = new Migration(DB_VER_9, DB_VER_6) {
-        public void migrate(@NonNull final SupportSQLiteDatabase database) {
-            // Re-create the thumbnail_url field in the playlist table
-            database.execSQL("CREATE TABLE IF NOT EXISTS `playlists_new`"
-                    + "(uid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
-                    + "name TEXT, "
-                    + "display_index INTEGER NOT NULL DEFAULT 0, "
-                    + "thumbnail_url TEXT)");
-
-            database.execSQL("INSERT INTO playlists_new"
-                    + " SELECT uid, name, 0, thumbnail_stream_id "
-                    + " FROM playlists");
-
-            database.execSQL("DROP TABLE playlists");
-            database.execSQL("ALTER TABLE playlists_new RENAME TO playlists");
-            database.execSQL("CREATE INDEX IF NOT EXISTS "
-                    + "`index_playlists_name` ON `playlists` (`name`)");
-
-            database.execSQL("CREATE TABLE `remote_playlists_tmp` "
-                    + "(`uid` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
-                    + "`service_id` INTEGER NOT NULL, `name` TEXT, `url` TEXT, "
-                    + "`thumbnail_url` TEXT, `uploader` TEXT, "
-                    + "`display_index` INTEGER NOT NULL DEFAULT 0,"
-                    + "`stream_count` INTEGER)");
-            database.execSQL("INSERT INTO `remote_playlists_tmp` (`uid`, `service_id`, "
-                    + "`name`, `url`, `thumbnail_url`, `uploader`, `stream_count`)"
-                    + "SELECT `uid`, `service_id`, `name`, `url`, `thumbnail_url`, `uploader`, "
-                    + "`stream_count` FROM `remote_playlists`");
-
-            // Replace the old table.
-            database.execSQL("DROP TABLE `remote_playlists`");
-            database.execSQL("ALTER TABLE `remote_playlists_tmp` RENAME TO `remote_playlists`");
-            // Create index on the new table.
-            database.execSQL("CREATE INDEX `index_remote_playlists_name` "
-                    + "ON `remote_playlists` (`name`)");
-            database.execSQL("CREATE UNIQUE INDEX `index_remote_playlists_service_id_url` "
-                    + "ON `remote_playlists` (`service_id`, `url`)");
-        }
-    };
-
-    public static final Migration MIGRATION_6_900 = new Migration(DB_VER_6, DB_VER_900) {
-        @Override
-        public void migrate(@NonNull final SupportSQLiteDatabase database) {
-            String updateSql = "UPDATE " + "streams" +
-                    " SET " + "url" + " = REPLACE(" + "url" + ", '" + "https://bilibili.com" + "', '" + "https://www.bilibili.com/video" + "')" +
-                    " WHERE " + "url" + " LIKE '" + "https://bilibili.com" + "/%'"; // Use LIKE to ensure it's a prefix match
-
-            // Execute the SQL
-            database.execSQL(updateSql);
-        }
-    };
-
-    public static final Migration MIGRATION_9_900 = new Migration(DB_VER_9, DB_VER_900) {
-        public void migrate(@NonNull final SupportSQLiteDatabase database) {
-            // Re-create the thumbnail_url field in the playlist table
-            database.execSQL("CREATE TABLE IF NOT EXISTS `playlists_new`"
-                    + "(uid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
-                    + "name TEXT, "
-                    + "display_index INTEGER NOT NULL DEFAULT 0, "
-                    + "thumbnail_url TEXT)");
-
-            database.execSQL("INSERT INTO playlists_new"
-                    + " SELECT p.uid, p.name, p.display_index, s.thumbnail_url "
-                    + " FROM playlists p "
-                    + " LEFT JOIN streams s ON p.thumbnail_stream_id = s.uid");
-
-            database.execSQL("DROP TABLE playlists");
-            database.execSQL("ALTER TABLE playlists_new RENAME TO playlists");
-            database.execSQL("CREATE INDEX IF NOT EXISTS "
-                    + "`index_playlists_name` ON `playlists` (`name`)");
-
-            database.execSQL("CREATE TABLE `remote_playlists_tmp` "
-                    + "(`uid` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
-                    + "`service_id` INTEGER NOT NULL, `name` TEXT, `url` TEXT, "
-                    + "`thumbnail_url` TEXT, `uploader` TEXT, "
-                    + "`display_index` INTEGER NOT NULL DEFAULT 0,"
-                    + "`stream_count` INTEGER)");
-            database.execSQL("INSERT INTO `remote_playlists_tmp` (`uid`, `service_id`, "
-                    + "`name`, `url`, `thumbnail_url`, `uploader`, `stream_count`)"
-                    + "SELECT `uid`, `service_id`, `name`, `url`, `thumbnail_url`, `uploader`, "
-                    + "`stream_count` FROM `remote_playlists`");
-
-            database.execSQL("DROP TABLE `remote_playlists`");
-            database.execSQL("ALTER TABLE `remote_playlists_tmp` RENAME TO `remote_playlists`");
-            database.execSQL("CREATE INDEX `index_remote_playlists_name` "
-                    + "ON `remote_playlists` (`name`)");
-            database.execSQL("CREATE UNIQUE INDEX `index_remote_playlists_service_id_url` "
-                    + "ON `remote_playlists` (`service_id`, `url`)");
-        }
-    };
+    }
 
     public static final Migration MIGRATION_900_901 = new Migration(DB_VER_900, DB_VER_901) {
         @Override
@@ -455,17 +342,7 @@ public final class Migrations {
         public void migrate(@NonNull final SupportSQLiteDatabase database) {
             // The All Features and upstream 902 databases have different schemas.
             // Upstream backups need the feed columns; All Features already has them.
-            boolean hasContentSelection = false;
-            try (Cursor columns = database.query("PRAGMA table_info(`feed_group`)")) {
-                final int nameColumn = columns.getColumnIndexOrThrow("name");
-                while (columns.moveToNext()) {
-                    if ("content_selection".equals(columns.getString(nameColumn))) {
-                        hasContentSelection = true;
-                        break;
-                    }
-                }
-            }
-            if (!hasContentSelection) {
+            if (!hasColumn(database, "feed_group", "content_selection")) {
                 MIGRATION_901_902.migrate(database);
             }
 

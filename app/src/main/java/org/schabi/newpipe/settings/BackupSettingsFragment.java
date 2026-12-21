@@ -48,6 +48,7 @@ import static org.schabi.newpipe.util.Localization.assureCorrectAppLanguage;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Completable;
+import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
@@ -375,51 +376,45 @@ public class BackupSettingsFragment extends BasePreferenceFragment {
     }
 
     private void importDatabase(final StoredFileHelper file, final Uri importDataUri) {
-        // check if file is supported
         if (!ZipHelper.isValidZipFile(file)) {
-            Toast.makeText(getContext(), R.string.no_valid_zip_file, Toast.LENGTH_SHORT)
-                    .show();
+            Toast.makeText(getContext(), R.string.no_valid_zip_file, Toast.LENGTH_SHORT).show();
             return;
         }
 
-        try {
-            if (!manager.ensureDbDirectoryExists()) {
-                throw new IOException("Could not create databases dir");
-            }
-
-            if (manager.extractSettings(file)) {
-                final AlertDialog.Builder alert = new AlertDialog.Builder(requireContext());
-                alert.setTitle(R.string.import_settings);
-
-                alert.setNegativeButton(R.string.cancel, (dialog, which) ->
-                        restoreDatabase(file, importDataUri, false));
-                alert.setPositiveButton(R.string.ok, (dialog, which) ->
-                        restoreDatabase(file, importDataUri, true));
-                alert.setOnCancelListener(dialog -> restoreDatabase(file, importDataUri, false));
-                alert.show();
-            } else {
-                restoreDatabase(file, importDataUri, false);
-            }
-        } catch (final Exception e) {
-            ErrorUtil.showUiErrorSnackbar(this, "Importing database", e);
-        }
+        final Context context = requireContext().getApplicationContext();
+        final Preference importPreference = requirePreference(R.string.import_data);
+        importPreference.setEnabled(false);
+        Toast.makeText(context, R.string.import_ongoing, Toast.LENGTH_SHORT).show();
+        // Unpack and run Room migrations on a copy. Dispose the copy even if the fragment
+        // disappears during migration or while waiting for the settings choice.
+        disposables.add(Completable.using(
+                () -> manager.prepareRestore(context, file),
+                backup -> Single.just(backup.hasSettings())
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .flatMap(hasSettings -> hasSettings ? askImportSettings() : Single.just(false))
+                        .doOnSuccess(include -> backup.install(include ? defaultPreferences : null))
+                        .ignoreElement(),
+                ContentSettingsManager.StagedBackup::close)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .doFinally(() -> importPreference.setEnabled(true))
+                .subscribe(() -> finishImport(importDataUri), e -> {
+                    Log.e(TAG, "Importing database", e);
+                    Toast.makeText(context, R.string.invalid_backup_file,
+                            Toast.LENGTH_LONG).show();
+                }));
     }
 
-    private void restoreDatabase(final StoredFileHelper file, final Uri importDataUri,
-                                 final boolean importSettings) {
-        try {
-            if (!manager.extractDb(file)) {
-                Toast.makeText(getContext(), R.string.could_not_import_all_files, Toast.LENGTH_LONG)
-                        .show();
-                return;
-            }
-            if (importSettings) {
-                manager.loadSharedPreferences(defaultPreferences);
-            }
-            finishImport(importDataUri);
-        } catch (final Exception e) {
-            ErrorUtil.showUiErrorSnackbar(this, "Importing database", e);
-        }
+    private Single<Boolean> askImportSettings() {
+        return Single.create(emitter -> {
+            final AlertDialog alert = new AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.import_settings)
+                    .setNegativeButton(R.string.cancel, (d, id) -> emitter.onSuccess(false))
+                    .setPositiveButton(R.string.ok, (d, id) -> emitter.onSuccess(true))
+                    .setOnCancelListener(d -> emitter.onSuccess(false))
+                    .show();
+            emitter.setCancellable(alert::dismiss);
+        });
     }
 
     /**

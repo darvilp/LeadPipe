@@ -1553,7 +1553,8 @@ Only add repositories you trust.</string>
 <string name="scheduled_backup_failed">Scheduled backup failed</string>
 <string name="settings_only_category_title">Settings</string>
 <string name="import_settings_only_title">Import settings</string>
-<string name="import_settings_only_summary">Import settings from a file. Current settings will be overridden; history and subscriptions are untouched.</string>
+<string name="import_settings_only_summary">Replace settings from a JSON file or backup ZIP. History and subscriptions stay unchanged.</string>
+<string name="invalid_backup_file">Could not restore this backup. Your current library is unchanged.</string>
 <string name="export_settings_only_title">Export settings</string>
 <string name="export_settings_only_summary">Export only settings to a file, without history and subscriptions</string>
 <string name="reset_settings_title">Reset settings</string>
