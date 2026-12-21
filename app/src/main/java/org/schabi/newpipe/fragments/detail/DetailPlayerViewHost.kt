@@ -122,11 +122,11 @@ class DetailPlayerViewHost(
      * siblings along the path from [playerRoot] up to the page root, and the focusable ancestors
      * on that path (the thumbnail, which draws a white frame when focused).
      */
-    private fun setPageFocusBlocked(blocked: Boolean, playerRoot: View) {
+    private fun setPageFocusBlocked(blocked: Boolean, playerRoot: View? = null) {
         // Always restore first: the page or the player view may have changed since last time
         blockedFocus.forEach { (view, saved) -> saved.restore(view) }
         blockedFocus.clear()
-        if (!blocked) {
+        if (!blocked || playerRoot == null) {
             return
         }
         val pageRoot = binding.root
@@ -192,8 +192,13 @@ class DetailPlayerViewHost(
         }
     }
 
+    fun restorePage() {
+        setPageScrollable(true)
+        setPageFocusBlocked(false)
+    }
+
     fun removeVideoPlayerView() {
-        host.player?.let { setPageFocusBlocked(false, it.rootView) }
+        restorePage()
         if (fragment.view != null) {
             thumbnail.playerPlaceholder.layoutParams.height = FrameLayout.LayoutParams.MATCH_PARENT
             thumbnail.playerPlaceholder.requestLayout()

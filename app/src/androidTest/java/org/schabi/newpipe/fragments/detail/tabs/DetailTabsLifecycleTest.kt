@@ -235,6 +235,45 @@ class DetailTabsLifecycleTest {
     }
 
     @Test
+    fun fullscreenKeepsRebuiltPagesHiddenAndPreservesErrorStateOnExit() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val fragment = Fragment(R.layout.fragment_empty)
+                val manager = activity.supportFragmentManager
+                manager.beginTransaction().add(android.R.id.content, fragment).commitNow()
+                val info = StreamInfo(ServiceList.YouTube.serviceId, "fixture",
+                    "https://example.invalid/video", "Fixture")
+                val host = TestHost(info)
+                val pager = ViewPager2(activity)
+                val tabs = TabLayout(activity)
+                val controller = DetailTabsController(
+                    fragment, pager, tabs, null, DetailTabsState(), host)
+                try {
+                    controller.showInfo(info)
+                    assertEquals(View.VISIBLE, pager.visibility)
+                    host.isFullscreen = true
+                    controller.onFullscreenChanged(true)
+                    assertEquals(View.GONE, pager.visibility)
+                    controller.showLoading()
+                    controller.showInfo(info)
+                    controller.onViewStateRestored()
+                    assertEquals(View.GONE, pager.visibility)
+                    assertEquals(View.GONE, tabs.visibility)
+                    host.isFullscreen = false
+                    controller.onFullscreenChanged(false)
+                    assertEquals(View.VISIBLE, pager.visibility)
+                    controller.showError()
+                    controller.onFullscreenChanged(false)
+                    assertEquals(View.GONE, pager.visibility)
+                } finally {
+                    controller.release()
+                    manager.beginTransaction().remove(fragment).commitNow()
+                }
+            }
+        }
+    }
+
+    @Test
     fun switchingQueueModeReplacesOnlyTheNextTab() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
@@ -280,7 +319,7 @@ class DetailTabsLifecycleTest {
     private class TestHost(override val currentInfo: StreamInfo) :
         DetailTabsController.Host {
         override val serviceId get() = currentInfo.serviceId
-        override val isFullscreen = false
+        override var isFullscreen = false
         var artist: String? = null
         override fun relatedMusicArtist(info: StreamInfo) = artist
         var listenerRequests = 0

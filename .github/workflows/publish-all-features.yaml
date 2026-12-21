@@ -56,6 +56,7 @@ on:
       - candidate/leadpipe-5.7.0.75
       - candidate/leadpipe-5.7.0.76
       - candidate/leadpipe-5.7.0.77
+      - candidate/leadpipe-5.7.1.78
       - feat/sponsorblock-server-urls
     tags:
       - leadpipe/v*
@@ -100,6 +101,7 @@ jobs:
         github.ref == 'refs/heads/candidate/leadpipe-5.7.0.75' ||
         github.ref == 'refs/heads/candidate/leadpipe-5.7.0.76' ||
         github.ref == 'refs/heads/candidate/leadpipe-5.7.0.77' ||
+        github.ref == 'refs/heads/candidate/leadpipe-5.7.1.78' ||
         github.ref == 'refs/heads/unofficial/all-features' ||
         github.ref == 'refs/tags/leadpipe/v5.6.2.54' ||
         github.ref == 'refs/tags/leadpipe/v5.6.2.55' ||
@@ -124,7 +126,8 @@ jobs:
         github.ref == 'refs/tags/leadpipe/v5.7.0.74' ||
         github.ref == 'refs/tags/leadpipe/v5.7.0.75' ||
         github.ref == 'refs/tags/leadpipe/v5.7.0.76' ||
-        github.ref == 'refs/tags/leadpipe/v5.7.0.77') && 'true' ||
+        github.ref == 'refs/tags/leadpipe/v5.7.0.77' ||
+        github.ref == 'refs/tags/leadpipe/v5.7.1.78') && 'true' ||
         'false' }}
     steps:
       - name: Checkout client
@@ -242,7 +245,7 @@ jobs:
       - name: Run Android regression tests
         if: github.ref_type == 'branch' && env.ORG_GRADLE_PROJECT_bufferAheadPrototype == 'true'
         env:
-          RUN_MUSIC_TESTS: ${{ github.ref == 'refs/heads/candidate/leadpipe-5.6.2.58' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.59' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.60' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.61' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.62' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.63' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.64' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.65' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.66' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.67' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.68' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.69' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.70' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.71' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.72' || github.ref == 'refs/heads/candidate/leadpipe-5.7.0.73' || github.ref == 'refs/heads/candidate/leadpipe-5.7.0.74' || github.ref == 'refs/heads/candidate/leadpipe-5.7.0.75' || github.ref == 'refs/heads/candidate/leadpipe-5.7.0.76' || github.ref == 'refs/heads/candidate/leadpipe-5.7.0.77' || github.ref == 'refs/heads/unofficial/all-features' }}
+          RUN_MUSIC_TESTS: ${{ github.ref == 'refs/heads/candidate/leadpipe-5.6.2.58' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.59' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.60' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.61' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.62' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.63' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.64' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.65' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.66' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.67' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.68' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.69' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.70' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.71' || github.ref == 'refs/heads/candidate/leadpipe-5.6.2.72' || github.ref == 'refs/heads/candidate/leadpipe-5.7.0.73' || github.ref == 'refs/heads/candidate/leadpipe-5.7.0.74' || github.ref == 'refs/heads/candidate/leadpipe-5.7.0.75' || github.ref == 'refs/heads/candidate/leadpipe-5.7.0.76' || github.ref == 'refs/heads/candidate/leadpipe-5.7.0.77' || github.ref == 'refs/heads/candidate/leadpipe-5.7.1.78' || github.ref == 'refs/heads/unofficial/all-features' }}
           NOW_PLAYING_CLASSES: ",org.schabi.newpipe.player.PlayerBrowsingPlaybackTest#playNowAndKeepQueueShowsVideoForResolvedLink,org.schabi.newpipe.player.PlayerBrowsingPlaybackTest#musicBarReturnsWithoutRebufferingOrChangingTheQueue,org.schabi.newpipe.player.PlayerBrowsingPlaybackTest#backgroundMiniPlayerReturnsToTheLatestSongPaused,org.schabi.newpipe.player.PlayerBrowsingPlaybackTest#drawerReturnsFromOtherDetailsInBackgroundMode,org.schabi.newpipe.player.PlayerBrowsingPlaybackTest#browsingAndReturningKeepPositionDespiteAlwaysStartFromBeginning,org.schabi.newpipe.player.DurableQueueRestartTest#playingTitleBarsRevealDetailsWithoutRestartingPlayback"
           MUSIC_CLASSES: ",org.schabi.newpipe.player.SponsorBlockQueueGuardTest#channelExceptionOverridesMusicSkipsAndFollowsPlayingMetadata,org.schabi.newpipe.player.mediasource.ManagedMediaSourcePlaylistTest,org.schabi.newpipe.sync.subscriptions.SubscriptionSyncStoreTest,org.schabi.newpipe.sync.subscriptions.SubscriptionLanTest,org.schabi.newpipe.database.FeedContentMigrationTest,org.schabi.newpipe.database.StreamNotificationHistoryTest,org.schabi.newpipe.local.feed.FeedRefreshRenderingTest#dnsFailureOffersRetryWithCachedRowsAndUnchangedTimestamp,org.schabi.newpipe.player.playqueue.QueueFileTest,org.schabi.newpipe.player.DurableQueueRestartTest#previewAndEnqueuePreserveLiveVideoThenResumeBothQueues,org.schabi.newpipe.player.mediabrowser.MusicBrowserTest,org.schabi.newpipe.player.mediabrowser.MediaBrowserPlaybackPreparerTest,org.schabi.newpipe.player.playqueue.PlayQueueAdapterTest,org.schabi.newpipe.local.PlaylistModeTest,org.schabi.newpipe.local.PlaylistQueueModeTest,org.schabi.newpipe.player.helper.MainPlayerQueueActionPolicyTest,org.schabi.newpipe.info_list.PlaylistQuickEnqueueTest,org.schabi.newpipe.player.PlayerEnqueueModeTest,org.schabi.newpipe.player.PlayerModeSwitchingTest#musicVideoKeepsBufferedSourceAcrossHomeAndReturn,org.schabi.newpipe.fragments.detail.tabs.DetailTabsLifecycleTest#musicNextTabRestoresWithoutStateSaverObjects"
           MEDIA_BUTTON_CLASSES: ",org.schabi.newpipe.player.DurableQueueRestartTest#phoneMediaButtonsResumeAndPauseWithoutAudioFocus,org.schabi.newpipe.player.DurableQueueRestartTest#androidAutoDisconnectStopsPlaybackAndSavesTheQueuePosition,org.schabi.newpipe.player.helper.AudioReactorTest"

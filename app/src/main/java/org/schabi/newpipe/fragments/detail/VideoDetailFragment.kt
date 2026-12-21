@@ -974,6 +974,8 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
                                     playAfterConnect: Boolean) {
         player = connectedPlayer
         playerService = connectedPlayerService
+        // Rebinding after rotation can retain fullscreen without another state event.
+        tabs?.updatePagerVisibility()
         sheet?.updateDraggableForFullscreen()
         if (pendingMainModeRequest != 0L) {
             attachPendingMainPlayer()
@@ -1004,6 +1006,8 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         player = null
         sheet?.setMusicQueue(false)
         sheet?.setNowPlayingVisible(false)
+        playerView?.restorePage()
+        tabs?.onFullscreenChanged(false)
         tabs?.updateRelatedMusicMode()
         playerView?.restoreDefaultBrightness()
     }
@@ -1134,6 +1138,7 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
     }
 
     override fun onFullscreenStateChanged(fullscreen: Boolean) {
+        tabs?.onFullscreenChanged(fullscreen)
         updateNowPlayingBar()
         tabs?.sponsorBlockFragment()?.setHostVisible(!fullscreen
             && hosts.sheetState == BottomSheetBehavior.STATE_EXPANDED)
@@ -1149,7 +1154,6 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         } else {
             playerView?.showSystemUi()
         }
-        tabs?.onFullscreenChanged(fullscreen)
         scrollToTop()
         playerView?.addVideoPlayerView()
     }

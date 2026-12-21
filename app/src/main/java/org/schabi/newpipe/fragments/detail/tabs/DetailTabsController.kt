@@ -98,6 +98,8 @@ class DetailTabsController(
     /** True while this class changes the pages or the selected page. */
     private var applying = false
 
+    private var contentReady = host.currentInfo != null
+
     /** The tab this class selected last; selecting any other tab is the user's choice. */
     private var selectedByCode: DetailTab? = null
 
@@ -166,6 +168,8 @@ class DetailTabsController(
 
     /** Shows the placeholders of the tabs while a stream loads. */
     fun showLoading() {
+        contentReady = false
+        updatePagerVisibility()
         state.generation++
         state.settings = currentSettings(null)
         state.tabs = buildTabs(null)
@@ -184,9 +188,9 @@ class DetailTabsController(
         state.relatedMusicArtist = host.relatedMusicArtist(info)
         state.tabs = buildTabs(info)
         submit()
-        pager.visibility = View.VISIBLE
+        contentReady = true
+        updatePagerVisibility()
         updateRelatedPanel(info)
-        updateTabLayoutVisibility()
     }
 
     fun updateRelatedMusicMode() {
@@ -209,9 +213,9 @@ class DetailTabsController(
     }
 
     fun showError() {
-        relatedPanel?.visibility = View.INVISIBLE
-        pager.visibility = View.GONE
-        tabLayout.visibility = View.GONE
+        contentReady = false
+        relatedPanel?.visibility = if (host.isFullscreen) View.GONE else View.INVISIBLE
+        updatePagerVisibility()
     }
 
     private fun matchesStream(info: StreamInfo) =
@@ -255,10 +259,20 @@ class DetailTabsController(
     /** Selects the remembered tab again, overriding the page restored by the pager itself. */
     fun onViewStateRestored() {
         applySelection(null)
+        updatePagerVisibility()
+    }
+
+    // A locked fullscreen app bar can leave negative space for the scrolling child.
+    // Exclude it from measurement so a wrapped height cannot trigger endless comment paging.
+    fun updatePagerVisibility(fullscreen: Boolean = host.isFullscreen) {
+        pager.visibility = if (contentReady && !fullscreen) View.VISIBLE else View.GONE
+        updateTabLayoutVisibility()
     }
 
     fun onFullscreenChanged(fullscreen: Boolean) {
-        relatedPanel?.visibility = if (!fullscreen && host.currentInfo?.let(::usesRelatedPanel) == true)
+        updatePagerVisibility(fullscreen)
+        relatedPanel?.visibility = if (contentReady && !fullscreen
+            && host.currentInfo?.let(::usesRelatedPanel) == true)
             View.VISIBLE else View.GONE
         if (!fullscreen) host.currentInfo?.takeIf(::isShowing)?.let(::repairRestoredTabs)
     }
@@ -336,6 +350,8 @@ class DetailTabsController(
         }
         // post() so that the hit rect of the pager is up to date
         tabLayout.post {
+            if (pager.adapter !== adapter || pager.visibility != View.VISIBLE
+                || adapter.itemCount < 2) return@post
             val ctx = fragment.context ?: return@post
             val pagerHitRect = Rect()
             pager.getHitRect(pagerHitRect)
@@ -402,7 +418,7 @@ class DetailTabsController(
         // position changes, keep it in the pager as ViewPager did.
         pager.post {
             focusScroller?.setFocusScrollSuppressed(false)
-            if (pager.adapter == null) {
+            if (pager.adapter == null || pager.visibility != View.VISIBLE) {
                 return@post
             }
             updatePagesFocusability()

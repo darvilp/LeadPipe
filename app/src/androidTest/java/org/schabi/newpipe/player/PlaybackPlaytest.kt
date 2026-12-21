@@ -24,6 +24,7 @@ import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import androidx.viewpager2.widget.ViewPager2
 import java.io.File
 import java.util.concurrent.FutureTask
 import org.junit.After
@@ -44,6 +45,10 @@ import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.extractor.Image
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.MediaFormat
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.Page
+import org.schabi.newpipe.extractor.comments.CommentsInfo
+import org.schabi.newpipe.extractor.comments.CommentsInfoItem
 import org.schabi.newpipe.extractor.stream.Description
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamType
@@ -97,6 +102,33 @@ class PlaybackPlaytest {
         return Uri.fromFile(file).toString()
     }
 
+    // A nonempty URL advertises a continuation. The YouTube extractor reads its ID
+    // only when fetching page two. Return no token so even a regression stays offline.
+    private class NextCommentsPage(url: String) : Page(url) {
+        override fun getId(): String? {
+            requested = true
+            return null
+        }
+
+        companion object {
+            @Volatile var requested = false
+        }
+    }
+
+    private fun seedComments() {
+        NextCommentsPage.requested = false
+        val link = url(1)
+        val info = CommentsInfo.getInfoTemplate(NewPipe.getService(0).getCommentsExtractor(link))
+        info.relatedItems = List(30) { i ->
+            CommentsInfoItem(0, link, "Comment $i").apply {
+                uploaderName = "Listener $i"
+                commentText = Description("Comment $i", Description.PLAIN_TEXT)
+            }
+        }
+        info.nextPage = NextCommentsPage(link)
+        InfoCache.getInstance().putInfo(0, link, info, InfoItem.InfoType.COMMENT)
+    }
+
     @Before
     fun seed() {
         assumeTrue(args.getString("disposablePlaytest") == "true")
@@ -105,6 +137,7 @@ class PlaybackPlaytest {
         enabled = true
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
         org.schabi.newpipe.player.music.MusicMode.setAutoQueueEnabled(app, false)
+        val withComments = flow.methodName == "miniFullscreen"
         val edit = prefs.edit().putInt("version_code", BuildConfig.VERSION_CODE)
         listOf(R.string.sponsor_block_enable_key, R.string.require_audio_focus_key,
             R.string.dearrow_enable_key, R.string.auto_queue_key, R.string.enable_watch_history_key,
@@ -114,8 +147,11 @@ class PlaybackPlaytest {
             TabsJsonHelper.getJsonToSave(listOf(Tab.Type.BLANK.tab)))
             .putString(app.getString(R.string.autoplay_key), app.getString(R.string.autoplay_always_key))
             .putString(app.getString(R.string.preferred_open_action_key), app.getString(R.string.show_info_key))
-            .putStringSet(app.getString(R.string.video_tabs_key), setOf("description"))
-            .putString(app.getString(R.string.stream_info_selected_tab_key), "DESCRIPTION").commit())
+            .putStringSet(app.getString(R.string.video_tabs_key),
+                if (withComments) setOf("comments", "description") else setOf("description"))
+            .putString(app.getString(R.string.stream_info_selected_tab_key),
+                if (withComments) "COMMENTS" else "DESCRIPTION TAB").commit())
+        if (withComments) seedComments()
         val clips = (1..3).associateWith { i ->
             val letter = 'A' + i - 1
             val poster = media("$letter.png")
@@ -123,6 +159,7 @@ class PlaybackPlaytest {
                 streamType = StreamType.VIDEO_STREAM
                 duration = 60
                 description = Description.EMPTY_DESCRIPTION
+                setSupportComments(withComments && i == 1)
                 uploaderName = "Playtest"
                 thumbnailUrl = poster
                 thumbnails = listOf(Image(poster, 180, 320, Image.ResolutionLevel.LOW))
@@ -453,7 +490,15 @@ class PlaybackPlaytest {
 
     @Test
     fun miniFullscreen() {
+        fun commentsReady(): Boolean {
+            val pager = main.findViewById<ViewPager2>(R.id.view_pager) ?: return false
+            val comments = pager.findViewById<RecyclerView>(R.id.items_list) ?: return false
+            return pager.visibility == View.VISIBLE && pager.currentItem == 0 &&
+                (comments.adapter?.itemCount ?: 0) >= 30 && comments.canScrollVertically(1)
+        }
         val start = ui { player!!.currentPosition }
+        await("scrollable first page of comments") { commentsReady() }
+        log("first page of comments loaded")
         collapse()
         tap("mini-player title") { rect(R.id.overlay_metadata_layout) }
         motion(1)
@@ -465,14 +510,19 @@ class PlaybackPlaytest {
         save("fullscreen")
         log("fullscreen surface " + ui { rect(R.id.surfaceView) } +
             " related " + ui { rect(R.id.relatedItemsLayout) })
-        await("fullscreen without an empty sidebar") {
+        await("fullscreen excludes the comments pager and sidebar from layout") {
             main.hasWindowFocus() && rect(R.id.surfaceView) != null &&
-                rect(R.id.relatedItemsLayout) == null
+                rect(R.id.relatedItemsLayout) == null &&
+                main.findViewById<View>(R.id.view_pager)?.visibility == View.GONE &&
+                main.findViewById<View>(R.id.tab_layout)?.visibility == View.GONE
         }
         motion(1)
         control(R.id.screenRotationButton)
         await("exit fullscreen") { player?.isFullscreen == false && main.hasWindowFocus() }
+        await("comments restored") { commentsReady() }
         motion(1)
+        check(!NextCommentsPage.requested) { "Hidden comments requested page two" }
+        log("comments restored without requesting page two")
         check(ui { playing(1) && player!!.currentPosition > start })
     }
 
