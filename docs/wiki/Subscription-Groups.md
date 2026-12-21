@@ -2,15 +2,25 @@ In LeadPipe, channel groups make separate feeds from your subscriptions. Use **C
 
 ## Choose which channels refresh
 
-Starting with 5.7.1.79, tap the refresh icon beside a subscription to pause or resume that channel immediately. **Undo** reverses the change. A crossed-out icon marks a paused channel. You can still open it directly and see cached items.
+You can skip channels during a feed refresh and stay subscribed, as requested in [LeadPipe #13](https://github.com/darvilp/LeadPipe/issues/13). Pausing a channel reduces the number of requests LeadPipe makes. You can still open its page and see cached items.
 
-To change several channels together, open **Subscriptions → Manage → Refresh**. Pick a group or search for channels. If you start from a group’s channel list, **Manage** opens with that group selected. **Pause all** and **Include all** apply to every matching channel, including those off screen.
+**One channel** — Open **Subscriptions** and tap the refresh icon beside the channel. A crossed-out icon means refresh is paused. Tap it again to resume. This change takes effect immediately, and **Undo** reverses it. A refresh already in progress can finish.
 
-A group limits which channels you edit. If you pause Studio in Tech, LeadPipe also skips Studio in All and any other group it belongs to. Group content rules stay in place. New subscriptions start enabled. A refresh already running can finish.
+**Several channels** — Open **Subscriptions → Manage → Refresh**.
 
-Switch to **Notifications** to set the bells for the same channels. **Settings → Feed → Channels** opens this tab directly. Paused rows keep their bell choice and are skipped by bulk notification changes. On resuming, the first complete refresh is silent. Use **Settings → Feed** to change the master switch, network or schedule.
+1. Choose **All channels** or a group. Enter a search term to narrow the list further. Opening **Manage** from a group’s channel list selects that group for you.
+2. Select individual channels, or tap **Pause all** or **Include all**. The number on the button counts every match, including channels off screen.
+3. Tap **Save**. One save applies edits across both tabs and all groups. If you leave without saving, you can discard your changes.
 
-Tap **Save** to apply edits across both tabs and all groups. Closing the screen lets you discard unsaved changes. Subscription sync leaves these preferences on each device. A full database backup includes them.
+Pausing applies to the channel across all feeds on this device. For example, if you pause Studio in Tech, LeadPipe skips Studio in All and in every other group that includes it. Use **Configure content** below if you only want to hide certain upload types in one group. New subscriptions start with refresh enabled.
+
+### Choose which channels send notifications
+
+Open **Subscriptions → Manage → Notifications** or **Settings → Feed → Channels**. Set the bells for individual channels or use **Turn on all** or **Turn off all** for the filtered list. Tap **Save**. Use **Settings → Feed** to change the master switch, network or schedule.
+
+Paused channels keep their bell setting. Bulk notification changes skip them. When you resume a channel, its first complete refresh is silent so older uploads won’t trigger a burst of alerts.
+
+[Subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) leaves refresh and bell choices on each device. A full LeadPipe database backup includes both.
 
 ## Sort subscriptions
 

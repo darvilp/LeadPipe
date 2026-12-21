@@ -8,7 +8,7 @@ Use **Settings → Backup → Import settings** to read just the settings from a
 
 ## Choose which subscriptions refresh
 
-Tap the refresh icon beside a channel to pause or resume it. Open **Subscriptions → Manage** to change a group or search results together. Switch between **Refresh** and **Notifications**, then tap **Save** to apply both sets of changes.
+You can now skip channels during a feed refresh without unsubscribing ([#13](https://github.com/darvilp/LeadPipe/issues/13)). Tap the refresh icon beside a channel to pause or resume it. Open **Subscriptions → Manage** to change a group or search results together. Switch between **Refresh** and **Notifications**, then tap **Save** to apply both sets of changes.
 
 A pause applies across feeds on this device. Your subscription, cached videos and notification choice stay in place. When you resume, the first complete refresh is silent so older uploads won’t trigger a burst of alerts.
 
