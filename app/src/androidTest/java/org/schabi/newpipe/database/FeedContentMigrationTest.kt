@@ -12,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.database.Migrations.MIGRATION_901_902
 import org.schabi.newpipe.database.Migrations.MIGRATION_902_903
 import org.schabi.newpipe.database.feed.model.FeedContentSelection
@@ -35,6 +36,65 @@ class FeedContentMigrationTest {
     @After
     fun deleteDatabase() {
         ApplicationProvider.getApplicationContext<Context>().deleteDatabase(TEST_DATABASE)
+    }
+
+    @Test
+    fun newPipeBackupsKeepSubscriptionsThumbnailsAndPlaylistOrder() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        for (version in 6..9) {
+            // NewPipe 6-9 share our 6 schema except for these two tables and their indexes.
+            migrationHelper.createDatabase(TEST_DATABASE, 6).use { db ->
+                db.execSQL("DROP TABLE playlists")
+                db.execSQL("DROP TABLE remote_playlists")
+                val thumbnail = if (version == 6) "thumbnail_url TEXT" else "thumbnail_stream_id INTEGER NOT NULL"
+                val order = if (version == 9) ", display_index INTEGER NOT NULL" else ""
+                db.execSQL("CREATE TABLE playlists (uid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "name TEXT, is_thumbnail_permanent INTEGER NOT NULL, $thumbnail$order)")
+                db.execSQL("CREATE TABLE remote_playlists (uid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "service_id INTEGER NOT NULL, name TEXT, url TEXT, thumbnail_url TEXT, " +
+                    "uploader TEXT$order, stream_count INTEGER)")
+                db.execSQL("CREATE UNIQUE INDEX index_remote_playlists_service_id_url ON remote_playlists(service_id, url)")
+                if (version < 9) {
+                    db.execSQL("CREATE INDEX index_playlists_name ON playlists(name)")
+                    db.execSQL("CREATE INDEX index_remote_playlists_name ON remote_playlists(name)")
+                }
+                db.execSQL("INSERT INTO subscriptions(uid, service_id, url, name, notification_mode) " +
+                    "VALUES (1, 0, 'url', 'Studio', 1)")
+                db.execSQL("INSERT INTO streams(uid, service_id, url, title, stream_type, duration, uploader, thumbnail_url) " +
+                    "VALUES(1, 0, 'video', 'Film', 'VIDEO_STREAM', 30, 'Studio', 'cover')")
+                val cover = if (version == 6) "'cover'" else "1"
+                val index = if (version == 9) ", 5" else ""
+                db.execSQL("INSERT INTO playlists VALUES(1, 'Mix', 1, $cover$index)")
+                db.execSQL("INSERT INTO remote_playlists VALUES(1, 0, 'Saved', 'url', 'thumb', 'Studio'$index, 7)")
+                db.execSQL("INSERT INTO playlist_stream_join VALUES(1, 1, 0)")
+                db.version = version
+            }
+
+            val path = context.getDatabasePath(TEST_DATABASE).absolutePath
+            NewPipeDatabase.migrateBackup(context, path)
+            val room = Room.databaseBuilder(context, AppDatabase::class.java, TEST_DATABASE).build()
+            try {
+                val dao = room.subscriptionDAO()
+                assertEquals("Studio", dao.localSubscriptions().single().name)
+                val channel = dao.settingsForIds(listOf(1L)).single()
+                assertEquals(true, channel.refreshEnabled)
+                assertEquals(true, channel.alertsEnabled)
+                room.openHelper.readableDatabase.query(
+                    "SELECT p.thumbnail_url, p.display_index, r.display_index, r.stream_count " +
+                        "FROM playlists p JOIN playlist_stream_join j ON p.uid=j.playlist_id " +
+                        "CROSS JOIN remote_playlists r"
+                ).use {
+                    assertEquals(true, it.moveToFirst())
+                    assertEquals("cover", it.getString(0))
+                    assertEquals(if (version == 9) 5 else 0, it.getInt(1))
+                    assertEquals(if (version == 9) 5 else 0, it.getInt(2))
+                    assertEquals(7, it.getInt(3))
+                }
+            } finally {
+                room.close()
+                context.deleteDatabase(TEST_DATABASE)
+            }
+        }
     }
 
     @Test
