@@ -33,8 +33,9 @@ def journey(folder, revision):
         else:
             yield f'<p>+{delta:.2f}s · {html.escape(action)}</p>'
     yield '</section>'
+    yield f'<pre>{html.escape(read(folder / "tones.txt"))}</pre>'
     for label, filename in [('Steps', 'steps.txt'), ('Player events', 'log.txt'),
-                            ('Test output', 'test.txt'), ('Window', 'window.txt')]:
+                            ('Audio route', 'audio-state.txt'), ('Test output', 'test.txt'), ('Window', 'window.txt')]:
         if (folder / filename).exists():
             yield (f'<details><summary>{label}</summary>'
                    f'<pre>{html.escape(read(folder / filename))}</pre></details>')

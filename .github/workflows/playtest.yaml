@@ -3,6 +3,11 @@ on:
   push:
     branches: [ci/leadpipe-playtests]
   workflow_dispatch:
+    inputs:
+      compare:
+        type: boolean
+        description: Reproduce the original .75 failure too
+        default: false
 
 permissions:
   contents: read
@@ -15,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [baseline-75, current]
+        version: ${{ fromJSON(inputs.compare && '["baseline-75","current","animations"]' || '["current","animations"]') }}
     env:
       BASELINE: ${{ matrix.version == 'baseline-75' }}
       ORG_GRADLE_PROJECT_bufferAheadPrototype: 'true'
@@ -57,18 +62,30 @@ jobs:
         run: |
           sudo chown "$USER" /dev/kvm
           sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
-          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg pulseaudio pulseaudio-utils
+          python3 -m unittest discover -s tools/playtest
           python3 tools/playtest/fixtures.py
           ./gradlew --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process :app:assembleDebug :app:assembleDebugAndroidTest
 
+      - name: Route emulator output to a disposable monitor
+        run: |
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=playtest rate=48000
+          pactl set-default-sink playtest
+
       - name: Replay on Android 15
+        env:
+          QEMU_AUDIO_DRV: pa
+          PULSE_SINK: playtest
         uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
-          disable-animations: true
-          script: bash PipePipeClient/tools/playtest/run.sh playNow enqueueNext coveredVideoControl
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          disable-animations: ${{ matrix.version != 'animations' }}
+          script: bash PipePipeClient/tools/playtest/run.sh
 
       - name: Assemble the replay timeline
         if: always()

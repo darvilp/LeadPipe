@@ -19,18 +19,35 @@ mkdir -p evidence
 git rev-parse HEAD > evidence/source.txt
 adb shell getprop ro.build.fingerprint >> evidence/source.txt
 results=0
-for flow in "$@"; do
+flows=(playNow enqueueNext coveredVideoControl)
+if [[ "${BASELINE:-}" != true ]]; then
+    flows+=(musicHome miniFullscreen playlistDrag androidAuto playNow-{2..5})
+fi
+for flow in "${flows[@]}"; do
     dest="evidence/$flow"
     mkdir -p "$dest"
     adb logcat -c
     # Each journey starts on its own empty disposable installation.
     adb shell pm clear "$pkg" >/dev/null
     adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
+    # Listen only to the emulator output, never a microphone. Keep measurements only.
+    recorder=""
+    if pactl list short sources | grep -q 'playtest.monitor'; then
+        parec -d playtest.monitor --channels=1 --rate=16000 --format=s16le --latency-msec=25 > "$RUNNER_TEMP/playtest.raw" &
+        recorder=$!
+    fi
     timeout 100 adb shell am instrument -w -r -e disposablePlaytest true \
         -e class "org.schabi.newpipe.player.PlaybackPlaytest#${flow%%-*}" \
         "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$dest/test.txt" 2>&1 || true
+    if [[ -n "$recorder" ]]; then
+        kill "$recorder" || true
+        wait "$recorder" || true
+        python3 tools/playtest/audio.py < "$RUNNER_TEMP/playtest.raw" | tee "$dest/tones.txt"
+    else
+        echo "Monitor unavailable. Output measurement inconclusive." > "$dest/tones.txt"
+    fi
     adb pull "/sdcard/Android/data/$pkg/files/playtest/." "$dest" || true
-    adb logcat -d -v monotonic -s Playtest:I PlaybackStartup:I LeadPipeAudio:I AndroidRuntime:E > "$dest/log.txt"
+    adb logcat -d -v monotonic -s Playtest:I PlaybackStartup:I LeadPipeAudio:D AndroidRuntime:E > "$dest/log.txt"
     cat "$dest/steps.txt" || true
     if [[ "${BASELINE:-}" == true && $flow == playNow* ]]; then
         if grep -q 'IllegalStateException: NO_VISIBLE_MOTION_B' "$dest/test.txt" &&

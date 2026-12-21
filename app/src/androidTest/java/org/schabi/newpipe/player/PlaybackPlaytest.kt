@@ -8,10 +8,13 @@ import android.net.Uri
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.KeyEvent
 import android.view.View
 import android.view.inspector.WindowInspector
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.car.app.connection.CarConnection
+import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -21,6 +24,15 @@ import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.Rule
+import org.junit.rules.TestName
+import org.schabi.newpipe.App
+import org.schabi.newpipe.NewPipeDatabase
+import org.schabi.newpipe.database.playlist.model.PlaylistEntity
+import org.schabi.newpipe.database.stream.model.StreamEntity
+import org.schabi.newpipe.local.playlist.LocalPlaylistManager
+import org.schabi.newpipe.player.helper.AudioPlaybackDiagnostics
+import org.schabi.newpipe.util.DeviceUtils
 import org.junit.runner.RunWith
 import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.MainActivity
@@ -46,13 +58,17 @@ import java.util.concurrent.FutureTask
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 29)
 class PlaybackPlaytest {
+    @get:Rule val flow = TestName()
+    private var playlistId = -1L
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val app = inst.targetContext
     private val args = InstrumentationRegistry.getArguments()
     private val shortLink = "https://youtu.be/brwtest0002?t=5"
     private val output by lazy { File(app.getExternalFilesDir(null), "playtest").apply { mkdirs() } }
     private lateinit var main: MainActivity
-    private val player get() = PlayerHolder.getInstance().player
+    private val carFlow get() = flow.methodName == "androidAuto"
+    private val player get() = if (carFlow) App.getApp().carConnectionState.activePlayer
+        else PlayerHolder.getInstance().player
     private var enabled = false
     private fun url(i: Int) = "https://www.youtube.com/watch?v=brwtest000$i"
     private fun title(i: Int) = "Clip " + ('A' + i - 1)
@@ -105,6 +121,15 @@ class PlaybackPlaytest {
                 if (i == 2) originalUrl = shortLink
             }
         }
+        if (flow.methodName == "playlistDrag") {
+            val db = NewPipeDatabase.getInstance(app)
+            val name = "Practice list"
+            playlistId = db.playlistDAO().insert(PlaylistEntity(name, null, -1))
+            LocalPlaylistManager(db).appendToPlaylist(playlistId,
+                listOf(2, 1, 3).map { StreamEntity(clips.getValue(it)) }).blockingGet()
+            check(prefs.edit().putString(app.getString(R.string.saved_tabs_key),
+                TabsJsonHelper.getJsonToSave(listOf(Tab.PlaylistTab(playlistId, name)))).commit())
+        }
         main = inst.startActivitySync(Intent(app, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
         ui {
@@ -115,7 +140,20 @@ class PlaybackPlaytest {
             }
             val queue = SinglePlayQueue(clips.getValue(1))
             queue.append(requireNotNull(SinglePlayQueue(clips.getValue(3)).item))
-            NavigationHelper.playOnMainPlayer(main, queue)
+            if (carFlow) {
+                DeviceUtils.updateAndroidAutoComponentState(app)
+                App.getApp().carConnectionState.onChanged(CarConnection.CONNECTION_TYPE_PROJECTION)
+                ContextCompat.startForegroundService(app, NavigationHelper.getPlayerIntent(
+                    app, DeviceUtils.getPlayerServiceClass(), queue.withMusicMode(), false, false
+                ).putExtra(PlayerIntentConstants.PLAYER_TYPE, PlayerService.PlayerType.AUDIO.ordinal))
+            } else {
+                if (flow.methodName == "musicHome") queue.withMusicMode()
+                NavigationHelper.playOnMainPlayer(main, queue)
+            }
+        }
+        if (carFlow) {
+            await("paused car queue") { player?.isPrepared == true && player?.playWhenReady == false }
+            return
         }
         await("A started") { playing(1) }
         check(prefs.edit().putString(app.getString(R.string.autoplay_key),
@@ -147,7 +185,12 @@ class PlaybackPlaytest {
     private fun await(label: String, predicate: () -> Boolean) {
         val end = SystemClock.elapsedRealtime() + 12000
         do {
-            if (ui(predicate)) return
+            if (ui {
+                androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                    .filterIsInstance<MainActivity>().firstOrNull()?.let { main = it }
+                predicate()
+            }) return
             SystemClock.sleep(80)
         } while (SystemClock.elapsedRealtime() < end)
         error("Timed out waiting for $label")
@@ -208,7 +251,10 @@ class PlaybackPlaytest {
         val end = SystemClock.elapsedRealtime() + 9000
         var initial = 0
         do {
-            val r = ui { rect(R.id.detail_thumbnail_root_layout) }
+            val r = ui {
+                if (player?.isFullscreen == true) rect(R.id.surfaceView)
+                else rect(R.id.detail_thumbnail_root_layout)
+            }
             val shot = inst.uiAutomation.takeScreenshot()
             val current = if (r == null) 0 else phase(shot, r, i)
             if (current != 0 && current != initial) {
@@ -321,6 +367,175 @@ class PlaybackPlaytest {
         control(R.id.playNextButton)
         await("Next") { playing(selected + 1) }
         motion(selected + 1)
+    }
+
+    private fun shell(command: String): String =
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand(command))
+            .bufferedReader().use { it.readText() }
+
+    private fun audioState(label: String) {
+        val audio = shell("dumpsys audio").lineSequence().filter {
+            it.contains(app.packageName) || it.contains("AUDIOFOCUS_GAIN")
+        }
+        val session = shell("dumpsys media_session").lineSequence().filter {
+            it.contains(app.packageName) || it.contains("PlaybackState {")
+        }
+        File(output, "audio-state.txt").appendText(
+            "$label ${SystemClock.elapsedRealtime()}\n" + (audio + session).joinToString("\n") + "\n")
+    }
+
+    @Test
+    fun musicHome() {
+        val interruptions = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        val engine = ui { player!!.simpleExoPlayer }
+        val listener = object : com.google.android.exoplayer2.Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (!isPlaying) interruptions.add("stopped ${SystemClock.elapsedRealtime()}")
+            }
+            override fun onPositionDiscontinuity(
+                oldPosition: com.google.android.exoplayer2.Player.PositionInfo,
+                newPosition: com.google.android.exoplayer2.Player.PositionInfo, reason: Int
+            ) {
+                interruptions.add("jump ${oldPosition.positionMs} to ${newPosition.positionMs} reason=$reason")
+            }
+        }
+        val start = ui {
+            check(player!!.playQueue!!.isMusicMode)
+            engine.addListener(listener)
+            engine.currentPosition
+        }
+        try {
+            log("Home")
+            shell("input keyevent KEYCODE_HOME")
+            await("app left foreground") { !main.hasWindowFocus() && !main.lifecycle.currentState
+                .isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) }
+            save("home")
+            audioState("home")
+            await("music advanced off screen") { playing(1) && engine.currentPosition >= start + 3000 }
+            log("reopen from launcher")
+            shell("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER " +
+                "-n ${app.packageName}/${MainActivity::class.java.name}")
+            await("main activity returned") { main.hasWindowFocus() && playing(1) }
+            motion(1)
+            audioState("returned")
+            check(ui { player!!.simpleExoPlayer === engine && player!!.playQueue!!.isMusicMode })
+            check(interruptions.isEmpty()) { "Interrupted Music playback: $interruptions" }
+        } finally {
+            ui { engine.removeListener(listener) }
+        }
+    }
+
+    private fun collapse() {
+        log("Back to mini-player")
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        await("mini-player title") {
+            rect(R.id.overlay_metadata_layout) != null &&
+                main.findViewById<TextView>(R.id.overlay_title_text_view)?.text.toString() == title(1)
+        }
+        SystemClock.sleep(400)
+        save("mini")
+    }
+
+    @Test
+    fun miniFullscreen() {
+        val start = ui { player!!.currentPosition }
+        collapse()
+        tap("mini-player title") { rect(R.id.overlay_metadata_layout) }
+        motion(1)
+        control(R.id.screenRotationButton)
+        await("fullscreen") { player?.isFullscreen == true && main.hasWindowFocus() }
+        motion(1)
+        save("fullscreen")
+        control(R.id.screenRotationButton)
+        await("exit fullscreen") { player?.isFullscreen == false && main.hasWindowFocus() }
+        motion(1)
+        check(ui { playing(1) && player!!.currentPosition > start })
+    }
+
+    private fun playlistRow(i: Int): View? {
+        val views = arrayListOf<View>()
+        main.window.decorView.findViewsWithText(views, title(i), View.FIND_VIEWS_WITH_TEXT)
+        for (v in views.filter { it.id == R.id.itemVideoTitleView }) {
+            var parent = v.parent as? View
+            while (parent != null && parent !is RecyclerView) {
+                if (parent.parent is RecyclerView && parent.findViewById<View>(R.id.itemHandle) != null)
+                    return parent
+                parent = parent.parent as? View
+            }
+        }
+        return null
+    }
+
+    @Test
+    fun playlistDrag() {
+        collapse()
+        fun handle(i: Int) = bounds(playlistRow(i)?.findViewById(R.id.itemHandle))
+        await("playlist rows") { handle(1) != null && handle(2) != null }
+        val (a, b) = ui { checkNotNull(handle(1)) to checkNotNull(handle(2)) }
+        check(b.top < a.top)
+        log("drag Clip B below Clip A $b to $a")
+        val down = SystemClock.uptimeMillis()
+        fun drag(action: Int, y: Float) {
+            // Grip close to the edge next to quick enqueue, not the handle's center.
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+                b.left + b.width() * 0.18f, y, 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            check(inst.uiAutomation.injectInputEvent(event, true))
+            event.recycle()
+        }
+        drag(MotionEvent.ACTION_DOWN, b.exactCenterY())
+        for (step in 1..18) {
+            SystemClock.sleep(24)
+            drag(MotionEvent.ACTION_MOVE, b.exactCenterY() + (a.centerY() - b.centerY()) * step / 18f)
+        }
+        drag(MotionEvent.ACTION_UP, a.exactCenterY())
+        await("A above B") { (handle(1)?.top ?: Int.MAX_VALUE) < (handle(2)?.top ?: 0) }
+        SystemClock.sleep(450)
+        save("reordered")
+        check(ui { playing(1) && player?.playQueue?.size() == 2 })
+        tap("quick enqueue B") { bounds(playlistRow(2)?.findViewById(R.id.itemQuickEnqueue)) }
+        await("B appended, A playing") {
+            playing(1) && player?.playQueue?.streams?.map { it.url } == listOf(url(1), url(3), url(2))
+        }
+        val manager = LocalPlaylistManager(NewPipeDatabase.getInstance(app))
+        manager.getPlaylistStreams(playlistId).filter { rows ->
+            rows.map { it.streamEntity.title } == listOf(title(1), title(2), title(3))
+        }.firstOrError().timeout(10, java.util.concurrent.TimeUnit.SECONDS).blockingGet()
+        save("queued")
+    }
+
+    @Test
+    fun androidAuto() {
+        val car = ui { player!!.service as PlayerServiceForAuto }
+        // Exercise the same media-session transport interface as an external controller.
+        val controller = android.support.v4.media.session.MediaControllerCompat(app, car.mediaSession.sessionToken)
+        val controls = controller.transportControls
+        val before = AudioPlaybackDiagnostics.copyableTrace()
+        log("car media play")
+        controls.play()
+        await("car playing A") { playing(1) }
+        val request = AudioPlaybackDiagnostics.copyableTrace().removePrefix(before)
+            .lineSequence().lastOrNull { "focus request " in it }
+        log("car focus $request")
+        check(request != null && "focus request result=1" in request && "playing=false" in request)
+        audioState("car play")
+        await("A progress") { (player?.currentPosition ?: 0) > 1200 }
+        save("car-playing")
+        log("car pause")
+        controls.pause()
+        await("car paused") { player?.playWhenReady == false }
+        log("car resume")
+        controls.play()
+        await("car resumed") { playing(1) }
+        log("car next")
+        controls.skipToNext()
+        await("car playing C") { playing(3) && (player?.currentPosition ?: 0) > 1000 }
+        audioState("car next")
+        save("car-next")
+        check(ui { player?.playQueue?.isMusicMode == true })
+        log("disconnect simulated projection")
+        ui { App.getApp().carConnectionState.onChanged(CarConnection.CONNECTION_TYPE_NOT_CONNECTED) }
+        await("car released") { car.player == null && !DeviceUtils.isUsingFromAndroidAuto() }
     }
 
     @After
