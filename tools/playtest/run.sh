@@ -32,8 +32,11 @@ adb shell wm size >> evidence/source.txt
 echo "Layout $layout · Animations $ANIMATIONS" >> evidence/source.txt
 results=0
 flows=(playNow enqueueNext coveredVideoControl)
-if [[ "${BASELINE:-}" != true && "${SMOKE:-}" != true ]]; then
-    flows+=(musicHome miniFullscreen queueRotation playlistDrag androidAuto playNow-{2..5} enqueueNext-{2..5})
+if [[ "${BASELINE:-}" != true ]]; then
+    flows+=(musicHome miniFullscreen queueRotation playlistDrag androidAuto)
+    if [[ "${ROUTINE:-}" != true ]]; then
+        flows+=(playNow-{2..5} enqueueNext-{2..5})
+    fi
 fi
 for flow in "${flows[@]}"; do
     dest="evidence/$flow"
@@ -42,29 +45,33 @@ for flow in "${flows[@]}"; do
     # Each journey starts on its own empty disposable installation.
     adb shell pm clear "$pkg" >/dev/null
     adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
-    # Duplicate playback on the synthetic emulator. No microphone, raw media or
-    # application data is uploaded. Missing audio is reported independently.
-    wav="$RUNNER_TEMP/$flow.wav"
-    "$RUNNER_TEMP/scrcpy-linux-x86_64-v3.3.4/scrcpy" --no-window --no-video --no-control \
-        --no-playback --audio-source=playback --audio-dup --audio-codec=raw \
-        --record="$wav" > "$dest/monitor.txt" 2>&1 &
-    recorder=$!
+    if [[ "${ROUTINE:-}" != true ]]; then
+        # Duplicate playback on the synthetic emulator. No microphone, raw media or
+        # application data is uploaded. Missing audio is reported independently.
+        wav="$RUNNER_TEMP/$flow.wav"
+        "$RUNNER_TEMP/scrcpy-linux-x86_64-v3.3.4/scrcpy" --no-window --no-video --no-control \
+            --no-playback --audio-source=playback --audio-dup --audio-codec=raw \
+            --record="$wav" > "$dest/monitor.txt" 2>&1 &
+        recorder=$!
+    fi
     timeout 100 adb shell am instrument -w -r -e disposablePlaytest true -e layout "$layout" \
         -e class "org.schabi.newpipe.player.PlaybackPlaytest#${flow%%-*}" \
         "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$dest/test.txt" 2>&1 || true
-    kill -INT "$recorder" || true
-    for _ in {1..20}; do
-        kill -0 "$recorder" 2>/dev/null || break
-        sleep 0.1
-    done
-    if kill -0 "$recorder" 2>/dev/null; then kill -KILL "$recorder" || true; fi
-    wait "$recorder" || true
-    if ffmpeg -loglevel error -i "$wav" -ac 1 -ar 16000 -f s16le - | \
-            python3 tools/playtest/audio.py > "$dest/tones.txt"; then
-        cat "$dest/tones.txt"
-    else
-        echo "Monitor unavailable. Output measurement inconclusive." > "$dest/tones.txt"
-        tail -10 "$dest/monitor.txt"
+    if [[ "${ROUTINE:-}" != true ]]; then
+        kill -INT "$recorder" || true
+        for _ in {1..20}; do
+            kill -0 "$recorder" 2>/dev/null || break
+            sleep 0.1
+        done
+        if kill -0 "$recorder" 2>/dev/null; then kill -KILL "$recorder" || true; fi
+        wait "$recorder" || true
+        if ffmpeg -loglevel error -i "$wav" -ac 1 -ar 16000 -f s16le - | \
+                python3 tools/playtest/audio.py > "$dest/tones.txt"; then
+            cat "$dest/tones.txt"
+        else
+            echo "Monitor unavailable. Output measurement inconclusive." > "$dest/tones.txt"
+            tail -10 "$dest/monitor.txt"
+        fi
     fi
     adb pull "/sdcard/Android/data/$pkg/files/playtest/." "$dest" || true
     adb logcat -d -v monotonic -s Playtest:I PlaybackStartup:I LeadPipeAudio:D AndroidRuntime:E > "$dest/log.txt"

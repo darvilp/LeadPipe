@@ -1,7 +1,12 @@
 name: LeadPipe playtests
 on:
   push:
-    branches: [ci/leadpipe-playtests, 'candidate/leadpipe-*']
+    branches: [ci/leadpipe-playtests]
+  workflow_call:
+    inputs:
+      routine:
+        type: boolean
+        default: true
   workflow_dispatch:
     inputs:
       compare:
@@ -20,9 +25,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ${{ fromJSON(startsWith(github.ref, 'refs/heads/candidate/') && github.event_name == 'push' && '["current"]' || inputs.compare && '["baseline-75","current","animations"]' || '["current","animations"]') }}
+        version: ${{ fromJSON(inputs.routine && '["animations"]' || inputs.compare && '["baseline-75","current","animations"]' || '["current","animations"]') }}
     env:
-      SMOKE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/candidate/') }}
+      ROUTINE: ${{ inputs.routine || false }}
       ANIMATIONS: ${{ matrix.version == 'animations' }}
       BASELINE: ${{ matrix.version == 'baseline-75' }}
       ORG_GRADLE_PROJECT_bufferAheadPrototype: 'true'
@@ -77,6 +82,7 @@ jobs:
           fi
 
       - name: Verify scrcpy for emulator playback capture
+        if: ${{ !inputs.routine }}
         working-directory: ${{ runner.temp }}
         run: |
           curl --retry 3 -fsSL https://github.com/Genymobile/scrcpy/releases/download/v3.3.4/scrcpy-linux-x86_64-v3.3.4.tar.gz -o scrcpy.tar.gz

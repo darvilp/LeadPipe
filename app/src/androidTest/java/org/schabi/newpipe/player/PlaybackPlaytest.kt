@@ -495,6 +495,8 @@ class PlaybackPlaytest {
                         row?.isSelected == (index == 0)
                 }
             }
+            // Rotation can still be animating after the new activity has focus.
+            SystemClock.sleep(550)
             save(label)
         }
         checkRows("portrait", Configuration.ORIENTATION_PORTRAIT)
@@ -567,9 +569,10 @@ class PlaybackPlaytest {
             playing(1) && player?.playQueue?.streams?.map { it.url } == listOf(url(1), url(3), url(2))
         }
         val manager = LocalPlaylistManager(NewPipeDatabase.getInstance(app))
+        // The playlist screen debounces edits for ten seconds before writing them.
         manager.getPlaylistStreams(playlistId).filter { rows ->
             rows.map { it.streamEntity.title } == listOf(title(1), title(2), title(3))
-        }.firstOrError().timeout(10, java.util.concurrent.TimeUnit.SECONDS).blockingGet()
+        }.firstOrError().timeout(15, java.util.concurrent.TimeUnit.SECONDS).blockingGet()
         save("queued")
     }
 
