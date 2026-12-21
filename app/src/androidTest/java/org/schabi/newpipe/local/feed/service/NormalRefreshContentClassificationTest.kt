@@ -11,6 +11,7 @@ import org.junit.runner.RunWith
 import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.feed.model.FeedContentSelection
+import org.schabi.newpipe.database.subscription.ChannelSettingsStore
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.downloader.CancellableCall
@@ -22,6 +23,7 @@ import org.schabi.newpipe.local.subscription.FeedGroupIcon
 import java.io.IOException
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Runs normal extraction and persistence with controlled YouTube HTTP responses. */
 @RunWith(AndroidJUnit4::class)
@@ -92,8 +94,10 @@ class NormalRefreshContentClassificationTest {
                     "content":{"richGridRenderer":{"contents":[${video(1, true)},${video(2, false)}]}}
                 }}]}},"microformat":{"microformatDataRenderer":{"tags":[]}}
             }"""
+            val requests = AtomicInteger()
             NewPipe.init(object : Downloader() {
                 override fun execute(request: Request): Response {
+                    requests.incrementAndGet()
                     val url = request.url()
                     val body = when {
                         url == "https://www.youtube.com/sw.js_data" ->
@@ -104,6 +108,7 @@ class NormalRefreshContentClassificationTest {
                     return Response(200, "OK", emptyMap(), body, body.toByteArray(), url)
                 }
                 override fun executeAsync(request: Request, callback: AsyncCallback): CancellableCall {
+                    requests.incrementAndGet()
                     throw UnsupportedOperationException("Normal channel extraction is synchronous")
                 }
             }, localization, country)
@@ -119,6 +124,27 @@ class NormalRefreshContentClassificationTest {
             assertEquals("Videos-only group must exclude the extracted live entry",
                 listOf("Video fixture"), manager.getStreams(groupIds[1]).blockingGet(emptyList())
                     .map { it.stream.title })
+
+            val beforePause = requests.get()
+            assertTrue("Active subscription must exercise the downloader", beforePause > 0)
+            ChannelSettingsStore(database).save(mapOf(subscription to false), emptyMap())
+            sqlite.execSQL("UPDATE feed_last_updated SET last_updated = 1 WHERE subscription_id = ?",
+                arrayOf(subscription))
+            for (fast in listOf(false, true)) {
+                preferences.edit().putBoolean(fastKey, fast).commit()
+                val result = FeedLoadManager(context).startLoading(groupIds[0], true)
+                    .timeout(10, TimeUnit.SECONDS).blockingGet()
+                assertTrue(result.isEmpty())
+                assertTrue(outcomes.values().last().itemsErrors.isEmpty())
+                assertEquals("A paused group must not request any channel", beforePause, requests.get())
+                assertEquals(listOf("Live fixture"), manager.getStreams(groupIds[0]).blockingGet(emptyList())
+                    .map { it.stream.title })
+            }
+            sqlite.query("SELECT last_updated FROM feed_last_updated WHERE subscription_id = ?",
+                arrayOf(subscription)).use {
+                assertTrue(it.moveToFirst())
+                assertEquals(1L, it.getLong(0))
+            }
         } finally {
             outcomes.cancel()
             NewPipe.init(oldDownloader, localization, country)

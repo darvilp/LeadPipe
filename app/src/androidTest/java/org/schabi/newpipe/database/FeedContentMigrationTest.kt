@@ -38,6 +38,53 @@ class FeedContentMigrationTest {
     }
 
     @Test
+    fun selectiveRefreshUpgradeKeepsSubscriptionsHistoryAndOwnership() {
+        migrationHelper.createDatabase(TEST_DATABASE, 906).use { db ->
+            db.execSQL("INSERT INTO subscriptions (uid,service_id,url,notification_mode) " +
+                "VALUES (1,0,'one',1),(2,0,'two',0),(3,0,'three',1)")
+            db.execSQL("INSERT INTO subscription_memberships VALUES (1,'local'),(1,'peer'),(2,'peer'),(3,'local')")
+            db.execSQL("INSERT INTO subscription_sync_revisions VALUES ('peer',42)")
+            db.execSQL("INSERT INTO feed_group (uid,name,icon_id,sort_order) VALUES (1,'Group',0,0)")
+            db.execSQL("INSERT INTO feed_group_subscription_join VALUES (1,1,4)")
+            db.execSQL("INSERT INTO feed_last_updated VALUES (1,123)")
+            db.execSQL("INSERT INTO stream_notification_history VALUES (1,'stream1',123)")
+            insertStream(db, 1, "VIDEO_STREAM")
+            db.execSQL("INSERT INTO feed (stream_id,subscription_id,content_selection) VALUES (1,1,4)")
+        }
+        migrationHelper.runMigrationsAndValidate(
+            TEST_DATABASE, 907, true, Migrations.MIGRATION_906_907
+        ).use { db ->
+            fun scalar(query: String): Long = db.query(query).use {
+                assertEquals(true, it.moveToFirst())
+                it.getLong(0)
+            }
+            assertEquals(0L, scalar("SELECT COUNT(*) FROM feed_refresh_pauses"))
+            assertEquals(4L, scalar("SELECT COUNT(*) FROM subscription_memberships"))
+            assertEquals(42L, scalar("SELECT revision FROM subscription_sync_revisions"))
+            assertEquals(2L, scalar("SELECT SUM(notification_mode) FROM subscriptions"))
+            assertEquals(4L, scalar("SELECT content_selection_override FROM feed_group_subscription_join"))
+            assertEquals(123L, scalar("SELECT last_updated FROM feed_last_updated"))
+            assertEquals(123L, scalar("SELECT seen_at FROM stream_notification_history"))
+            assertEquals(4L, scalar("SELECT content_selection FROM feed"))
+            db.execSQL("INSERT INTO feed_refresh_pauses VALUES (2)")
+            db.query("PRAGMA foreign_key_check").use { assertEquals(0, it.count) }
+        }
+        val db = Room.databaseBuilder(
+            ApplicationProvider.getApplicationContext(), AppDatabase::class.java, TEST_DATABASE
+        ).build()
+        try {
+            val rows = db.subscriptionDAO().settingsForIds(listOf(1, 2, 3))
+            assertEquals(listOf(2L), rows.filterNot { it.refreshEnabled }.map { it.channel.uid })
+            db.openHelper.writableDatabase.execSQL("DELETE FROM subscriptions WHERE uid=2")
+            db.openHelper.readableDatabase.query("SELECT * FROM feed_refresh_pauses").use {
+                assertEquals(0, it.count)
+            }
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun notificationHistorySeedsOnlyEnabledSubscriptionsWithoutChangingFeed() {
         migrationHelper.createDatabase(TEST_DATABASE, 904).use { db ->
             db.execSQL(
@@ -214,9 +261,9 @@ class FeedContentMigrationTest {
             database.execSQL("INSERT INTO feed (stream_id, subscription_id) VALUES (1, 1)")
         }
         migrationHelper.runMigrationsAndValidate(
-            TEST_DATABASE, 906, true, MIGRATION_901_902, MIGRATION_902_903,
+            TEST_DATABASE, 907, true, MIGRATION_901_902, MIGRATION_902_903,
             Migrations.MIGRATION_903_904, Migrations.MIGRATION_904_905,
-            Migrations.MIGRATION_905_906
+            Migrations.MIGRATION_905_906, Migrations.MIGRATION_906_907
         ).close()
         val database = Room.databaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(),

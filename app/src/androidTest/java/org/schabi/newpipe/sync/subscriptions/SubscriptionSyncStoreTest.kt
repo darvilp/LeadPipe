@@ -19,6 +19,7 @@ import org.junit.runner.RunWith
 import org.schabi.newpipe.database.AppDatabase
 import org.schabi.newpipe.database.Migrations.MIGRATION_904_905
 import org.schabi.newpipe.database.Migrations.MIGRATION_905_906
+import org.schabi.newpipe.database.subscription.ChannelSettingsStore
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
 import org.schabi.newpipe.database.subscription.SubscriptionMembership
 import org.schabi.newpipe.extractor.subscription.SubscriptionItem
@@ -123,12 +124,16 @@ class SubscriptionSyncStoreTest {
             assertEquals(setOf(shared.url, local.url), dao.localSubscriptions().map { it.url }.toSet())
             val remoteId = dao.exactId(0, remote.url)!!
             val adoptedId = dao.exactId(0, adopted.url)!!
+            val paused = listOf(sharedId, remoteId, adoptedId)
+            ChannelSettingsStore(db).save(paused.associateWith { false }, emptyMap())
+            assertEquals(setOf(shared.url, local.url), dao.localSubscriptions().map { it.url }.toSet())
             dao.addMembership(SubscriptionMembership(adoptedId, SubscriptionMembership.LOCAL))
 
             assertTrue(store.apply(SubscriptionSnapshot(origin, 3, emptyList())))
             assertEquals(remoteId, dao.exactId(0, remote.url))
             assertEquals(sharedId, dao.exactId(0, shared.url))
             assertEquals(adoptedId, dao.exactId(0, adopted.url))
+            assertTrue(dao.settingsForIds(paused).none { it.refreshEnabled })
 
             db.openHelper.writableDatabase.execSQL(
                 "INSERT INTO feed_group (uid, name, icon_id, sort_order) VALUES (1, 'Group', 0, 0)"
@@ -146,6 +151,9 @@ class SubscriptionSyncStoreTest {
                 assertEquals(0, it.getInt(0))
             }
             assertTrue(store.apply(SubscriptionSnapshot(anotherOrigin, 1, listOf(remote))))
+            val readded = dao.exactId(0, remote.url)!!
+            assertTrue(dao.settingsForIds(listOf(readded)).single().refreshEnabled)
+            assertTrue(dao.settingsForIds(listOf(sharedId, adoptedId)).none { it.refreshEnabled })
         } finally {
             db.close()
         }
