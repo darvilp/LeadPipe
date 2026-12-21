@@ -258,7 +258,8 @@ class DetailTabsController(
     }
 
     fun onFullscreenChanged(fullscreen: Boolean) {
-        relatedPanel?.visibility = if (fullscreen) View.GONE else View.VISIBLE
+        relatedPanel?.visibility = if (!fullscreen && host.currentInfo?.let(::usesRelatedPanel) == true)
+            View.VISIBLE else View.GONE
         if (!fullscreen) host.currentInfo?.takeIf(::isShowing)?.let(::repairRestoredTabs)
     }
 
@@ -563,17 +564,22 @@ class DetailTabsController(
         return tabs
     }
 
+    private fun usesRelatedPanel(info: StreamInfo): Boolean =
+        info.isRoundPlayStream || (DetailTab.RELATED.prefValue in state.settings.orEmpty()
+            && info.isSupportRelatedItems)
+
     private fun updateRelatedPanel(info: StreamInfo) {
         val panel = relatedPanel ?: return
-        if (info.isRoundPlayStream
-            || (DetailTab.RELATED.prefValue in state.settings.orEmpty()
-                    && info.isSupportRelatedItems)) {
-            childFm.beginTransaction()
-                .replace(R.id.relatedItemsLayout,
-                    RelatedItemsFragment.getInstance(info, state.relatedMusicArtist))
-                .commitAllowingStateLoss()
-            panel.visibility = if (host.isFullscreen) View.GONE else View.VISIBLE
+        // A restored landscape layout can skip showLoading and start with a visible panel.
+        if (!usesRelatedPanel(info)) {
+            panel.visibility = View.GONE
+            return
         }
+        childFm.beginTransaction()
+            .replace(R.id.relatedItemsLayout,
+                RelatedItemsFragment.getInstance(info, state.relatedMusicArtist))
+            .commitAllowingStateLoss()
+        panel.visibility = if (host.isFullscreen) View.GONE else View.VISIBLE
     }
 
     private fun shouldShowChat(): Boolean {
