@@ -6,7 +6,7 @@ out = Path(__file__).resolve().parents[2] / 'app/src/androidTest/assets/playtest
 out.mkdir(exist_ok=True)
 for i, (letter, color, dark) in enumerate([
         ('A', 'ed3428', '73170d'), ('B', '2de452', '107022'), ('C', '3262ff', '152884')]):
-    # Left and right exchange brightness twice a second. The moving white strip
+    # Left and right exchange brightness twice a second. The blinking white strip
     # helps a human distinguish a freeze even in a small replay.
     movie = (f"color=0x{dark}:size=320x180:rate=12:duration=60,"
              f"drawbox=x=0:y=0:w=160:h=180:color=0x{color}:t=fill:enable='lt(mod(t,1),0.5)',"

@@ -68,7 +68,12 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: bash PipePipeClient/tools/playtest/run.sh playNow enqueueNext
+          script: bash PipePipeClient/tools/playtest/run.sh playNow enqueueNext coveredVideoControl
+
+      - name: Assemble the replay timeline
+        if: always()
+        working-directory: PipePipeClient
+        run: python3 tools/playtest/report.py evidence > evidence/index.html
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()

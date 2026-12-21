@@ -10,8 +10,10 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.inspector.WindowInspector
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.preference.PreferenceManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
@@ -206,7 +208,7 @@ class PlaybackPlaytest {
         val end = SystemClock.elapsedRealtime() + 9000
         var initial = 0
         do {
-            val r = ui { rect(R.id.detail_thumbnail_container) }
+            val r = ui { rect(R.id.detail_thumbnail_root_layout) }
             val shot = inst.uiAutomation.takeScreenshot()
             val current = if (r == null) 0 else phase(shot, r, i)
             if (current != 0 && current != initial) {
@@ -247,6 +249,34 @@ class PlaybackPlaytest {
     }
 
     @Test
+    fun coveredVideoControl() {
+        // Deliberate fault injection. The renderer is still running behind a static poster.
+        val before = ui { player!!.currentPosition }
+        val cover = ui {
+            val host = main.findViewById<android.view.ViewGroup>(R.id.detail_thumbnail_root_layout)
+            ImageView(main).also {
+                it.setImageURI(Uri.fromFile(File(app.cacheDir, "A.png")))
+                it.scaleType = ImageView.ScaleType.FIT_XY
+                host.addView(it, -1, -1)
+            }
+        }
+        try {
+            repeat(5) {
+                SystemClock.sleep(275)
+                val shot = inst.uiAutomation.takeScreenshot()
+                val region = ui { checkNotNull(rect(R.id.detail_thumbnail_root_layout)) }
+                if (it == 0) save("deliberately-covered", shot)
+                check(phase(shot, region, 1) == 0) { "Poster mistaken for video" }
+                shot.recycle()
+            }
+            check(ui { playing(1) && player!!.currentPosition > before + 600 })
+        } finally {
+            ui { (cover.parent as android.view.ViewGroup).removeView(cover) }
+        }
+        motion(1)
+    }
+
+    @Test
     fun playNow() {
         choose(R.string.main_player_queue_action_play_now)
         await("B selected and playing") { playing(2) }
@@ -274,7 +304,13 @@ class PlaybackPlaytest {
             main.findViewById<TextView>(R.id.detail_video_title_view)?.text.toString() == title(selected)
         }
         control(R.id.queueButton)
-        await("queue panel") { rect(R.id.itemsListClose) != null }
+        await("queue panel highlights " + title(selected)) {
+            val list = main.findViewById<RecyclerView>(R.id.itemsList)
+            val row = list?.findViewHolderForAdapterPosition(selected - 1)?.itemView
+            val label = row?.findViewById<TextView>(R.id.itemVideoTitleView)
+            rect(R.id.itemsListClose) != null && row?.isSelected == true &&
+                bounds(label) != null && label?.text.toString() == title(selected)
+        }
         save("queue")
         ui {
             val q = requireNotNull(player?.playQueue)

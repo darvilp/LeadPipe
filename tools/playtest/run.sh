@@ -11,9 +11,10 @@ if adb shell pm path "$pkg" | grep -q '^package:'; then
 fi
 adb install app/build/outputs/apk/debug/*-x86_64-debug.apk
 adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 adb shell svc power stayon true
 adb shell wm dismiss-keyguard
+adb shell wm size 480x960
+adb shell settings put system screen_off_timeout 900000
 mkdir -p evidence
 git rev-parse HEAD > evidence/source.txt
 adb shell getprop ro.build.fingerprint >> evidence/source.txt
@@ -29,18 +30,21 @@ for flow in "$@"; do
         -e class "org.schabi.newpipe.player.PlaybackPlaytest#${flow%%-*}" \
         "$pkg.test/androidx.test.runner.AndroidJUnitRunner" > "$dest/test.txt" 2>&1 || true
     adb pull "/sdcard/Android/data/$pkg/files/playtest/." "$dest" || true
-    adb logcat -d -v monotonic -s Playtest:I PlaybackStartup:I AndroidRuntime:E > "$dest/log.txt"
+    adb logcat -d -v monotonic -s Playtest:I PlaybackStartup:I LeadPipeAudio:I AndroidRuntime:E > "$dest/log.txt"
     cat "$dest/steps.txt" || true
     if [[ "${BASELINE:-}" == true && $flow == playNow* ]]; then
         if grep -q 'IllegalStateException: NO_VISIBLE_MOTION_B' "$dest/test.txt" &&
            grep -q 'selected-B.png' "$dest/steps.txt"; then
+            echo Reproduced > "$dest/result.txt"
             echo "Reproduced the hidden video on .75"
             continue
         fi
     elif grep -q 'OK (1 test)' "$dest/test.txt" && [[ -s "$dest/steps.txt" ]]; then
+        echo Passed > "$dest/result.txt"
         echo "$flow passed"
         continue
     fi
+    echo Failed > "$dest/result.txt"
     tail -55 "$dest/test.txt"
     echo "::error::$flow did not produce the expected result"
     results=1
