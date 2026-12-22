@@ -27,6 +27,8 @@
 - [Pin playlists](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) · [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music)
 - [Reorder a saved playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#reorder-a-saved-playlist)
 - [My Artists](https://github.com/darvilp/LeadPipe/wiki/My-Artists) · [Artist radio](https://github.com/darvilp/LeadPipe/wiki/My-Artists#artist-radio)
+- [Set up Android Auto for a GitHub install](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#allow-leadpipe-in-android-auto)
+
 - [Fix silent car audio](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#if-the-timer-moves-but-you-hear-nothing)
 
 **[Subscription Groups](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups)**

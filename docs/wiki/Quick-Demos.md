@@ -23,6 +23,15 @@ Choose a walkthrough to expand it. Blue circles show where to tap or drag. These
 ## Queues and music
 
 <details>
+<summary>Watch · Tap to append or hold to play next (14 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/quick-enqueue.gif" alt="Tap the plus on Midnight radio, hold it on Acoustic sunrise, then open Play queue. Acoustic sunrise is next and Midnight radio is last." width="365">
+
+</details>
+
+[Add items without leaving your screen](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-items-without-leaving-your-screen) · Tap the plus on **Midnight radio** and hold it on **Acoustic sunrise**. Check which song comes next and which goes last.
+
+<details>
 <summary>Watch · Preview your saved queues (9 seconds)</summary>
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/two-queues.gif" alt="Open Play queue and switch between Video and Music to check what will resume." width="274">

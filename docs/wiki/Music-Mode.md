@@ -12,6 +12,10 @@ Use **Music** to search YouTube Music, play an artist’s albums or combine your
 
 If a Music queue is playing in the Background player, tapping a different song puts it next and switches to it immediately. Tapping the current song resumes it. To keep listening while you add something, tap the list with a plus sign. Hold it to put the selection next.
 
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/enqueue-list.png" alt="Quick Enqueue appears just before the drag grip on a playlist track." width="348">
+
+*[Quick Enqueue in list and grid view](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-items-without-leaving-your-screen)*
+
 If LeadPipe asks what to do with a queue, **Add to end of queue** keeps the current session. **Replace queue and play** starts the new selection.
 
 If you open another video’s details, use [Now playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#now-playing) to get back to the song. If you’re listening in Background mode, the song stays there. Choose **Switch to Main** to see the video.
@@ -36,6 +40,8 @@ Open [Play queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playba
 
 **Settings → Player → Music Player Mode** controls what happens when you tap a track in an unpinned local playlist. It starts background playback, and **Random Order** can shuffle the tracks. To get Music suggestions for that list, pin it.
 
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/music-mode.png" alt="Music Player Mode under Player settings, shown off." width="307">
+
 If you upgraded from a version with a single queue, look for it under **Music** if you used the old **Music mode** switch, or **Video** otherwise.
 
 New [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto) queues use Music. To change how LeadPipe shares audio with other apps, see [audio focus](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons).
@@ -47,6 +53,10 @@ New [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto) queues
 | **Next** on the playing item’s details | Shows YouTube Music song suggestions. |
 | **Auto-enqueue music** | Adds another song at the end of a Music queue. Turn it off on the Music tab or beside the **Next** list to stop after the tracks you chose. |
 | **Add from Up Next** in the queue | Tap for a batch based on the current song. Hold to include suggestions based on other queued items. |
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/queue-tools.png" alt="Two plus buttons at the top right of Play queue. The one on the left adds suggestions." width="360">
+
+*Use the [left plus with the tiny triangle](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-batch-of-suggestions) for **Add from Up Next**.*
 
 Suggestions use the artist’s name to search **Songs** and can include other artists. Automatic additions and **Add from Up Next** skip tracks already in the queue. You can enqueue a repeat yourself.
 

@@ -4,7 +4,13 @@
 
 The icon **beside a channel** pauses or resumes that channel. The refresh icon **at the top of a feed** checks for new uploads. Pausing a channel keeps its subscription, page and cached items.
 
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/subscriptions.png" alt="Subscriptions with the sort button in the top toolbar, Manage above the channels and a refresh button beside each channel." width="291">
+
 **One channel** — Open **Subscriptions** and tap the refresh icon beside the channel. A crossed-out icon means refresh is paused. Tap it again to resume. This change takes effect immediately, and **Undo** reverses it. A refresh already in progress can finish.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/paused.png" alt="A crossed-out red arrow and Refresh paused appear for Aurora Sessions and Kitchen Radio." width="342">
+
+*Aurora Sessions is paused. City Sketchbook still refreshes.*
 
 <details>
 <summary>Watch how to resume one channel (5 seconds)</summary>
@@ -18,6 +24,8 @@ The icon **beside a channel** pauses or resumes that channel. The refresh icon *
 1. Choose **All channels** or a group. Enter a search term to narrow the list further. Opening **Manage** from a group’s channel list selects that group for you.
 2. Select individual channels, or tap **Pause all** or **Include all**. The number on the button counts every match, including channels off screen.
 3. Tap **Save**. One save applies edits across both tabs and all groups. If you leave without saving, you can discard your changes.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/scope.png" alt="Manage channels, Refresh tab. The Music group has three channels and Pause all 3 is available." width="285">
 
 Pausing applies to the channel across all feeds on this device. For example, pausing all three channels in Music leaves five of eight enabled in All. LeadPipe skips those same three channels in any other groups they belong to. Use **Configure content** below if you only want to hide certain upload types in one group. New subscriptions start with refresh enabled.
 
@@ -36,6 +44,10 @@ Open **Subscriptions → Manage → Notifications** or **Settings → Feed → C
 
 *Three channels have bells enabled here. Tap **Settings** to turn on feed notifications for the app.*
 
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/feed-alerts.png" alt="Feed settings with New streams notifications off and the frequency and network controls dimmed." width="254">
+
+*If the schedule is dimmed, turn on **New streams notifications** here.*
+
 Paused channels keep their bell setting. Bulk notification changes skip them. When you resume a channel, its first complete refresh is silent so older uploads won’t trigger a burst of alerts.
 
 [Subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) leaves refresh and bell choices on each device. A [full LeadPipe database backup](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore) includes both.
@@ -43,6 +55,10 @@ Paused channels keep their bell setting. Bulk notification changes skip them. Wh
 ## Sort subscriptions
 
 Open **Subscriptions** or a group’s channel list. Tap the sort icon or open **⋮ → Sort subscriptions**. The choice applies to both lists.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/ic_sort.png" alt="Sort subscriptions icon" width="32"> Look for the three lines that get shorter from top to bottom, beside the magnifying glass in the toolbar.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/sort-menu.png" alt="Sort subscriptions with Name (ascending), Most subscribers and Recently added." width="280">
 
 | Order | How it works |
 | --- | --- |
@@ -96,6 +112,8 @@ Press and hold the group card and reopen **Configure content**. Tap the exceptio
 ## Choose how to fetch updates
 
 LeadPipe checks full channel pages by default. This gives the feed more information to distinguish Videos, Shorts, Live and Tracks. To try faster updates, turn on **Settings → Advanced → Fetch from dedicated feed when available**. YouTube RSS can return fewer items and less detail. Switching back leaves your group rules and channel exceptions intact.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/rss.png" alt="Fetch from dedicated feed when available is off in Advanced settings." width="320">
 
 ## Browse while the feed refreshes
 

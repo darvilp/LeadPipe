@@ -2,15 +2,33 @@ Android Auto uses LeadPipe’s [Music queue](https://github.com/darvilp/LeadPipe
 
 ## Connect and play
 
-1. While parked, open **Settings → Advanced** in LeadPipe on the phone. Turn **Disable Android Auto** off. On Android 12 and earlier it defaults to on.
-2. If you changed that switch, restart LeadPipe and reconnect the phone to the car.
+### Allow LeadPipe in Android Auto
+
+**Installed the APK from GitHub?** While parked, enable **Unknown sources** in **Android Auto** on your phone so LeadPipe can appear in the car. Android Auto has its own developer mode. You can leave the phone’s system developer options and USB debugging off.
+
+1. Search the phone’s **Settings** for **Android Auto** and open it. Scroll to **About** and tap **Version**.
+2. Tap the expanded **Version and permission info** section 10 times. Tap **OK** when asked to allow development settings. If **Developer settings** already appears in the menu, skip this step.
+3. In Android Auto settings, open **⋮ → Developer settings** and check **Unknown sources**. This also allows other supported apps installed outside Google Play. Only install apps you trust.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/auto-route.png" alt="Android Auto menu guide. Open Version, tap the expanded information ten times, confirm, then enable Unknown sources in Developer settings." width="406">
+
+[Google’s instructions for Android Auto developer mode](https://developer.android.com/training/cars/testing#developer-mode) · [Which apps can use Unknown sources](https://developer.android.com/training/cars/testing#unknown-sources)
+
+### Start listening
+
+1. In **LeadPipe → Settings → Advanced**, turn **Disable Android Auto** off. On Android 12 and earlier it defaults to on.
+2. Restart LeadPipe if you changed its switch. Connect or reconnect the phone to the car.
 3. Select **LeadPipe** on the car display. For a first session, try **Playlists**, **History** or a song search. Once you’ve saved a Music queue, choose **Music → Resume Music** to pick up where you left off.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/aa-active.png" alt="LeadPipe Advanced settings with Disable Android Auto switched off." width="260">
+
+*Leave **Disable Android Auto** off so the car can find LeadPipe.*
 
 Disconnecting Android Auto stops the car session and saves your place. Playback should stay paused on the phone.
 
 ### Can’t find the app or the Music menu?
 
-- **LeadPipe is missing from the car display.** Check **Disable Android Auto** on the phone. It must be off. Restart the app and reconnect after changing it. Check that LeadPipe is selected in Android Auto’s launcher settings if it appears there.
+- **LeadPipe is missing from the car display.** Check [Unknown sources in Android Auto](#allow-leadpipe-in-android-auto) and [Disable Android Auto in LeadPipe](#start-listening). On the phone, open **Android Auto → Customize launcher**. If LeadPipe is listed, select it and reconnect.
 - **LeadPipe opens but Music is missing.** Start a song, [pin a playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) or [follow an artist](https://github.com/darvilp/LeadPipe/wiki/My-Artists). The Music menu appears when you have a saved Music queue, a playable pin or a followed artist.
 - **Music is there but Resume Music is missing.** Start a track first. Resume appears once there’s a saved Music queue.
 
@@ -26,9 +44,9 @@ To request focus only in the car, open **Settings → Advanced** and turn **Requ
 | **Require audio focus** off, **Audio focus in Android Auto** on | Skips focus | Requests focus |
 | Both off | Skips focus | Skips focus |
 
-<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/aa-active.png" alt="Advanced settings with Disable Android Auto switched off" width="235"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/carfocus.png" alt="Require audio focus off and Audio focus in Android Auto on" width="235">
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/carfocus.png" alt="Require audio focus off and Audio focus in Android Auto on in LeadPipe." width="260">
 
-*These are phone settings. To request focus only in the car, turn off the two switches labeled **Disable Android Auto** and **Require audio focus**. Leave **Audio focus in Android Auto** on.*
+*With these settings, LeadPipe requests audio focus only in the car.*
 
 The car switch defaults to on. If you’ve used LeadPipe before, check your saved setting.
 
@@ -82,3 +100,7 @@ After you [follow an artist](https://github.com/darvilp/LeadPipe/wiki/My-Artists
 - Choose **Music → All Artists** to hear one random song per available artist each round.
 - For a smaller selection, open **Music → My Artists** on the phone, open a group’s menu and choose **Pin to Android Auto**. Add members if the group is empty. Select the group under **Music** in the car to start radio.
 - **Unpin from Android Auto** removes the shortcut and keeps the group. Artist groups and follows don’t count toward the two playlists needed for **All Music**.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/group-menu.png" alt="Weekend group menu with Pin to Android Auto." width="228"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/artist-pin.png" alt="A music note appears beside the pinned Weekend group." width="250">
+
+*On the phone, use the menu on the **Weekend** row. The note at the left confirms the pin.*

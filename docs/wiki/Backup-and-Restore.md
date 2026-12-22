@@ -9,6 +9,10 @@
 | Copy preferences | **Import settings** | Settings JSON or a full backup ZIP | Replaces settings. Your current library stays in place. |
 | Restore a library | **Import database** | Full backup ZIP | Replaces subscriptions, groups, playlists and history. You choose whether to replace settings too. |
 
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/backup-choices.png" alt="Backup opens with Import database, Export database and Scheduled backup. Import subscriptions and Import from YouTube are below." width="247"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/import-settings.png" alt="Scroll past the subscription options to reach the separate Import settings option." width="247">
+
+*Use **Import database** at the top for a full restore. Scroll down to **Import settings** if you only want preferences.*
+
 ## Move from PipePipe or NewPipe to LeadPipe
 
 Install LeadPipe alongside your old app. Leave the old app installed until you’ve checked the result. If you already use LeadPipe, choose **Settings → Backup → Export database** in LeadPipe first and keep that ZIP separately.
@@ -96,6 +100,8 @@ Use **Export settings** for a standalone settings JSON file. You can also select
 1. In [Google Takeout](https://takeout.google.com/), select **YouTube and YouTube Music**. Under **All YouTube data included**, choose only **subscriptions**. Create and download your export.
 2. Open **Settings → Backup → Import from YouTube → Import file** in LeadPipe. Select the downloaded Takeout ZIP.
 3. If that fails, extract the ZIP and choose the file usually found at `YouTube and YouTube Music/subscriptions/subscriptions.csv` using **Import file**.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/takeout.png" alt="Import from YouTube opens the Import screen with Import file at the bottom." width="245">
 
 Use this option for channel subscriptions. A Takeout ZIP won’t work in **Import database**.
 

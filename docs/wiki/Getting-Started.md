@@ -7,6 +7,8 @@
 3. Open the APK from **Downloads**. If Android asks for permission, allow the browser or file manager you used to install apps from this source. Return to the installer and tap **Install**. You can turn that permission back off afterward.
 4. Open **LeadPipe**. Choose **Enable update alerts** or **Not now** on the welcome screen. Use the magnifying glass to search for a video and tap a result. If you see its details first, tap the large thumbnail to play.
 
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/first-run.png" alt="Welcome to LeadPipe asks whether to enable update alerts. You can choose Not now." width="300">
+
 <details>
 <summary>Which APK fits my device?</summary>
 
@@ -29,6 +31,8 @@ Check **About** for your current version. Use **Check for updates** there or in 
 
 The first three numbers in **5.7.1.80** identify the PipePipe version it’s based on. The last number is the LeadPipe release number.
 
+**Using LeadPipe in the car?** [Allow apps installed from GitHub in Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#allow-leadpipe-in-android-auto) before connecting.
+
 ## Set up your home screen
 
 Open the menu at the top left for **Settings**, **Play queue**, **Downloads** and **History**. Use the tabs across the top of the home screen to switch between sections.
@@ -38,6 +42,8 @@ To add a missing tab, go to **Settings → Appearance → Content of main page**
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/drawer.png" alt="Navigation drawer with Bookmarked Playlists, Play queue and Settings" width="235"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/clean-add-tab.png" alt="Choose Tab dialog with Music at the bottom" width="235">
 
 *The menu on the left leads to Settings. In the tab picker, select Music to add the headphones icon to your home screen.*
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/headphones.png" alt="The Music tab has a headphones icon. The magnifying glass for search is in the row above." width="335">
 
 <details>
 <summary>Watch · Add Music to the home screen (12 seconds)</summary>
@@ -69,6 +75,7 @@ You can also [add SponsorBlock chapters](https://github.com/darvilp/LeadPipe/wik
 ## Find help or report a problem
 
 - **Playback stopped after a connection problem** — Reconnect and press **Play** to retry the current item. You can do this from the app, phone media controls or Android Auto.
+- **LeadPipe is missing on the car display** — Check [Android Auto developer mode and Unknown sources](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#allow-leadpipe-in-android-auto).
 - **The car shows playback but stays silent** — Check [audio focus and source selection](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#if-the-timer-moves-but-you-hear-nothing).
 - **A channel’s uploads or notifications are missing** — Check [feed filters](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#if-an-item-is-missing) and [notification settings](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#why-didnt-i-get-an-alert).
 

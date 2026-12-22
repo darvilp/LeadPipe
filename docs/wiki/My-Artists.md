@@ -6,6 +6,10 @@ Use **My Artists** to save artists, make groups and play a mix without adding th
 2. Open **Music → Artists**, search by name and select the artist. For example, to find the Danish band Cartoons, choose the result with the band’s artwork. This opens their channel or Topic page directly.
 3. Tap **Follow artist** on the artist’s channel page. Open **Music → My Artists** to find them again.
 
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/music-tab.png" alt="The Music tab has Artists in the search row and My Artists below Auto-enqueue music." width="303">
+
+*Choose **Artists** at the top to search. Choose **My Artists** below to open your library.*
+
 Following an artist adds them to your music library. To see uploads in the regular feed, use **Subscribe** separately. If you already subscribe to YouTube Topic channels, open the **My Artists** menu, choose **Import Topic subscriptions** and select the artists to follow. The picker shows eligible channels you haven’t followed yet. Your existing subscriptions and feed groups stay in place.
 
 ## Choose what plays
@@ -50,6 +54,10 @@ Tap **⋮** beside the group’s name and choose **Pin to Android Auto**. A musi
 
 ## Artist radio
 
-Tap the crossed arrows beside **All Artists** or a group to start radio. Each round draws from the artists that still have songs available. Radio skips repeated track IDs and stays within your selection, even with **Auto-enqueue music** on. When the selection runs out, playback follows the rest of your queue and repeat setting.
+Tap the crossed arrows <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/ic_shuffle.png" alt="Artist radio" width="26"> beside **All Artists** or a group to start radio. Each round draws from the artists that still have songs available. Radio skips repeated track IDs and stays within your selection, even with **Auto-enqueue music** on. When the selection runs out, playback follows the rest of your queue and repeat setting.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/artist-pin.png" alt="All Artists and Weekend have a play triangle and crossed arrows. A note marks the pinned Weekend group." width="312">
+
+*On **Weekend**, the triangle opens playback choices. The crossed arrows start radio.*
 
 In [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#artist-radio), choose **Music → All Artists** or a pinned artist group. **All Music** draws from your pinned playlists.

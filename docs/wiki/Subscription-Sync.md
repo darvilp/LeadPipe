@@ -27,6 +27,10 @@ Choose a local network for a direct transfer or a private shared folder for devi
 
 </details>
 
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/sync-ready.png" alt="After enabling sync, Start local network sync is under Local network. Choose shared folder is farther down." width="267">
+
+*Choose one method. **Allow incoming pairing** becomes available after you start local network sync. Folder sync works independently.*
+
 ## Pair two devices on a local network
 
 1. Connect both devices to the same trusted network. Open the sync screen and tap **Start local network sync** on both. Keep both screens open.
