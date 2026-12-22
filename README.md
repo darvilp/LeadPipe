@@ -12,6 +12,8 @@ LeadPipe is an independently maintained Android streaming app based on PipePipe.
 
 **Before upgrading**, use **Settings → Backup → Export database**. [Keep the ZIP](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#before-updating-or-changing-apps) if you might go back. LeadPipe .80 uses Room 907, the same database version as the .79 test build. Builds before .79 cannot open the upgraded database.
 
+**Moving to PipePipe?** A regular LeadPipe backup can overwrite PipePipe’s library and leave it unable to open. [Choose a safe transfer file](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe).
+
 ## What’s new in [LeadPipe 5.7.1.80](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.80)
 
 - **Skip channels without unsubscribing.** Tap the refresh icon beside a channel in **Subscriptions**. To change a group or all matching search results, open [Manage → Refresh](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh), choose **Pause all** or **Include all**, then tap **Save**. See [feature request #13](https://github.com/darvilp/LeadPipe/issues/13).
@@ -20,6 +22,8 @@ LeadPipe is an independently maintained Android streaming app based on PipePipe.
 - **Smoother fullscreen playback.** Hidden comments stop loading extra pages while the video is fullscreen. This reduces lag when rotating or adjusting brightness and volume.
 
 ## User guides
+
+**Short demos** · [Resume a channel or pause a group](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh) · [Pin playlists for Android Auto](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) · [Transfer to PipePipe (preview)](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe)
 
 - **Browse while a video plays.** Tap [Now playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#now-playing) to return to the current video. For a shared link, [compare all four playback choices](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#playlist-and-video-controls) to play the video now or save it for later.
 - **Switch between video and music.** Open [Play queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues), preview the other tab and tap **Resume Music** or **Resume Video** when you’re ready.
