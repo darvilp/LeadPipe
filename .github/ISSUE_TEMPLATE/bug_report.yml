@@ -44,9 +44,9 @@ body:
     id: environment
     attributes:
       label: Device, build, and relevant settings
-      description: Include the device make and model, Android version, and LeadPipe version if they are missing from the report below. For a test build, include its download link or APK filename. Mention settings that affect the issue, such as experimental UI, fast feed, playback mode, or orientation.
+      description: Include your device, Android version and LeadPipe version if missing from the report. Mention relevant settings, such as playback mode or feed options, and whether you were using Android Auto.
   - type: textarea
     id: error_report
     attributes:
       label: LeadPipe error report
-      description: If LeadPipe showed an Error report screen, use Copy for GitHub and paste it here. Review the text before posting.
+      description: If you saw an error screen, tap Copy formatted report and paste it here. Remove private links, account details, tokens and cookies. Never attach a backup.
