@@ -51,6 +51,13 @@ Open **Bookmarked Playlists**. You can use local playlists and bookmarks to onli
 2. Select **Music & Auto** to see your pins or **Video** to see the other lists. Name search works within the selected filter. If a row disappears after switching it, look under **All**.
 3. For several lists at once, open **Music → Pin playlists to Music and Android Auto**.
 
+<details>
+<summary>Watch how to pin two playlists and find All Music (8 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d79e18620e76fc451e3a95c793c12eb4410ab8bf/docs/wiki/images/guides/pin-for-music.gif" alt="Tap the TV on Morning mix and Acoustic sessions, then select Music and Auto to see both pins and All Music" width="280">
+
+</details>
+
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/refs/heads/unofficial/all-features/docs/wiki/images/music/playlist-modes.png" alt="All filter with a music note on Road and a TV on Favorites" width="320">
 
 *In this example, Road is pinned. Tapping the TV on Favorites adds it to Music too.*

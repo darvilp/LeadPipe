@@ -6,17 +6,35 @@ You can skip channels during a feed refresh and stay subscribed, as requested in
 
 **One channel** — Open **Subscriptions** and tap the refresh icon beside the channel. A crossed-out icon means refresh is paused. Tap it again to resume. This change takes effect immediately, and **Undo** reverses it. A refresh already in progress can finish.
 
+<details>
+<summary>Watch how to resume one channel (5 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d79e18620e76fc451e3a95c793c12eb4410ab8bf/docs/wiki/images/guides/resume-channel.gif" alt="Tap the crossed-out refresh icon beside City Sketchbook to change the count from seven to eight enabled channels" width="280">
+
+</details>
+
 **Several channels** — Open **Subscriptions → Manage → Refresh**.
 
 1. Choose **All channels** or a group. Enter a search term to narrow the list further. Opening **Manage** from a group’s channel list selects that group for you.
 2. Select individual channels, or tap **Pause all** or **Include all**. The number on the button counts every match, including channels off screen.
 3. Tap **Save**. One save applies edits across both tabs and all groups. If you leave without saving, you can discard your changes.
 
-Pausing applies to the channel across all feeds on this device. For example, if you pause Studio in Tech, LeadPipe skips Studio in All and in every other group that includes it. Use **Configure content** below if you only want to hide certain upload types in one group. New subscriptions start with refresh enabled.
+Pausing applies to the channel across all feeds on this device. For example, pausing all three channels in Music leaves five of eight enabled in All. LeadPipe skips those same three channels in any other groups they belong to. Use **Configure content** below if you only want to hide certain upload types in one group. New subscriptions start with refresh enabled.
+
+<details>
+<summary>Watch how to pause a group (12 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d79e18620e76fc451e3a95c793c12eb4410ab8bf/docs/wiki/images/guides/pause-group.gif" alt="Open Manage, select Music under Refresh, pause all three channels and save" width="280">
+
+</details>
 
 ### Choose which channels send notifications
 
 Open **Subscriptions → Manage → Notifications** or **Settings → Feed → Channels**. Set the bells for individual channels or use **Turn on all** or **Turn off all** for the filtered list. Tap **Save**. Use **Settings → Feed** to change the master switch, network or schedule.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d79e18620e76fc451e3a95c793c12eb4410ab8bf/docs/wiki/images/guides/bells.png" alt="Manage on the Notifications tab with three channels selected and the master switch off" width="260">
+
+*Three channels have bells enabled here. Tap **Settings** to turn on feed notifications for the app.*
 
 Paused channels keep their bell setting. Bulk notification changes skip them. When you resume a channel, its first complete refresh is silent so older uploads won’t trigger a burst of alerts.
 

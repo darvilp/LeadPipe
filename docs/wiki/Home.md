@@ -15,10 +15,15 @@ Check **About** for your version. Before updating, use **Settings → Backup →
 
 **From .78 or earlier**, opening .80 upgrades the database to Room 907 even with subscription sync off. Older builds cannot open it. **From the .79 test build**, the database version stays at 907.
 
+**Moving to PipePipe?** A regular LeadPipe backup can overwrite PipePipe’s library and leave it unable to open. [Choose a safe transfer file](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe).
+
 ## What would you like to do?
+
+**Short demos** · [Resume a channel or pause a group](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh) · [Pin playlists for Android Auto](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) · [Transfer to PipePipe (preview)](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe)
 
 | Task | Guide |
 | --- | --- |
+| Move to PipePipe or copy subscriptions | [Choose the right export](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe) |
 | Install the right build for your phone | [Choose an APK](https://github.com/darvilp/LeadPipe#install-or-update) |
 | Move from NewPipe or PipePipe | [Choose an import method](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore) |
 | Open a shared video and decide when to play it | [Play now, enqueue next, append or replace](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#playlist-and-video-controls) |

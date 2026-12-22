@@ -2,6 +2,8 @@
 
 **[Backup and Restore](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore)**
 
+- [Move to PipePipe](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe) · [Add channels](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#add-channels-without-replacing-your-library)
+
 **[Play Queue and Playback](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback)**
 
 - [Now playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#now-playing)

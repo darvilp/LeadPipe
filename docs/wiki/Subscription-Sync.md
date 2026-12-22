@@ -10,6 +10,8 @@ A device only sends its own subscriptions. To keep a received channel independen
 
 ## Enable sync
 
+If you are switching apps, use the [PipePipe transfer guide](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe). These sync instructions require LeadPipe on both devices.
+
 On each device, open **Settings → Backup → Subscriptions → Experimental subscription sync** and choose **Enable subscription sync**. If you use experimental full database sync, clear its server setting first. The two sync modes can’t run together.
 
 Choose a local network for a direct transfer or a private shared folder for devices that are online at different times.
