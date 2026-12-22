@@ -193,7 +193,10 @@
 <string name="clear_cookie_title">Clear reCAPTCHA cookies</string>
 <string name="recaptcha_cookies_cleared">reCAPTCHA cookies have been cleared</string>
 <string name="import_data_summary">Overrides your current history, subscriptions, playlists and (optionally) settings</string>
-<string name="export_data_summary">Export history, subscriptions, playlists and settings</string>
+<string name="export_data_summary">Save your library and settings for LeadPipe only. Restoring this ZIP in PipePipe can break its library.</string>
+<string name="export_pipepipe_title">Export for PipePipe</string>
+<string name="export_pipepipe_summary">Transfer your library to PipePipe 5.7.1 without changing its settings</string>
+<string name="export_pipepipe_message">Includes subscriptions, channel groups, playlists, history and playback positions. Settings, saved artists, refresh pauses and group filters stay in LeadPipe.\n\nImporting this ZIP replaces the library in PipePipe. Back up PipePipe first.</string>
 <string name="clear_cookie_summary_new">Clear cookies that LeadPipe stores when you solve a reCAPTCHA</string>
 <string name="clear_views_history_title">Clear watch history</string>
 <string name="clear_views_history_summary">Deletes the history of played streams and the playback positions</string>
