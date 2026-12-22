@@ -1,0 +1,108 @@
+Choose a walkthrough to expand it. Blue circles show where to tap or drag. These clips use a sample library. Each link opens the written steps.
+
+## Getting started
+
+<details>
+<summary>Watch · Bring a library into LeadPipe (16 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/import-library.gif" alt="Choose a database ZIP, confirm the library replacement, keep the existing settings and check the imported subscriptions." width="274">
+
+</details>
+
+[Bring a library into LeadPipe](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-pipepipe-or-newpipe-to-leadpipe) · Choose a database ZIP, confirm the library replacement, keep the existing settings and check the imported subscriptions.
+
+<details>
+<summary>Watch · Add Music to the home screen (12 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/add-music.gif" alt="Open Appearance, choose Content of main page and add the Music tab with the plus button." width="274">
+
+</details>
+
+[Add Music to the home screen](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#set-up-your-home-screen) · Open Appearance, choose Content of main page and add the Music tab with the plus button.
+
+## Queues and music
+
+<details>
+<summary>Watch · Preview your saved queues (9 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/two-queues.gif" alt="Open Play queue and switch between Video and Music to check what will resume." width="274">
+
+</details>
+
+[Preview your saved queues](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues) · Open Play queue and switch between Video and Music to check what will resume.
+
+<details>
+<summary>Watch · Use Music for one visit (11 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/visit.gif" alt="Tap the video count in Morning mix. The music note changes back to a TV when you leave and reopen the playlist." width="274">
+
+</details>
+
+[Use Music for one visit](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#choose-a-queue-for-an-open-playlist) · Tap the video count in Morning mix. The music note changes back to a TV when you leave and reopen the playlist.
+
+<details>
+<summary>Watch · Keep playlists in Music and Android Auto (8 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d79e18620e76fc451e3a95c793c12eb4410ab8bf/docs/wiki/images/guides/pin-for-music.gif" alt="Pin two playlists with their TV icons and open Music & Auto to find All Music." width="274">
+
+</details>
+
+[Keep playlists in Music and Android Auto](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) · Pin two playlists with their TV icons and open Music & Auto to find All Music.
+
+<details>
+<summary>Watch · Reorder a saved playlist (7 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/reorder.gif" alt="Drag Midnight radio down using the two-line grip below the enqueue button." width="274">
+
+</details>
+
+[Reorder a saved playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#reorder-a-saved-playlist) · Drag Midnight radio down using the two-line grip below the enqueue button.
+
+<details>
+<summary>Watch · Pin an artist group to the car (10 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/artist-pin.gif" alt="Open My Artists, select the menu next to Weekend and choose Pin to Android Auto. Look for the music note beside the group." width="274">
+
+</details>
+
+[Pin an artist group to the car](https://github.com/darvilp/LeadPipe/wiki/My-Artists#pin-a-group-to-android-auto) · Open My Artists, select the menu next to Weekend and choose Pin to Android Auto. Look for the music note beside the group.
+
+## Channels and sync
+
+<details>
+<summary>Watch · Resume one channel (5 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d79e18620e76fc451e3a95c793c12eb4410ab8bf/docs/wiki/images/guides/resume-channel.gif" alt="Tap the crossed-out refresh icon beside City Sketchbook and check the updated channel count." width="274">
+
+</details>
+
+[Resume one channel](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh) · Tap the crossed-out refresh icon beside City Sketchbook and check the updated channel count.
+
+<details>
+<summary>Watch · Pause refresh for a group (12 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d79e18620e76fc451e3a95c793c12eb4410ab8bf/docs/wiki/images/guides/pause-group.gif" alt="In Manage, select the Music group, pause all three channels and save." width="274">
+
+</details>
+
+[Pause refresh for a group](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh) · In Manage, select the Music group, pause all three channels and save.
+
+<details>
+<summary>Watch · Find subscription sync (9 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/find-sync.gif" alt="Open Backup and scroll to Experimental subscription sync to find the enable button." width="274">
+
+</details>
+
+[Find subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#enable-sync) · Open Backup and scroll to Experimental subscription sync to find the enable button.
+
+## SponsorBlock
+
+<details>
+<summary>Watch · Choose how to skip a sponsor segment (12 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/skip-mode.gif" alt="Open SponsorBlock Categories, then choose Skip Mode under Sponsor to see the three options." width="274">
+
+</details>
+
+[Choose how to skip a sponsor segment](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#try-it-with-a-sponsor-segment) · Open SponsorBlock Categories, then choose Skip Mode under Sponsor to see the three options.

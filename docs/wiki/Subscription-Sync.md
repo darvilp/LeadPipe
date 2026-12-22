@@ -10,11 +10,22 @@ A device only sends its own subscriptions. To keep a received channel independen
 
 ## Enable sync
 
-If you are switching apps, use the [PipePipe transfer guide](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe). These sync instructions require LeadPipe on both devices.
+Use LeadPipe on both devices. For a one-time move from another app, [import your subscriptions or backup](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-pipepipe-or-newpipe-to-leadpipe).
 
-On each device, open **Settings → Backup → Subscriptions → Experimental subscription sync** and choose **Enable subscription sync**. If you use experimental full database sync, clear its server setting first. The two sync modes can’t run together.
+On each device, open **Settings → Backup**. Scroll to **Subscriptions**, open **Experimental subscription sync** and choose **Enable subscription sync**.
 
 Choose a local network for a direct transfer or a private shared folder for devices that are online at different times.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/sync-row.png" alt="Experimental subscription sync in the Subscriptions section of Backup" width="235"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/sync-off.png" alt="Enable subscription sync at the top of the next screen" width="235">
+
+*On the second screen the title still says Backup. Choose **Enable subscription sync** to reveal the network and folder options.*
+
+<details>
+<summary>Watch · Find subscription sync (9 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/find-sync.gif" alt="Open Backup and scroll to Experimental subscription sync to find the enable button." width="274">
+
+</details>
 
 ## Pair two devices on a local network
 
@@ -25,11 +36,11 @@ Choose a local network for a direct transfer or a private shared folder for devi
 
 Pairing allows both directions by default. The first transfer happens when you sync. For a one-way transfer, allow sending on the source and receiving on the destination, and disable the reverse direction. You can edit permissions under **Paired devices** even when the other device is offline.
 
-Tap **Stop local network sync** or leave the screen to stop discovery and incoming connections. Next time, start local network sync on both devices and select the paired device again. If you paired in an earlier experimental build, use **Forget pairing** on both devices and pair again.
+Tap **Stop local network sync** or leave the screen to stop discovery and incoming connections. Next time, start local network sync on both devices and select the paired device again.
 
 ## Use a shared folder
 
-**The files are unencrypted.** Anyone who can read the folder can see your subscription lists. Anyone who can write there can change them. Use a private folder you control. Local network pairing and direction settings don’t apply to folder sync.
+**The files are unencrypted.** Anyone who can read the folder can see your subscription lists. Anyone who can write there can change them. Use a private folder that your storage provider actually synchronizes between devices. Two local folders with the same name won’t exchange files. Local network pairing and direction settings don’t apply to folder sync.
 
 1. On both devices, tap **Choose shared folder** and grant read and write access to the same folder using Android’s folder picker.
 2. Tap **Sync shared folder now** on your phone. Wait for the files to reach the tablet through your storage provider.

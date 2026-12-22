@@ -1,8 +1,8 @@
-In LeadPipe, channel groups make separate feeds from your subscriptions. Use **Configure content** to choose which types a group shows. A channel exception lets one or more channels in the group use a different selection.
+[Create a group](#set-up-a-group-feed) to choose which uploads appear together. **Manage** changes which channels refresh and send alerts across all your feeds. **Configure content** changes the types of uploads shown in one group.
 
 ## Choose which channels refresh
 
-You can skip channels during a feed refresh and stay subscribed, as requested in [LeadPipe #13](https://github.com/darvilp/LeadPipe/issues/13). Pausing a channel reduces the number of requests LeadPipe makes. You can still open its page and see cached items.
+The icon **beside a channel** pauses or resumes that channel. The refresh icon **at the top of a feed** checks for new uploads. Pausing a channel keeps its subscription, page and cached items.
 
 **One channel** — Open **Subscriptions** and tap the refresh icon beside the channel. A crossed-out icon means refresh is paused. Tap it again to resume. This change takes effect immediately, and **Undo** reverses it. A refresh already in progress can finish.
 
@@ -111,9 +111,16 @@ Tap the refresh icon and keep scrolling or opening videos. When you open a feed 
 
 ## Feed alerts and retry
 
-When you first upgrade from 5.6.2.69 or earlier, or turn on alerts for a channel, the first complete refresh quietly records that channel’s current uploads. You can still see those uploads in the feed. If the refresh was incomplete, try again to finish this step.
+### Why didn’t I get an alert?
 
-Later refreshes count new uploads for alerts and badges. If a channel briefly returns fewer videos, the missing videos can reappear without generating another round of alerts. LeadPipe remembers video URLs for each channel for 13 weeks. Unsubscribing clears that channel’s notification history.
+1. Check Android’s notification permission for LeadPipe. In LeadPipe, open **Settings → Feed** and turn on **New streams notifications**.
+2. Check **Checking frequency** and **Required network connection**. For example, a Wi-Fi-only check waits until the phone is on Wi-Fi.
+3. In **Subscriptions → Manage**, check that the channel is enabled under **Refresh** and its bell is on under **Notifications**. Tap **Save** after changes.
+4. The first complete refresh after you turn on alerts or resume a channel is silent. Older uploads still appear in the feed. Later refreshes alert you to new uploads.
+
+A video that briefly disappears and comes back usually won’t trigger a second alert. Unsubscribing clears that channel’s notification history.
+
+### Refresh failed
 
 If all refresh errors are DNS failures, Android couldn’t look up the servers’ addresses. Check your connection and tap **Retry** to refresh the same feed. You can keep browsing saved items.
 

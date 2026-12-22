@@ -1,11 +1,20 @@
 **[LeadPipe guides](https://github.com/darvilp/LeadPipe/wiki)** · [Release 5.7.1.80](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.80)
 
+- [Install or update](https://github.com/darvilp/LeadPipe/wiki/Getting-Started)
+- [Download a video or song](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#download-a-video-or-song)
+- [Watch short demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos)
+- [Troubleshooting and bug reports](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#find-help-or-report-a-problem)
+
 **[Backup and Restore](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore)**
 
+- [From PipePipe or NewPipe](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-pipepipe-or-newpipe-to-leadpipe)
+- [From YouTube](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#import-from-youtube)
 - [Move to PipePipe](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe) · [Add channels](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#add-channels-without-replacing-your-library)
 
 **[Play Queue and Playback](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback)**
 
+- [Background playback](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-listening-when-you-press-home)
+- [Quick Enqueue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-items-without-leaving-your-screen) · [Resume](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#open-stop-or-clear-the-queue)
 - [Now playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#now-playing)
 - [Play now or enqueue next](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#playlist-and-video-controls)
 - [Switch queues](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues)
@@ -32,4 +41,4 @@
 - [Channel exceptions](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel)
 - [Chapters in downloads](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#add-chapters-to-downloaded-videos)
 
-[LeadPipe vs. PipePipe](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) · [Download](https://github.com/darvilp/LeadPipe/releases/latest) · [Report an issue](https://github.com/darvilp/LeadPipe/issues)
+[LeadPipe vs. PipePipe](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) · [Download](https://github.com/darvilp/LeadPipe/releases/latest) · [Report a bug](https://github.com/darvilp/LeadPipe/issues/new?template=bug_report.yml)

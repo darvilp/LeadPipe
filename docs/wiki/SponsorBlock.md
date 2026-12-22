@@ -1,3 +1,23 @@
+SponsorBlock uses timestamps shared by viewers to mark parts of a video, such as a paid promotion. You choose which categories to skip. If nobody has marked a segment, the video plays normally.
+
+## Try it with a sponsor segment
+
+1. In **Settings → SponsorBlock**, turn on **Enable SponsorBlock**.
+2. Scroll to the bottom and open **SponsorBlock Categories**. Under **Sponsor**, turn on **Enable** and tap **Skip Mode**.
+3. Choose **Automatic** to skip marked segments, **Manual** to decide as you watch, or **Highlight Only** to see marks on the seek bar.
+4. On a video, open the **SponsorBlock** tab and check **Skip marked segments**. For manual control, turn on **Show manual buttons** in SponsorBlock settings. Use **Skip** to jump ahead or **Un-skip** to hear what you missed.
+
+With **Rewind pauses skipping** on, rewinding into a skipped segment lets it play through.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/categories.png" alt="The Sponsor category with Enable switched on and Skip Mode set to Automatic" width="235"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/skip-options.png" alt="Skip Mode choices for Automatic, Manual or Highlight Only" width="235">
+
+<details>
+<summary>Watch · Choose how to skip a sponsor segment (12 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/skip-mode.gif" alt="Open SponsorBlock Categories, then choose Skip Mode under Sponsor to see the three options." width="274">
+
+</details>
+
 ## Mark or skip hooks and greetings
 
 LeadPipe supports **Hook/Greetings** on YouTube. This category covers a video’s opening hook or greeting. Detection starts off.
@@ -26,9 +46,11 @@ To resume skipping, turn off the same control. To review all exceptions, open **
 1. Open a supported video and select its **SponsorBlock** tab. Choose the segment category in the editor.
 2. Tap **Start** or **End** to enter an exact timestamp such as `1:23.456`. The editor accepts seconds, minutes and seconds, or hours, minutes and seconds, with up to three decimal places. You can also use the current player position, choose **Video start** or **Video end**, or adjust a boundary by a tenth of a second.
 3. Use the jump buttons next to the timestamps to check your boundaries. For a **Highlight**, set one position. For a segment with two boundaries, set **End** after **Start**.
-4. Review the category and times, then tap **Submit**. Use the clear control if you want to discard the draft.
+4. Review the category and times. **Submit** shares those timestamps with your selected SponsorBlock service. Use the clear control if you want to discard the draft.
 
 A draft follows its video while you browse. Once you set a start time, an open editor for the video can pause playback at the end so you have time to finish. Leaving the editor lets the queue advance normally again. If the player has already paused, press **Play** to resume.
+
+#
 
 ## Choose a server
 

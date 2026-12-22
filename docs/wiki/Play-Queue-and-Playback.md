@@ -1,6 +1,8 @@
 ## Now playing
 
-Open another video’s details while you listen. Look for the **Now playing** bar with the current title and playback controls. It stays in reach as you scroll and follows the queue if you skip a track.
+To read a shared link before playing it, open **Settings → Player**, set **Preferred 'open' action** to **Show info** and **Autoplay** to **Never**. Then open the link in LeadPipe.
+
+While another video’s details are open, look for the **Now playing** bar with the current title and playback controls. It stays in reach as you scroll and follows the queue if you skip a track.
 
 - Tap the **thumbnail or title** to return to the current track’s details. The bar disappears once you’re there.
 - Tap **Pause** or **Play** on the right to keep your place on the page you’re reading.
@@ -17,13 +19,23 @@ Open **Play queue** from the mini-player to see what’s playing and what comes 
 
 ## Video and Music queues
 
-LeadPipe saves **Video** and **Music** separately. When you upgrade from a version with one queue, its [Music mode setting](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#tell-which-queue-you-are-using) determines which tab gets the saved queue.
+You can leave a video partway through, listen to music and pick up the video later. **Video** and **Music** are two saved lists. **Main**, **Background** and **Popup** describe how the active list plays.
 
-You can leave a video partway through, listen to music in the car and pick up the video later.
+1. With a video playing, open the menu at the top left and choose **Play queue → Music**. Switching tabs lets you check or edit the other list while the video continues.
+2. **If Music is empty**, go back to the home screen. [Open the Music tab and start a song](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#find-and-play-music) or play a [pinned playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto). This starts your Music queue.
+3. **If you have a saved list**, tap **Resume Music** to pick up where you left off. Tapping a different track starts it from the beginning.
+4. To return to the video on your phone, open **Play queue → Video → Resume Video**. In the car you can [resume Music in Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#resume-music).
 
-1. Open **Play queue** from the drawer. Tap **Music** to inspect the list. The video keeps playing while you change tabs, drag tracks to reorder them, swipe to remove them or clear the other list.
-2. Tap **Resume Music** to continue from the saved position, or tap a different track to start it from the beginning. If the list is empty, start a song from **Music** or a [pinned playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto).
-3. In [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#resume-music), choose **Music → Resume Music**. After disconnecting, open **Play queue → Video → Resume Video** on the phone to return to your video.
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/video-queue.png" alt="Video queue with three items and Resume Video" width="235"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/music-queue.png" alt="Music queue with four songs and Resume Music" width="235">
+
+*The tab shows the saved list and where it will resume. Tap **Resume** when you want to start listening.*
+
+<details>
+<summary>Watch · Preview your saved queues (9 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/two-queues.gif" alt="Open Play queue and switch between Video and Music to check what will resume." width="274">
+
+</details>
 
 Each queue remembers its place, track order, shuffle, repeat, playback speed, pitch and silence skipping. Only one queue plays at a time. **All Music** remembers which playlists to load next. Other online playlists retain the tracks already loaded. Live streams resume at the live edge.
 
@@ -35,7 +47,7 @@ Regular browsing adds to **Video**. Music search, artist albums, music-tagged pl
 
 ## Add items without leaving your screen
 
-- Tap the small enqueue button on a video, album, or playlist row to append it. Press and hold to put it immediately after the playing item. A finite album or playlist is inserted as one batch in its listed order. For an endless Mix, quick enqueue takes the first page.
+- Tap **Quick Enqueue** (the list with a plus sign) on a video, album or playlist row to append it. Press and hold to put it immediately after the playing item. A finite album or playlist is inserted as one batch in its listed order. For an endless Mix, quick enqueue takes the first page.
 - Quick Enqueue adds tracks to their [destination queue](#choose-where-a-track-goes) even if you’re listening to the other one. To start background playback from Music search, tap the song itself.
 - The usual **Enqueue** actions are also available in row menus. You can long-press **Background**, **Popup**, or a playback button in a list header to append while keeping your current player mode.
 
@@ -70,7 +82,7 @@ Turn on **Settings → Player → Exclude AI content from auto-enqueue** to skip
 - **Where to look** — Open a video’s **Description** to see YouTube’s disclosure at the top. Search results can show **Made with AI** when YouTube supplies the label or LeadPipe has recently seen it for that video. Search makes no extra requests for labels. You can see them with the filter off.
 - **What the label means** — YouTube can flag altered audio or visuals even when only part of a video uses AI. LeadPipe relies on YouTube’s disclosure. It ignores automatic dubbing alone and can miss undisclosed content.
 
-If a suggestion has no label, LeadPipe can check its video details in the background. Each round can use extra data for up to three new checks, with a five-second limit overall. LeadPipe skips suggestions it can’t check. If none qualifies, the queue ends after the current track.
+If a suggestion has no label, LeadPipe can check the video details in the background. This can use extra data. LeadPipe skips suggestions it can’t check. If none qualifies, the queue ends after the current track.
 
 ## Add a batch of suggestions
 
@@ -89,7 +101,7 @@ In a [Music queue](https://github.com/darvilp/LeadPipe/wiki/Music-Mode), the sam
 | **Undo** | After swiping away an item or choosing **Remove**, tap **Undo** while it is visible to put that item back near its previous neighbors. |
 | **Move to play next** | Press and hold an existing row and choose this action to move it directly after the current item. |
 | **Remove before current** | Open the queue menu and confirm the number of earlier entries to remove. The current item and the items after it stay queued. |
-| **Clear queue** | Use the queue menu to discard the queue and its saved checkpoint. |
+| **Clear queue** | Use the queue menu to discard the queue and its saved position. |
 
 Reopen LeadPipe after a restart to restore the saved queue paused at its saved position. Use **Play** to resume.
 
@@ -126,6 +138,8 @@ Downloads have their own choice. For audio, choose a format marked **Stable volu
 
 ### Play a shared video now or next
 
+**Music shortcut.** With a Music queue active, tapping Play on a different single video can insert it after the current song and start it immediately, skipping the dialog. To add it for later, check the [destination queue](#choose-where-a-track-goes), then tap [Quick Enqueue](#add-items-without-leaving-your-screen) to append or hold it to put the video next.
+
 Suppose **A** is playing in the main player and **C** is next in your Video queue. A friend sends you **B**. To read its description first, open **Settings → Player**, set **Preferred 'open' action** to **Show info** and set **Autoplay** to **Never**.
 
 Open the link in LeadPipe. Tap **B**’s large thumbnail to bring up **Play this video**. Here’s what each choice does with shuffle and repeat off. The bold letter marks the item playing.
@@ -139,10 +153,16 @@ Open the link in LeadPipe. Tap **B**’s large thumbnail to bring up **Play this
 
 To go back to **A** without adding **B**, tap the title or thumbnail in the [Now playing bar](#now-playing). If the queue changes while the dialog is open, press **Play** again to choose from the updated queue.
 
-**Music shortcut.** With a Music queue active, tapping Play on a different single video can insert it after the current song and start it immediately, skipping the dialog. To add it for later, check the [destination queue](#choose-where-a-track-goes), then tap [Quick Enqueue](#add-items-without-leaving-your-screen) to append or hold it to put the video next.
-
 ### Choose a queue for an open playlist
 
 Tap the count, such as **12 videos**, on a local or online playlist, including one opened from a link. The TV means Video and the note means Music. This sets the destination for **Play All** and Quick Enqueue. In Music, **Shuffle** takes the place of **Background**.
 
 The choice survives refresh and rotation. Reopening the playlist restores the usual destination for that link or pin. To keep a playlist in Music and show it in the car, [pin it in Bookmarked Playlists](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto). Neither action interrupts playback.
+
+
+<details>
+<summary>Watch · Use Music for one visit (11 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/visit.gif" alt="Tap the video count in Morning mix. The music note changes back to a TV when you leave and reopen the playlist." width="274">
+
+</details>

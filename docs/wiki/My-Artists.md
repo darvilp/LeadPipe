@@ -2,9 +2,9 @@ Use **My Artists** to save artists, make groups and play a mix without adding th
 
 ## Follow an artist
 
-1. If you don’t have a Music tab, open **Settings → Appearance → Content of main page → Add → Music**.
+1. If **Music** is missing from the home screen, [add it in Appearance](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#set-up-your-home-screen).
 2. Open **Music → Artists**, search by name and select the artist. For example, to find the Danish band Cartoons, choose the result with the band’s artwork. This opens their channel or Topic page directly.
-3. Tap **Follow artist**. Open **Music → My Artists** to find them again.
+3. Tap **Follow artist** on the artist’s channel page. Open **Music → My Artists** to find them again.
 
 Following an artist adds them to your music library. To see uploads in the regular feed, use **Subscribe** separately. If you already subscribe to YouTube Topic channels, open the **My Artists** menu, choose **Import Topic subscriptions** and select the artists to follow. The picker shows eligible channels you haven’t followed yet. Your existing subscriptions and feed groups stay in place.
 
@@ -28,11 +28,28 @@ Playback starts with the first playable batch. LeadPipe can skip unavailable rel
 ## Make a mix or save a group
 
 - For one trip, choose **Select artists** in **My Artists**, pick the artists, then choose **Play**, **Enqueue** or **Enqueue next**.
-- To reuse a selection, choose **Create artist group**, give it a name and use **Edit members**. Open a member’s menu and choose **Move up** or **Move down** to change **Artist order**.
+- To create a group, open **Music → My Artists**. Tap **⋮** beside **My Artists**, choose **Create artist group**, enter a name, then pick the members. Later, tap **⋮** on the group’s row and choose **Edit members**. Inside the group, use **Move up** or **Move down** on a member’s menu to change **Artist order**.
 - An artist can be in several groups. Deleting a group keeps its artists in your library. **Unfollow artist** removes the artist from your library and all artist groups. It leaves subscriptions alone.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/artist-menu.png" alt="Top menu showing Create artist group and Import Topic subscriptions" width="235">
+
+## Pin a group to Android Auto
+
+Tap **⋮** beside the group’s name and choose **Pin to Android Auto**. A music note appears beside the name. In the car, choose **Music** and tap the group to start [Artist radio](#artist-radio).
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/artists.png" alt="My Artists with a Weekend group and a separate menu beside each row" width="235"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/group-menu.png" alt="Weekend group menu with Edit members and Pin to Android Auto" width="235">
+
+*The top menu creates groups. Each group has its own menu. Choose **Unpin from Android Auto** there to keep the group on your phone only.*
+
+<details>
+<summary>Watch · Pin an artist group to the car (10 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/artist-pin.gif" alt="Open My Artists, select the menu next to Weekend and choose Pin to Android Auto. Look for the music note beside the group." width="274">
+
+</details>
 
 ## Artist radio
 
-Use the shuffle button for **All Artists** or a group to start radio. Each round draws from the artists that still have songs available. Radio skips repeated track IDs and stays within your selection, even with **Auto-enqueue music** on. When the selection runs out, playback follows the rest of your queue and repeat setting.
+Tap the crossed arrows beside **All Artists** or a group to start radio. Each round draws from the artists that still have songs available. Radio skips repeated track IDs and stays within your selection, even with **Auto-enqueue music** on. When the selection runs out, playback follows the rest of your queue and repeat setting.
 
 In [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#artist-radio), choose **Music → All Artists** or a pinned artist group. **All Music** draws from your pinned playlists.

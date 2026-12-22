@@ -1,7 +1,7 @@
 > [!WARNING]
-> **Keep full LeadPipe backups out of PipePipe.** PipePipe 5.7.1 can overwrite its library before it discovers that it cannot open a LeadPipe database. This includes scheduled backups. Older LeadPipe versions even named their backups `PipePipeData-…zip` or `PipePipeData-auto-…zip`. Renaming a ZIP does not convert it.
+> **Keep full LeadPipe backups out of PipePipe.** PipePipe 5.7.1 can overwrite its library before it discovers that it cannot open a LeadPipe database. This includes scheduled backups. LeadPipe 5.7.1.80 and earlier name backups `PipePipeData-…zip` or `PipePipeData-auto-…zip`. Renaming a ZIP does not convert it.
 
-[Moving from LeadPipe to PipePipe?](#move-from-leadpipe-to-pipepipe) For an import **into LeadPipe**, open **Settings → Backup** and choose what to bring over.
+**Moving into LeadPipe?** Open **Settings → Backup**. Choose by what you want to keep. [Going the other way?](#move-from-leadpipe-to-pipepipe)
 
 | I want to… | Choose | File | What changes |
 | --- | --- | --- | --- |
@@ -9,19 +9,44 @@
 | Copy preferences | **Import settings** | Settings JSON or a full backup ZIP | Replaces settings. Your current library stays in place. |
 | Restore a library | **Import database** | Full backup ZIP | Replaces subscriptions, groups, playlists and history. You choose whether to replace settings too. |
 
+## Move from PipePipe or NewPipe to LeadPipe
+
+Install LeadPipe alongside your old app. Leave the old app installed until you’ve checked the result. If you already use LeadPipe, choose **Settings → Backup → Export database** in LeadPipe first and keep that ZIP separately.
+
+1. In **PipePipe**, open **Settings → Backup**. In **NewPipe**, look under **Settings → Content** for the database export, or use the **Subscriptions** export for channels alone. Save the file somewhere you can find it, such as Downloads.
+2. In **LeadPipe**, open **Settings → Backup**. To add channels, use **Import subscriptions** with the subscriptions JSON. To bring over the whole library, use **Import database** and pick the backup ZIP.
+3. At **This will override your current setup**, **Cancel** stops the import. Tap **OK** only if you want to replace the LeadPipe library. LeadPipe checks the backup before installing it.
+4. If the file includes settings, you’ll see **Do you want to also import settings?** Tap **OK** to bring over settings too. **Cancel on this second screen still replaces your library** and keeps your LeadPipe settings.
+5. After LeadPipe restarts, check **Subscriptions**, **Bookmarked Playlists** and history. Some services need their plugins installed.
+
+| 1. Replace the library? | 2. Replace settings too? |
+| --- | --- |
+| <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/import-library.png" alt="First confirmation in LeadPipe asking to override the current setup" width="222"> | <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/import-settings.png" alt="Second confirmation asking whether to import settings too" width="222"> |
+| **Cancel** stops the import. | **Cancel** keeps settings and imports the library. |
+
+<details>
+<summary>Watch · Bring a library into LeadPipe (16 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/import-library.gif" alt="Choose a database ZIP, confirm the library replacement, keep the existing settings and check the imported subscriptions." width="274">
+
+</details>
+
+If an import fails validation, your existing LeadPipe library stays in place. Check the file type and try a new export from the original app.
+
 ## Before updating or changing apps
 
-1. In LeadPipe, choose **Export database** and save the ZIP somewhere you can still access if you uninstall the app. Keep this copy separate from later exports.
-2. If you’re moving from NewPipe or PipePipe, export the database or subscriptions in that app. Keep the original export and open it in LeadPipe using the matching command above.
-3. For a normal LeadPipe update, install the new APK over your current copy. You can skip the import steps.
+Keep the full backup from **Settings → Backup → Export database** somewhere you can still access if you uninstall LeadPipe. For an ordinary update, [install the new APK over the existing app](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#update-without-losing-your-library). There’s no need to import anything.
 
-[LeadPipe 5.7.1.80](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.80) uses database version 907, the same as the .79 test build. Opening .80 after .78 or earlier upgrades your database even if subscription sync is off. Those older builds cannot open the upgraded database. Keep your pre-upgrade ZIP if you might go back.
+If you upgrade from .78 or earlier to .79 or .80, the older app can’t open the upgraded library. Keep your pre-update ZIP if you might go back.
 
 ## Move from LeadPipe to PipePipe
 
-**If you only need channels**, choose **Export subscriptions** in LeadPipe and **Import subscriptions** in PipePipe. Choose the JSON file. PipePipe keeps its existing library. This also works on LeadPipe 5.7.1.80.
+**In LeadPipe 5.7.1.80**, choose **Settings → Backup → Export subscriptions**. In PipePipe, choose **Settings → Backup → Import subscriptions** and select that JSON file. PipePipe adds the channels and keeps its existing library. Keep your original PipePipe backup for playlists and history.
 
-**For a full library transfer**, look for **Export for PipePipe** in LeadPipe. This option is in development and is absent from 5.7.1.80. If you don’t see it, use the subscriptions method above or wait for a build that includes it.
+<details>
+<summary>Preview of Export for PipePipe, unavailable in 5.7.1.80</summary>
+
+Only follow these steps if your version has a separate **Export for PipePipe** button. The export targets PipePipe 5.7.1.
 
 1. In **PipePipe 5.7.1**, open **Settings → Backup → Export database**. Save that recovery copy separately. The transfer will replace your PipePipe library.
 2. In **LeadPipe**, open **Settings → Backup → Export for PipePipe**. Confirm and save the ZIP. Keep the suggested `For-PipePipe-5.7.1-…zip` filename.
@@ -33,7 +58,7 @@
 *From left to right, the separate export option, the transfer ZIP and the restored playlist. The example uses a sample library on Android 10.*
 
 <details>
-<summary>Watch the export in LeadPipe (12 seconds, development build)</summary>
+<summary>Preview the separate export option (12 seconds)</summary>
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d79e18620e76fc451e3a95c793c12eb4410ab8bf/docs/wiki/images/guides/export-for-pipepipe.gif" alt="Open Backup, tap Export for PipePipe, confirm the transfer and save the ZIP" width="280">
 
@@ -48,11 +73,13 @@
 
 | Moves to PipePipe | Stays in LeadPipe |
 | --- | --- |
-| Subscriptions, bell choices, channel groups and membership | Refresh pauses, group content filters, channel exceptions and sync ownership |
+| Subscriptions, bell choices, channel groups and membership | Refresh pauses, group content filters, channel exceptions and device sync information |
 | Local playlists, track order and bookmarked playlists | Music pins, artist collections and saved play queues |
 | Watch and search history, playback positions and cached feed entries | App preferences, plugin files and the record of previously sent alerts |
 
 Paused channels can refresh in PipePipe. A channel added through subscription sync becomes an ordinary subscription there. Your original LeadPipe library is unchanged.
+
+</details>
 
 ## Add channels without replacing your library
 
@@ -64,16 +91,17 @@ A subscription export contains channel names, service IDs and URLs. Use a full L
 
 Use **Export settings** for a standalone settings JSON file. You can also select a full backup ZIP directly in **Import settings**. LeadPipe reads the settings and leaves your subscriptions, playlists and history alone. A subscriptions JSON file belongs under **Import subscriptions**.
 
+## Import from YouTube
+
+1. In [Google Takeout](https://takeout.google.com/), select **YouTube and YouTube Music**. Under **All YouTube data included**, choose only **subscriptions**. Create and download your export.
+2. Open **Settings → Backup → Import from YouTube → Import file** in LeadPipe. Select the downloaded Takeout ZIP.
+3. If that fails, extract the ZIP and choose the file usually found at `YouTube and YouTube Music/subscriptions/subscriptions.csv` using **Import file**.
+
+Use this option for channel subscriptions. A Takeout ZIP won’t work in **Import database**.
+
 ## Replace your library
 
-**Export your current database first.** A full restore replaces the current library with the one in the ZIP.
-
-1. Choose **Import database** and select the original ZIP.
-2. At **This will override your current setup**, choose **Cancel** to stop or **OK** to continue. LeadPipe checks and upgrades a temporary copy before replacing the current database.
-3. If the ZIP includes settings, you’ll see **Do you want to also import settings?** Choose **OK** to restore them too. **Cancel at this second prompt still restores the library** and keeps your current settings.
-4. After LeadPipe restarts, check your subscriptions, groups, playlist order and watch history. Channels from plugin services require the corresponding plugins.
-
-If the backup fails validation, your existing library stays in place. Check the file type and try a fresh export from the source app. If you only need the channels, export them separately as JSON.
+For a full LeadPipe restore, choose **Settings → Backup → Import database** and select your original LeadPipe ZIP. The [two confirmation screens](#move-from-pipepipe-or-newpipe-to-leadpipe) work the same way. Save your current library first if you might want it back.
 
 ## Schedule backups
 

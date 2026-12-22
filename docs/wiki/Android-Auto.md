@@ -4,9 +4,15 @@ Android Auto uses LeadPipe’s [Music queue](https://github.com/darvilp/LeadPipe
 
 1. While parked, open **Settings → Advanced** in LeadPipe on the phone. Turn **Disable Android Auto** off. On Android 12 and earlier it defaults to on.
 2. If you changed that switch, restart LeadPipe and reconnect the phone to the car.
-3. Select **LeadPipe** on the car display. Choose **Music → Resume Music** if you have a saved queue. You can also open **Playlists** or **History** and select a track.
+3. Select **LeadPipe** on the car display. For a first session, try **Playlists**, **History** or a song search. Once you’ve saved a Music queue, choose **Music → Resume Music** to pick up where you left off.
 
 Disconnecting Android Auto stops the car session and saves your place. Playback should stay paused on the phone.
+
+### Can’t find the app or the Music menu?
+
+- **LeadPipe is missing from the car display.** Check **Disable Android Auto** on the phone. It must be off. Restart the app and reconnect after changing it. Check that LeadPipe is selected in Android Auto’s launcher settings if it appears there.
+- **LeadPipe opens but Music is missing.** Start a song, [pin a playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) or [follow an artist](https://github.com/darvilp/LeadPipe/wiki/My-Artists). The Music menu appears when you have a saved Music queue, a playable pin or a followed artist.
+- **Music is there but Resume Music is missing.** Start a track first. Resume appears once there’s a saved Music queue.
 
 ## Audio focus and media buttons
 
@@ -20,7 +26,11 @@ To request focus only in the car, open **Settings → Advanced** and turn **Requ
 | **Require audio focus** off, **Audio focus in Android Auto** on | Skips focus | Requests focus |
 | Both off | Skips focus | Skips focus |
 
-Upgrading keeps your phone setting. The car switch defaults to on unless a value is already saved. Test builds .64–.66 may have saved **off** even if you never touched it. Check the switch once if you used those builds.
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/aa-active.png" alt="Advanced settings with Disable Android Auto switched off" width="235"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/carfocus.png" alt="Require audio focus off and Audio focus in Android Auto on" width="235">
+
+*These are phone settings. To request focus only in the car, turn off the two switches labeled **Disable Android Auto** and **Require audio focus**. Leave **Audio focus in Android Auto** on.*
+
+The car switch defaults to on. If you’ve used LeadPipe before, check your saved setting.
 
 With audio focus enabled, Android 8 and later handle temporary volume changes during navigation prompts and notifications. On Android 7, LeadPipe lowers playback to 20% of its previous level and restores it afterward. If you mute or adjust the player during a prompt, LeadPipe keeps your change.
 

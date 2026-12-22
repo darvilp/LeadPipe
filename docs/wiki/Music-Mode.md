@@ -2,17 +2,28 @@ Use **Music** to search YouTube Music, play an artist’s albums or combine your
 
 ## Find and play music
 
-1. Open **Settings → Appearance → Content of main page → Add → Music**.
+1. If the **Music** tab is missing from your home screen, [add it in Appearance](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#set-up-your-home-screen).
 2. On **Music**, tap **Songs**, **Albums**, **Artists** or **Playlists**. The toolbar search on this tab starts in **YouTube Music → Songs**.
 3. Tap a song for background playback. Open an album and choose **Play All** for its listed order or **Shuffle** to mix the tracks.
 
-If a Music queue is playing in the Background player, tapping a different song puts it next and switches to it immediately. Tapping the current song resumes it. To keep listening while you add something, tap the small enqueue button. Hold it to put the selection next.
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/music-screen.png" alt="Music home tab with Songs, Albums, Artists, Playlists, Play queue and My Artists" width="265">
+
+*Tap **Songs** to search. **Play queue** opens the saved list.*
+
+If a Music queue is playing in the Background player, tapping a different song puts it next and switches to it immediately. Tapping the current song resumes it. To keep listening while you add something, tap the list with a plus sign. Hold it to put the selection next.
 
 If LeadPipe asks what to do with a queue, **Add to end of queue** keeps the current session. **Replace queue and play** starts the new selection.
 
 If you open another video’s details, use [Now playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#now-playing) to get back to the song. If you’re listening in Background mode, the song stays there. Choose **Switch to Main** to see the video.
 
 ## Tell which queue you are using
+
+<details>
+<summary>Watch · Use Music for one visit (11 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/visit.gif" alt="Tap the video count in Morning mix. The music note changes back to a TV when you leave and reopen the playlist." width="274">
+
+</details>
 
 Open [Play queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues) to see the **Video** and **Music** tabs. Only one queue plays at a time. You can browse or edit the other one while you listen.
 
@@ -45,7 +56,9 @@ You can [keep every segment on selected channels](https://github.com/darvilp/Lea
 
 ## Pin playlists for Music and Android Auto
 
-Open **Bookmarked Playlists**. You can use local playlists and bookmarks to online playlists.
+To save a song to a local playlist, open its details, tap **Add To** and choose an existing playlist or **New Playlist**. To save an online playlist, open it and choose **Bookmark Playlist**.
+
+Open **Bookmarked Playlists** from the menu at the top left or tap the bookmark tab on your home screen. If it’s missing, [add it in Appearance](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#set-up-your-home-screen).
 
 1. Choose **All**. Tap the **TV** on a playlist thumbnail to change it to a **music note**. Tap the note to return it to video. This keeps the tracks and the saved playlist.
 2. Select **Music & Auto** to see your pins or **Video** to see the other lists. Name search works within the selected filter. If a row disappears after switching it, look under **All**.
@@ -66,7 +79,18 @@ Use **Play All**, **Shuffle** or quick enqueue on a pinned list to send its trac
 
 ### Reorder a saved playlist
 
-Open an editable local playlist. In list view, grab the drag handle at the end of the row beside Quick Enqueue. In grid view, look below Quick Enqueue. Drag the track past its neighbor and release once they swap places.
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/drag-before.png" alt="Morning mix in grid view with the two-line drag handle below the list-plus button" width="230"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/list-track.png" alt="Morning mix in list view with a drag handle at the far right of each row" width="230">
+
+*Look for the two short lines. In the grid on the left, drag Midnight radio by the grip below the plus button. The list on the right shows the new order with Midnight radio third. The grip is on the far right.*
+
+<details>
+<summary>Watch · Reorder a saved playlist (7 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/reorder.gif" alt="Drag Midnight radio down using the two-line grip below the enqueue button." width="274">
+
+</details>
+
+In a local playlist, drag the track past its neighbor. Release when the tracks change places. To change the layout, open **Settings → Appearance → Grid layout**.
 
 If the track goes into the queue instead, you touched Quick Enqueue. Tapping that button appends the song and holding it puts the song next. Both leave the saved order alone.
 
@@ -102,7 +126,7 @@ Pin at least two playlists with tracks to play them as one queue. Look above the
 
 **Add to end of queue**, **Enqueue** and **Enqueue next** load songs in batches, even when a queue is already playing. **Enqueue next** keeps later batches ahead of the tracks that used to follow the current song. If you select **Shuffle** and then **Add to end of queue**, just the new selection is shuffled.
 
-Ordered playback starts with up to 32 tracks from the first playable local playlist or one page from an online playlist. LeadPipe requests more when eight or fewer songs remain after the current one. Scrolling to the bottom of the queue can load more tracks too. While the queue is still filling, the [time display](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#read-the-time-displays) covers the loaded tracks.
+You may only see part of your selection at first. LeadPipe loads more as you approach the end of the queue or scroll to the bottom. The [time display](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#read-the-time-displays) covers just the tracks already loaded.
 
 Leave **Auto-enqueue music** off to stop after your pins. Turning it on lets LeadPipe suggest songs after the last playlist. Either way, the pinned lists continue loading.
 
