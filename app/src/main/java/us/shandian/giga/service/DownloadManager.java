@@ -104,26 +104,18 @@ public class DownloadManager {
         }
     }
 
-    /**
-     * Loads finished missions from the data source and forgets finished missions whose file does
-     * not exist anymore.
-     */
     private ArrayList<FinishedMission> loadFinishedMissions() {
-        ArrayList<FinishedMission> finishedMissions = mFinishedMissionStore.loadFinishedMissions();
-
-        // check if the files exists, otherwise, forget the download
-        for (int i = finishedMissions.size() - 1; i >= 0; i--) {
-            FinishedMission mission = finishedMissions.get(i);
-
-            if (!mission.storage.existsAsFile()) {
-                if (DEBUG) Log.d(TAG, "downloaded file removed: " + mission.storage.getName());
-
-                mFinishedMissionStore.deleteMission(mission);
-                finishedMissions.remove(i);
+        ArrayList<FinishedMission> finished = mFinishedMissionStore.loadFinishedMissions();
+        // A missing volume or revoked document grant can be temporary. Keep the history row.
+        finished.removeIf(mission -> {
+            try {
+                return !mission.storage.existsAsFile();
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Cannot access finished download " + mission.timestamp, e);
+                return true;
             }
-        }
-
-        return finishedMissions;
+        });
+        return finished;
     }
 
     private void loadPendingMissions(Context ctx) {
@@ -147,78 +139,78 @@ public class DownloadManager {
             if (!sub.isFile()) continue;
             if (sub.getName().equals(".tmp")) continue;
 
-            DownloadMission mis = Utility.readFromFile(sub);
-            if (mis == null) {
-                //noinspection ResultOfMethodCallIgnored
-                sub.delete();
-                continue;
-            }
-
-            // DON'T delete missions that are truly finished - let them be moved to finished list
-            if (mis.isFinished()) {
-                // Move to finished missions instead of deleting
-                setFinished(mis);
-                //noinspection ResultOfMethodCallIgnored
-                sub.delete();
-                continue;
-            }
-
-            // DON'T delete missions with storage issues - try to recover them
-            if (mis.hasInvalidStorage() && mis.errCode != ERROR_PROGRESS_LOST) {
-                // Only delete if it's truly unrecoverable (not just progress lost)
-                if (mis.storage == null && mis.errCode != ERROR_PROGRESS_LOST) {
-                    //noinspection ResultOfMethodCallIgnored
-                    sub.delete();
-                    continue;
-                }
-            }
-
-            mis.threads = new Thread[0];
-
-            boolean exists;
             try {
-                mis.storage = StoredFileHelper.deserialize(mis.storage, ctx);
-                exists = !mis.storage.isInvalid() && mis.storage.existsAsFile();
-            } catch (Exception ex) {
-                Log.e(TAG, "Failed to load the file source of " + mis.storage.toString(), ex);
-                // Don't invalidate storage immediately - try to recover first
-                exists = false;
+                restoreMission(ctx, sub, tempDir);
+            } catch (RuntimeException e) {
+                // A malformed record or a failing document provider must not block startup.
+                Log.w(TAG, "Cannot restore download " + sub.getName(), e);
             }
-
-            if (mis.isPsRunning()) {
-                if (mis.psAlgorithm.worksOnSameFile) {
-                    // Incomplete post-processing results in a corrupted download file
-                    if (exists && mis.storage.isDirect() && !mis.storage.delete())
-                        Log.w(TAG, "Unable to delete incomplete download file: " + sub.getPath());
-                }
-                mis.psState = 0;
-                mis.errCode = DownloadMission.ERROR_POSTPROCESSING_STOPPED;
-            } else if (!exists) {
-                tryRecover(mis);
-                // Keep the mission even if recovery fails - don't reset to ERROR_PROGRESS_LOST
-                // This allows user to see the failed download and potentially retry
-                if (mis.isInitialized() && mis.errCode == ERROR_NOTHING) {
-                    mis.resetState(true, true, ERROR_PROGRESS_LOST);
-                }
-            }
-
-            if (mis.psAlgorithm != null) {
-                mis.psAlgorithm.cleanupTemporalDir();
-                mis.psAlgorithm.setTemporalDir(tempDir);
-            }
-
-            mis.metadata = sub;
-            mis.maxRetry = mPrefMaxRetry;
-            mis.mHandler = mHandler;
-            mis.context = ctx;
-
-            mMissionsPending.add(mis);
         }
 
         if (mMissionsPending.size() > 1)
             Collections.sort(mMissionsPending, Comparator.comparingLong(Mission::getTimestamp));
     }
 
+    private void restoreMission(Context ctx, File metadata, File tempDir) {
+        DownloadMission mission = Utility.readFromFile(metadata);
+        if (mission == null || mission.storage == null || mission.urls == null
+                || mission.urls.length == 0 || mission.current < 0
+                || mission.current > mission.urls.length || mission.offsets == null
+                || mission.offsets.length < mission.urls.length) {
+            Log.w(TAG, "Incomplete download record " + metadata.getName());
+            return;
+        }
+
+        // File and DocumentFile are transient. Even isFinished() may read the file name.
+        StoredFileHelper saved = mission.storage;
+        try {
+            mission.storage = StoredFileHelper.deserialize(saved, ctx);
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "Cannot reopen destination for " + metadata.getName(), e);
+            mission.storage = new StoredFileHelper(null, saved.srcName, saved.getType(),
+                    saved.getTag());
+        }
+        if (mission.storage.srcName == null || mission.storage.srcName.isEmpty()) return;
+
+        boolean exists = mission.storage.existsAsFile();
+        if (mission.isFinished()) {
+            // A completed file must never be recreated as an empty download.
+            if (exists && setFinished(mission) && !metadata.delete()) {
+                Log.w(TAG, "Cannot remove completed record " + metadata.getName());
+            }
+            return;
+        }
+
+        if (mission.isPsRunning()) {
+            mission.psState = 0;
+            mission.errCode = DownloadMission.ERROR_POSTPROCESSING_STOPPED;
+            // Keep the possibly incomplete output, but offer Retry instead of resuming
+            // an in-place rewrite from the middle.
+            if (mission.isPsFailed()) mission.storage.invalidate();
+            mission.enqueued = false;
+        }
+        if (!exists || !mission.storage.canWrite()) {
+            // Retry lets the user choose a new destination. Leave the original checkpoint
+            // untouched so that restoring access and restarting can still resume it.
+            mission.enqueued = false;
+            if (exists) mission.storage.invalidate();
+            if (mission.errCode == ERROR_NOTHING) {
+                mission.errCode = DownloadMission.ERROR_FILE_CREATION;
+            }
+        }
+
+        if (mission.psAlgorithm != null) {
+            mission.psAlgorithm.cleanupTemporalDir();
+            mission.psAlgorithm.setTemporalDir(tempDir);
+        }
+
+        mission.threads = new Thread[0];
+        mission.metadata = metadata;
+        mission.maxRetry = mPrefMaxRetry;
+        mission.mHandler = mHandler;
+        mission.context = ctx;
+        mMissionsPending.add(mission);
+    }
 
     /**
      * Start a new download mission
@@ -358,8 +350,7 @@ public class DownloadManager {
     /**
      * Get the index into {@link #mMissionsFinished} of a finished mission by its path, return
      * {@code -1} if there is no such mission. This function also checks if the matched mission's
-     * file exists, and, if it does not, the related mission is forgotten about (like in {@link
-     * #loadFinishedMissions()}) and {@code -1} is returned.
+     * file exists and has content. Otherwise the result is {@code -1}.
      *
      * @param storage where the file would be stored
      * @return the mission index or -1 if no such mission exists
@@ -375,7 +366,6 @@ public class DownloadManager {
                         Log.d(TAG, "matched downloaded file removed: " + storage.getName());
                     }
 
-                    mFinishedMissionStore.deleteMission(mMissionsFinished.get(i));
                     mMissionsFinished.remove(i);
                     return -1; // finished mission whose associated file was removed
                 }
@@ -429,7 +419,9 @@ public class DownloadManager {
     public void startAllMissions() {
         synchronized (this) {
             for (DownloadMission mission : mMissionsPending) {
-                if (!mission.running && !mission.isCorrupt()) mission.setEnqueued(true);
+                if (!mission.running && !mission.isCorrupt() && !mission.hasInvalidStorage()) {
+                    mission.setEnqueued(true);
+                }
             }
 
             runMissions();
@@ -441,14 +433,24 @@ public class DownloadManager {
      *
      * @param mission the desired mission
      */
-    void setFinished(DownloadMission mission) {
+    boolean setFinished(DownloadMission mission) {
         synchronized (this) {
             mMissionsPending.remove(mission);
-            if(mission.storage.srcName.endsWith(".tmp")){
-                return;
+            if (mission.storage == null || mission.storage.isInvalid()) return false;
+            String name = mission.storage.getName();
+            if (name == null) return false;
+            if (name.endsWith(".tmp")) return true;
+
+            // A previous run may have committed the history row just before it stopped.
+            for (FinishedMission finished : mMissionsFinished) {
+                if (finished.timestamp == mission.timestamp
+                        && finished.storage.getUri().equals(mission.storage.getUri())) {
+                    return true;
+                }
             }
+            if (!mFinishedMissionStore.addFinishedMission(mission)) return false;
             mMissionsFinished.add(0, new FinishedMission(mission));
-            mFinishedMissionStore.addFinishedMission(mission);
+            return true;
         }
     }
 
@@ -587,9 +589,9 @@ public class DownloadManager {
     }
 
     @Nullable
-    private StoredDirectoryHelper getMainStorage(@NonNull String tag) {
-        if (tag.equals(TAG_AUDIO)) return mMainStorageAudio;
-        if (tag.equals(TAG_VIDEO)) return mMainStorageVideo;
+    private StoredDirectoryHelper getMainStorage(@Nullable String tag) {
+        if (TAG_AUDIO.equals(tag)) return mMainStorageAudio;
+        if (TAG_VIDEO.equals(tag)) return mMainStorageVideo;
 
         Log.w(TAG, "Unknown download category, not [audio video]: " + tag);
 
