@@ -45,6 +45,27 @@ public class CarConnectionStateTest {
     }
 
     @Test
+    public void boundBrowserPreviewsAfterThePhoneCheckpointAndAgainOnReconnect() {
+        state.setCarPlayer(null, () -> stops.add("car"), () -> stops.add("preview"));
+        assertTrue(stops.isEmpty());
+        state.onChanged(CONNECTION_TYPE_PROJECTION);
+        state.onChanged(CONNECTION_TYPE_NATIVE);
+        state.onChanged(CONNECTION_TYPE_NOT_CONNECTED);
+        state.onChanged(CONNECTION_TYPE_PROJECTION);
+        assertEquals(List.of("phone", "preview", "car", "phone", "preview"), stops);
+    }
+
+    @Test
+    public void browserBoundAfterConnectionPreviewsOnceAndUnregistersOnDestroy() {
+        state.onChanged(CONNECTION_TYPE_PROJECTION);
+        state.setCarPlayer(null, null, () -> stops.add("preview"));
+        state.setCarPlayer(null, null);
+        state.onChanged(CONNECTION_TYPE_NOT_CONNECTED);
+        state.onChanged(CONNECTION_TYPE_PROJECTION);
+        assertEquals(List.of("phone", "preview", "phone"), stops);
+    }
+
+    @Test
     public void missingOrUnknownStateDoesNotSwitchServices() {
         state.onChanged(null);
         state.onChanged(-1);

@@ -81,26 +81,33 @@ class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
             Log.d(TAG, "onPrepareFromMediaId($mediaId, $playWhenReady, $extras)")
         }
 
-        dispose()
-        // We advertise play actions only. A prepare-only request must never start audio.
+        // A prepare-only request must never start audio or cancel an outstanding Play.
         if (!playWhenReady) return
         if (mediaId == ID_RESUME_MUSIC) {
-            val service = context as? PlayerServiceForAuto ?: return
-            if (!DeviceUtils.isUsingFromAndroidAuto()) return
-            clearMediaSessionError.run()
-            val player = service.player
-            if (player?.playQueue?.isMusicMode == true) {
-                player.play()
-            } else {
-                val request = Disposable.empty()
-                disposable = request
-                DurableQueueStore.resume(service, true, valid = { !request.isDisposed }) { started ->
-                    if (!request.isDisposed && !started) onPrepareError()
-                }
-            }
+            resumeMusic()
             return
         }
+        dispose()
         play(extractPlayQueueFromMediaId(mediaId), resumePlayback = true)
+    }
+
+    internal fun resumeMusic(selected: String? = null) {
+        dispose()
+        val service = context as? PlayerServiceForAuto ?: return
+        if (!DeviceUtils.isUsingFromAndroidAuto()) return
+        clearMediaSessionError.run()
+        val player = service.player
+        if (player?.playQueue?.isMusicMode == true) {
+            player.play()
+            return
+        }
+        val request = Disposable.empty()
+        disposable = request
+        DurableQueueStore.resume(service, true, selected, valid = {
+            !request.isDisposed && service.player?.playQueue == null
+        }) { started ->
+            if (!request.isDisposed && !started && service.player?.playQueue == null) onPrepareError()
+        }
     }
 
     override fun onPrepareFromSearch(query: String, playWhenReady: Boolean, extras: Bundle?) {

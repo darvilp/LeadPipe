@@ -244,6 +244,10 @@ public class MediaSessionManager {
         this.player = player;
     }
 
+    public void setBrowserError(@Nullable final String message, final int code) {
+        sessionConnector.setCustomErrorMessage(message, code);
+    }
+
     public void refreshArtwork() {
         sessionConnector.invalidateMediaSessionMetadata();
     }

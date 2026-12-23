@@ -3,10 +3,13 @@ package org.schabi.newpipe.player
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.net.Uri
 import android.os.SystemClock
+import android.support.v4.media.MediaBrowserCompat
+import android.support.v4.media.MediaMetadataCompat
+import android.support.v4.media.session.MediaControllerCompat
+import android.support.v4.media.session.PlaybackStateCompat
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -215,12 +218,116 @@ class DurableQueueRestartTest {
         }
     }
 
-    @Test
-    fun androidAutoDisconnectStopsPlaybackAndSavesTheQueuePosition() {
+    // Android Auto defaults to disabled on Android 12 and earlier.
+    private fun withAndroidAuto(action: () -> Unit) {
         requireProbe()
-        val carService = ComponentName(context, PlayerServiceForAuto::class.java)
-        assumeTrue(context.packageManager.getComponentEnabledSetting(carService) ==
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val key = context.getString(R.string.disable_android_auto_key)
+        val disabled = prefs.all[key] as? Boolean
+        try {
+            onMain {
+                prefs.edit().putBoolean(key, false).apply()
+                DeviceUtils.updateAndroidAutoComponentState(context)
+            }
+            action()
+        } finally {
+            onMain {
+                if (disabled == null) prefs.edit().remove(key).apply()
+                else prefs.edit().putBoolean(key, disabled).apply()
+                DeviceUtils.updateAndroidAutoComponentState(context)
+            }
+        }
+    }
+
+    @Test
+    fun androidAutoPreviewsSavedMusicAndPlainPlayRestoresIt() = withAndroidAuto {
+        val connection = App.getApp().carConnectionState
+        val component = ComponentName(context, PlayerServiceForAuto::class.java)
+        val expected = QueueSnapshot(
+            listOf(item("first", first), item("selected", second)),
+            "selected", 5000, RepeatMode.OFF.ordinal, null, null, musicMode = true
+        )
+        launchMain(launcher = false)
+        var writesFinished = false
+        DurableQueueStore.afterPendingWrites { writesFinished = true }
+        await("Previous queue saves have finished") { writesFinished }
+        val previousMusic = musicFile.read()
+        val previousVideo = file.read()
+        val browser = onMain {
+            MediaBrowserCompat(context, component, object : MediaBrowserCompat.ConnectionCallback() {}, null)
+        }
+        try {
+            assertTrue(musicFile.write(expected))
+            withPhoneFocusOff {
+                val before = lastFocusRequest()
+                onMain { browser.connect() }
+                await("Browser bound before projection") { browser.isConnected }
+                val controller = onMain {
+                    connection.onChanged(CarConnection.CONNECTION_TYPE_PROJECTION)
+                    MediaControllerCompat(context, browser.sessionToken)
+                }
+                await("Saved Music appears paused") {
+                    controller.playbackState?.state == PlaybackStateCompat.STATE_PAUSED
+                }
+                onMain {
+                    assertEquals("selected", controller.metadata.getString(MediaMetadataCompat.METADATA_KEY_TITLE))
+                    assertEquals(5000L, controller.playbackState.position)
+                    assertEquals(1L, controller.playbackState.activeQueueItemId)
+                    assertTrue(controller.playbackState.actions and PlaybackStateCompat.ACTION_PLAY != 0L)
+                    assertEquals(listOf("first", "selected"), controller.queue.map { it.description.mediaId })
+                    assertNull(connection.activePlayer)
+                    assertEquals(before, lastFocusRequest())
+                    DurableQueueStore.write(context, true, QueueSnapshot.EMPTY, true) {}
+                }
+                await("Clearing saved Music removes the preview") {
+                    controller.playbackState?.state == PlaybackStateCompat.STATE_NONE &&
+                        controller.metadata == null && controller.queue.isNullOrEmpty()
+                }
+                onMain {
+                    DurableQueueStore.write(context, true, expected, true) {}
+                }
+                await("A new saved queue refreshes the idle session") {
+                    controller.playbackState?.state == PlaybackStateCompat.STATE_PAUSED
+                }
+                onMain {
+                    connection.onChanged(CarConnection.CONNECTION_TYPE_NOT_CONNECTED)
+                    assertNull(controller.metadata)
+                    connection.onChanged(CarConnection.CONNECTION_TYPE_PROJECTION)
+                }
+                await("Same browser can reconnect without starting audio") {
+                    controller.playbackState?.state == PlaybackStateCompat.STATE_PAUSED
+                }
+                cacheMedia()
+                onMain {
+                    assertEquals(before, lastFocusRequest())
+                    controller.transportControls.play()
+                }
+                await("Plain Play restores the saved track through the live session") {
+                    val player = connection.activePlayer
+                    player?.playQueue?.item?.uuid == "selected" && player.isPlaying &&
+                        player.currentPosition >= 5000 && controller.playbackState?.state == PlaybackStateCompat.STATE_PLAYING
+                }
+                assertCarFocusBeforePlayback(before)
+                onMain {
+                    val player = checkNotNull(connection.activePlayer)
+                    assertEquals(controller.sessionToken, player.mediaSessionManager?.sessionToken)
+                    assertEquals(listOf("first", "selected"), player.playQueue!!.ids())
+                    controller.transportControls.pause()
+                }
+                await("Live controls still pause") { connection.activePlayer?.playWhenReady == false }
+                assertEquals(previousVideo, file.read())
+            }
+        } finally {
+            onMain {
+                connection.onChanged(CarConnection.CONNECTION_TYPE_NOT_CONNECTED)
+                browser.disconnect()
+                DurableQueueStore.write(context, true, previousMusic ?: QueueSnapshot.EMPTY, true) {}
+            }
+        }
+    }
+
+    @Test
+    fun androidAutoDisconnectStopsPlaybackAndSavesTheQueuePosition() = withAndroidAuto {
         val connection = App.getApp().carConnectionState
         val previousVideo = file.read()
         val expected = QueueSnapshot(
