@@ -41,6 +41,16 @@ class FeedViewModel(
 
     private val stateCache = FeedRefreshStateCache()
 
+    // LiveData replays the last snapshot when the feed view is recreated. A refresh
+    // owns one error list, also shared by redraws when the watched filter changes.
+    private var handledErrors: List<Throwable> = emptyList()
+
+    internal fun consumeItemErrors(errors: List<Throwable>): Boolean {
+        if (errors === handledErrors) return false
+        handledErrors = errors
+        return errors.isNotEmpty()
+    }
+
     private var combineDisposable = Flowable
         .combineLatest(
             FeedEventManager.events(),

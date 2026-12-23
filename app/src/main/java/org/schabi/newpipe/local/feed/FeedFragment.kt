@@ -79,9 +79,11 @@ import org.schabi.newpipe.info_list.dialog.InfoItemDialog
 import org.schabi.newpipe.ktx.animate
 import org.schabi.newpipe.ktx.animateHideRecyclerViewAllowingScrolling
 import org.schabi.newpipe.ktx.slideUp
+import org.schabi.newpipe.local.feed.FeedRefreshUiPolicy.FailureAction
 import org.schabi.newpipe.local.feed.item.StreamItem
 import org.schabi.newpipe.local.feed.service.FeedLoadService
 import org.schabi.newpipe.local.subscription.SubscriptionManager
+import org.schabi.newpipe.player.helper.PlayerHolder
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 import org.schabi.newpipe.util.DeviceUtils
@@ -923,7 +925,6 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         // Store original items for filtering
         originalItems.clear()
         originalItems.addAll(loadedState.items)
-        val previousErrors = displayedContent?.itemsErrors
         displayedContent = loadedState
         filteredItems.clear()
         filteredItems.addAll(originalItems)
@@ -946,9 +947,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         notLoadedCount = loadedState.notLoadedCount
         restoreRefreshSubtitle()
 
-        // A failed refresh can leave the oldest successful update unchanged. The same
-        // result list is reused when the view model redraws a refresh after filtering.
-        if (handleItemsErrors && loadedState.itemsErrors !== previousErrors) {
+        if (handleItemsErrors && viewModel.consumeItemErrors(loadedState.itemsErrors)) {
             handleItemsErrors(loadedState.itemsErrors)
         }
         oldestSubscriptionUpdate = loadedState.oldestUpdate
@@ -1013,19 +1012,29 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
             }
         }
 
-        if (FeedRefreshUiPolicy.hasOnlyDnsFailures(errors)) {
-            val root = view ?: return
-            retrySnackbar = Snackbar.make(root, R.string.feed_connection_error, Snackbar.LENGTH_LONG)
-                .setAction(R.string.retry) {
-                    if (view === root && !isRefreshing) reloadContent()
-                }
-            retrySnackbar?.show()
-        } else if (errors.isNotEmpty()) {
+        val action = FeedRefreshUiPolicy.failureAction(
+            errors, fullscreen = PlayerHolder.getInstance().player?.isFullscreen == true
+        )
+        if (action == FailureAction.NONE) return
+        if (action == FailureAction.REPORT) {
             // Optional field errors must not displace real channel failures in a capped report.
             val failures = errors.filterNot { it is FeedLoadService.RequestException && it.isWarning }
             val report = ErrorInfo(failures.ifEmpty { errors }, UserAction.REQUESTED_FEED, "")
             ErrorUtil.showSnackbar(this, if (failures.isEmpty()) report.asWarning() else report)
+            return
         }
+
+        val root = view ?: return
+        val message = if (action == FailureAction.RETRY_SERVICE) {
+            R.string.feed_service_error
+        } else {
+            R.string.feed_connection_error
+        }
+        retrySnackbar = Snackbar.make(root, message, Snackbar.LENGTH_LONG)
+            .setAction(R.string.retry) {
+                if (view === root && !isRefreshing) reloadContent()
+            }
+        retrySnackbar?.show()
     }
 
     private fun showNotLoadedSubscriptions() {

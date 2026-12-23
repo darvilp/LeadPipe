@@ -1,8 +1,11 @@
 package org.schabi.newpipe.local.feed
 
 import androidx.annotation.StringRes
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.exceptions.ParsingException
 import org.schabi.newpipe.ktx.hasAssignableCause
 import org.schabi.newpipe.local.feed.item.StreamItem
+import org.schabi.newpipe.local.feed.service.FeedLoadService.RequestException
 import java.net.UnknownHostException
 import java.time.OffsetDateTime
 
@@ -28,8 +31,26 @@ sealed class FeedState {
 }
 
 internal object FeedRefreshUiPolicy {
-    fun hasOnlyDnsFailures(errors: List<Throwable>): Boolean =
-        errors.isNotEmpty() && errors.all { it.hasAssignableCause<UnknownHostException>() }
+    enum class FailureAction { NONE, RETRY_CONNECTION, RETRY_SERVICE, REPORT }
+
+    fun failureAction(errors: List<Throwable>, fullscreen: Boolean): FailureAction {
+        if (errors.isEmpty()) return FailureAction.NONE
+
+        var retry = FailureAction.RETRY_CONNECTION
+        for (error in errors) {
+            if (error.hasAssignableCause<UnknownHostException>()) continue
+            if (!isYouTubeServerError(error)) return FailureAction.REPORT
+            retry = FailureAction.RETRY_SERVICE
+        }
+        return if (fullscreen) FailureAction.NONE else retry
+    }
+
+    // YoutubeParsingHelper.getChannelResponse wraps a 500 as ParsingException,
+    // with a stable status prefix followed by the localized server message.
+    private fun isYouTubeServerError(error: Throwable): Boolean =
+        error is RequestException && !error.isWarning &&
+            error.message?.startsWith("${ServiceList.YouTube.serviceId}:") == true &&
+            error.cause is ParsingException && error.cause?.message?.startsWith("INTERNAL\": ") == true
 
     fun shouldKeepContentVisible(
         displayedItemCount: Int,
