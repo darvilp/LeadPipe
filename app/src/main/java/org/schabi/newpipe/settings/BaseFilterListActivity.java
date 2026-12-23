@@ -37,6 +37,7 @@ public abstract class BaseFilterListActivity extends AppCompatActivity {
     protected List<String> filterItems = new ArrayList<>();
     protected List<String> filteredItems = new ArrayList<>();
     protected SharedPreferences sharedPreferences;
+    private String searchQuery = "";
 
     protected abstract String getPreferenceKey();
     protected abstract String getEmptyViewText();
@@ -112,7 +113,8 @@ public abstract class BaseFilterListActivity extends AppCompatActivity {
 
             @Override
             public boolean onQueryTextChange(String newText) {
-                filterList(newText);
+                searchQuery = newText;
+                filterList();
                 return true;
             }
         });
@@ -120,13 +122,13 @@ public abstract class BaseFilterListActivity extends AppCompatActivity {
         return true;
     }
 
-    private void filterList(String query) {
+    private void filterList() {
         filteredItems.clear();
 
-        if (query.isEmpty()) {
+        if (searchQuery.isEmpty()) {
             filteredItems.addAll(filterItems);
         } else {
-            String lowercaseQuery = query.toLowerCase();
+            String lowercaseQuery = searchQuery.toLowerCase();
             for (String item : filterItems) {
                 if (item.toLowerCase().contains(lowercaseQuery)) {
                     filteredItems.add(item);
@@ -200,21 +202,14 @@ public abstract class BaseFilterListActivity extends AppCompatActivity {
             dialog.dismiss();
             if (!newFilter.isEmpty() && !filterItems.contains(newFilter)) {
                 filterItems.add(newFilter);
-                // Also add to filtered list if it matches current filter
-                if (filteredItems.size() == filterItems.size() - 1) {
+                // The toolbar ID can resolve to the menu button instead of the search field.
+                if (searchQuery.isEmpty()) {
                     filteredItems.add(newFilter);
                     adapter.notifyItemInserted(filteredItems.size() - 1);
+                    adapter.updateEmptyViewVisibility();
                 } else {
-                    // Re-filter the list to ensure consistency
-                    SearchView searchView = findViewById(R.id.action_search);
-                    if (searchView != null && !searchView.getQuery().toString().isEmpty()) {
-                        filterList(searchView.getQuery().toString());
-                    } else {
-                        filteredItems.add(newFilter);
-                        adapter.notifyItemInserted(filteredItems.size() - 1);
-                    }
+                    filterList();
                 }
-                adapter.updateEmptyViewVisibility();
                 saveFilterItems();
             }
         }));
