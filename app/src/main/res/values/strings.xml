@@ -747,6 +747,7 @@
 <string name="feed_update_threshold_title">Feed update threshold</string>
 <string name="feed_update_threshold_summary">Time after last update before a subscription is considered outdated — %s</string>
 <string name="feed_update_threshold_option_always_update">Always update</string>
+<string name="feed_service_error">YouTube couldn’t refresh some subscriptions. Try again later.</string>
 <string name="feed_connection_error">Couldn’t refresh some subscriptions. Check your connection.</string>
 <string name="feed_load_error">Error loading feed</string>
 <string name="feed_load_error_account_info">Could not load feed for \'%s\'.</string>

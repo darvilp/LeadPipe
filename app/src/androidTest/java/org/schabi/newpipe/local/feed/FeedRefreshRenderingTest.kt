@@ -2,6 +2,8 @@ package org.schabi.newpipe.local.feed
 
 import android.os.SystemClock
 import android.widget.Button
+import android.widget.TextView
+import androidx.annotation.StringRes
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.MutableLiveData
 import androidx.preference.PreferenceManager
@@ -9,13 +11,18 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.xwray.groupie.GroupieAdapter
+import io.reactivex.rxjava3.disposables.Disposable
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.stream.StreamWithState
 import org.schabi.newpipe.database.stream.model.StreamEntity
+import org.schabi.newpipe.extractor.exceptions.ParsingException
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.local.feed.item.StreamItem
 import org.schabi.newpipe.local.feed.service.FeedLoadService
@@ -32,12 +39,34 @@ class FeedRefreshRenderingTest {
 
         val error = FeedLoadService.RequestException(1, "channel", UnknownHostException("example.invalid"))
         scenario.onActivity { fragment.handleResult(cached.copy(itemsErrors = listOf(error))) }
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-        scenario.onActivity { activity ->
-            val action = activity.findViewById<Button>(com.google.android.material.R.id.snackbar_action)
-            assertEquals(activity.getString(R.string.retry), action?.text?.toString())
-        }
+        awaitRetry(scenario, R.string.feed_connection_error)
         awaitRows(scenario, fragment, listOf(1L))
+    }
+
+    @Test
+    fun feedErrorIsNotShownAgainAfterActivityRecreation() = withFeed { scenario, fragment ->
+        val error = FeedLoadService.RequestException(
+            1, "0:https://www.youtube.com/channel/test",
+            ParsingException("INTERNAL\": Internal error encountered.")
+        )
+        val loaded = loaded(item(1, null)).copy(itemsErrors = listOf(error))
+        lateinit var model: FeedViewModel
+        scenario.onActivity {
+            model = field(fragment, "viewModel") as FeedViewModel
+            (model.stateLiveData as MutableLiveData<FeedState>).value = loaded
+        }
+        awaitRetry(scenario, R.string.feed_service_error)
+
+        scenario.recreate()
+        scenario.onActivity { activity ->
+            val restored = activity.supportFragmentManager.findFragmentByTag("test-feed") as FeedFragment
+            assertSame(model, field(restored, "viewModel"))
+            assertSame(loaded, field(restored, "displayedContent"))
+            assertNull("Rotation replayed the last refresh error", field(restored, "retrySnackbar"))
+            // A new failure for the same channel should still offer Retry.
+            (model.stateLiveData as MutableLiveData<FeedState>).value = loaded.copy(itemsErrors = listOf(error))
+            assertNotNull(field(restored, "retrySnackbar"))
+        }
     }
 
     @Test
@@ -154,16 +183,35 @@ class FeedRefreshRenderingTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             val fragment = FeedFragment.newInstance()
             scenario.onActivity { activity ->
-                activity.supportFragmentManager.beginTransaction()
-                    .replace(R.id.fragment_holder, fragment)
-                    .commitNow()
+                activity.supportFragmentManager.apply {
+                    beginTransaction().replace(R.id.fragment_holder, fragment, "test-feed")
+                        .addToBackStack(null).commit()
+                    executePendingTransactions()
+                }
                 val model = field(fragment, "viewModel") as FeedViewModel
-                model.stateLiveData.removeObservers(fragment.viewLifecycleOwner)
-                // Database emissions must not replace the states injected by this rendering fixture.
-                fragment.viewModelStore.clear()
+                // Stop database emissions without clearing the model retained across rotation.
+                val subscription = FeedViewModel::class.java.getDeclaredField("combineDisposable")
+                    .apply { isAccessible = true }.get(model) as Disposable
+                subscription.dispose()
             }
             check(scenario, fragment)
         }
+    }
+
+    private fun awaitRetry(scenario: ActivityScenario<MainActivity>, @StringRes message: Int) {
+        val deadline = SystemClock.uptimeMillis() + 5000
+        do {
+            var visible = false
+            scenario.onActivity { activity ->
+                val action = activity.findViewById<Button>(com.google.android.material.R.id.snackbar_action)
+                val text = activity.findViewById<TextView>(com.google.android.material.R.id.snackbar_text)
+                visible = action?.isShown == true && action.text.toString() == activity.getString(R.string.retry) &&
+                    text?.text?.toString() == activity.getString(message)
+            }
+            if (visible) return
+            SystemClock.sleep(20)
+        } while (SystemClock.uptimeMillis() < deadline)
+        throw AssertionError("Missing Retry action for feed message $message")
     }
 
     private fun awaitRows(
@@ -186,7 +234,7 @@ class FeedRefreshRenderingTest {
         assertEquals(expected, actual)
     }
 
-    private fun field(fragment: FeedFragment, name: String): Any =
+    private fun field(fragment: FeedFragment, name: String): Any? =
         FeedFragment::class.java.getDeclaredField(name).apply { isAccessible = true }.get(fragment)
 
     private fun loaded(vararg items: StreamItem) = FeedState.LoadedState(
