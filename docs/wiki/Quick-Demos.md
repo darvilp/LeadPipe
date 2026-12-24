@@ -22,6 +22,8 @@ Choose a walkthrough to expand it. Blue circles show where to tap or drag. These
 
 ## Queues and music
 
+See the screenshots for [switching queues in search](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#choose-a-queue-in-search), [adding a video to Music](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-video-to-music) and [reordering playlists in Music & Auto or Video](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#reorder-bookmarked-playlists).
+
 <details>
 <summary>Watch · Tap to append or hold to play next (14 seconds)</summary>
 

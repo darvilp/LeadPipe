@@ -27,9 +27,9 @@ If Android says the package is incompatible, check your device’s supported pro
 
 Check **About** for your current version. Use **Check for updates** there or in **Settings → Updates**. If you downloaded the new APK yourself, open it and tap **Update** over the existing app.
 
-**Before updating**, use **Settings → Backup → Export database** and keep a copy. Versions .78 and earlier cannot open a library upgraded by .79 or .80. If you might go back, keep the backup you made before updating.
+Before updating, save a copy with **Settings → Backup → Export database**. Keep that ZIP if you may go back. Earlier versions of LeadPipe can’t open a library upgraded by 5.7.1.82.
 
-The first three numbers in **5.7.1.80** identify the PipePipe version it’s based on. The last number is the LeadPipe release number.
+The first three numbers in **5.7.1.82** identify the PipePipe version it’s based on. The last number is the LeadPipe release number.
 
 **Using LeadPipe in the car?** [Allow apps installed from GitHub in Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#allow-leadpipe-in-android-auto) before connecting.
 
@@ -60,15 +60,23 @@ To add a missing tab, go to **Settings → Appearance → Content of main page**
 | Cut down on feed updates | [Pause channels without unsubscribing](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh) |
 | Bring over subscriptions from YouTube | [Import a Google Takeout file](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#import-from-youtube) |
 
+## Return to your last tab
+
+When several searches or channel pages are open, **hold the back arrow at the top left** to return to your last home tab. Tap the arrow briefly to go back one screen.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/search-video.png" alt="Search results with the back arrow at the left end of the toolbar" width="230">
+
 ## Download a video or song
 
-1. Open a video’s details and tap **Download**. Choose video or audio, select an available format and confirm.
+1. Open a video’s details. Tap the title or the arrow beside it to expand the controls, then tap **Download** in the second row. Choose video or audio, select an available format and confirm.
 2. When asked, choose a folder on your device. To save files in the same place each time, open **Settings → Download** and set **Video download folder** and **Audio download folder**. Turn on **Ask where to download** if you prefer to decide for each file.
 3. Open the top-left menu and tap **Downloads** to check progress and find saved files.
 
-<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/downloads.png" alt="Download settings with separate video and audio folders and Ask where to download" width="235">
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/download.png" alt="Expanded video controls with Download in the second row" width="235"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/downloads.png" alt="Download settings with separate video and audio folders and Ask where to download" width="235">
 
 *If downloads stop when you switch to mobile data, check **Interrupt on metered networks**.*
+
+If a saved download points to an unavailable folder, reconnect the drive or restore folder access, then restart LeadPipe. Check the file before retrying the download.
 
 You can also [add SponsorBlock chapters](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#add-chapters-to-downloaded-videos) to new YouTube video downloads or choose [Stable volume](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#stable-volume) when a matching audio track is available.
 

@@ -119,6 +119,12 @@ LeadPipe checks full channel pages by default. This gives the feed more informat
 
 Tap the refresh icon and keep scrolling or opening videos. When you open a feed during a refresh, LeadPipe can show its saved items while it loads new ones. The header shows refresh progress. If a refresh fails and the feed has saved items, those items stay visible.
 
+## Where live streams appear
+
+**What’s New** puts an ongoing broadcast among uploads using the time it started. For example, a stream that began on Monday appears below a Wednesday upload even if it’s still live on Thursday.
+
+If the start time is missing, LeadPipe uses the first time it saw that broadcast. Refreshing the feed won’t send the same stream back to the top. To leave live streams out of a group entirely, [change the group default](#2-set-the-group-default).
+
 ## If an item is missing
 
 - Look for a crossed-out refresh icon beside the channel in **Subscriptions**. Tap it to resume, then refresh the feed.
@@ -140,6 +146,6 @@ A video that briefly disappears and comes back usually won’t trigger a second 
 
 ### Refresh failed
 
-If all refresh errors are DNS failures, Android couldn’t look up the servers’ addresses. Check your connection and tap **Retry** to refresh the same feed. You can keep browsing saved items.
+If a connection problem or temporary YouTube error interrupts a refresh, check your connection and tap **Retry** to refresh the same feed. You can keep browsing saved items. Rotating the phone during fullscreen playback won’t bring back an old feed error.
 
 [Subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) shares supported channel subscriptions. Set up groups, content filters, refresh choices and alerts separately on each device.

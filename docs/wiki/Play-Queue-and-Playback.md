@@ -55,11 +55,41 @@ Each queue remembers its place, track order, shuffle, repeat, playback speed, pi
 
 ### Choose where a track goes
 
-Regular browsing adds to **Video**. Music search, artist albums, music-tagged playlists and All Music add to **Music**. Watch for the message naming the destination. To choose the other queue, hold a track and select **Add to Music queue** or **Add to Video queue**. This copies the track and keeps the current queue playing.
+Regular browsing defaults to **Video**. Music search, artist albums, music-tagged playlists and All Music default to **Music**. You can [change the destination for a search](#choose-a-queue-in-search) or [send one video to Music](#add-a-video-to-music).
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/menu.png" alt="Long-press menu for Along the river in the saved Video queue. Add to Music queue is last." width="255">
 
 *In **Play queue**, hold **Along the river**, then tap **Add to Music queue**. The original stays in Video.*
+
+### Choose a queue in search
+
+Here’s how to add several songs from regular video search without changing what you’re watching.
+
+1. Look at the toolbar. The **TV** means Quick Enqueue goes to **Video**. Tap it once to switch to the **music note** for **Music**.
+2. Tap the **list with a plus sign** beside a result to add it to the end of Music. Hold that same button to put it next.
+3. Add more results the same way. Tap the note to switch back to Video.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/search-video.png" alt="Video search for acoustic with the TV destination in the toolbar" width="245"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/search-music.png" alt="The same results after tapping the TV. The note sends Quick Enqueue to Music." width="245">
+
+*The results stay the same. Tapping a title still opens or plays it as usual. Use the Search key on your keyboard to submit a query.*
+
+The switch applies only to this search screen. Open a result and come back to keep adding to the same queue. A new regular search starts on Video. A new Music search starts on Music.
+
+### Correct a Quick Enqueue
+
+Check the message at the bottom after adding a single result. Tap **Move to Video** or **Move to Music** to send a waiting track to the other queue. If it’s already playing or there’s no active queue, the message offers **Copy** instead. That keeps the original in place.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/correction.png" alt="Confirmation below the results with the action to send the track to the other queue" width="260">
+
+If the message has disappeared, open **Play queue**, hold the entry and choose **Add to Music queue** or **Add to Video queue**. Remove the original separately if you want it in only one queue.
+
+### Add a video to Music
+
+On the video’s details screen, find **Music** beside **Background**. Tap **Music** to add the video to the end of the Music queue. Hold **Music** to put it next. You can keep watching your current video while you line up songs.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/details.png" alt="The Music note beside Background on the details screen" width="270">
+
+*To listen later, open [Play queue → Music](#video-and-music-queues) and tap **Resume Music**. To [download a file](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#download-a-video-or-song), tap the title to reveal **Download** in the second row.*
 
 ## Add items without leaving your screen
 
@@ -80,9 +110,9 @@ Use **Quick Enqueue** on the item you want to add. Look for the **list with a pl
 
 </details>
 
-**Prefer a menu?** Hold a track’s title to choose **Enqueue**, **Enqueue next** or the other queue by name.
+**Prefer a menu?** Hold a result’s title to see **Enqueue**, **Enqueue next** and the other queue by name. Here, **Add to Music queue** sends just this video to Music. The [toolbar switch](#choose-a-queue-in-search) controls the plus buttons.
 
-<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/track-options.png" alt="Menu for Midnight radio with Enqueue, Enqueue next and Add to Music queue." width="295">
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/search-menu.png" alt="Long-press menu on a regular search result. Add to Music queue is the third option." width="275">
 
 ### Add a whole album or playlist
 
@@ -97,6 +127,8 @@ Inside a playlist, hold **Background**, **Play All** or **Popup** in the header 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/tv-header.png" alt="Morning mix with Background, Play All and Popup across the header." width="340">
 
 ## Browse, switch players, or open details
+
+Deep in search results or channel pages? [Hold the toolbar back arrow](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#return-to-your-last-tab) to return to your last home tab in one step.
 
 When you open another video’s details, you can [play it now, choose **Enqueue next**, add it to the end or replace the queue](#playlist-and-video-controls). To move the same session to another player, choose **Switch to Main**, **Switch to Background** or **Switch to Popup**. These actions keep your queue, position and play/pause state.
 

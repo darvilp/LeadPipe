@@ -18,7 +18,7 @@ Android Auto uses LeadPipe’s [Music queue](https://github.com/darvilp/LeadPipe
 
 1. In **LeadPipe → Settings → Advanced**, turn **Disable Android Auto** off. On Android 12 and earlier it defaults to on.
 2. Restart LeadPipe if you changed its switch. Connect or reconnect the phone to the car.
-3. Select **LeadPipe** on the car display. For a first session, try **Playlists**, **History** or a song search. Once you’ve saved a Music queue, choose **Music → Resume Music** to pick up where you left off.
+3. Select **LeadPipe** on the car display. For a first session, try **Playlists**, **History** or a song search. If you already have a Music queue, [press Play to resume it](#resume-music).
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/aa-active.png" alt="LeadPipe Advanced settings with Disable Android Auto switched off." width="260">
 
@@ -87,7 +87,17 @@ While parked, use the phone to [filter automatic suggestions](https://github.com
 
 ### Resume Music
 
-Choose **Music → Resume Music** to pick up where you left off. It appears first when a saved Music queue exists, even without pins. Connecting alone leaves playback stopped. Disconnect before resuming **Video** on the phone.
+With a saved Music queue and no other playback active, LeadPipe gives Android Auto the current track and queue while paused. If the car shows the playback screen, press **Play** to continue. If it opens the library instead, choose **Music → Resume Music**. This shortcut works even without pinned playlists.
+
+Connecting alone leaves LeadPipe paused. The car or Android Auto can send a Play command automatically. **Resume playing** in LeadPipe handles interruptions such as calls. Disconnect before resuming **Video** on the phone.
+
+### Shuffle on the compact card
+
+While parked, open **LeadPipe → Settings → Advanced** on your phone and turn on **Prioritize Shuffle in Android Auto**. This switch starts off.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/shuffle.png" alt="Advanced settings on the phone with Prioritize Shuffle in Android Auto" width="265">
+
+This asks the car to show **Shuffle** in place of **Previous**. Look for **Previous** in the extra controls. If you use **Rewind/fast-forward instead of previous/next**, those buttons take priority and the Shuffle preference stays hidden. The car decides which buttons fit on each card.
 
 ## All Music
 

@@ -20,6 +20,8 @@ If LeadPipe asks what to do with a queue, **Add to end of queue** keeps the curr
 
 If you open another video’s details, use [Now playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#now-playing) to get back to the song. If you’re listening in Background mode, the song stays there. Choose **Switch to Main** to see the video.
 
+**Found a song outside Music?** [Tap the TV in search](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#choose-a-queue-in-search) to send several results to Music. If you’re already on the [video’s details screen](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-video-to-music), tap **Music** to append it or hold **Music** to put it next.
+
 ## Tell which queue you are using
 
 <details>
@@ -86,6 +88,26 @@ Open **Bookmarked Playlists** from the menu at the top left or tap the bookmark 
 *In this example, Road is pinned. Tapping the TV on Favorites adds it to Music too.*
 
 Use **Play All**, **Shuffle** or quick enqueue on a pinned list to send its tracks to Music. In a pinned local playlist, tapping a track starts there even if **Music Player Mode** is off. [Android Auto shortcuts](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#music-shortcuts-and-search) let you start a list or browse individual tracks.
+
+### Reorder bookmarked playlists
+
+In **Bookmarked Playlists**, choose **Music & Auto** or **Video**. Drag the **two-line grip** on the far right past another playlist, then let go. The plus beside the grip adds the playlist to a queue.
+
+**Try it in Music & Auto.** Drag **Road trip** above **Morning mix**. This changes which playlist comes first in [All Music](#all-music). The songs inside each playlist keep their order.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/music-before.png" alt="Before dragging, Morning mix is the first Music playlist." width="277"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/music-after.png" alt="After dragging the grip on the right, Road trip comes first." width="277">
+
+**Check All.** Only the visible playlists traded places. In the example below, **Weekend walks** stays in second place. To move a playlist anywhere in the full list, drag it in **All**.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/lists.png" alt="All before the move. Morning mix, Weekend walks, then Road trip." width="253"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/all-after.png" alt="All after the move. Road trip, Weekend walks, then Morning mix." width="253">
+
+**Try it in Video.** Reopen **Bookmarked Playlists** and tap **Video**. Moving **Kitchen ideas** above **Weekend walks** leaves your Music pins in place.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/video.png" alt="Video before the move, with Weekend walks first." width="277"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/video-after.png" alt="Video after moving Kitchen ideas to the top." width="277">
+
+> **Reordering several playlists in 5.7.1.82?** After LeadPipe saves one change, a later move on the same screen can look correct but disappear when you come back. Leave **Bookmarked Playlists** and reopen it between batches of changes.
+
+**If the list scrolls instead**, clear the name search, exit selection mode and choose **Sort → Original** or **Original (reverse)**. Sorting by name locks the order. Start your drag on the grip.
 
 ### Reorder a saved playlist
 

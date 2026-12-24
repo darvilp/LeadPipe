@@ -1,4 +1,4 @@
-**[LeadPipe guides](https://github.com/darvilp/LeadPipe/wiki)** · [Release 5.7.1.80](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.80)
+**[LeadPipe guides](https://github.com/darvilp/LeadPipe/wiki)** · [Release 5.7.1.82](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.82)
 
 - [Install or update](https://github.com/darvilp/LeadPipe/wiki/Getting-Started)
 - [Download a video or song](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#download-a-video-or-song)
@@ -14,6 +14,8 @@
 **[Play Queue and Playback](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback)**
 
 - [Background playback](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-listening-when-you-press-home)
+- [Search destination](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#choose-a-queue-in-search) · [Correct an add](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#correct-a-quick-enqueue)
+- [Add a video to Music](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-video-to-music)
 - [Quick Enqueue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-items-without-leaving-your-screen) · [Resume](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#open-stop-or-clear-the-queue)
 - [Now playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#now-playing)
 - [Play now or enqueue next](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#playlist-and-video-controls)
@@ -25,16 +27,18 @@
 **[Music Mode](https://github.com/darvilp/LeadPipe/wiki/Music-Mode) · [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto)**
 
 - [Pin playlists](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) · [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#all-music)
+- [Reorder bookmarks](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#reorder-bookmarked-playlists)
 - [Reorder a saved playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#reorder-a-saved-playlist)
 - [My Artists](https://github.com/darvilp/LeadPipe/wiki/My-Artists) · [Artist radio](https://github.com/darvilp/LeadPipe/wiki/My-Artists#artist-radio)
 - [Set up Android Auto for a GitHub install](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#allow-leadpipe-in-android-auto)
-
+- [Resume Music](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#resume-music) · [Compact Shuffle](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#shuffle-on-the-compact-card)
 - [Fix silent car audio](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#if-the-timer-moves-but-you-hear-nothing)
 
 **[Subscription Groups](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups)**
 
 - [Pause channels or groups](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh)
 - [Choose notification bells](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-send-notifications)
+- [Live stream order](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#where-live-streams-appear)
 - [Feed alerts and retry](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#feed-alerts-and-retry)
 - [Experimental subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync)
 

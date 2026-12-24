@@ -1,4 +1,4 @@
-These tables compare [LeadPipe 5.7.1.80](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.80) with [PipePipe 5.7.1](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.7.1). See the [wiki home](https://github.com/darvilp/LeadPipe/wiki) for walkthroughs.
+These tables compare [LeadPipe 5.7.1.82](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.82) with [PipePipe 5.7.1](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.7.1). See the [wiki home](https://github.com/darvilp/LeadPipe/wiki) for walkthroughs.
 
 **Moving back to PipePipe?** A normal LeadPipe backup can overwrite PipePipe’s library and leave the app unable to open. [Check which file to use before importing](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe).
 
@@ -10,18 +10,20 @@ These tables compare [LeadPipe 5.7.1.80](https://github.com/darvilp/LeadPipe/rel
 | --- | --- | --- |
 | [Video and Music queues](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues) | Keep your place, playback speed, shuffle and repeat separately. Browse and edit one queue while the other plays. | One active queue. |
 | [Music search](https://github.com/darvilp/LeadPipe/wiki/Music-Mode) | Play YouTube Music songs in the background and get song suggestions in the Music queue. | YouTube Music search filters and background playback are available separately. |
-| [Music playlists](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) | Tap the TV or note on a saved playlist to switch modes. Filter by **All**, **Music & Auto** or **Video**. | Browse saved playlists without a Music filter. |
+| [Music playlists](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) | Tap the TV or note on a saved playlist to switch modes. [Reorder playlists](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#reorder-bookmarked-playlists) in **All**, **Music & Auto** or **Video**. | Browse saved playlists without a Music filter. |
 | [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#how-the-queue-fills) | Combine pinned playlists and play them in order or on shuffle. Enqueue and Enqueue next also load tracks in batches and skip repeats across pins. | Play playlists individually. |
-| [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#music-shortcuts-and-search) | Resume the Music queue, start pinned playlists or All Music, and search YouTube Music songs. | Browse playlists and history. Search uses the service’s default filter. |
+| [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#music-shortcuts-and-search) | Resume the saved track from the playback screen, [prioritize Shuffle](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#shuffle-on-the-compact-card), start pinned playlists or search YouTube Music. | Browse playlists and history. Search uses the service’s default filter. |
 | [Audio focus in Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons) | Request media focus in the car while leaving phone audio focus off. | General audio focus applies to both phone and car. |
 | [Artist albums](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#play-an-artists-albums) | Open the selected artist’s channel. Play or enqueue the albums in order or shuffle whole albums. Topic channels can show a Featured tab. | Search for artists and open albums individually. |
 | [My Artists](https://github.com/darvilp/LeadPipe/wiki/My-Artists) | Follow artists separately from channel subscriptions. Play groups or start Artist radio on the phone or in Android Auto. | Use channel subscriptions and playlists. |
 | [Stable volume](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#stable-volume) | Choose separate defaults for Music and Video. Both start off. | One YouTube playback preference. |
+| [Export for PipePipe](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe) | Make a transfer ZIP with playlists, subscriptions and history for PipePipe 5.7.1. | Restore the transfer ZIP using **Import database**. |
 | [Import settings](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#copy-settings-only) | Read a settings JSON file or take just the settings from a full ZIP. | Import a standalone settings JSON file, or restore settings with the database. |
 | [Subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) | Exchange supported channel lists manually over a local network or through a shared folder. Off by default. | Import or export subscriptions. |
+| [Return to a home tab](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#return-to-your-last-tab) | Hold the toolbar back arrow to go back to your last main tab. | Tap Back to retrace your steps. |
 | [Browsing while playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#playlist-and-video-controls) | Browse other videos while the active queue keeps playing. Play now and keep the queue, enqueue next, add to the end or replace the queue. | Opening or playing another video can replace the active queue. |
-| Add to queue from playback buttons | Long-press Background or Popup on video details, or a playback button in a list header, to append and keep the active player mode. | Use the queue actions in item menus or the detail view. |
-| Quick Enqueue | Tap to append or hold to put a selection next. A message identifies the destination queue. Long-press a track to add it to the other queue. | Enqueue and Enqueue next are available in item menus. |
+| [Video details](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-video-to-music) | Tap **Music** to add the video to Music, or hold to put it next. Hold **Background** or **Popup** to append using the usual destination. | Use the queue actions in item menus or the detail view. |
+| [Quick Enqueue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#choose-a-queue-in-search) | Tap to append or hold to put a selection next. Switch the destination in search and correct a single addition from the confirmation message. | Enqueue and Enqueue next are available in item menus. |
 | [YouTube AI disclosures](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue) | See available disclosures in Description and search results. Optionally exclude labeled items from automatic suggestions in both queues. | No disclosure filter for auto-enqueue. |
 | [SponsorBlock channel exceptions](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel) | Keep every segment on selected channels while retaining your usual skip settings elsewhere. | No per-channel toggle in the player. |
 | [Add from Up Next](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-batch-of-suggestions) | Append a batch of related items. Hold to include suggestions based on other queued entries. Suggestions skip entries already in the queue. | Auto-enqueue extends the queue during playback. |
@@ -34,6 +36,7 @@ These tables compare [LeadPipe 5.7.1.80](https://github.com/darvilp/LeadPipe/rel
 | Remove before current | Use the Play queue menu to remove every entry before the current one after confirming the count. | Swipe or use the item menu to remove individual entries. |
 | Move to play next | Long-press an existing queue entry and choose **Move to play next**. | Drag a queued entry to change its position. |
 | [Buffer ahead](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#buffer-ahead) | LeadPipe can preload the next track once the current one is fully buffered. A bar on the next thumbnail estimates how much has loaded. | Uses its regular playback buffer. |
+| [Live streams in What’s New](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#where-live-streams-appear) | Sort ongoing streams by start time, using the first sighting if needed. | Live streams can stay above newer uploads. |
 | [Selective refresh](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh) | Pause individual channels across feeds on this device. Use a group or search to edit several channels together. | Refresh all subscriptions or refresh a group. |
 | [Channel notifications](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-send-notifications) | Edit bells and refresh choices together in **Manage**. Bulk bell changes skip paused channels. | Select channels in notification settings. |
 | [Sort subscriptions](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#sort-subscriptions) | Sort the main list and group channel lists by name, subscriber count or when you added the channel. | Channels are listed alphabetically. |
@@ -48,6 +51,9 @@ These tables compare [LeadPipe 5.7.1.80](https://github.com/darvilp/LeadPipe/rel
 
 | Fix | What changed | Also in PipePipe? |
 | --- | --- | --- |
+| [Unavailable download folders](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#download-a-video-or-song) | Downloads can open when an individual saved file or folder is unavailable. | LeadPipe only. |
+| Blocklist search | You can add entries while searching. New entries appear when they match the search. | LeadPipe only. |
+| Feed errors in fullscreen | Rotating the phone no longer repeats a feed error over the video. | LeadPipe only. |
 | [Backup compatibility](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#replace-your-library) | Checks a copy before replacing your library. Keeps bookmarked playlists in order and catches subscription files selected in **Import settings**. | LeadPipe only. |
 | Fullscreen lag | Keep hidden comment tabs from loading extra pages when adjusting volume, brightness or orientation. | Includes the [PipePipe 5.7.1 fullscreen fix](https://github.com/InfinityLoop1308/PipePipeClient/commit/3bcf7302033bcce1be45be9d9cc9569f3e1d5ba0). |
 | [YouTube feed updates](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-how-to-fetch-updates) | Fetch full channel pages by default. Keep an existing choice to use RSS. | [PipePipe 5.7.1](https://github.com/InfinityLoop1308/PipePipeClient/commit/d36318c1194f09342ee7ac3c23cabe6a2cc51a0f) also defaults to full pages and resets its previous RSS override. |
@@ -76,7 +82,7 @@ These tables compare [LeadPipe 5.7.1.80](https://github.com/darvilp/LeadPipe/rel
 | Long comments with links | Tap the text to collapse a long comment, including replies. Links remain tappable. | LeadPipe only. |
 | Rapid swipe and Undo | Fixes a crash in the queue list during rapid removals and Undo. | LeadPipe only. |
 | DNS failures while loading a video | Retries temporary DNS failures when loading video details. The queue can keep the upcoming video pending through a short outage and resume when its stream becomes available. | [PipePipe 5.7.0](https://github.com/InfinityLoop1308/PipePipeClient/commit/1b1dafec286f98a6f97130e8137de55ee7721c15) also retries failed DNS lookups for asynchronous requests. |
-| YouTube Shorts uploaders | Shows the channel name when available and looks up missing bylines on visible Shorts search results. | LeadPipe only. |
+| Shorts in search | Shows the channel and view count when available. | LeadPipe only. |
 
 ## Related playback fixes in PipePipe
 
