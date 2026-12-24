@@ -68,7 +68,10 @@ public class BackupSettingsFragment extends BasePreferenceFragment {
     private final ActivityResultLauncher<Intent> requestImportPathLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::requestImportPathResult);
     private final ActivityResultLauncher<Intent> requestExportPathLauncher =
-            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::requestExportPathResult);
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> requestExportPathResult(result, false));
+    private final ActivityResultLauncher<Intent> pipePipeExportLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
+                    result -> requestExportPathResult(result, true));
     private final ActivityResultLauncher<Intent> requestScheduledBackupPathLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::requestScheduledBackupPathResult);
     private final ActivityResultLauncher<Intent> importSettingsOnlyLauncher =
@@ -109,17 +112,18 @@ public class BackupSettingsFragment extends BasePreferenceFragment {
             return true;
         });
 
-        final Preference exportDataPreference = requirePreference(R.string.export_data);
-        exportDataPreference.setOnPreferenceClickListener((final Preference p) -> {
-            NoFileManagerSafeGuard.launchSafe(
-                    requestExportPathLauncher,
-                    StoredFileHelper.getNewPicker(requireContext(),
-                            "PipePipeData-" + exportDateFormat.format(new Date()) + ".zip",
-                            ZIP_MIME_TYPE, getImportExportDataUri()),
-                    TAG,
-                    getContext()
-            );
-
+        requirePreference(R.string.export_data).setOnPreferenceClickListener(p -> {
+            chooseExportFile(requestExportPathLauncher, "LeadPipeData-");
+            return true;
+        });
+        requirePreference(R.string.export_pipepipe_key).setOnPreferenceClickListener(p -> {
+            new AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.export_pipepipe_title)
+                    .setMessage(R.string.export_pipepipe_message)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.ok, (dialog, which) ->
+                            chooseExportFile(pipePipeExportLauncher, "For-PipePipe-5.7.1-"))
+                    .show();
             return true;
         });
 
@@ -327,7 +331,14 @@ public class BackupSettingsFragment extends BasePreferenceFragment {
                 .show();
     }
 
-    private void requestExportPathResult(final ActivityResult result) {
+    private void chooseExportFile(final ActivityResultLauncher<Intent> launcher,
+                                  final String prefix) {
+        NoFileManagerSafeGuard.launchSafe(launcher, StoredFileHelper.getNewPicker(requireContext(),
+                prefix + exportDateFormat.format(new Date()) + ".zip",
+                ZIP_MIME_TYPE, getImportExportDataUri()), TAG, getContext());
+    }
+
+    private void requestExportPathResult(final ActivityResult result, final boolean forPipePipe) {
         assureCorrectAppLanguage(getContext());
         if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
             // will be saved only on success
@@ -336,7 +347,7 @@ public class BackupSettingsFragment extends BasePreferenceFragment {
             final StoredFileHelper file
                     = new StoredFileHelper(getContext(), result.getData().getData(), ZIP_MIME_TYPE);
 
-            exportDatabase(file, lastExportDataUri);
+            exportDatabase(file, lastExportDataUri, forPipePipe);
         }
     }
 
@@ -360,14 +371,23 @@ public class BackupSettingsFragment extends BasePreferenceFragment {
         }
     }
 
-    private void exportDatabase(final StoredFileHelper file, final Uri exportDataUri) {
-        final SharedPreferences preferences = PreferenceManager
-                .getDefaultSharedPreferences(requireContext());
+    private void exportDatabase(final StoredFileHelper file, final Uri exportDataUri,
+                                final boolean forPipePipe) {
+        final Context context = requireContext().getApplicationContext();
+        final Preference export = requirePreference(forPipePipe
+                ? R.string.export_pipepipe_key : R.string.export_data);
+        export.setEnabled(false);
+        Toast.makeText(context, R.string.export_ongoing, Toast.LENGTH_SHORT).show();
         disposables.add(Completable.fromAction(() -> {
-            NewPipeDatabase.checkpoint();
-            manager.exportDatabase(preferences, file);
+            if (forPipePipe) {
+                PipePipeBackup.export(context, file);
+            } else {
+                NewPipeDatabase.checkpoint();
+                manager.exportDatabase(PreferenceManager.getDefaultSharedPreferences(context), file);
+            }
         }).subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
+                .doFinally(() -> export.setEnabled(true))
                 .subscribe(() -> {
                     saveLastImportExportDataUri(exportDataUri);
                     Toast.makeText(getContext(), R.string.export_complete_toast,
