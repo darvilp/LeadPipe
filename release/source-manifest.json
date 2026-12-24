@@ -9,7 +9,7 @@
     "extractor_commit": "3f0e7424adbfa2656668c7055dcbfe7aa81f1b27"
   },
   "extractor_repository": "https://github.com/darvilp/PipePipeExtractor.git",
-  "extractor_commit": "1804620b3162ef1f97971f8ed7fdd4afb25fa42b",
+  "extractor_commit": "077ea7445e23bc5f32a81647cd56220644146649",
   "ffmpeg_aar_sha256": "19d064dd952a51dd3015007007bf7740c66ce65c09812abbe573a3ec6858f968",
   "gradle_version": "9.5.1",
   "java_version": 25,
