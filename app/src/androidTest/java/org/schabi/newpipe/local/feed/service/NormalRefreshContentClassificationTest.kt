@@ -136,7 +136,7 @@ class NormalRefreshContentClassificationTest {
             // The metadata request runs after refresh completion and must not fire a
             // second refresh event. Wait for the actual persisted date before pausing.
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-            while (database.feedDAO().liveLinks(subscription).single().liveStartedAt == null &&
+            while (database.feedDAO().liveLinks(subscription).single().link.liveStartedAt == null &&
                 System.nanoTime() < deadline
             ) Thread.sleep(20)
             val live = manager.getStreams(groupIds[0]).blockingGet(emptyList()).single()

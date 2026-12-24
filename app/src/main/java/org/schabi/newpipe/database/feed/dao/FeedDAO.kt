@@ -1,6 +1,7 @@
 package org.schabi.newpipe.database.feed.dao
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -17,12 +18,10 @@ import org.schabi.newpipe.database.subscription.SubscriptionEntity
 import java.time.OffsetDateTime
 
 // Resolve the sort key before the 500-row limit, using the same value for highlighting.
-// A scheduled date in the future must never promote a broadcast already seen live.
+// Approximate listing dates can drift on every refresh. Use the stable sighting until confirmed.
 private const val FEED_DATE = """
     CASE WHEN s.stream_type IN ('LIVE_STREAM', 'AUDIO_LIVE_STREAM')
-        THEN COALESCE(f.live_started_at,
-            CASE WHEN s.upload_date <= f.live_first_seen THEN s.upload_date END,
-            f.live_first_seen, s.upload_date)
+        THEN COALESCE(f.live_started_at, f.live_first_seen, s.upload_date)
         ELSE s.upload_date END AS feed_date"""
 
 @Dao
@@ -182,11 +181,13 @@ abstract class FeedDAO {
     abstract fun unlinkStreamsOlderThan(offsetDateTime: OffsetDateTime)
 
     @Query("""
-        SELECT f.* FROM feed f JOIN streams s ON s.uid = f.stream_id
+        SELECT f.*, s.service_id AS serviceId, s.url FROM feed f JOIN streams s ON s.uid = f.stream_id
         WHERE f.subscription_id = :subscriptionId AND f.live_first_seen IS NOT NULL
         AND s.stream_type IN ('LIVE_STREAM', 'AUDIO_LIVE_STREAM')
     """)
-    abstract fun liveLinks(subscriptionId: Long): List<FeedEntity>
+    abstract fun liveLinks(subscriptionId: Long): List<LiveLink>
+
+    data class LiveLink(@Embedded val link: FeedEntity, val serviceId: Int, val url: String)
 
     @Query("""
         SELECT f.subscription_id AS subscriptionId, s.uid AS streamId, s.url,

@@ -132,7 +132,7 @@ class FeedDatabaseManager internal constructor(private val database: AppDatabase
             // Refresh replaces this subscription's links. Snapshot active broadcasts before
             // updating stream types, so an archive never inherits a live sort key.
             val previous = if (!complete || streams.any { isLiveStream(it.streamType) }) {
-                feedTable.liveLinks(subscriptionId).associateBy { it.streamId }
+                feedTable.liveLinks(subscriptionId).associateBy { it.link.streamId }
             } else {
                 emptyMap()
             }
@@ -152,7 +152,7 @@ class FeedDatabaseManager internal constructor(private val database: AppDatabase
                         it.toInstant().toEpochMilli() > 0 && !it.isAfter(now)
                 }
                 // A service can reuse a channel URL for a later broadcast.
-                val cached = previous[id]?.takeUnless {
+                val cached = previous[id]?.link?.takeUnless {
                     start != null && it.liveFirstSeen?.isBefore(start) == true
                 }
                 link.copy(
@@ -161,9 +161,12 @@ class FeedDatabaseManager internal constructor(private val database: AppDatabase
                 )
             }
             feedTable.upsertAll(links)
-            if (!complete) {
-                // Missing from a partial page is not evidence that a broadcast ended.
-                feedTable.upsertAll((previous - ids.toSet()).values.toList())
+            if (!complete && previous.isNotEmpty()) {
+                // An archive can be too old or undated to insert. Only preserve broadcasts
+                // that were absent from the original partial page.
+                val seen = items.mapTo(hashSetOf()) { it.stream.serviceId to it.stream.url }
+                feedTable.upsertAll(previous.values.filter { (it.serviceId to it.url) !in seen }
+                    .map { it.link })
             }
             feedTable.setLastUpdatedForSubscription(FeedLastUpdatedEntity(subscriptionId, now))
         }

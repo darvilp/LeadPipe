@@ -16,6 +16,8 @@ import org.schabi.newpipe.extractor.localization.DateWrapper
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.local.feed.FeedDatabaseManager
+import org.schabi.newpipe.local.feed.service.FeedContentClassifier
+import org.schabi.newpipe.local.feed.service.FeedStreamItem
 import org.schabi.newpipe.local.feed.service.LiveStartLookup
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -68,8 +70,8 @@ class LiveFeedOrderTest {
         manager.removeOrphansOrOlderStreams()
         assertTrue(db.feedDAO().unresolvedLives(listOf(1L), 0).isEmpty())
         assertEquals(firstSeen, db.feedDAO().liveLinks(1).single {
-            it.liveStartedAt == now.minusMonths(4)
-        }.liveFirstSeen)
+            it.link.liveStartedAt == now.minusMonths(4)
+        }.link.liveFirstSeen)
         for (showPlayed in listOf(false, true)) {
             for (result in listOf(
                 manager.getStreams(getPlayedStreams = showPlayed),
@@ -87,6 +89,19 @@ class LiveFeedOrderTest {
     }
 
     @Test
+    fun partialPageRetainsMissingBroadcastButDropsFilteredArchives() {
+        manager.upsertAll(1, listOf(item("missing"), item("ended"), item("old")))
+        val missing = db.feedDAO().liveLinks(1).single { it.url == "missing" }
+        val archives = listOf(
+            item("ended", StreamType.POST_LIVE_STREAM),
+            item("old", StreamType.VIDEO_STREAM, now.minusYears(2))
+        ).map { FeedStreamItem(it, FeedContentClassifier.fromStream(it)) }
+        manager.upsertAllWithContent(1, archives, now.minusDays(30), complete = false)
+        assertEquals(listOf(missing), db.feedDAO().liveLinks(1))
+        assertEquals(listOf("missing"), manager.getStreams().blockingGet(emptyList()).map { it.stream.url })
+    }
+
+    @Test
     fun failedLookupKeepsOriginalFirstSeenAndAnArchiveRejectsLateResponses() {
         val live = item("unresolved")
         manager.upsertAll(1, listOf(live))
@@ -99,6 +114,21 @@ class LiveFeedOrderTest {
         assertEquals(0, dao.setLiveStart(1, request.streamId, request.url, request.firstSeen, now.minusDays(2)))
         assertTrue(dao.liveLinks(1).isEmpty())
         assertEquals(now, manager.getStreams().blockingGet(emptyList()).single().feedDate)
+    }
+
+    @Test
+    fun approximateLiveDateCannotBuryANewSightingBelowTheFeedLimit() {
+        val live = item("undated").apply { uploadDate = DateWrapper(now.minusMonths(4), true) }
+        val uploads = (1..500).map {
+            item("upload$it", StreamType.VIDEO_STREAM, now.minusMinutes(it.toLong()))
+        }
+        manager.upsertAll(1, uploads + live)
+        val sighting = db.feedDAO().liveLinks(1).single().link
+        assertNull(sighting.liveStartedAt)
+        val rows = manager.getStreams().blockingGet(emptyList())
+        assertEquals(500, rows.size)
+        assertEquals("undated", rows.first().stream.url)
+        assertEquals(sighting.liveFirstSeen, rows.first().feedDate)
     }
 
     @Test
