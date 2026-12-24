@@ -11,6 +11,7 @@ import java.util.List;
 
 import io.reactivex.rxjava3.core.Flowable;
 
+import static org.schabi.newpipe.database.playlist.model.PlaylistEntity.PLAYLIST_DISPLAY_INDEX;
 import static org.schabi.newpipe.database.playlist.model.PlaylistEntity.PLAYLIST_ID;
 import static org.schabi.newpipe.database.playlist.model.PlaylistEntity.PLAYLIST_TABLE;
 
@@ -34,6 +35,10 @@ public interface PlaylistDAO extends BasicDAO<PlaylistEntity> {
 
     @Query("DELETE FROM " + PLAYLIST_TABLE + " WHERE " + PLAYLIST_ID + " = :playlistId")
     int deletePlaylist(long playlistId);
+
+    @Query("UPDATE " + PLAYLIST_TABLE + " SET " + PLAYLIST_DISPLAY_INDEX
+            + " = :position WHERE " + PLAYLIST_ID + " = :playlistId")
+    void setDisplayIndex(long playlistId, long position);
 
     @Query("SELECT COUNT(*) FROM " + PLAYLIST_TABLE)
     Flowable<Long> getCount();

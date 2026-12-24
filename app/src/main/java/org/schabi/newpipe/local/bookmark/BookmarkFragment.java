@@ -7,7 +7,6 @@ import android.os.Bundle;
 import android.os.Parcelable;
 import android.text.InputType;
 import android.util.Log;
-import android.util.Pair;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -60,9 +59,7 @@ import org.schabi.newpipe.util.ToolbarFilterHelper;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
@@ -96,8 +93,8 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
     private SortMode sortMode = SortMode.ORIGIN;
 
-    // Map from (uid, local/remote item) to the saved display index in the database.
-    private Map<Pair<Long, LocalItem.LocalItemType>, Long> displayIndexInDatabase;
+    private BookmarkOrder order;
+    private long editVersion;
 
     ///////////////////////////////////////////////////////////////////////////
     // Fragment LifeCycle - Creation
@@ -116,8 +113,6 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
         isLoadingComplete = new AtomicBoolean();
         debounceSaver = new DebounceSaver(10000, this);
-
-        displayIndexInDatabase = new HashMap<>();
 
         sortMode = utils.parseSortMode(PreferenceManager.getDefaultSharedPreferences(activity)
                 .getString(getString(R.string.bookmark_sort_mode_key), SortMode.ORIGIN.name()));
@@ -357,7 +352,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         itemsListState = null;
 
         isLoadingComplete = null;
-        displayIndexInDatabase = null;
+        order = null;
     }
 
     ///////////////////////////////////////////////////////////////////////////
@@ -592,7 +587,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         if (itemListAdapter.getItemsList().isEmpty()) {
             showEmptyState();
         }
-        debounceSaver.saveChanges();
+        markEdited();
     }
 
     ///////////////////////////////////////////////////////////////////////////
@@ -637,50 +632,18 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         itemListAdapter.removeItem(item);
         updateFilterEmptyState();
 
+        markEdited();
+    }
+
+    private void markEdited() {
+        editVersion++;
         debounceSaver.saveChanges();
     }
 
     private void checkDisplayIndexModified(@NonNull final List<PlaylistLocalItem> result) {
-        if (debounceSaver != null && debounceSaver.getIsModified()) {
-            return;
-        }
-
-        displayIndexInDatabase.clear();
-
-        // If the display index does not match actual index in the list, update the display index.
-        // This may happen when a new list is created
-        // or on the first run after database migration
-        // or display index is not continuous for some reason
-        // or the user changes the display index.
-        boolean isDisplayIndexModified = false;
-        for (int i = 0; i < result.size(); i++) {
-            final PlaylistLocalItem item = result.get(i);
-            if (item.getDisplayIndex() != i) {
-                isDisplayIndexModified = true;
-            }
-
-            // Updating display index in the item does not affect the value inserts into
-            // database, which will be recalculated during the database update. Updating
-            // display index in the item here is to determine whether it is recently modified.
-            // Save the index read from the database.
-            if (item instanceof PlaylistMetadataEntry) {
-
-                displayIndexInDatabase.put(new Pair<>(((PlaylistMetadataEntry) item).uid,
-                        LocalItem.LocalItemType.PLAYLIST_LOCAL_ITEM), item.getDisplayIndex());
-                ((PlaylistMetadataEntry) item).displayIndex = i;
-
-            } else if (item instanceof PlaylistRemoteEntity) {
-
-                displayIndexInDatabase.put(new Pair<>(((PlaylistRemoteEntity) item).getUid(),
-                                LocalItem.LocalItemType.PLAYLIST_REMOTE_ITEM),
-                        item.getDisplayIndex());
-                ((PlaylistRemoteEntity) item).setDisplayIndex(i);
-
-            }
-        }
-
-        if (isDisplayIndexModified) {
-            debounceSaver.saveChanges();
+        order = new BookmarkOrder(NewPipeDatabase.getInstance(requireContext()), result);
+        if (order.getNeedsNormalization()) {
+            markEdited();
         }
     }
 
@@ -705,75 +668,15 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         if (sortMode == SortMode.ORIGIN_REVERSE) {
             Collections.reverse(items);
         }
-        final List<PlaylistMetadataEntry> localItemsUpdate = new ArrayList<>();
-        final List<Long> localItemsDeleteUid = new ArrayList<>();
-        final List<PlaylistRemoteEntity> remoteItemsUpdate = new ArrayList<>();
-        final List<Long> remoteItemsDeleteUid = new ArrayList<>();
-
-        // Calculate display index
-        for (int i = 0; i < items.size(); i++) {
-            final LocalItem item = items.get(i);
-
-            if (item instanceof PlaylistMetadataEntry) {
-                ((PlaylistMetadataEntry) item).displayIndex = i;
-
-                final Long uid = ((PlaylistMetadataEntry) item).uid;
-                final Pair<Long, LocalItem.LocalItemType> key = new Pair<>(uid,
-                        LocalItem.LocalItemType.PLAYLIST_LOCAL_ITEM);
-                final Long databaseIndex = displayIndexInDatabase.remove(key);
-
-                // The database index should not be null because inserting new item into database
-                // is not handled here. NullPointerException has occurred once, but I can't
-                // reproduce it. Enhance robustness here.
-                if (databaseIndex != null && databaseIndex != i) {
-                    localItemsUpdate.add((PlaylistMetadataEntry) item);
-                }
-            } else if (item instanceof PlaylistRemoteEntity) {
-                ((PlaylistRemoteEntity) item).setDisplayIndex(i);
-
-                final Long uid = ((PlaylistRemoteEntity) item).getUid();
-                final Pair<Long, LocalItem.LocalItemType> key = new Pair<>(uid,
-                        LocalItem.LocalItemType.PLAYLIST_REMOTE_ITEM);
-                final Long databaseIndex = displayIndexInDatabase.remove(key);
-
-                if (databaseIndex != null && databaseIndex != i) {
-                    remoteItemsUpdate.add((PlaylistRemoteEntity) item);
-                }
-            }
-        }
-
-        // Find deleted items
-        for (final Pair<Long, LocalItem.LocalItemType> key : displayIndexInDatabase.keySet()) {
-            if (key.second.equals(LocalItem.LocalItemType.PLAYLIST_LOCAL_ITEM)) {
-                localItemsDeleteUid.add(key.first);
-            } else if (key.second.equals(LocalItem.LocalItemType.PLAYLIST_REMOTE_ITEM)) {
-                remoteItemsDeleteUid.add(key.first);
-            }
-        }
-
-        displayIndexInDatabase.clear();
-
-        // 1. Update local playlists
-        // 2. Update remote playlists
-        // 3. Set isModified false
-        disposables.add(localPlaylistManager.updatePlaylists(localItemsUpdate, localItemsDeleteUid)
+        final long savingVersion = editVersion;
+        disposables.add(order.save(items)
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(() -> disposables.add(remotePlaylistManager.updatePlaylists(
-                        remoteItemsUpdate, remoteItemsDeleteUid)
-                                .observeOn(AndroidSchedulers.mainThread())
-                                .subscribe(() -> {
-                                            if (debounceSaver != null) {
-                                                debounceSaver.setIsModified(false);
-                                            }
-                                        },
-                                        throwable -> showSnackBarError(new ErrorInfo(throwable,
-                                                UserAction.REQUESTED_BOOKMARK,
-                                                "Saving playlist"))
-                                )),
-                        throwable -> showSnackBarError(new ErrorInfo(throwable,
-                                UserAction.REQUESTED_BOOKMARK, "Saving playlist"))
-                ));
-
+                .subscribe(() -> {
+                    if (debounceSaver != null && savingVersion == editVersion) {
+                        debounceSaver.setIsModified(false);
+                    }
+                }, error -> showSnackBarError(new ErrorInfo(error,
+                        UserAction.REQUESTED_BOOKMARK, "Saving playlist"))));
     }
 
     private ItemTouchHelper.SimpleCallback getItemTouchCallback() {
@@ -821,7 +724,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
                 final int targetIndex = target.getBindingAdapterPosition();
                 final boolean isSwapped = itemListAdapter.swapItems(sourceIndex, targetIndex);
                 if (isSwapped) {
-                    debounceSaver.saveChanges();
+                    markEdited();
                 }
                 return isSwapped;
             }

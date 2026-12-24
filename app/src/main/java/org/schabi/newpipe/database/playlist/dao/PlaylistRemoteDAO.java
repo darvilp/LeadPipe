@@ -12,6 +12,7 @@ import java.util.List;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Single;
 
+import static org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity.REMOTE_PLAYLIST_DISPLAY_INDEX;
 import static org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity.REMOTE_PLAYLIST_ID;
 import static org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity.REMOTE_PLAYLIST_SERVICE_ID;
 import static org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity.REMOTE_PLAYLIST_TABLE;
@@ -61,4 +62,8 @@ public interface PlaylistRemoteDAO extends BasicDAO<PlaylistRemoteEntity> {
     @Query("DELETE FROM " + REMOTE_PLAYLIST_TABLE
             + " WHERE " + REMOTE_PLAYLIST_ID + " = :playlistId")
     int deletePlaylist(long playlistId);
+
+    @Query("UPDATE " + REMOTE_PLAYLIST_TABLE + " SET " + REMOTE_PLAYLIST_DISPLAY_INDEX
+            + " = :position WHERE " + REMOTE_PLAYLIST_ID + " = :playlistId")
+    void setDisplayIndex(long playlistId, long position);
 }
