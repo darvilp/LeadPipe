@@ -26,9 +26,13 @@ internal class QuickQueueCorrection(
         val live = player?.playQueue
         // A projected Video edit can go straight to disk without starting either player.
         if (live == null && copy) {
+            var result = Result.CHANGED
             DurableQueueStore.edit(context, toMusic, { files ->
-                files.read(fromMusic)?.entries?.contains(slot) == true && saveDestination(files)
-            }) { done(if (it) Result.COPIED else Result.CHANGED) }
+                if (files.read(fromMusic)?.entries?.contains(slot) == true) {
+                    result = if (saveDestination(files)) Result.COPIED else Result.FAILED
+                }
+                result == Result.COPIED
+            }) { done(result) }
             return
         }
         if (live == null || live.isDisposed) return done(Result.CHANGED)

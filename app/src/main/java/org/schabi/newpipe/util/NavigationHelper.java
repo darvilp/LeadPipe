@@ -290,18 +290,23 @@ public final class NavigationHelper {
     private static void startEnqueue(final Context context, final PlayQueue queue,
                                      final boolean next, final PlayerType startingType,
                                      final boolean inOrder, @Nullable final View row) {
+        final android.os.ResultReceiver feedback = row == null ? null
+                : QuickEnqueueFeedback.receiver(row, queue, next);
         // A Video edit while projected must never wake an idle car session.
         if (DeviceUtils.isUsingFromAndroidAuto() && !queue.isMusicMode()) {
-            DurableQueueStore.enqueue(context, queue, next, inOrder);
+            DurableQueueStore.enqueue(context, queue, next, inOrder, feedback);
         } else {
             final Class<?> service = DeviceUtils.getPlayerServiceClass();
             final Intent intent = next ? getPlayerEnqueueNextIntent(context, service, queue)
                     : getPlayerEnqueueIntent(context, service, queue);
             intent.putExtra(PlayerIntentConstants.PLAYER_TYPE, startingType.ordinal());
             intent.putExtra(PlayerIntentConstants.ENQUEUE_IN_ORDER, inOrder);
+            if (feedback != null) {
+                intent.putExtra(PlayerIntentConstants.ENQUEUE_FEEDBACK, feedback);
+            }
             ContextCompat.startForegroundService(context, intent);
         }
-        if (row == null || !QuickEnqueueFeedback.show(row, queue, next)) {
+        if (feedback == null) {
             showEnqueueDestination(context, queue, next);
         }
     }

@@ -189,10 +189,13 @@ internal object DurableQueueStore {
     }
 
     @JvmStatic
-    fun enqueue(context: Context, incoming: PlayQueue, next: Boolean, ordered: Boolean) {
+    @JvmOverloads
+    fun enqueue(context: Context, incoming: PlayQueue, next: Boolean, ordered: Boolean,
+                feedback: android.os.ResultReceiver? = null) {
         val app = context.applicationContext
         edit(app, incoming.isMusicMode, { it.enqueue(incoming, next, ordered) }) { saved ->
             if (!saved) Toast.makeText(app, R.string.queue_save_failed, Toast.LENGTH_SHORT).show()
+            else feedback?.send(0, null)
         }
     }
 

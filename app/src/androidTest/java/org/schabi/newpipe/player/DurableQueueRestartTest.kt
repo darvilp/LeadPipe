@@ -448,20 +448,24 @@ class DurableQueueRestartTest {
     @Test
     fun correctingAQuickAddMovesOnlyThatSlotWithoutChangingPlayback() {
         requireProbe()
+        assertTrue(file.write(snapshot))
         assertTrue(musicFile.write(QueueSnapshot.EMPTY))
-        val player = startOfflineQueue(checkNotNull(PlayQueue.restore(snapshot)),
-            PlayerService.PlayerType.AUDIO)
+        launchMain(launcher = false)
+        cacheMedia()
+        val screen = onMain {
+            ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                .filterIsInstance<MainActivity>().first()
+        }
+        onMain {
+            val stream = StreamInfoItem(0, second, "Quick add", StreamType.VIDEO_STREAM)
+            val view = screen.findViewById<View>(android.R.id.content)
+            checkNotNull(QuickEnqueue.actionFor(view, stream, false)).enqueueNext()
+            // The service still has to read the saved queue before it can offer Move.
+            assertNull(screen.findViewById<View>(com.google.android.material.R.id.snackbar_action))
+        }
+        val player = awaitPlayer()
         try {
             val queue = onMain { checkNotNull(player.playQueue) }
-            val screen = onMain {
-                ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
-                    .filterIsInstance<MainActivity>().first()
-            }
-            onMain {
-                val stream = StreamInfoItem(0, second, "Quick add", StreamType.VIDEO_STREAM)
-                val view = screen.findViewById<View>(android.R.id.content)
-                checkNotNull(QuickEnqueue.actionFor(view, stream, false)).enqueueNext()
-            }
             await("Move to Music acts on the quick add") {
                 val move = screen.findViewById<Button>(com.google.android.material.R.id.snackbar_action)
                 queue.size() == snapshot.entries.size + 1 && move?.isShown == true &&
