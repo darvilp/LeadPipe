@@ -7,7 +7,10 @@ import org.schabi.newpipe.extractor.services.youtube.sabr.exception.SabrProtocol
 import org.schabi.newpipe.ktx.isNetworkRelated
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.util.concurrent.Callable
+import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executor
+import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
@@ -57,15 +60,31 @@ class PoTokenStartupTest {
             if (++calls == 1) throw UnknownHostException()
             2L
         }
-        val first = provider.warmUp()
-        assertSame(first, provider.warmUp())
-        work.remove().run()
-        val fresh = provider.warmUp()
-        assertNotSame(first, fresh)
-        assertSame(fresh, provider.warmUp())
-        work.remove().run()
-        assertEquals(2L, provider.get())
-        assertEquals(2, calls)
+        val callers = Executors.newFixedThreadPool(4)
+        try {
+            fun race() = CyclicBarrier(4).let { barrier ->
+                val attempts = List(barrier.parties) {
+                    callers.submit(Callable {
+                        barrier.await(5, TimeUnit.SECONDS)
+                        provider.warmUp()
+                    })
+                }.map { it.get(5, TimeUnit.SECONDS) }
+                assertEquals(1, work.size)
+                attempts.forEach { assertSame(attempts.first(), it) }
+                attempts.first()
+            }
+
+            val first = race()
+            work.remove().run()
+            assertTrue(first.isCompletedExceptionally)
+            val fresh = race()
+            assertNotSame(first, fresh)
+            work.remove().run()
+            assertEquals(2L, provider.get())
+            assertEquals(2, calls)
+        } finally {
+            callers.shutdownNow()
+        }
     }
 
     @Test fun logoutDuringWarmupDiscardsOldSessionAndWaitersUseNewOne() {
