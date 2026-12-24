@@ -209,6 +209,7 @@ internal object DurableQueueStore {
         launcherGeneration++
     }
 
+    @JvmStatic
     fun isLauncherRestoreCurrent(generation: Long): Boolean = generation == launcherGeneration
 
     @JvmStatic
@@ -229,7 +230,7 @@ internal object DurableQueueStore {
 
     /** An explicit resume may replace the other queue. Browser connection alone never calls it. */
     fun resume(context: Context, music: Boolean, selected: String? = null,
-               valid: () -> Boolean = { true }, result: (Boolean) -> Unit) {
+               valid: () -> Boolean = { true }, result: (Boolean) -> Unit): Long {
         val generation = ++launcherGeneration
         val version = revision(music)
         val car = DeviceUtils.isUsingFromAndroidAuto()
@@ -245,6 +246,7 @@ internal object DurableQueueStore {
                 else saved.copy(selectedId = selected, positionMs = 0)
             result(startSaved(context, target, generation, play = true))
         }
+        return generation
     }
 
     private fun startSaved(context: Context, saved: QueueSnapshot, generation: Long,

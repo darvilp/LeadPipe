@@ -307,16 +307,26 @@ class DurableQueueRestartTest {
                 await("Shuffle updates the saved queue without playing it") {
                     controller.playbackState.customActions.firstOrNull()?.icon == R.drawable.exo_controls_shuffle_on
                 }
+                onMain {
+                    controller.transportControls.play()
+                    controller.transportControls.pause()
+                    controller.transportControls.setShuffleMode(PlaybackStateCompat.SHUFFLE_MODE_NONE)
+                }
+                await("Pause cancels an idle Play while Shuffle still updates the preview") {
+                    controller.playbackState.state == PlaybackStateCompat.STATE_PAUSED &&
+                        controller.playbackState.customActions.firstOrNull()?.icon == R.drawable.exo_controls_shuffle_off
+                }
                 cacheMedia()
                 onMain {
                     assertNull(connection.activePlayer)
                     assertEquals(5000L, controller.playbackState.position)
                     assertEquals(before, lastFocusRequest())
                     controller.transportControls.play()
+                    controller.transportControls.setShuffleMode(PlaybackStateCompat.SHUFFLE_MODE_ALL)
                 }
-                await("Plain Play restores the saved track through the live session") {
+                await("Play followed immediately by Shuffle restores the selected track") {
                     val player = connection.activePlayer
-                    player?.playQueue?.item?.uuid == "selected" && player.isPlaying &&
+                    player?.playQueue?.item?.uuid == "selected" && player.playQueue?.isShuffled == true && player.isPlaying &&
                         player.currentPosition >= 5000 && controller.playbackState?.state == PlaybackStateCompat.STATE_PLAYING
                 }
                 assertCarFocusBeforePlayback(before)

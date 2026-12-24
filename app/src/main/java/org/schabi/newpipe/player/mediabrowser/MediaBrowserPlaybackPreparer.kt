@@ -61,9 +61,29 @@ class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
     private val database: AppDatabase = NewPipeDatabase.getInstance(context),
 ) : PlaybackPreparer {
     private var disposable: Disposable? = null
+    private data class PendingResume(val generation: Long, val selected: String?)
+    private var pendingResume: PendingResume? = null
 
     fun dispose() {
         disposable?.dispose()
+        // A Play may already have dispatched a service intent. Cancel only our own restore.
+        pendingResume?.let {
+            if (DurableQueueStore.isLauncherRestoreCurrent(it.generation)) {
+                DurableQueueStore.cancelLauncherRestore()
+            }
+        }
+        pendingResume = null
+    }
+
+    internal fun onIdleShuffleSubmitted() {
+        val pending = pendingResume ?: return
+        if (DurableQueueStore.isLauncherRestoreCurrent(pending.generation) &&
+            (context as? PlayerServiceForAuto)?.player?.playQueue == null
+        ) {
+            // Reads and writes share one executor. Read again behind the shuffle write,
+            // preserving a specific track request and superseding the stale intent.
+            resumeMusic(pending.selected)
+        }
     }
 
     //region Overrides
@@ -103,11 +123,15 @@ class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
         }
         val request = Disposable.empty()
         disposable = request
-        DurableQueueStore.resume(service, true, selected, valid = {
+        val generation = DurableQueueStore.resume(service, true, selected, valid = {
             !request.isDisposed && service.player?.playQueue == null
         }) { started ->
-            if (!request.isDisposed && !started && service.player?.playQueue == null) onPrepareError()
+            if (!request.isDisposed && !started) {
+                pendingResume = null
+                if (service.player?.playQueue == null) onPrepareError()
+            }
         }
+        pendingResume = PendingResume(generation, selected)
     }
 
     override fun onPrepareFromSearch(query: String, playWhenReady: Boolean, extras: Bundle?) {

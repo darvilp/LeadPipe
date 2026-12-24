@@ -46,6 +46,8 @@ import org.schabi.newpipe.player.mediabrowser.MediaBrowserPlaybackPreparer;
 import org.schabi.newpipe.player.mediabrowser.MusicResumeSession;
 import org.schabi.newpipe.player.mediasession.PlayerServiceInterface;
 import org.schabi.newpipe.player.playqueue.DurableQueueStore;
+import org.schabi.newpipe.player.playqueue.PlayQueue;
+import org.schabi.newpipe.util.SerializedCache;
 import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.ThemeHelper;
 
@@ -159,6 +161,19 @@ public final class PlayerServiceForAuto extends MediaBrowserServiceCompat implem
         if (playbackRequest && (player == null || player.getMediaSessionManager() == null)) {
             // A cold player can take longer than Android's foreground service deadline.
             NotificationUtil.getInstance().startForegroundWithDummyNotification(this);
+        }
+        if (player == null && intent.getBooleanExtra(PlayerIntentConstants.RESTORE_DURABLE_QUEUE, false)
+                && !DurableQueueStore.isLauncherRestoreCurrent(
+                        intent.getLongExtra(PlayerIntentConstants.QUEUE_RESTORE_GENERATION, -1L))) {
+            // Pause or a newer resume won the race. Leave the bound preview intact.
+            final String key = intent.getStringExtra(PlayerIntentConstants.PLAY_QUEUE_KEY);
+            if (key != null) {
+                SerializedCache.getInstance().take(key, PlayQueue.class);
+            }
+            if (stopSelfResult(startId)) {
+                NotificationUtil.getInstance().cancelNotificationAndStopForeground(this);
+            }
+            return START_NOT_STICKY;
         }
         ensurePlayer();
         player.handleIntent(intent);

@@ -127,6 +127,7 @@ internal class MusicResumeSession(
                 setError(service.getString(R.string.queue_save_failed), PlaybackStateCompat.ERROR_CODE_APP_ERROR)
             }
         }
+        preparer.onIdleShuffleSubmitted()
     }
 
     override fun onPrepare() = refresh()
