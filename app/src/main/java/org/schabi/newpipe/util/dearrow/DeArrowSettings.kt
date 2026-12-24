@@ -1,6 +1,7 @@
 package org.schabi.newpipe.util.dearrow
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
 import org.schabi.newpipe.R
 
@@ -13,6 +14,10 @@ import org.schabi.newpipe.R
 object DeArrowSettings {
     @Volatile
     private var cached: DeArrowConfig? = null
+    // SharedPreferences holds a weak reference. Keep this listener for the cache's lifetime.
+    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        cached = null
+    }
     private var listening = false
 
     @JvmStatic
@@ -49,6 +54,6 @@ object DeArrowSettings {
         if (listening) return
         listening = true
         PreferenceManager.getDefaultSharedPreferences(context)
-            .registerOnSharedPreferenceChangeListener { _, _ -> cached = null }
+            .registerOnSharedPreferenceChangeListener(listener)
     }
 }
