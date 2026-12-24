@@ -447,6 +447,7 @@
 <!-- Drawer -->
 <string name="drawer_open">Open Drawer</string>
 <string name="drawer_close">Close Drawer</string>
+<string name="return_to_main_tab">Return to the last selected main tab</string>
 <!-- Preferred player -->
 <string name="preferred_open_action_settings_title">Preferred \'open\' action</string>
 <string name="preferred_open_action_settings_summary">Default action when opening content — %s</string>

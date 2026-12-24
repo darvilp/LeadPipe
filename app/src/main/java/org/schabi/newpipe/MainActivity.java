@@ -45,8 +45,11 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
 import androidx.core.view.GravityCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -768,6 +771,24 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private boolean returnToMainTab(final View button) {
+        final FragmentManager manager = getSupportFragmentManager();
+        // The screen may have changed while the user was holding the arrow.
+        if (!button.isShown() || manager.isStateSaved() || manager.isDestroyed()
+                || manager.findFragmentById(R.id.fragment_holder) instanceof MainFragment
+                || mainBinding.selectionToolbar.getRoot().isShown()
+                || !bottomSheetHiddenOrCollapsed()) {
+            return true;
+        }
+        final View focused = getCurrentFocus();
+        if (focused instanceof EditText) {
+            KeyboardUtil.hideKeyboard(this, (EditText) focused);
+        }
+        // Pop to the existing pager so Android restores its current page and child view state.
+        NavigationHelper.gotoMainFragment(manager);
+        return true;
+    }
+
     /*//////////////////////////////////////////////////////////////////////////
     // Menu
     //////////////////////////////////////////////////////////////////////////*/
@@ -854,6 +875,34 @@ public class MainActivity extends AppCompatActivity {
             mainBinding.getRoot().setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
             toolbarLayoutBinding.toolbar.setNavigationOnClickListener(v -> onHomeButtonPressed());
+        }
+        bindReturnToTab(fragment != null && !(fragment instanceof MainFragment));
+    }
+
+    private void bindReturnToTab(final boolean enabled) {
+        // AppCompat reuses the same button for Up and the drawer. The navigation
+        // drawable identifies it even when other toolbar buttons change position.
+        final Toolbar toolbar = toolbarLayoutBinding.toolbar;
+        if (toolbar.getNavigationIcon() == null) {
+            return;
+        }
+        for (int i = 0; i < toolbar.getChildCount(); i++) {
+            final View child = toolbar.getChildAt(i);
+            if (!(child instanceof ImageButton)
+                    || ((ImageButton) child).getDrawable() != toolbar.getNavigationIcon()) {
+                continue;
+            }
+            final AccessibilityActionCompat hold = AccessibilityActionCompat.ACTION_LONG_CLICK;
+            if (enabled) {
+                child.setOnLongClickListener(this::returnToMainTab);
+                ViewCompat.replaceAccessibilityAction(child, hold,
+                        getString(R.string.return_to_main_tab), (view, args) -> view.performLongClick());
+            } else {
+                child.setOnLongClickListener(null);
+                child.setLongClickable(false);
+                ViewCompat.removeAccessibilityAction(child, hold.getId());
+            }
+            return;
         }
     }
 
