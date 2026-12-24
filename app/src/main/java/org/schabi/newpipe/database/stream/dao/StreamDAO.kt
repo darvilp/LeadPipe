@@ -102,7 +102,12 @@ abstract class StreamDAO : BasicDAO<StreamEntity> {
             // (i.e. is an approximation). This is done to prevent unnecessary changes.
             val hasBetterPrecision =
                 newerStream.uploadDate != null && newerStream.isUploadDateApproximation != true
-            if (existentMinimalStream.uploadDate != null && !hasBetterPrecision) {
+            // An archive's publication time may differ from the start of the live broadcast.
+            val wasLive = existentMinimalStream.streamType == LIVE_STREAM ||
+                existentMinimalStream.streamType == AUDIO_LIVE_STREAM
+            if (existentMinimalStream.uploadDate != null && !hasBetterPrecision &&
+                (!wasLive || newerStream.uploadDate == null)
+            ) {
                 newerStream.uploadDate = existentMinimalStream.uploadDate
                 newerStream.textualUploadDate = existentMinimalStream.textualUploadDate
                 newerStream.isUploadDateApproximation = existentMinimalStream.isUploadDateApproximation

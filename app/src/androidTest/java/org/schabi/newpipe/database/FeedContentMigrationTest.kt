@@ -112,7 +112,7 @@ class FeedContentMigrationTest {
             db.execSQL("INSERT INTO feed (stream_id,subscription_id,content_selection) VALUES (1,1,4)")
         }
         migrationHelper.runMigrationsAndValidate(
-            TEST_DATABASE, 907, true, Migrations.MIGRATION_906_907
+            TEST_DATABASE, 908, true, Migrations.MIGRATION_906_907, Migrations.MIGRATION_907_908
         ).use { db ->
             fun scalar(query: String): Long = db.query(query).use {
                 assertEquals(true, it.moveToFirst())
@@ -141,6 +141,34 @@ class FeedContentMigrationTest {
             }
         } finally {
             db.close()
+        }
+    }
+
+    @Test
+    fun liveDatesBackfillOnlyActiveBroadcastsAndKeepPausedFeedLinks() {
+        migrationHelper.createDatabase(TEST_DATABASE, 907).use { db ->
+            db.execSQL("INSERT INTO subscriptions (uid, service_id, url, notification_mode) " +
+                "VALUES (1, 0, 'one', 1), (2, 0, 'two', 0)")
+            db.execSQL("INSERT INTO feed_refresh_pauses VALUES (1)")
+            db.execSQL("INSERT INTO feed_last_updated VALUES (1, 1234)")
+            insertStream(db, 1, "LIVE_STREAM")
+            insertStream(db, 2, "AUDIO_LIVE_STREAM")
+            insertStream(db, 3, "POST_LIVE_STREAM")
+            insertStream(db, 4, "VIDEO_STREAM")
+            db.execSQL("UPDATE streams SET upload_date=1000, is_upload_date_approximation=0 WHERE uid=1")
+            db.execSQL("INSERT INTO feed(stream_id, subscription_id, content_selection) " +
+                "VALUES (1,1,4), (2,2,4), (3,1,4), (4,1,1)")
+        }
+        migrationHelper.runMigrationsAndValidate(
+            TEST_DATABASE, 908, true, Migrations.MIGRATION_907_908
+        ).use { db ->
+            db.query("SELECT stream_id FROM feed WHERE " +
+                "(stream_id=1 AND live_first_seen=1234 AND live_started_at=1000) OR " +
+                "(stream_id=2 AND live_first_seen>0 AND live_started_at IS NULL) OR " +
+                "(stream_id IN (3,4) AND live_first_seen IS NULL AND live_started_at IS NULL)"
+            ).use { assertEquals(4, it.count) }
+            db.query("SELECT * FROM feed_refresh_pauses").use { assertEquals(1, it.count) }
+            db.query("PRAGMA foreign_key_check").use { assertEquals(0, it.count) }
         }
     }
 
@@ -321,9 +349,9 @@ class FeedContentMigrationTest {
             database.execSQL("INSERT INTO feed (stream_id, subscription_id) VALUES (1, 1)")
         }
         migrationHelper.runMigrationsAndValidate(
-            TEST_DATABASE, 907, true, MIGRATION_901_902, MIGRATION_902_903,
+            TEST_DATABASE, 908, true, MIGRATION_901_902, MIGRATION_902_903,
             Migrations.MIGRATION_903_904, Migrations.MIGRATION_904_905,
-            Migrations.MIGRATION_905_906, Migrations.MIGRATION_906_907
+            Migrations.MIGRATION_905_906, Migrations.MIGRATION_906_907, Migrations.MIGRATION_907_908
         ).close()
         val database = Room.databaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(),

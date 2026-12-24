@@ -102,6 +102,29 @@ class FeedRefreshRenderingTest {
     }
 
     @Test
+    fun correctedStartReordersTheLiveWithoutLosingNewUploadHighlights() = withFeed { scenario, fragment ->
+        val now = OffsetDateTime.now()
+        val previous = now.minusHours(1)
+        val upload = StreamItem(item(1, null).streamWithState.copy(feedDate = now.minusMinutes(5)))
+        val live = item(2, null).streamWithState.let {
+            it.copy(stream = it.stream.copy(streamType = StreamType.LIVE_STREAM), feedDate = now)
+        }
+        scenario.onActivity { fragment.handleResult(loaded(upload).copy(oldestUpdate = previous)) }
+        awaitRows(scenario, fragment, listOf(1L))
+        scenario.onActivity {
+            fragment.handleResult(loaded(StreamItem(live), upload).copy(oldestUpdate = now))
+        }
+        awaitRows(scenario, fragment, listOf(2L, 1L))
+        scenario.onActivity {
+            assertEquals(2, field(fragment, "lastNewItemsCount"))
+            val corrected = StreamItem(live.copy(feedDate = now.minusMonths(1)))
+            fragment.handleResult(loaded(upload, corrected).copy(oldestUpdate = now))
+        }
+        awaitRows(scenario, fragment, listOf(1L, 2L))
+        scenario.onActivity { assertEquals(1, field(fragment, "lastNewItemsCount")) }
+    }
+
+    @Test
     fun changedViewModeIsAppliedWhileTheRefreshSnapshotStaysTheSame() = withFeed { scenario, fragment ->
         val cache = FeedRefreshStateCache()
         lateinit var preferences: android.content.SharedPreferences

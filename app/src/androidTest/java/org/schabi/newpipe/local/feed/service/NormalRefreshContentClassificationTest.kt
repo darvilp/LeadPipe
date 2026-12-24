@@ -73,6 +73,7 @@ class NormalRefreshContentClassificationTest {
                 }
             }
             val published = Instant.now().minusSeconds(3600).toString()
+            val started = Instant.ofEpochMilli(System.currentTimeMillis()).minusSeconds(86400)
             fun video(id: Int, live: Boolean) = """{"richItemRenderer":{"content":{
                 "videoRenderer":{"videoId":"fixture000$id",
                 "title":{"simpleText":"${if (live) "Live fixture" else "Video fixture"}"},
@@ -95,6 +96,7 @@ class NormalRefreshContentClassificationTest {
                 }}]}},"microformat":{"microformatDataRenderer":{"tags":[]}}
             }"""
             val requests = AtomicInteger()
+            val metadataRequests = AtomicInteger()
             NewPipe.init(object : Downloader() {
                 override fun execute(request: Request): Response {
                     requests.incrementAndGet()
@@ -103,6 +105,12 @@ class NormalRefreshContentClassificationTest {
                         url == "https://www.youtube.com/sw.js_data" ->
                             """{"INNERTUBE_CONTEXT_CLIENT_VERSION":"2.20261105.00.00"}"""
                         url.startsWith("https://www.youtube.com/youtubei/v1/browse?") -> channelJson
+                        url.startsWith("https://www.youtube.com/youtubei/v1/player?") -> {
+                            metadataRequests.incrementAndGet()
+                            """{"videoDetails":{"videoId":"fixture0001","isLive":true},
+                                "microformat":{"playerMicroformatRenderer":{"liveBroadcastDetails":{
+                                "startTimestamp":"$started","isLiveNow":true}}}}"""
+                        }
                         else -> throw IOException("Unexpected fixture URL: $url")
                     }
                     return Response(200, "OK", emptyMap(), body, body.toByteArray(), url)
@@ -124,6 +132,18 @@ class NormalRefreshContentClassificationTest {
             assertEquals("Videos-only group must exclude the extracted live entry",
                 listOf("Video fixture"), manager.getStreams(groupIds[1]).blockingGet(emptyList())
                     .map { it.stream.title })
+
+            // The metadata request runs after refresh completion and must not fire a
+            // second refresh event. Wait for the actual persisted date before pausing.
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (database.feedDAO().liveLinks(subscription).single().liveStartedAt == null &&
+                System.nanoTime() < deadline
+            ) Thread.sleep(20)
+            val live = manager.getStreams(groupIds[0]).blockingGet(emptyList()).single()
+            assertEquals(started, live.feedDate?.toInstant())
+            assertEquals(null, live.stream.uploadDate)
+            assertEquals(1, metadataRequests.get())
+            outcomes.assertValueCount(previousOutcomes + 1)
 
             val beforePause = requests.get()
             assertTrue("Active subscription must exercise the downloader", beforePause > 0)

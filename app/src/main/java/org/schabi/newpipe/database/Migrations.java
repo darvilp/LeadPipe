@@ -36,6 +36,7 @@ public final class Migrations {
     public static final int DB_VER_905 = 905;
     public static final int DB_VER_906 = 906;
     public static final int DB_VER_907 = 907;
+    public static final int DB_VER_908 = 908;
 
     private static final String TAG = Migrations.class.getName();
     public static final boolean DEBUG = MainActivity.DEBUG;
@@ -431,6 +432,25 @@ public final class Migrations {
                     + "subscription_id INTEGER NOT NULL PRIMARY KEY, "
                     + "FOREIGN KEY(subscription_id) REFERENCES subscriptions(uid) "
                     + "ON UPDATE NO ACTION ON DELETE CASCADE)");
+        }
+    };
+
+    public static final Migration MIGRATION_907_908 = new Migration(DB_VER_907, DB_VER_908) {
+        @Override
+        public void migrate(@NonNull final SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE feed ADD COLUMN live_first_seen INTEGER");
+            database.execSQL("ALTER TABLE feed ADD COLUMN live_started_at INTEGER");
+            // These broadcasts were already in the feed at the last successful refresh.
+            database.execSQL("UPDATE feed SET live_first_seen = COALESCE("
+                    + "(SELECT last_updated FROM feed_last_updated "
+                    + "WHERE subscription_id = feed.subscription_id), ?) "
+                    + "WHERE stream_id IN (SELECT uid FROM streams "
+                    + "WHERE stream_type IN ('LIVE_STREAM', 'AUDIO_LIVE_STREAM'))",
+                    new Object[]{System.currentTimeMillis()});
+            database.execSQL("UPDATE feed SET live_started_at = (SELECT upload_date FROM streams "
+                    + "WHERE uid = feed.stream_id AND is_upload_date_approximation = 0 "
+                    + "AND upload_date BETWEEN 1 AND feed.live_first_seen) "
+                    + "WHERE live_first_seen IS NOT NULL");
         }
     };
 }
