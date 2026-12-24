@@ -18,6 +18,8 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.google.android.exoplayer2.ExoPlayer;
 import com.google.android.exoplayer2.Player.PositionInfo;
+import com.google.android.exoplayer2.text.Cue;
+import com.google.android.exoplayer2.text.CueGroup;
 import com.google.android.exoplayer2.trackselection.DefaultTrackSelector;
 
 import org.junit.After;
@@ -75,6 +77,53 @@ public class PlayerDiscontinuityRegressionTest {
                 ((DefaultTrackSelector) getField("trackSelector")).release();
             }
         });
+    }
+
+    @Test
+    public void replacementClearsReplayedSubtitles() {
+        onMain(() -> {
+            player.onCues(line("old"));
+            player.destroyPlayer();
+            player.simpleExoPlayer = null;
+            assertReplayedCues(CueGroup.EMPTY_TIME_ZERO);
+        });
+    }
+
+    @Test
+    public void queueAdvanceClearsOldTextAndAllowsNewSubtitles() {
+        onMain(() -> {
+            final ExoPlayerEventAdapter events =
+                    (ExoPlayerEventAdapter) getField("exoPlayerEventAdapter");
+            final CueGroup old = line("old");
+            events.onCues(old);
+            assertReplayedCues(old);
+            events.onMediaItemTransition(null,
+                    com.google.android.exoplayer2.Player.MEDIA_ITEM_TRANSITION_REASON_AUTO);
+            assertReplayedCues(CueGroup.EMPTY_TIME_ZERO);
+            final CueGroup next = line("next");
+            events.onCues(next);
+            assertReplayedCues(next);
+        });
+    }
+
+    private static CueGroup line(final String text) {
+        return new CueGroup(java.util.Collections.singletonList(
+                new Cue.Builder().setText(text).build()), 0L);
+    }
+
+    private void assertReplayedCues(final CueGroup expected) {
+        final var view = player.getBinding().subtitleView;
+        // Surface reattachment (including background to video) replays the cached group.
+        view.setCues(line("stale").cues);
+        player.getLayoutController().reapplyCues();
+        try {
+            final Field field = com.google.android.exoplayer2.ui.SubtitleView.class
+                    .getDeclaredField("cues");
+            field.setAccessible(true);
+            assertEquals(expected.cues, field.get(view));
+        } catch (final ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 
     @Test

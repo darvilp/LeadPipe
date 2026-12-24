@@ -435,6 +435,8 @@ public final class Player {
 
         if (!exoPlayerIsNull()) {
             simpleExoPlayer.removeListener(exoPlayerEventAdapter);
+            // The binding and the cues replayed on surface changes outlive ExoPlayer.
+            layoutController.onCues(CueGroup.EMPTY_TIME_ZERO);
             exoPlayerEventAdapter = null;
             if (audioReactor != null) {
                 audioReactor.dispose();

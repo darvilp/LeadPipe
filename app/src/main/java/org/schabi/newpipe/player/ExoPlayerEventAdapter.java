@@ -1,7 +1,9 @@
 package org.schabi.newpipe.player;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
+import com.google.android.exoplayer2.MediaItem;
 import com.google.android.exoplayer2.PlaybackException;
 import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.exoplayer2.Tracks;
@@ -77,6 +79,14 @@ final class ExoPlayerEventAdapter implements com.google.android.exoplayer2.Playe
                                         @NonNull final PositionInfo newPosition,
                                         final int discontinuityReason) {
         player.onPositionDiscontinuity(oldPosition, newPosition, discontinuityReason);
+    }
+
+    @Override
+    public void onMediaItemTransition(@Nullable final MediaItem item, final int reason) {
+        // Queue advances can reuse ExoPlayer. A track without text may send no cues at all.
+        if (reason != com.google.android.exoplayer2.Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
+            player.onCues(CueGroup.EMPTY_TIME_ZERO);
+        }
     }
 
     @Override
