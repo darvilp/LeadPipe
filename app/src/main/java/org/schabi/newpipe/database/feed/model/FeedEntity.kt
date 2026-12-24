@@ -9,6 +9,7 @@ import org.schabi.newpipe.database.feed.model.FeedEntity.Companion.STREAM_ID
 import org.schabi.newpipe.database.feed.model.FeedEntity.Companion.SUBSCRIPTION_ID
 import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
+import java.time.OffsetDateTime
 
 @Entity(
     tableName = FEED_TABLE,
@@ -37,7 +38,14 @@ data class FeedEntity(
     var subscriptionId: Long,
 
     @ColumnInfo(name = CONTENT_SELECTION, defaultValue = "1")
-    var contentSelection: FeedContentSelection = FeedContentSelection.VIDEOS
+    var contentSelection: FeedContentSelection = FeedContentSelection.VIDEOS,
+
+    // Local to this feed link. Neither value is a publication date for notifications.
+    @ColumnInfo(name = "live_first_seen")
+    val liveFirstSeen: OffsetDateTime? = null,
+
+    @ColumnInfo(name = "live_started_at")
+    val liveStartedAt: OffsetDateTime? = null
 ) {
 
     companion object {

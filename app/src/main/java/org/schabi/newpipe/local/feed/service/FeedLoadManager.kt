@@ -21,6 +21,7 @@ import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.feed.FeedInfo
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.local.feed.FeedDatabaseManager
 import org.schabi.newpipe.local.subscription.SubscriptionManager
 import org.schabi.newpipe.util.ChannelTabHelper
@@ -44,6 +45,7 @@ class FeedLoadManager(private val context: Context) {
     private val maxProgress = AtomicInteger(-1)
     private val cancelSignal = AtomicBoolean()
     private val feedResultsHolder = FeedResultsHolder()
+    private val liveSubscriptions = mutableListOf<Long>()
 
     private val lastFetchTimePerService = ConcurrentHashMap<Int, Long>()
 
@@ -115,6 +117,7 @@ class FeedLoadManager(private val context: Context) {
             .doOnNext {
                 currentProgress.set(0)
                 maxProgress.set(it.size)
+                liveSubscriptions.clear()
             }
             .filter { it.isNotEmpty() }
             .observeOn(AndroidSchedulers.mainThread())
@@ -324,6 +327,9 @@ class FeedLoadManager(private val context: Context) {
         feedDatabaseManager.removeOrphansOrOlderStreams()
 
         FeedEventManager.postEvent(FeedEventManager.Event.SuccessResultEvent(feedResultsHolder.itemsErrors))
+        if (liveSubscriptions.isNotEmpty() && !cancelSignal.get()) {
+            LiveStartLookup.schedule(feedDatabaseManager.database(), liveSubscriptions.toList())
+        }
     }.doOnSubscribe {
         currentProgress.set(-1)
         maxProgress.set(-1)
@@ -360,7 +366,14 @@ class FeedLoadManager(private val context: Context) {
                                 emptyList()
                             }
 
-                            feedDatabaseManager.upsertAllWithContent(info.uid, info.streams)
+                            feedDatabaseManager.upsertAllWithContent(
+                                info.uid, info.streams, complete = info.errors.isEmpty()
+                            )
+                            if (info.serviceId == ServiceList.YouTube.serviceId &&
+                                info.streams.any { it.stream.streamType == StreamType.LIVE_STREAM }
+                            ) {
+                                liveSubscriptions.add(info.uid)
+                            }
 
                             if (info.errors.isNotEmpty()) {
                                 // Log errors for this specific channel

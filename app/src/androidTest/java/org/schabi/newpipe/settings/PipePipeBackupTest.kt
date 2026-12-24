@@ -55,7 +55,10 @@ class PipePipeBackupTest {
             db.execSQL("INSERT INTO plugin_services VALUES(123, 'plugin', 'Service', 'url')")
             db.execSQL("INSERT INTO streams(uid, service_id, url, title, stream_type, duration, " +
                 "uploader, is_paid) VALUES(8, 0, 'video', 'Clip', 'VIDEO_STREAM', 90, 'Studio', 0)")
-            db.execSQL("INSERT INTO feed VALUES(8, 7, 2)")
+            db.execSQL("INSERT INTO streams(uid, service_id, url, title, stream_type, duration, " +
+                "uploader, is_paid) VALUES(9, 0, 'live', 'Show', 'LIVE_STREAM', -1, 'Studio', 0)")
+            db.execSQL("INSERT INTO feed(stream_id, subscription_id, content_selection, " +
+                "live_first_seen, live_started_at) VALUES(8, 7, 2, NULL, NULL), (9, 7, 4, 90, 50)")
             db.execSQL("INSERT INTO feed_last_updated VALUES(7, 100)")
             db.execSQL("INSERT INTO playlists VALUES(2, 'Saved', NULL, 4)")
             db.execSQL("INSERT INTO playlist_stream_join VALUES(2, 8, 0), (2, 8, 1)")
@@ -66,7 +69,12 @@ class PipePipeBackupTest {
             assertTrue(File(source.path + "-wal").length() > 0)
 
             export(source, zip)
-            assertEquals(907, db.version)
+            assertEquals(908, db.version)
+            db.query("SELECT live_first_seen, live_started_at FROM feed WHERE stream_id=9").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(90, it.getInt(0))
+                assertEquals(50, it.getInt(1))
+            }
             db.query("SELECT content_selection_override FROM feed_group_subscription_join").use {
                 assertTrue(it.moveToFirst())
                 assertEquals(2, it.getInt(0))
@@ -98,6 +106,8 @@ class PipePipeBackupTest {
                 "('music_artists','feed_refresh_pauses','subscription_memberships')"))
             assertEquals("Studio", db.value("SELECT name FROM subscriptions WHERE uid=7 AND notification_mode=1"))
             assertEquals("7", db.value("SELECT subscription_id FROM feed_group_subscription_join WHERE group_id=6"))
+            assertEquals("7", db.value("SELECT subscription_id FROM feed WHERE stream_id=9"))
+            assertEquals("1", db.value("SELECT upload_date IS NULL FROM streams WHERE uid=9"))
             assertEquals("plugin", db.value("SELECT plugin_id FROM plugin_services"))
             assertEquals("2", db.value("SELECT count(*) FROM playlist_stream_join WHERE stream_id=8"))
             assertEquals("3", db.value("SELECT display_index FROM remote_playlists"))
@@ -107,8 +117,10 @@ class PipePipeBackupTest {
         }
         NewPipeDatabase.migrateBackup(context, copy.path)
         SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            assertEquals(907, db.version)
+            assertEquals(908, db.version)
             assertEquals("7", db.value("SELECT content_selection FROM feed_group"))
+            assertEquals("100", db.value("SELECT live_first_seen FROM feed WHERE stream_id=9"))
+            assertEquals("1", db.value("SELECT live_started_at IS NULL FROM feed WHERE stream_id=9"))
         }
     }
 

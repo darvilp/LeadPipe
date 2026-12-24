@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
@@ -104,7 +105,7 @@ class DatabaseRestoreTest {
 
     @Test
     fun unsupportedVersionAndIncompatibleTablesPreserveTheOriginalFiles() {
-        for (version in listOf(908, 907, 9)) {
+        for (version in listOf(909, 908, 907, 9)) {
             val invalid = temporaryFolder.newFile()
             SQLiteDatabase.openOrCreateDatabase(invalid, null).use {
                 it.execSQL("CREATE TABLE subscriptions(uid INTEGER PRIMARY KEY)")
@@ -207,10 +208,34 @@ class DatabaseRestoreTest {
         assertFalse(files.dbJournal.exists())
 
         SQLiteDatabase.openDatabase(files.db.path, null, SQLiteDatabase.OPEN_READONLY).use {
-            assertEquals(907, it.version)
+            assertEquals(908, it.version)
             assertEquals("Restored channel", DatabaseUtils.stringForQuery(
                 it, "SELECT name FROM subscriptions", null
             ))
+        }
+    }
+
+    @Test
+    fun nativeExportRestoresBothLiveDatesWithoutChangingTheUploadDate() {
+        restore(storedFile(backup()))
+        SQLiteDatabase.openDatabase(files.db.path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("INSERT INTO streams(uid, service_id, url, title, stream_type, duration, " +
+                "uploader, is_paid) VALUES(8, 0, 'live', 'Show', 'LIVE_STREAM', -1, 'Studio', 0)")
+            it.execSQL("INSERT INTO feed(stream_id, subscription_id, content_selection, " +
+                "live_first_seen, live_started_at) SELECT 8, uid, 4, 200, 100 FROM subscriptions")
+        }
+        val archive = temporaryFolder.newFile()
+        manager.exportDatabase(preferences, StoredFileHelper(
+            instrumentation.targetContext, null, Uri.fromFile(archive), null
+        ))
+        restore(storedFile(backup()))
+        restore(storedFile(archive))
+        SQLiteDatabase.openDatabase(files.db.path, null, SQLiteDatabase.OPEN_READONLY).use {
+            assertEquals(908, it.version)
+            assertEquals(1L, DatabaseUtils.longForQuery(it,
+                "SELECT COUNT(*) FROM feed f JOIN streams s ON s.uid=f.stream_id " +
+                    "WHERE live_first_seen=200 AND live_started_at=100 AND upload_date IS NULL",
+                null))
         }
     }
 

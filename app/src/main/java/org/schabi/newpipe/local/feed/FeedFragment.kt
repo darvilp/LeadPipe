@@ -124,6 +124,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
     private var retrySnackbar: Snackbar? = null
 
     private var lastNewItemsCount = 0
+    private var highlightSince: OffsetDateTime? = null
 
     private var playlistControlBinding: PlaylistControlBinding? = null
 
@@ -636,22 +637,20 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         }
     }
 
-    private fun filterItems(text: String) {
+    private fun collectFilteredItems(text: String) {
         isFilterEnabled = text.isNotEmpty()
         filteredItems.clear()
 
-        if (text.isEmpty()) {
-            filteredItems.addAll(originalItems)
-        } else {
-            for (item in originalItems) {
-                val stream = item.streamWithState.stream
-                if (stream.title.lowercase().contains(text.lowercase()) ||
-                    stream.uploader.lowercase().contains(text.lowercase()) == true) {
-                    filteredItems.add(item)
-                }
-            }
+        if (!isFilterEnabled) return
+        originalItems.filterTo(filteredItems) { item ->
+            val stream = item.streamWithState.stream
+            stream.title.contains(text, ignoreCase = true) ||
+                stream.uploader.contains(text, ignoreCase = true)
         }
+    }
 
+    private fun filterItems(text: String) {
+        collectFilteredItems(text)
         // Use synchronous update to avoid race conditions during rapid filtering
         try {
             groupAdapter.update(if (isFilterEnabled) filteredItems else originalItems)
@@ -926,18 +925,18 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         originalItems.clear()
         originalItems.addAll(loadedState.items)
         displayedContent = loadedState
-        filteredItems.clear()
-        filteredItems.addAll(originalItems)
+        // A delayed live date can change the order while the user is filtering this feed.
+        collectFilteredItems(if (isFilterEnabled) editText?.text?.toString().orEmpty() else "")
 
         playlistControlBinding?.root?.isVisible = loadedState.items.isNotEmpty()
 
-        // This need to be saved in a variable as the update occurs async
-        val oldOldestSubscriptionUpdate = oldestSubscriptionUpdate
-
-        groupAdapter.updateAsync(loadedState.items, false) {
-            if (highlightNewItems) oldOldestSubscriptionUpdate?.run {
-                highlightNewItemsAfter(oldOldestSubscriptionUpdate)
-            }
+        // Reordering the same refresh should neither erase its highlights nor announce it twice.
+        val refreshed = loadedState.oldestUpdate != oldestSubscriptionUpdate
+        if (refreshed) highlightSince = oldestSubscriptionUpdate
+        val since = highlightSince
+        val visible = if (isFilterEnabled) filteredItems.toList() else loadedState.items
+        groupAdapter.updateAsync(visible, false) {
+            if (highlightNewItems && since != null) highlightNewItemsAfter(since, refreshed)
         }
         listState?.run {
             feedBinding.itemsList.layoutManager?.onRestoreInstanceState(listState)
@@ -1157,7 +1156,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
     /**
      * Highlights all items that are after the specified time
      */
-    private fun highlightNewItemsAfter(updateTime: OffsetDateTime) {
+    private fun highlightNewItemsAfter(updateTime: OffsetDateTime, announce: Boolean) {
         var highlightCount = 0
 
         var doCheck = true
@@ -1170,8 +1169,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
                 resolveDrawable(ctx, android.R.attr.selectableItemBackground)
             }
             if (doCheck) {
-                // If the uploadDate is null or true we should highlight the item
-                if (item.streamWithState.stream.uploadDate?.isAfter(updateTime) != false) {
+                if (item.streamWithState.feedDate?.isAfter(updateTime) == true) {
                     highlightCount++
 
                     typeface = Typeface.DEFAULT_BOLD
@@ -1209,7 +1207,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
             minOf(groupAdapter.itemCount, maxOf(highlightCount, lastNewItemsCount))
         )
 
-        if (highlightCount > 0) {
+        if (announce && highlightCount > 0) {
             showNewItemsLoaded()
         }
 

@@ -1,6 +1,7 @@
 package org.schabi.newpipe.database.feed.dao
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -16,6 +17,13 @@ import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
 import java.time.OffsetDateTime
 
+// Resolve the sort key before the 500-row limit, using the same value for highlighting.
+// Approximate listing dates can drift on every refresh. Use the stable sighting until confirmed.
+private const val FEED_DATE = """
+    CASE WHEN s.stream_type IN ('LIVE_STREAM', 'AUDIO_LIVE_STREAM')
+        THEN COALESCE(f.live_started_at, f.live_first_seen, s.upload_date)
+        ELSE s.upload_date END AS feed_date"""
+
 @Dao
 abstract class FeedDAO {
     @Query("DELETE FROM feed")
@@ -23,7 +31,7 @@ abstract class FeedDAO {
 
     @Query(
         """
-        SELECT s.*, sst.progress_time
+        SELECT s.*, sst.progress_time, $FEED_DATE
         FROM streams s
 
         LEFT JOIN stream_state sst
@@ -35,7 +43,7 @@ abstract class FeedDAO {
         INNER JOIN feed f
         ON s.uid = f.stream_id
 
-        ORDER BY s.upload_date IS NULL DESC, s.upload_date DESC, s.uploader ASC
+        ORDER BY feed_date DESC, s.uploader ASC, s.uid DESC
         LIMIT 500
         """
     )
@@ -43,7 +51,7 @@ abstract class FeedDAO {
 
     @Query(
         """
-        SELECT s.*, sst.progress_time
+        SELECT s.*, sst.progress_time, $FEED_DATE
         FROM streams s
 
         LEFT JOIN stream_state sst
@@ -67,7 +75,7 @@ abstract class FeedDAO {
             fg.content_selection
         )) != 0
 
-        ORDER BY s.upload_date IS NULL DESC, s.upload_date DESC, s.uploader ASC
+        ORDER BY feed_date DESC, s.uploader ASC, s.uid DESC
         LIMIT 500
         """
     )
@@ -81,7 +89,7 @@ abstract class FeedDAO {
      */
     @Query(
         """
-        SELECT s.*, sst.progress_time
+        SELECT s.*, sst.progress_time, $FEED_DATE
         FROM streams s
 
         LEFT JOIN stream_state sst
@@ -102,7 +110,7 @@ abstract class FeedDAO {
             OR s.stream_type = 'AUDIO_LIVE_STREAM'
         )
 
-        ORDER BY s.upload_date IS NULL DESC, s.upload_date DESC, s.uploader ASC
+        ORDER BY feed_date DESC, s.uploader ASC, s.uid DESC
         LIMIT 500
         """
     )
@@ -117,7 +125,7 @@ abstract class FeedDAO {
      */
     @Query(
         """
-        SELECT s.*, sst.progress_time
+        SELECT s.*, sst.progress_time, $FEED_DATE
         FROM streams s
 
         LEFT JOIN stream_state sst
@@ -149,7 +157,7 @@ abstract class FeedDAO {
             OR s.stream_type = 'AUDIO_LIVE_STREAM'
         )
 
-        ORDER BY s.upload_date IS NULL DESC, s.upload_date DESC, s.uploader ASC
+        ORDER BY feed_date DESC, s.uploader ASC, s.uid DESC
         LIMIT 500
         """
     )
@@ -166,10 +174,54 @@ abstract class FeedDAO {
             ON s.uid = f.stream_id
 
             WHERE s.upload_date < :offsetDateTime
+            AND s.stream_type NOT IN ('LIVE_STREAM', 'AUDIO_LIVE_STREAM')
         )
         """
     )
     abstract fun unlinkStreamsOlderThan(offsetDateTime: OffsetDateTime)
+
+    @Query("""
+        SELECT f.*, s.service_id AS serviceId, s.url FROM feed f JOIN streams s ON s.uid = f.stream_id
+        WHERE f.subscription_id = :subscriptionId AND f.live_first_seen IS NOT NULL
+        AND s.stream_type IN ('LIVE_STREAM', 'AUDIO_LIVE_STREAM')
+    """)
+    abstract fun liveLinks(subscriptionId: Long): List<LiveLink>
+
+    data class LiveLink(@Embedded val link: FeedEntity, val serviceId: Int, val url: String)
+
+    @Query("""
+        SELECT f.subscription_id AS subscriptionId, s.uid AS streamId, s.url,
+            f.live_first_seen AS firstSeen
+        FROM feed f JOIN streams s ON s.uid = f.stream_id
+        WHERE f.subscription_id IN (:subscriptionIds) AND s.service_id = :serviceId
+        AND f.subscription_id NOT IN (SELECT subscription_id FROM feed_refresh_pauses)
+        AND s.stream_type = 'LIVE_STREAM'
+        AND f.live_first_seen IS NOT NULL AND f.live_started_at IS NULL
+    """)
+    abstract fun unresolvedLives(subscriptionIds: List<Long>, serviceId: Int): List<UnresolvedLive>
+
+    data class UnresolvedLive(
+        val subscriptionId: Long,
+        val streamId: Long,
+        val url: String,
+        val firstSeen: OffsetDateTime
+    )
+
+    // A late response cannot revive an archive, a removed link or a later broadcast.
+    @Query("""
+        UPDATE feed SET live_started_at = :start
+        WHERE subscription_id = :subscriptionId AND stream_id = :streamId
+        AND live_first_seen = :firstSeen AND live_started_at IS NULL
+        AND EXISTS (SELECT 1 FROM streams WHERE uid = :streamId
+            AND url = :url AND stream_type = 'LIVE_STREAM')
+    """)
+    abstract fun setLiveStart(
+        subscriptionId: Long,
+        streamId: Long,
+        url: String,
+        firstSeen: OffsetDateTime,
+        start: OffsetDateTime
+    ): Int
 
     @Query(
         """

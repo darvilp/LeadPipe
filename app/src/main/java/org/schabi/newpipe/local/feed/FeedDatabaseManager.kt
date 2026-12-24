@@ -20,10 +20,11 @@ import org.schabi.newpipe.database.stream.StreamWithState
 import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
-import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.local.feed.service.FeedContentClassifier
 import org.schabi.newpipe.local.feed.service.FeedStreamItem
 import org.schabi.newpipe.local.subscription.FeedGroupIcon
+import org.schabi.newpipe.util.StreamTypeUtil.isLiveStream
+import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
@@ -116,48 +117,59 @@ class FeedDatabaseManager internal constructor(private val database: AppDatabase
     fun upsertAllWithContent(
         subscriptionId: Long,
         items: List<FeedStreamItem>,
-        oldestAllowedDate: OffsetDateTime = FEED_OLDEST_ALLOWED_DATE
+        oldestAllowedDate: OffsetDateTime = FEED_OLDEST_ALLOWED_DATE,
+        complete: Boolean = true
     ) {
-        val itemsToInsert = ArrayList<FeedStreamItem>()
-        loop@ for (feedStreamItem in FeedContentClassifier.mergeDuplicates(items)) {
-            val streamItem = feedStreamItem.stream
-            val uploadDate = streamItem.uploadDate
-
-            itemsToInsert += when {
-                uploadDate == null && streamItem.streamType == StreamType.LIVE_STREAM -> {
-                    feedStreamItem
-                }
-                uploadDate != null && uploadDate.offsetDateTime() >= oldestAllowedDate -> {
-                    feedStreamItem
-                }
-                else -> continue@loop
-            }
+        val itemsToInsert = FeedContentClassifier.mergeDuplicates(items).filter { (stream) ->
+            isLiveStream(stream.streamType) ||
+                stream.uploadDate?.offsetDateTime()?.isBefore(oldestAllowedDate) == false
         }
-
-        feedTable.unlinkOldLivestreams(subscriptionId)
-
-        if (itemsToInsert.isNotEmpty()) {
-            // Normalize missing uploader names before writing feed entries.
-            for ((item) in itemsToInsert) {
-                if (item.uploaderName.isNullOrEmpty()) {
-                    item.uploaderName = "Unknown"
-                }
+        val streams = itemsToInsert.map { (item) ->
+            if (item.uploaderName.isNullOrEmpty()) item.uploaderName = "Unknown"
+            StreamEntity(item)
+        }
+        database.runInTransaction {
+            // Refresh replaces this subscription's links. Snapshot active broadcasts before
+            // updating stream types, so an archive never inherits a live sort key.
+            val previous = if (!complete || streams.any { isLiveStream(it.streamType) }) {
+                feedTable.liveLinks(subscriptionId).associateBy { it.link.streamId }
+            } else {
+                emptyMap()
             }
-            val streamEntities = itemsToInsert.map { StreamEntity(it.stream) }
-            val streamIds = streamTable.upsertAll(streamEntities)
-            val feedEntities = streamIds.mapIndexed { index, streamId ->
-                FeedEntity(
-                    streamId,
-                    subscriptionId,
-                    itemsToInsert[index].contentSelection
+            val now = OffsetDateTime.now(ZoneOffset.UTC)
+            feedTable.unlinkOldLivestreams(subscriptionId)
+            val ids = streamTable.upsertAll(streams)
+            val links = ids.mapIndexed { index, id ->
+                val link = FeedEntity(id, subscriptionId, itemsToInsert[index].contentSelection)
+                val stream = streams[index]
+                if (!isLiveStream(stream.streamType)) return@mapIndexed link
+
+                val start = itemsToInsert[index].stream.startAt
+                    .takeIf { it in 1L..now.toInstant().toEpochMilli() }
+                    ?.let { Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC) }
+                val datedLive = stream.uploadDate?.takeIf {
+                    stream.isUploadDateApproximation == false &&
+                        it.toInstant().toEpochMilli() > 0 && !it.isAfter(now)
+                }
+                // A service can reuse a channel URL for a later broadcast.
+                val cached = previous[id]?.link?.takeUnless {
+                    start != null && it.liveFirstSeen?.isBefore(start) == true
+                }
+                link.copy(
+                    liveFirstSeen = cached?.liveFirstSeen ?: now,
+                    liveStartedAt = start ?: cached?.liveStartedAt ?: datedLive
                 )
             }
-            feedTable.upsertAll(feedEntities)
+            feedTable.upsertAll(links)
+            if (!complete && previous.isNotEmpty()) {
+                // An archive can be too old or undated to insert. Only preserve broadcasts
+                // that were absent from the original partial page.
+                val seen = items.mapTo(hashSetOf()) { it.stream.serviceId to it.stream.url }
+                feedTable.upsertAll(previous.values.filter { (it.serviceId to it.url) !in seen }
+                    .map { it.link })
+            }
+            feedTable.setLastUpdatedForSubscription(FeedLastUpdatedEntity(subscriptionId, now))
         }
-
-        feedTable.setLastUpdatedForSubscription(
-            FeedLastUpdatedEntity(subscriptionId, OffsetDateTime.now(ZoneOffset.UTC))
-        )
     }
 
     fun removeOrphansOrOlderStreams(oldestAllowedDate: OffsetDateTime = FEED_OLDEST_ALLOWED_DATE) {
