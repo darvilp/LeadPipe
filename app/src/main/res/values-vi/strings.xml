@@ -1310,7 +1310,7 @@ nSự khác biệt giữa hai loại này là cái nào nhanh thường thiếu 
 <string name="plugin_revoked_reason">Đã bị người duy trì kho lưu trữ thu hồi: %1$s. Hãy gỡ cài đặt.</string>
 <string name="plugin_token_title">Mã truy cập</string>
 <string name="plugin_token_summary">Nhập mã truy cập do dịch vụ cung cấp.</string>
-<string name="parsing_error">Não thể phân tích dữ liệu.</string>
+<string name="parsing_error">Không thể phân tích dữ liệu.</string>
 <string name="webview_unavailable_youtube_hint">Android WebView không thể khởi tạo.</string>
 <string name="show_error_warnings_summary">Hiển thị cảnh báo về dữ liệu chưa đầy đủ hoặc các tác vụ nền bị lỗi, chẳng hạn như tải ảnh thu nhỏ và gợi ý tìm kiếm.</string>
 <string name="show_error_warnings">Hiển thị cảnh báo không nghiêm trọng</string>

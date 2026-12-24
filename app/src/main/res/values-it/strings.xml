@@ -1208,7 +1208,7 @@
 <string name="plugin_revoked_reason">Revocato dai manutentori del repository: %1$s. Disinstallalo.</string>
 <string name="plugin_token_title">Token di accesso</string>
 <string name="plugin_token_summary">Inserisci il token di accesso fornito dal servizio.</string>
-<string name="parsing_error">Impossible analizzare i dati.</string>
+<string name="parsing_error">Impossibile analizzare i dati.</string>
 <string name="webview_unavailable_youtube_hint">Android WebView non è riuscito a inizializzarsi.</string>
 <string name="show_error_warnings_summary">Mostra avvisi su dati incompleti o attività in background non riuscite, come il caricamento delle miniature e dei suggerimenti di ricerca.</string>
 <string name="show_error_warnings">Mostra avvisi non critici</string>
