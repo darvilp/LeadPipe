@@ -55,6 +55,8 @@ class MusicTabSearchTest {
                     val button = activity.findViewById<ImageButton>(R.id.toolbar_search_queue)
                     val label = if (music) R.string.quick_enqueue_music_destination
                         else R.string.quick_enqueue_video_destination
+                    assertEquals(android.view.View.VISIBLE, button.visibility)
+                    assertTrue("The active search must own the toggle", button.hasOnClickListeners())
                     assertEquals(activity.getString(label), button.contentDescription)
                     return button
                 }
@@ -70,9 +72,15 @@ class MusicTabSearchTest {
                 val music = manager.findFragmentById(R.id.fragment_holder) as SearchFragment
                 assertTrue(music.isMusicMode)
                 assertEquals(MusicMode.SONGS, music.selectedContentFilter.single().name)
+                val input = activity.findViewById<EditText>(R.id.toolbar_search_edit_text)
+                input.setText("nested search")
+                assertTrue(activity.findViewById<android.view.View>(R.id.toolbar_search_clear).performClick())
+                assertEquals("", input.text.toString())
 
                 assertTrue(manager.popBackStackImmediate())
-                destination(true)
+                assertTrue(destination(true).performClick())
+                destination(false)
+                assertTrue(destination(false).performClick())
                 assertSame(regular, manager.findFragmentById(R.id.fragment_holder))
                 assertTrue(manager.popBackStackImmediate())
                 NavigationHelper.openSearchFragment(manager, ServiceList.YouTube.serviceId, "")

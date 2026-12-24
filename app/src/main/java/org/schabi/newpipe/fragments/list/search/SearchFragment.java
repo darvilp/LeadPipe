@@ -440,14 +440,16 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         if (DEBUG) {
             Log.d(TAG, "onDestroyView() called");
         }
-        unsetSearchListeners();
-
-        updateSearchActionLayout(searchFilter, 48, 48);
-        updateSearchActionLayout(searchClear, 48, 0);
-        searchClear.setVisibility(View.VISIBLE);
-        searchFilter.setVisibility(View.GONE);
-        quickQueueButton.setVisibility(View.GONE);
-        updateSearchEditTextMargin();
+        if (ownsSearchToolbar()) {
+            unsetSearchListeners();
+            searchToolbarContainer.setTag(R.id.toolbar_search_container, null);
+            updateSearchActionLayout(searchFilter, 48, 48);
+            updateSearchActionLayout(searchClear, 48, 0);
+            searchClear.setVisibility(View.VISIBLE);
+            searchFilter.setVisibility(View.GONE);
+            quickQueueButton.setVisibility(View.GONE);
+            updateSearchEditTextMargin();
+        }
 
         searchBinding = null;
         super.onDestroyView();
@@ -510,6 +512,13 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         }).attachToRecyclerView(searchBinding.suggestionsList);
 
         searchToolbarContainer = activity.findViewById(R.id.toolbar_search_container);
+        // Search screens share the activity toolbar. The incoming view can be created
+        // before the outgoing one is destroyed, including on a back-stack pop.
+        final Object previous = searchToolbarContainer.getTag(R.id.toolbar_search_container);
+        if (previous instanceof SearchFragment) {
+            ((SearchFragment) previous).unsetSearchListeners();
+        }
+        searchToolbarContainer.setTag(R.id.toolbar_search_container, this);
         searchEditText = searchToolbarContainer.findViewById(R.id.toolbar_search_edit_text);
         searchClear = searchToolbarContainer.findViewById(R.id.toolbar_search_clear);
         searchFilter = searchToolbarContainer.findViewById(R.id.toolbar_search_filter);
@@ -522,6 +531,11 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         searchFilter.setVisibility(useOldSearchFilter || channelSearchMode
                 ? View.GONE : View.VISIBLE);
         quickQueueButton.setVisibility(View.VISIBLE);
+    }
+
+    private boolean ownsSearchToolbar() {
+        return searchToolbarContainer != null
+                && searchToolbarContainer.getTag(R.id.toolbar_search_container) == this;
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -547,7 +561,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     @Override
     public void onSaveInstanceState(@NonNull final Bundle bundle) {
         try{
-            searchString = searchEditText != null
+            searchString = ownsSearchToolbar() && searchEditText != null
                     ? searchEditText.getText().toString()
                     : searchString;
 
