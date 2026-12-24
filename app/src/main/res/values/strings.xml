@@ -1128,6 +1128,8 @@
 <string name="youtube_drc_video_summary">Even out loud and quiet passages in the Video queue, including background playback. Applies to newly loaded YouTube tracks when available.</string>
 <string name="youtube_drc_download">Stable volume</string>
 <string name="youtube_drc_download_suffix">" · Stable volume"</string>
+<string name="android_auto_prioritize_shuffle_title">Prioritize Shuffle in Android Auto</string>
+<string name="android_auto_prioritize_shuffle_summary">Let compact cards show Shuffle in place of Previous. Previous moves to the extra controls. The car decides which buttons appear.</string>
 <string name="android_auto_audio_focus_title">Audio focus in Android Auto</string>
 <string name="android_auto_audio_focus_summary">Request audio focus before playback in Android Auto. This can help when the timer advances without sound. Other media apps may pause.</string>
 <string name="decoder_init_failure">Decoder initialization failed</string>

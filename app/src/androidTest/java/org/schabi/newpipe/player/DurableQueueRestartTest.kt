@@ -281,7 +281,8 @@ class DurableQueueRestartTest {
                 }
                 await("Clearing saved Music removes the preview") {
                     controller.playbackState?.state == PlaybackStateCompat.STATE_NONE &&
-                        controller.metadata == null && controller.queue.isNullOrEmpty()
+                        controller.metadata == null && controller.queue.isNullOrEmpty() &&
+                        controller.playbackState.customActions.isNullOrEmpty()
                 }
                 onMain {
                     DurableQueueStore.write(context, true, expected, true) {}
@@ -297,8 +298,19 @@ class DurableQueueRestartTest {
                 await("Same browser can reconnect without starting audio") {
                     controller.playbackState?.state == PlaybackStateCompat.STATE_PAUSED
                 }
+                onMain {
+                    val state = controller.playbackState
+                    assertTrue(state.actions and PlaybackStateCompat.ACTION_SET_SHUFFLE_MODE != 0L)
+                    assertEquals(PlayerService.ACTION_SHUFFLE, state.customActions.first().action)
+                    controller.transportControls.sendCustomAction(PlayerService.ACTION_SHUFFLE, null)
+                }
+                await("Shuffle updates the saved queue without playing it") {
+                    controller.playbackState.customActions.firstOrNull()?.icon == R.drawable.exo_controls_shuffle_on
+                }
                 cacheMedia()
                 onMain {
+                    assertNull(connection.activePlayer)
+                    assertEquals(5000L, controller.playbackState.position)
                     assertEquals(before, lastFocusRequest())
                     controller.transportControls.play()
                 }
@@ -315,6 +327,7 @@ class DurableQueueRestartTest {
                     controller.transportControls.pause()
                 }
                 await("Live controls still pause") { connection.activePlayer?.playWhenReady == false }
+                checkCarShuffleControls(controller)
                 assertEquals(previousVideo, file.read())
             }
         } finally {
@@ -323,6 +336,58 @@ class DurableQueueRestartTest {
                 browser.disconnect()
                 DurableQueueStore.write(context, true, previousMusic ?: QueueSnapshot.EMPTY, true) {}
             }
+        }
+    }
+
+    private fun checkCarShuffleControls(controller: MediaControllerCompat) {
+        val connection = App.getApp().carConnectionState
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val key = context.getString(R.string.android_auto_prioritize_shuffle_key)
+        val seekKey = context.getString(R.string.seek_on_media_button_events_key)
+        val original = prefs.all
+        try {
+            onMain { prefs.edit().putBoolean(key, false).putBoolean(seekKey, false).apply() }
+            onMain {
+                val state = controller.playbackState
+                assertEquals(PlayerService.ACTION_SHUFFLE, state.customActions.first().action)
+                assertEquals(R.drawable.exo_controls_shuffle_on, state.customActions.first().icon)
+                assertTrue(state.customActions.any { it.action == PlayerService.ACTION_REPEAT })
+                assertTrue(state.actions and PlaybackStateCompat.ACTION_SKIP_TO_NEXT != 0L)
+                assertTrue(state.actions and PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS != 0L)
+                controller.transportControls.sendCustomAction(PlayerService.ACTION_REPEAT, null)
+            }
+            await("Changing repeat keeps shuffle on") {
+                val player = connection.activePlayer
+                player?.repeatMode == RepeatMode.ONE && player.playQueue?.isShuffled == true
+            }
+            onMain { controller.transportControls.sendCustomAction(PlayerService.ACTION_SHUFFLE, null) }
+            await("Turning off shuffle preserves repeat and the selected track") {
+                val player = connection.activePlayer
+                player?.repeatMode == RepeatMode.ONE && player.playQueue?.isShuffled == false &&
+                    player.playQueue?.item?.uuid == "selected" && !player.playWhenReady &&
+                    controller.playbackState.customActions.firstOrNull()?.icon == R.drawable.exo_controls_shuffle_off
+            }
+            onMain { prefs.edit().putBoolean(key, true).apply() }
+            await("Compact mode frees Previous while keeping Next and the extra Previous action") {
+                val state = controller.playbackState
+                state.actions and PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS == 0L &&
+                    state.actions and PlaybackStateCompat.ACTION_SKIP_TO_NEXT != 0L &&
+                    state.customActions.first().action == PlayerService.ACTION_SHUFFLE &&
+                    state.customActions.any { it.action == PlayerService.ACTION_PLAY_PREVIOUS }
+            }
+            onMain { prefs.edit().putBoolean(seekKey, true).apply() }
+            await("Explicit seek controls retain both slots") {
+                val actions = controller.playbackState.customActions.map { it.action }
+                actions.take(2) == listOf(PlayerService.ACTION_FAST_REWIND, PlayerService.ACTION_FAST_FORWARD) &&
+                    PlayerService.ACTION_PLAY_PREVIOUS !in actions && PlayerService.ACTION_SHUFFLE in actions
+            }
+        } finally {
+            val restore = prefs.edit()
+            for (setting in listOf(key, seekKey)) {
+                val value = original[setting] as? Boolean
+                if (value == null) restore.remove(setting) else restore.putBoolean(setting, value)
+            }
+            onMain { restore.apply() }
         }
     }
 

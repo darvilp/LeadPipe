@@ -6,6 +6,9 @@ import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import io.reactivex.rxjava3.disposables.Disposable
+import org.schabi.newpipe.R
+import org.schabi.newpipe.player.CarPlaybackActions
+import org.schabi.newpipe.player.PlayerService
 import org.schabi.newpipe.player.PlayerServiceForAuto
 import org.schabi.newpipe.player.mediasession.PlayQueueNavigator
 import org.schabi.newpipe.player.playqueue.DurableQueueStore
@@ -56,6 +59,7 @@ internal class MusicResumeSession(
         if (saved == null || index < 0) {
             window = emptyList()
             session.setMetadata(null)
+            session.setShuffleMode(PlaybackStateCompat.SHUFFLE_MODE_NONE)
             state.setState(PlaybackStateCompat.STATE_NONE, 0L, 0f)
         } else {
             val item = saved.entries[index]
@@ -77,10 +81,14 @@ internal class MusicResumeSession(
                     .setMediaId(entry.uuid).setTitle(entry.title).setSubtitle(entry.uploader).build()
                 MediaSessionCompat.QueueItem(description, position.toLong())
             }
-            state.setActiveQueueItemId(index.toLong())
+            val shuffled = saved.originalOrder != null
+            session.setShuffleMode(if (shuffled) PlaybackStateCompat.SHUFFLE_MODE_ALL
+                else PlaybackStateCompat.SHUFFLE_MODE_NONE)
+            state.addCustomAction(CarPlaybackActions.shuffleButton(service, shuffled))
+                .setActiveQueueItemId(index.toLong())
                 .setState(PlaybackStateCompat.STATE_PAUSED, saved.positionMs, 0f)
             actions = actions or PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PLAY_PAUSE or
-                PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM
+                PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM or PlaybackStateCompat.ACTION_SET_SHUFFLE_MODE
         }
         session.setQueue(window)
         session.setPlaybackState(state.setActions(actions).build())
@@ -97,6 +105,27 @@ internal class MusicResumeSession(
                 .setState(PlaybackStateCompat.STATE_ERROR, 0L, 0f).build())
         } else if (session.controller.playbackState?.state == PlaybackStateCompat.STATE_ERROR) {
             refresh()
+        }
+    }
+
+    override fun onCustomAction(action: String, extras: Bundle?) {
+        if (action == PlayerService.ACTION_SHUFFLE) shuffle(null)
+    }
+
+    override fun onSetShuffleMode(shuffleMode: Int) {
+        when (shuffleMode) {
+            PlaybackStateCompat.SHUFFLE_MODE_NONE -> shuffle(false)
+            PlaybackStateCompat.SHUFFLE_MODE_ALL, PlaybackStateCompat.SHUFFLE_MODE_GROUP -> shuffle(true)
+        }
+    }
+
+    private fun shuffle(enabled: Boolean?) {
+        if (window.isEmpty() || changes == null || service.player?.mediaSessionManager != null) return
+        val request = generation
+        DurableQueueStore.shuffleMusic(service, enabled) { saved ->
+            if (!saved && request == generation && service.player?.mediaSessionManager == null) {
+                setError(service.getString(R.string.queue_save_failed), PlaybackStateCompat.ERROR_CODE_APP_ERROR)
+            }
         }
     }
 

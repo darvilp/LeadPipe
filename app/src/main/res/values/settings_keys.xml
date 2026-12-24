@@ -1594,6 +1594,7 @@
     <string name="require_audio_focus_key">require_audio_focus_key</string>
     <string name="youtube_drc_music_key">youtube_drc_music</string>
     <string name="youtube_drc_video_key">youtube_drc_video</string>
+    <string name="android_auto_prioritize_shuffle_key">android_auto_prioritize_shuffle</string>
     <string name="android_auto_audio_focus_key">android_auto_audio_focus</string>
     <string name="regular_bullet_comments_duration_key">regular_bullet_comments_duration_key</string>
     <string name="top_bottom_bullet_comments_duration_key">top_bottom_bullet_comments_duration_key</string>

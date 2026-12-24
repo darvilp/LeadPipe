@@ -23,6 +23,7 @@ import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector.Play
 
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.player.CarPlaybackActions;
 import org.schabi.newpipe.player.NotificationUtil;
 import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.player.mediasession.MediaSessionCallback;
@@ -31,6 +32,7 @@ import org.schabi.newpipe.player.playback.PlayerMediaSession;
 import org.schabi.newpipe.util.StreamTypeUtil;
 
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 import static org.schabi.newpipe.player.PlayerService.*;
 
@@ -43,6 +45,7 @@ public class MediaSessionManager {
     @NonNull
     private final MediaSessionConnector sessionConnector;
     private final boolean isExternalSession;
+    @Nullable private final Runnable removeCarActionListener;
 
     private int lastTitleHashCode;
     private int lastArtistHashCode;
@@ -90,10 +93,14 @@ public class MediaSessionManager {
         sessionConnector = new MediaSessionConnector(mediaSession);
         final PlayQueueNavigator queueNavigator = new PlayQueueNavigator(mediaSession, callback);
         queueNavigator.setSeekInsteadOfSkip(() -> PlayerHelper.getSeekInsteadOfSkip(context));
+        final BooleanSupplier prioritizeShuffle = () -> isExternalSession
+                && CarPlaybackActions.prioritizeShuffle(context);
+        queueNavigator.setPrioritizeShuffle(prioritizeShuffle);
         sessionConnector.setQueueNavigator(queueNavigator);
-        // previous/next are no longer advertised when seeking instead, so handle the keys here
+        // Keep hardware buttons working when the corresponding screen action is hidden.
         sessionConnector.setMediaButtonEventHandler((p, event) -> {
-            if (!PlayerHelper.getSeekInsteadOfSkip(context)) {
+            final boolean seek = PlayerHelper.getSeekInsteadOfSkip(context);
+            if (!seek && !prioritizeShuffle.getAsBoolean()) {
                 return false;
             }
             final KeyEvent key = event.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
@@ -101,11 +108,14 @@ public class MediaSessionManager {
                 return false;
             }
             final int code = key.getKeyCode();
-            if (code != KeyEvent.KEYCODE_MEDIA_NEXT && code != KeyEvent.KEYCODE_MEDIA_PREVIOUS) {
+            if (code != KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                    && (!seek || code != KeyEvent.KEYCODE_MEDIA_NEXT)) {
                 return false;
             }
             if (key.getAction() == KeyEvent.ACTION_DOWN && key.getRepeatCount() == 0) {
-                if (code == KeyEvent.KEYCODE_MEDIA_NEXT) {
+                if (!seek) {
+                    callback.playPrevious();
+                } else if (code == KeyEvent.KEYCODE_MEDIA_NEXT) {
                     callback.fastForward();
                 } else {
                     callback.fastRewind();
@@ -141,13 +151,11 @@ public class MediaSessionManager {
                 callback.pause();
             }
         });
-        MediaSessionConnector.CustomActionProvider[] providers = new MediaSessionConnector.CustomActionProvider[4];
-        // rewind/fast-forward go first so Android 13+ puts them in the freed previous/next slots
-        providers[2] = seekActionProvider(context, callback, ACTION_FAST_REWIND, "Rewind",
-                R.drawable.exo_controls_rewind);
-        providers[3] = seekActionProvider(context, callback, ACTION_FAST_FORWARD, "Fast-forward",
-                R.drawable.exo_controls_fastforward);
-        providers[0] = new MediaSessionConnector.CustomActionProvider() {
+        final MediaSessionConnector.CustomActionProvider rewind = seekActionProvider(
+                context, callback, ACTION_FAST_REWIND, "Rewind", R.drawable.exo_controls_rewind);
+        final MediaSessionConnector.CustomActionProvider forward = seekActionProvider(
+                context, callback, ACTION_FAST_FORWARD, "Fast-forward", R.drawable.exo_controls_fastforward);
+        final MediaSessionConnector.CustomActionProvider mode = new MediaSessionConnector.CustomActionProvider() {
             @Override
             public void onCustomAction(@NonNull Player player, @NonNull String action, @Nullable Bundle extras) {
                 if (action.equals(ACTION_CHANGE_PLAY_MODE)) {
@@ -175,7 +183,7 @@ public class MediaSessionManager {
                 }
             }
         };
-        providers[1] = new MediaSessionConnector.CustomActionProvider() {
+        final MediaSessionConnector.CustomActionProvider close = new MediaSessionConnector.CustomActionProvider() {
             @Override
             public void onCustomAction(@NonNull Player player, @NonNull String action, @Nullable Bundle extras) {
                 if (action.equals(ACTION_CLOSE)) {
@@ -191,8 +199,17 @@ public class MediaSessionManager {
                         ACTION_CLOSE, "Close", R.drawable.ic_close).build();
             }
         };
-        sessionConnector.setCustomActionProviders(
-                providers[2], providers[3], providers[0], providers[1]);
+        if (isExternalSession) {
+            removeCarActionListener = CarPlaybackActions.observeLayout(context,
+                    sessionConnector::invalidateMediaSessionPlaybackState);
+            // Rewind/forward return null unless the user explicitly chose seeking.
+            sessionConnector.setCustomActionProviders(rewind, forward, CarPlaybackActions.shuffle(context),
+                    CarPlaybackActions.previous(context, callback), CarPlaybackActions.repeat(context), close);
+        } else {
+            removeCarActionListener = null;
+            // Android 13+ uses these first two actions in the phone's optional seek slots.
+            sessionConnector.setCustomActionProviders(rewind, forward, mode, close);
+        }
         sessionConnector.setMetadataDeduplicationEnabled(true);
         sessionConnector.setMediaMetadataProvider(exoPlayer -> buildMediaMetadata());
 
@@ -303,6 +320,9 @@ public class MediaSessionManager {
      * Should be called on player destruction to prevent leakage.
      */
     public void dispose() {
+        if (removeCarActionListener != null) {
+            removeCarActionListener.run();
+        }
         sessionConnector.setPlayer(null);
         sessionConnector.setQueueNavigator(null);
         if (!isExternalSession) {

@@ -88,6 +88,15 @@ internal class QueueFiles(directory: File) {
         return (if (isMusic) music else video).write(snapshot)
     }
 
+    // Read and edit on the queue executor so consecutive taps see the latest order.
+    fun shuffleMusic(enabled: Boolean?): Boolean {
+        val saved = read(true) ?: return false
+        val queue = PlayQueue.restore(saved) ?: return false
+        if (enabled == queue.isShuffled) return true
+        if (queue.isShuffled) queue.unshuffle() else queue.shuffle()
+        return write(true, queue.snapshot(saved.positionMs, saved.repeatMode))
+    }
+
     fun enqueue(incoming: PlayQueue, next: Boolean, ordered: Boolean): Boolean {
         val music = incoming.isMusicMode
         val saved = read(music)
@@ -180,6 +189,10 @@ internal object DurableQueueStore {
     fun write(context: Context, music: Boolean, snapshot: QueueSnapshot, notify: Boolean,
               result: (Boolean) -> Unit) {
         submit(context, music, notify, { it.write(music, snapshot) }, result)
+    }
+
+    fun shuffleMusic(context: Context, enabled: Boolean?, result: (Boolean) -> Unit) {
+        submit(context, true, true, { it.shuffleMusic(enabled) }, result)
     }
 
     @JvmStatic
