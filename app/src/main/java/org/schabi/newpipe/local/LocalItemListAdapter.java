@@ -272,15 +272,40 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
         final int actualFrom = adapterOffsetWithoutHeader(fromAdapterPosition);
         final int actualTo = adapterOffsetWithoutHeader(toAdapterPosition);
 
-        if (actualFrom < 0 || actualTo < 0) {
+        final List<LocalItem> visible = getCurrentItemsList();
+        if (actualFrom < 0 || actualTo < 0 || actualFrom == actualTo
+                || actualFrom >= visible.size() || actualTo >= visible.size()) {
             return false;
         }
-        if (actualFrom >= localItems.size() || actualTo >= localItems.size()) {
-            return false;
+        if (isFilterEnabled) {
+            if (!moveFilteredItems(actualFrom, actualTo)) {
+                return false;
+            }
+        } else {
+            localItems.add(actualTo, localItems.remove(actualFrom));
         }
-
-        localItems.add(actualTo, localItems.remove(actualFrom));
         notifyItemMoved(fromAdapterPosition, toAdapterPosition);
+        return true;
+    }
+
+    // Music and Video share one saved order. Only rewrite the visible slots crossed by the
+    // drag, leaving hidden rows in place. Match by identity since local and remote IDs overlap.
+    private boolean moveFilteredItems(final int from, final int to) {
+        final int first = Math.min(from, to);
+        final int[] slots = new int[Math.abs(to - from) + 1];
+        int found = 0;
+        for (int i = 0; i < localItems.size() && found < slots.length; i++) {
+            if (localItems.get(i) == filteredItems.get(first + found)) {
+                slots[found++] = i;
+            }
+        }
+        if (found != slots.length) {
+            return false;
+        }
+        filteredItems.add(to, filteredItems.remove(from));
+        for (int i = 0; i < slots.length; i++) {
+            localItems.set(slots[i], filteredItems.get(first + i));
+        }
         return true;
     }
 

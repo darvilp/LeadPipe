@@ -254,9 +254,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             @Override
             public void drag(final LocalItem selectedItem,
                              final RecyclerView.ViewHolder viewHolder) {
-                // reordering while selecting is not supported
-                if (itemTouchHelper != null && !selection.isActive()
-                        && !itemListAdapter.isFilterEnabled && isOriginMode()) {
+                if (itemTouchHelper != null && canReorderPlaylists()) {
                     itemTouchHelper.startDrag(viewHolder);
                 }
             }
@@ -482,6 +480,10 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
     private boolean isOriginMode() {
         return sortMode == SortMode.ORIGIN || sortMode == SortMode.ORIGIN_REVERSE;
+    }
+
+    private boolean canReorderPlaylists() {
+        return itemListAdapter != null && !selection.isActive() && !hasTextFilter && isOriginMode();
     }
 
     /** Sorts a copy of the items; the display index always holds the "original" position. */
@@ -800,8 +802,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
                                   @NonNull final RecyclerView.ViewHolder target) {
 
                 // Allow swap LocalBookmarkPlaylistItemHolder and RemoteBookmarkPlaylistItemHolder.
-                if (itemListAdapter == null || itemListAdapter.isFilterEnabled
-                        || !isOriginMode()
+                if (!canReorderPlaylists()
                         || source.getItemViewType() != target.getItemViewType()
                         && !(
                         (

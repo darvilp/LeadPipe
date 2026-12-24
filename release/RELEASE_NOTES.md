@@ -15,6 +15,7 @@
 
 ## Fixes
 
+- **Playlists** can be dragged into a new order in the **Music & Auto** and **Video** filters. Hidden playlists keep their places in **All**.
 - **Shorts** show view counts in search when YouTube provides them.
 - **Feed errors** no longer reappear when you rotate the screen. Temporary connection and YouTube server errors offer a retry outside fullscreen playback.
 - **Downloads** can open again when a saved download points to a missing file or a folder LeadPipe can no longer access. If a drive is disconnected or folder access has changed, reconnect it or restore access and restart LeadPipe before retrying the download.
