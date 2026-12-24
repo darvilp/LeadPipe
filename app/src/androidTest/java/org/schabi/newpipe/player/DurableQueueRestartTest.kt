@@ -254,9 +254,7 @@ class DurableQueueRestartTest {
             "selected", 5000, RepeatMode.OFF.ordinal, null, null, musicMode = true
         )
         launchMain(launcher = false)
-        var writesFinished = false
-        DurableQueueStore.afterPendingWrites { writesFinished = true }
-        await("Previous queue saves have finished") { writesFinished }
+        awaitQueueWrites()
         val previousMusic = musicFile.read()
         val previousVideo = file.read()
         val browser = onMain {
@@ -456,12 +454,13 @@ class DurableQueueRestartTest {
                 assertEquals(PlayerService::class.java, DeviceUtils.getPlayerServiceClass())
                 position
             }
-            await("The last position and both car queue entries are saved") {
-                val saved = musicFile.read() ?: return@await false
-                saved.musicMode && file.read() == previousVideo &&
-                    saved.selectedId == expected.selectedId && saved.positionMs >= disconnectPosition &&
-                    saved.entries.map { it.uuid } == expected.entries.map { it.uuid }
-            }
+            awaitQueueWrites()
+            val saved = checkNotNull(musicFile.read())
+            assertTrue(saved.musicMode)
+            assertEquals(previousVideo, file.read())
+            assertEquals(expected.selectedId, saved.selectedId)
+            assertTrue(saved.positionMs >= disconnectPosition)
+            assertEquals(expected.entries.map { it.uuid }, saved.entries.map { it.uuid })
         } finally {
             onMain { connection.onChanged(CarConnection.CONNECTION_TYPE_NOT_CONNECTED) }
         }
@@ -471,9 +470,7 @@ class DurableQueueRestartTest {
     fun drawerPreviewsMusicThenExplicitlyResumesIt() {
         requireProbe()
         val expected = snapshot.copy(musicMode = true)
-        val writesFinished = CountDownLatch(1)
-        DurableQueueStore.afterPendingWrites { writesFinished.countDown() }
-        assertTrue(writesFinished.await(5, TimeUnit.SECONDS))
+        awaitQueueWrites()
         assertTrue(musicFile.write(expected))
         DurableQueueStore.rememberPhoneQueue(context, true)
         cacheMedia()
@@ -532,12 +529,11 @@ class DurableQueueRestartTest {
             PlayerService.PlayerType.AUDIO)
         val closeButton = awaitMiniPlayerClose()
         onMain { assertTrue(closeButton.performClick()) }
-        await("Tapping close stops playback and retains the queue") {
-            PlayerHolder.getInstance().player !== firstPlayer && file.read()?.let {
-                it.selectedId == expected.selectedId && it.entries.map { entry -> entry.uuid } ==
-                    expected.entries.map { entry -> entry.uuid }
-            } == true
-        }
+        await("Tapping close stops playback") { PlayerHolder.getInstance().player !== firstPlayer }
+        awaitQueueWrites()
+        val retained = checkNotNull(file.read())
+        assertEquals(expected.selectedId, retained.selectedId)
+        assertEquals(expected.entries.map { it.uuid }, retained.entries.map { it.uuid })
 
         val player = startOfflineQueue(checkNotNull(PlayQueue.restore(expected)),
             PlayerService.PlayerType.AUDIO)
@@ -549,9 +545,9 @@ class DurableQueueRestartTest {
             assertTrue(reopenedClose.performLongClick())
         }
         clickClearDialogButton(R.string.clear)
-        await("Holding close and confirming clears the durable queue") {
-            PlayerHolder.getInstance().player == null && file.read() == QueueSnapshot.EMPTY
-        }
+        await("Holding close and confirming stops playback") { PlayerHolder.getInstance().player == null }
+        awaitQueueWrites()
+        assertEquals(QueueSnapshot.EMPTY, file.read())
     }
 
     private fun awaitMiniPlayerClose(): View {
@@ -586,6 +582,7 @@ class DurableQueueRestartTest {
     @Test
     fun detailsAddsToAnIdleMusicQueueAndLongPressInsertsNext() {
         requireProbe()
+        awaitQueueWrites()
         assertTrue(file.write(QueueSnapshot.EMPTY))
         assertTrue(musicFile.write(QueueSnapshot.EMPTY))
         launchMain(launcher = false)
@@ -620,9 +617,11 @@ class DurableQueueRestartTest {
             host.currentInfo = media.getValue(first)
             assertTrue(button.performLongClick())
         }
-        await("Only the loaded items were saved in Music, with the held item next") {
-            musicFile.read()?.entries?.map { it.url } == listOf(first, first, second)
-        }
+        // All three edits were submitted synchronously by the button handlers. AtomicFile
+        // treats a concurrent .new file as an interrupted write and can remove it on read.
+        awaitQueueWrites()
+        assertEquals("Only loaded items, with the held item next", listOf(first, first, second),
+            musicFile.read()?.entries?.map { it.url })
         assertEquals(QueueSnapshot.EMPTY, file.read())
         onMain { assertNull(App.getApp().carConnectionState.activePlayer?.playQueue) }
     }
@@ -630,6 +629,7 @@ class DurableQueueRestartTest {
     @Test
     fun correctingAQuickAddMovesOnlyThatSlotWithoutChangingPlayback() {
         requireProbe()
+        awaitQueueWrites()
         assertTrue(file.write(snapshot))
         assertTrue(musicFile.write(QueueSnapshot.EMPTY))
         launchMain(launcher = false)
@@ -654,9 +654,10 @@ class DurableQueueRestartTest {
                     move.text == context.getString(R.string.queue_move_to_music) && move.performClick()
             }
             await("The earlier duplicate and the selected video are unchanged") {
-                queue.ids() == snapshot.entries.map { it.uuid } &&
-                    musicFile.read()?.entries?.singleOrNull()?.url == second
+                queue.ids() == snapshot.entries.map { it.uuid }
             }
+            awaitQueueWrites()
+            assertEquals(second, musicFile.read()?.entries?.singleOrNull()?.url)
             onMain {
                 assertSame(queue, player.playQueue)
                 assertEquals(snapshot.selectedId, queue.item?.uuid)
@@ -913,9 +914,7 @@ class DurableQueueRestartTest {
                     player.repeatMode == RepeatMode.OFF
             }
             // Verify the actual checkpoint so elapsed playback cannot mask a restart at zero.
-            val saved = CountDownLatch(1)
-            DurableQueueStore.afterPendingWrites { saved.countDown() }
-            assertTrue(saved.await(5, TimeUnit.SECONDS))
+            awaitQueueWrites()
             val savedVideo = checkNotNull(file.read())
             assertEquals(snapshot.selectedId, savedVideo.selectedId)
             assertEquals(snapshot.positionMs, savedVideo.positionMs)
@@ -1043,6 +1042,12 @@ class DurableQueueRestartTest {
                 player.simpleExoPlayer.currentMediaItem?.mediaId == selectedId
         }
         return player
+    }
+
+    private fun awaitQueueWrites() {
+        val finished = CountDownLatch(1)
+        DurableQueueStore.afterPendingWrites { finished.countDown() }
+        assertTrue("Pending queue writes finished", finished.await(10, TimeUnit.SECONDS))
     }
 
     private fun requireProbe() {
