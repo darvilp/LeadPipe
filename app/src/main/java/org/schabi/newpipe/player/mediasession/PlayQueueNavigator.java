@@ -27,6 +27,7 @@ public class PlayQueueNavigator implements MediaSessionConnector.QueueNavigator 
     private final int maxQueueSize;
 
     private long activeQueueItemId;
+    private java.util.function.BooleanSupplier prioritizeShuffle = () -> false;
     private java.util.function.BooleanSupplier seekInsteadOfSkip = () -> false;
 
     public PlayQueueNavigator(@NonNull final MediaSessionCompat mediaSession,
@@ -42,6 +43,10 @@ public class PlayQueueNavigator implements MediaSessionConnector.QueueNavigator 
         this.seekInsteadOfSkip = supplier;
     }
 
+    public void setPrioritizeShuffle(@NonNull final java.util.function.BooleanSupplier supplier) {
+        this.prioritizeShuffle = supplier;
+    }
+
     @Override
     public long getSupportedQueueNavigatorActions(@Nullable final Player player) {
         if (seekInsteadOfSkip.getAsBoolean()) {
@@ -49,7 +54,9 @@ public class PlayQueueNavigator implements MediaSessionConnector.QueueNavigator 
             // that the system notification shows the matching icons
             return ACTION_SKIP_TO_QUEUE_ITEM;
         }
-        return ACTION_SKIP_TO_NEXT | ACTION_SKIP_TO_PREVIOUS | ACTION_SKIP_TO_QUEUE_ITEM;
+        // Android Auto can fill a free Previous slot with the first custom action.
+        return ACTION_SKIP_TO_NEXT | ACTION_SKIP_TO_QUEUE_ITEM
+                | (prioritizeShuffle.getAsBoolean() ? 0L : ACTION_SKIP_TO_PREVIOUS);
     }
 
     @Override

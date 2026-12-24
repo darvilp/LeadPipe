@@ -237,8 +237,8 @@ public final class NotificationUtil {
      * This is needed when the system restarts the service with a null intent (e.g. the process
      * was killed while a {@code startForegroundService()} call was still pending): in that case
      * {@code startForeground()} must still be called, otherwise the app crashes with
-     * {@code ForegroundServiceDidNotStartInTimeException}. The caller is expected to stop the
-     * service (and thus remove the notification) right after.
+     * {@code ForegroundServiceDidNotStartInTimeException}. On a cold playback start, replace
+     * this notification when the session is ready. On a null restart, stop the service.
      * @param service the service to put in the foreground
      */
     public void startForegroundWithDummyNotification(final Service service) {

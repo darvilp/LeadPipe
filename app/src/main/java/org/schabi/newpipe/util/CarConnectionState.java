@@ -19,6 +19,7 @@ public final class CarConnectionState implements Observer<Integer> {
     private volatile boolean usingCarPlayer;
     @Nullable private Runnable phonePlayerStop;
     @Nullable private Runnable carPlayerStop;
+    @Nullable private Runnable carConnected;
     @Nullable private Supplier<Player> phonePlayer;
     @Nullable private Supplier<Player> carPlayer;
 
@@ -42,8 +43,19 @@ public final class CarConnectionState implements Observer<Integer> {
     @MainThread
     public void setCarPlayer(@Nullable final Supplier<Player> player,
                                @Nullable final Runnable stop) {
+        setCarPlayer(player, stop, null);
+    }
+
+    @MainThread
+    public void setCarPlayer(@Nullable final Supplier<Player> player,
+                             @Nullable final Runnable stop,
+                             @Nullable final Runnable connectedCallback) {
         carPlayer = player;
         carPlayerStop = stop;
+        carConnected = connectedCallback;
+        if (usingCarPlayer && carConnected != null) {
+            carConnected.run();
+        }
     }
 
     /** The browser may stay bound after its player is released or replaced. */
@@ -83,6 +95,10 @@ public final class CarConnectionState implements Observer<Integer> {
         usingCarPlayer = useCarPlayer;
         if (stop != null) {
             stop.run();
+        }
+        // Queue the read after the phone player's final checkpoint, regardless of bind order.
+        if (useCarPlayer && carConnected != null) {
+            carConnected.run();
         }
     }
 }

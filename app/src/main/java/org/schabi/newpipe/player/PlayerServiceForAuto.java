@@ -38,14 +38,16 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import androidx.media.MediaBrowserServiceCompat;
-import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector;
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.databinding.PlayerBinding;
 import org.schabi.newpipe.player.helper.AudioPlaybackDiagnostics;
 import org.schabi.newpipe.player.mediabrowser.MediaBrowserImpl;
 import org.schabi.newpipe.player.mediabrowser.MediaBrowserPlaybackPreparer;
+import org.schabi.newpipe.player.mediabrowser.MusicResumeSession;
 import org.schabi.newpipe.player.mediasession.PlayerServiceInterface;
 import org.schabi.newpipe.player.playqueue.DurableQueueStore;
+import org.schabi.newpipe.player.playqueue.PlayQueue;
+import org.schabi.newpipe.util.SerializedCache;
 import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.ThemeHelper;
 
@@ -73,7 +75,7 @@ public final class PlayerServiceForAuto extends MediaBrowserServiceCompat implem
     // these are instantiated in onCreate() as per
     // https://developer.android.com/training/cars/media#browser_workflow
     private MediaSessionCompat mediaSession;
-    private MediaSessionConnector sessionConnector;
+    private MusicResumeSession resumeSession;
 
     private Player player;
     private WindowManager windowManager;
@@ -99,31 +101,33 @@ public final class PlayerServiceForAuto extends MediaBrowserServiceCompat implem
         windowManager = ContextCompat.getSystemService(this, WindowManager.class);
 
         ThemeHelper.setTheme(this);
-        createView();
         mediaBrowserImpl = new MediaBrowserImpl(this, this::notifyChildrenChanged);
 
         // see https://developer.android.com/training/cars/media#browser_workflow
         mediaSession = new MediaSessionCompat(this, "MediaSessionPlayerServ");
         setSessionToken(mediaSession.getSessionToken());
-        sessionConnector = new MediaSessionConnector(mediaSession);
-        sessionConnector.setMetadataDeduplicationEnabled(true);
 
         mediaBrowserPlaybackPreparer = new MediaBrowserPlaybackPreparer(
                 this,
-                sessionConnector::setCustomErrorMessage,
-                () -> sessionConnector.setCustomErrorMessage(null),
+                (message, code) -> resumeSession.setError(message, code),
+                () -> resumeSession.setError(null, 0),
                 (playWhenReady) -> {
                     if (player != null) {
                         player.onPrepare();
                     }
                 }
         );
-        sessionConnector.setPlaybackPreparer(mediaBrowserPlaybackPreparer);
+        resumeSession = new MusicResumeSession(this, mediaSession, mediaBrowserPlaybackPreparer);
         App.getApp().getCarConnectionState()
-                .setCarPlayer(() -> player, this::onCarPlaybackEnded);
+                .setCarPlayer(() -> player, this::onCarPlaybackEnded, resumeSession::connect);
     }
 
-    private void createView() {
+    // A media browser bind only needs the session and saved queue. Inflate the player
+    // when playback starts or when the phone explicitly binds to its controls.
+    private void ensurePlayer() {
+        if (player != null) {
+            return;
+        }
         final PlayerBinding binding = PlayerBinding.inflate(LayoutInflater.from(this));
 
         player = new Player(this);
@@ -152,22 +156,29 @@ public final class PlayerServiceForAuto extends MediaBrowserServiceCompat implem
             // Player is not working, no need to process media button's action
             return START_NOT_STICKY;
         }
-        // null check
-        if (player == null) {
-            final PlayerBinding binding = PlayerBinding.inflate(LayoutInflater.from(this));
-
-            player = new Player(this);
-            player.setupFromView(binding);
+        final boolean playbackRequest = Intent.ACTION_MEDIA_BUTTON.equals(intent.getAction())
+                || intent.getStringExtra(PlayerIntentConstants.PLAY_QUEUE_KEY) != null;
+        if (playbackRequest && (player == null || player.getMediaSessionManager() == null)) {
+            // A cold player can take longer than Android's foreground service deadline.
+            NotificationUtil.getInstance().startForegroundWithDummyNotification(this);
         }
-
-        player.handleIntent(intent);
-        if (Intent.ACTION_MEDIA_BUTTON.equals(intent.getAction())
-                || intent.getStringExtra(PlayerIntentConstants.PLAY_QUEUE_KEY) != null) {
-            if (player.getMediaSessionManager() == null) {
-                NotificationUtil.getInstance().startForegroundWithDummyNotification(this);
-            } else {
-                NotificationUtil.getInstance().createNotificationAndStartForeground(player, this);
+        if (player == null && intent.getBooleanExtra(PlayerIntentConstants.RESTORE_DURABLE_QUEUE, false)
+                && !DurableQueueStore.isLauncherRestoreCurrent(
+                        intent.getLongExtra(PlayerIntentConstants.QUEUE_RESTORE_GENERATION, -1L))) {
+            // Pause or a newer resume won the race. Leave the bound preview intact.
+            final String key = intent.getStringExtra(PlayerIntentConstants.PLAY_QUEUE_KEY);
+            if (key != null) {
+                SerializedCache.getInstance().take(key, PlayQueue.class);
             }
+            if (stopSelfResult(startId)) {
+                NotificationUtil.getInstance().cancelNotificationAndStopForeground(this);
+            }
+            return START_NOT_STICKY;
+        }
+        ensurePlayer();
+        player.handleIntent(intent);
+        if (playbackRequest && player.getMediaSessionManager() != null) {
+            NotificationUtil.getInstance().createNotificationAndStartForeground(player, this);
         }
         if (player.getMediaSessionManager() != null) {
             player.getMediaSessionManager().handleMediaButtonIntent(intent);
@@ -225,7 +236,7 @@ public final class PlayerServiceForAuto extends MediaBrowserServiceCompat implem
 
         cleanup();
 
-        mediaBrowserPlaybackPreparer.dispose();
+        resumeSession.disconnect();
         mediaSession.release();
         mediaBrowserImpl.dispose();
     }
@@ -234,12 +245,11 @@ public final class PlayerServiceForAuto extends MediaBrowserServiceCompat implem
         if (DEBUG) {
             AudioPlaybackDiagnostics.record("car playback ended on connection transition");
         }
-        mediaBrowserPlaybackPreparer.dispose();
         if (player != null) {
             player.pause();
-            // Stop while the media browser may still be bound. Cleanup saves the queue and position.
-            stopService();
         }
+        // The browser may remain bound across drives, even after the player is released.
+        stopService();
     }
 
     private void cleanup() {
@@ -269,6 +279,10 @@ public final class PlayerServiceForAuto extends MediaBrowserServiceCompat implem
     public void stopService() {
         NotificationUtil.getInstance().cancelNotificationAndStopForeground(this);
         cleanup();
+        resumeSession.disconnect();
+        if (DeviceUtils.isUsingFromAndroidAuto()) {
+            resumeSession.connect();
+        }
         stopSelf();
     }
 
@@ -282,6 +296,7 @@ public final class PlayerServiceForAuto extends MediaBrowserServiceCompat implem
         if (BIND_PLAYER_HOLDER_ACTION.equals(intent.getAction())) {
             // Note that this binder might be reused multiple times while the service is alive, even
             // after unbind() has been called: https://stackoverflow.com/a/8794930 .
+            ensurePlayer();
             return mBinder;
 
         } else if (MediaBrowserServiceCompat.SERVICE_INTERFACE.equals(intent.getAction())) {

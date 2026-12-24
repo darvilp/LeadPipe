@@ -80,6 +80,28 @@ class QueueFileTest {
     }
 
     @Test
+    fun shuffleSavedMusicKeepsSelectionAndRestoresTheExactOrder() = inDirectory { directory ->
+        val files = QueueFiles(directory)
+        val video = QueueSnapshot(listOf(item("v")), "v", 3500, 0, null, null)
+        val music = QueueSnapshot(listOf(item("a"), item("b"), item("c")), "b", 4800, 1,
+            null, null, true)
+        assertTrue(files.write(false, video))
+        assertTrue(files.write(true, music))
+        assertTrue(files.shuffleMusic(null))
+        val shuffled = checkNotNull(files.read(true))
+        assertEquals("b", shuffled.entries.first().uuid)
+        assertEquals(music.selectedId, shuffled.selectedId)
+        assertEquals(music.positionMs, shuffled.positionMs)
+        assertEquals(music.repeatMode, shuffled.repeatMode)
+        assertEquals(listOf("a", "b", "c"), shuffled.originalOrder)
+        assertTrue(files.shuffleMusic(true))
+        assertEquals(shuffled, files.read(true))
+        assertTrue(files.shuffleMusic(false))
+        assertEquals(music, files.read(true))
+        assertEquals(video, files.read(false))
+    }
+
+    @Test
     fun offlineEnqueueNextPreservesShuffleProgressAndUnreadMusic() = inDirectory { directory ->
         val video = QueueSnapshot(listOf(item("v")), "v", 3500, 0, null, null)
         val music = QueueSnapshot(listOf(item("a"), item("b")), "a", 4800, 1,

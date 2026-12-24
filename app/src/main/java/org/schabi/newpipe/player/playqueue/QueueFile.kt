@@ -88,6 +88,15 @@ internal class QueueFiles(directory: File) {
         return (if (isMusic) music else video).write(snapshot)
     }
 
+    // Read and edit on the queue executor so consecutive taps see the latest order.
+    fun shuffleMusic(enabled: Boolean?): Boolean {
+        val saved = read(true) ?: return false
+        val queue = PlayQueue.restore(saved) ?: return false
+        if (enabled == queue.isShuffled) return true
+        if (queue.isShuffled) queue.unshuffle() else queue.shuffle()
+        return write(true, queue.snapshot(saved.positionMs, saved.repeatMode))
+    }
+
     fun enqueue(incoming: PlayQueue, next: Boolean, ordered: Boolean): Boolean {
         val music = incoming.isMusicMode
         val saved = read(music)
@@ -182,6 +191,10 @@ internal object DurableQueueStore {
         submit(context, music, notify, { it.write(music, snapshot) }, result)
     }
 
+    fun shuffleMusic(context: Context, enabled: Boolean?, result: (Boolean) -> Unit) {
+        submit(context, true, true, { it.shuffleMusic(enabled) }, result)
+    }
+
     @JvmStatic
     fun enqueue(context: Context, incoming: PlayQueue, next: Boolean, ordered: Boolean) {
         val app = context.applicationContext
@@ -196,6 +209,7 @@ internal object DurableQueueStore {
         launcherGeneration++
     }
 
+    @JvmStatic
     fun isLauncherRestoreCurrent(generation: Long): Boolean = generation == launcherGeneration
 
     @JvmStatic
@@ -216,7 +230,7 @@ internal object DurableQueueStore {
 
     /** An explicit resume may replace the other queue. Browser connection alone never calls it. */
     fun resume(context: Context, music: Boolean, selected: String? = null,
-               valid: () -> Boolean = { true }, result: (Boolean) -> Unit) {
+               valid: () -> Boolean = { true }, result: (Boolean) -> Unit): Long {
         val generation = ++launcherGeneration
         val version = revision(music)
         val car = DeviceUtils.isUsingFromAndroidAuto()
@@ -232,6 +246,7 @@ internal object DurableQueueStore {
                 else saved.copy(selectedId = selected, positionMs = 0)
             result(startSaved(context, target, generation, play = true))
         }
+        return generation
     }
 
     private fun startSaved(context: Context, saved: QueueSnapshot, generation: Long,

@@ -99,12 +99,15 @@ public class AdvancedSettingsFragment extends BasePreferenceFragment implements 
         }
     }
 
-    private void updateAndroidAutoFocusPreference() {
+    private void updateAndroidAutoPreferences() {
+        final boolean enabled = !defaultPreferences.getBoolean(
+                getString(R.string.disable_android_auto_key),
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU);
         // The regular focus setting already covers both players.
-        requirePreference(R.string.android_auto_audio_focus_key).setVisible(
-                !defaultPreferences.getBoolean(getString(R.string.require_audio_focus_key), true)
-                && !defaultPreferences.getBoolean(getString(R.string.disable_android_auto_key),
-                        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU));
+        requirePreference(R.string.android_auto_audio_focus_key).setVisible(enabled
+                && !defaultPreferences.getBoolean(getString(R.string.require_audio_focus_key), true));
+        requirePreference(R.string.android_auto_prioritize_shuffle_key).setVisible(enabled
+                && !defaultPreferences.getBoolean(getString(R.string.seek_on_media_button_events_key), false));
     }
 
     @Override
@@ -116,9 +119,10 @@ public class AdvancedSettingsFragment extends BasePreferenceFragment implements 
                     sharedPreferences.getBoolean(key, false));
         } else if (key.equals(getString(R.string.disable_android_auto_key))) {
             DeviceUtils.updateAndroidAutoComponentState(requireContext());
-            updateAndroidAutoFocusPreference();
-        } else if (key.equals(getString(R.string.require_audio_focus_key))) {
-            updateAndroidAutoFocusPreference();
+            updateAndroidAutoPreferences();
+        } else if (key.equals(getString(R.string.require_audio_focus_key))
+                || key.equals(getString(R.string.seek_on_media_button_events_key))) {
+            updateAndroidAutoPreferences();
         } else if (key.equals(getString(R.string.fetch_full_playlist_key))) {
             ServiceHelper.initServices(this.getContext());
         } else if (key.equals(getString(R.string.show_dislike_key))) {
@@ -188,7 +192,7 @@ public class AdvancedSettingsFragment extends BasePreferenceFragment implements 
     @Override
     public void onResume() {
         super.onResume();
-        updateAndroidAutoFocusPreference();
+        updateAndroidAutoPreferences();
         updateAutoTranslatedSubtitlesPreferences();
         updateYoutubePlayerClientPreference();
         getPreferenceManager().getSharedPreferences()
