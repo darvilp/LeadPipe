@@ -1619,6 +1619,17 @@ Only add repositories you trust.</string>
 <string name="queue_added_next">Added next in the %1$s queue</string>
 <string name="queue_add_music">Add to Music queue</string>
 <string name="queue_add_video">Add to Video queue</string>
+<string name="queue_next_music">Add next in Music queue</string>
+<string name="quick_enqueue_music_destination">Quick Enqueue is set to Music. Switch to Video</string>
+<string name="quick_enqueue_video_destination">Quick Enqueue is set to Video. Switch to Music</string>
+<string name="quick_enqueue_set">Quick Enqueue set to %1$s</string>
+<string name="queue_move_to_music">Move to Music</string>
+<string name="queue_move_to_video">Move to Video</string>
+<string name="queue_copy_to_music">Copy to Music</string>
+<string name="queue_copy_to_video">Copy to Video</string>
+<string name="queue_correction_moved">Moved to the %1$s queue</string>
+<string name="queue_correction_copied">Kept in both queues</string>
+<string name="queue_correction_changed">Queue changed. Check the play queue.</string>
 <string name="queue_clear_saved">Clear the saved %1$s queue?</string>
 <string name="queue_save_failed">Couldn’t save the queue</string>
 <string name="queue_resume_failed">Couldn’t resume the queue</string>

@@ -313,6 +313,23 @@
                 app:drawableTopCompat="@drawable/ic_headset" />
 
             <org.schabi.newpipe.views.NewPipeTextView
+                android:id="@+id/detail_controls_music"
+                android:layout_width="@dimen/detail_control_width"
+                android:layout_height="@dimen/detail_control_height"
+                android:layout_gravity="center_vertical"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:foreground="?attr/focused_selector"
+                android:clickable="true"
+                android:contentDescription="@string/queue_add_music"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingVertical="@dimen/detail_control_padding"
+                android:text="@string/music_tab"
+                android:textSize="@dimen/detail_control_text_size"
+                app:drawableTopCompat="@drawable/ic_music_note" />
+
+            <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/detail_controls_popup"
                 android:layout_width="@dimen/detail_control_width"
                 android:layout_height="@dimen/detail_control_height"
@@ -328,23 +345,6 @@
                 android:text="@string/controls_popup_title"
                 android:textSize="@dimen/detail_control_text_size"
                 app:drawableTopCompat="@drawable/ic_picture_in_picture" />
-
-            <org.schabi.newpipe.views.NewPipeTextView
-                android:id="@+id/detail_controls_download"
-                android:layout_width="@dimen/detail_control_width"
-                android:layout_height="@dimen/detail_control_height"
-                android:layout_gravity="center_vertical"
-                android:layout_weight="1"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:foreground="?attr/focused_selector"
-                android:clickable="true"
-                android:contentDescription="@string/controls_download_desc"
-                android:focusable="true"
-                android:gravity="center"
-                android:paddingVertical="@dimen/detail_control_padding"
-                android:text="@string/download"
-                android:textSize="@dimen/detail_control_text_size"
-                app:drawableTopCompat="@drawable/ic_file_download" />
 
         </LinearLayout>
 
@@ -396,21 +396,21 @@
                 app:drawableTopCompat="@drawable/ic_language" />
 
             <org.schabi.newpipe.views.NewPipeTextView
-                    android:id="@+id/detail_controls_start_sleep_timer"
-                    android:layout_width="@dimen/detail_control_width"
-                    android:layout_height="@dimen/detail_control_height"
-                    android:layout_gravity="center_vertical"
-                    android:layout_weight="1"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:foreground="?attr/focused_selector"
-                    android:clickable="true"
-                    android:contentDescription="@string/sleep_timer_length_title"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:paddingVertical="@dimen/detail_control_padding"
-                    android:text="@string/sleep_timer_length_title"
-                    android:textSize="@dimen/detail_control_text_size"
-                    app:drawableTopCompat="@drawable/ic_timer" />
+                android:id="@+id/detail_controls_download"
+                android:layout_width="@dimen/detail_control_width"
+                android:layout_height="@dimen/detail_control_height"
+                android:layout_gravity="center_vertical"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:foreground="?attr/focused_selector"
+                android:clickable="true"
+                android:contentDescription="@string/controls_download_desc"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingVertical="@dimen/detail_control_padding"
+                android:text="@string/download"
+                android:textSize="@dimen/detail_control_text_size"
+                app:drawableTopCompat="@drawable/ic_file_download" />
 
             <org.schabi.newpipe.views.NewPipeTextView
                 android:id="@+id/detail_controls_cast_pipepipe"

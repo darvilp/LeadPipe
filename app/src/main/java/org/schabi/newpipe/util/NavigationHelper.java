@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.util.Log;
+import android.view.View;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -22,6 +23,7 @@ import androidx.fragment.app.FragmentTransaction;
 import com.jakewharton.processphoenix.ProcessPhoenix;
 
 import org.schabi.newpipe.App;
+import org.schabi.newpipe.info_list.QuickEnqueueFeedback;
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
@@ -260,11 +262,17 @@ public final class NavigationHelper {
         startEnqueue(context, queue, true, playerTypeForEnqueue(), false);
     }
 
-    /** Start a new queue in the main player. The service appends to an existing queue in place. */
+    /** If idle, start Video in the main player or Music in the audio player. */
     public static void quickEnqueueOnPlayer(final Context context, final PlayQueue queue,
                                             final boolean next) {
         startEnqueue(context, queue, next,
                 queue.isMusicMode() ? PlayerType.AUDIO : PlayerType.VIDEO, false);
+    }
+
+    public static void quickEnqueueOnPlayer(final View row, final PlayQueue queue,
+                                            final boolean next) {
+        startEnqueue(row.getContext(), queue, next,
+                queue.isMusicMode() ? PlayerType.AUDIO : PlayerType.VIDEO, false, row);
     }
 
     public static void quickEnqueuePlaylistOnPlayer(final Context context, final PlayQueue queue,
@@ -276,29 +284,47 @@ public final class NavigationHelper {
     private static void startEnqueue(final Context context, final PlayQueue queue,
                                      final boolean next, final PlayerType startingType,
                                      final boolean inOrder) {
-        showEnqueueDestination(context, queue, next);
+        startEnqueue(context, queue, next, startingType, inOrder, null);
+    }
+
+    private static void startEnqueue(final Context context, final PlayQueue queue,
+                                     final boolean next, final PlayerType startingType,
+                                     final boolean inOrder, @Nullable final View row) {
+        final android.os.ResultReceiver feedback = row == null ? null
+                : QuickEnqueueFeedback.receiver(row, queue, next);
         // A Video edit while projected must never wake an idle car session.
         if (DeviceUtils.isUsingFromAndroidAuto() && !queue.isMusicMode()) {
-            DurableQueueStore.enqueue(context, queue, next, inOrder);
-            return;
+            DurableQueueStore.enqueue(context, queue, next, inOrder, feedback);
+        } else {
+            final Class<?> service = DeviceUtils.getPlayerServiceClass();
+            final Intent intent = next ? getPlayerEnqueueNextIntent(context, service, queue)
+                    : getPlayerEnqueueIntent(context, service, queue);
+            intent.putExtra(PlayerIntentConstants.PLAYER_TYPE, startingType.ordinal());
+            intent.putExtra(PlayerIntentConstants.ENQUEUE_IN_ORDER, inOrder);
+            if (feedback != null) {
+                intent.putExtra(PlayerIntentConstants.ENQUEUE_FEEDBACK, feedback);
+            }
+            ContextCompat.startForegroundService(context, intent);
         }
-        final Class<?> service = DeviceUtils.getPlayerServiceClass();
-        final Intent intent = next ? getPlayerEnqueueNextIntent(context, service, queue)
-                : getPlayerEnqueueIntent(context, service, queue);
-        intent.putExtra(PlayerIntentConstants.PLAYER_TYPE, startingType.ordinal());
-        intent.putExtra(PlayerIntentConstants.ENQUEUE_IN_ORDER, inOrder);
-        ContextCompat.startForegroundService(context, intent);
+        if (feedback == null) {
+            showEnqueueDestination(context, queue, next);
+        }
     }
 
     /** An explicit copy can also be made from a saved preview with no player running. */
     public static void addToOtherQueue(final Context context, final PlayQueue queue) {
+        addToOtherQueue(context, queue, false);
+    }
+
+    public static void addToOtherQueue(final Context context, final PlayQueue queue,
+                                       final boolean next) {
         final Player active = App.getApp().getCarConnectionState()
                 .getActivePlayer();
         if (active == null || active.getPlayQueue() == null) {
-            showEnqueueDestination(context, queue, false);
-            DurableQueueStore.enqueue(context, queue, false, false);
+            showEnqueueDestination(context, queue, next);
+            DurableQueueStore.enqueue(context, queue, next, false);
         } else {
-            enqueueOnPlayer(context, queue);
+            startEnqueue(context, queue, next, playerTypeForEnqueue(), false);
         }
     }
 

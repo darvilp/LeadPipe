@@ -1,7 +1,9 @@
 package org.schabi.newpipe.player
 
 import android.content.Intent
+import android.os.ResultReceiver
 import android.view.View
+import androidx.core.content.IntentCompat
 import com.google.android.exoplayer2.C
 import org.schabi.newpipe.R
 import org.schabi.newpipe.player.helper.PlayerHelper
@@ -169,10 +171,14 @@ class PlayerStartController(private val player: Player) {
         }
     }
 
+    private fun Intent.enqueueFeedback() = IntentCompat.getParcelableExtra(
+        this, PlayerIntentConstants.ENQUEUE_FEEDBACK, ResultReceiver::class.java)
+
     private fun enqueueSaved(intent: Intent, incoming: PlayQueue) {
         DurableQueueStore.enqueue(player.context, incoming,
             intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_NEXT, false),
-            intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_IN_ORDER, false))
+            intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_IN_ORDER, false),
+            intent.enqueueFeedback())
     }
 
     // A single explicit selection can interrupt the other queue. Keep the rest of the
@@ -246,6 +252,7 @@ class PlayerStartController(private val player: Player) {
         if (playQueue != null && (inOrder || next || append)) {
             if (playQueue.isMusicMode == newQueue.isMusicMode) {
                 playQueue.addSelection(newQueue, next, inOrder)
+                intent.enqueueFeedback()?.send(0, null)
             } else {
                 enqueueSaved(intent, newQueue)
             }
@@ -356,6 +363,7 @@ class PlayerStartController(private val player: Player) {
             )
         }
 
+        if (next || append) intent.enqueueFeedback()?.send(0, null)
         if (!restoring && !switchingQueues && oldPlayerType != player.playerType && player.playQueue != null) {
             player.setRecovery()
             player.reloadPlayQueueManager()

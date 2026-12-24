@@ -195,12 +195,20 @@ internal object DurableQueueStore {
         submit(context, true, true, { it.shuffleMusic(enabled) }, result)
     }
 
-    @JvmStatic
-    fun enqueue(context: Context, incoming: PlayQueue, next: Boolean, ordered: Boolean) {
-        val app = context.applicationContext
+    fun edit(context: Context, music: Boolean, change: (QueueFiles) -> Boolean,
+             result: (Boolean) -> Unit) {
         cancelLauncherRestore()
-        submit(app, incoming.isMusicMode, true, { it.enqueue(incoming, next, ordered) }) { saved ->
+        submit(context, music, true, change, result)
+    }
+
+    @JvmStatic
+    @JvmOverloads
+    fun enqueue(context: Context, incoming: PlayQueue, next: Boolean, ordered: Boolean,
+                feedback: android.os.ResultReceiver? = null) {
+        val app = context.applicationContext
+        edit(app, incoming.isMusicMode, { it.enqueue(incoming, next, ordered) }) { saved ->
             if (!saved) Toast.makeText(app, R.string.queue_save_failed, Toast.LENGTH_SHORT).show()
+            else feedback?.send(0, null)
         }
     }
 

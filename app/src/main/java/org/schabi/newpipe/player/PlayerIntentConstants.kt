@@ -31,6 +31,7 @@ object PlayerIntentConstants {
 
     /** Whether the queue should be appended to the current one instead of replacing it. */
     const val ENQUEUE = "enqueue"
+    const val ENQUEUE_FEEDBACK = "enqueue_feedback"
 
     /** Whether the queue should be inserted right after the currently playing item. */
     const val ENQUEUE_NEXT = "enqueue_next"

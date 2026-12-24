@@ -11,6 +11,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import android.widget.Toast;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 
@@ -57,7 +58,7 @@ import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
  * </p>
  */
 public enum StreamDialogDefaultEntry {
-    SHOW_CHANNEL_DETAILS(R.string.show_channel_details, (fragment, item) -> {
+    SHOW_CHANNEL_DETAILS(R.string.show_channel_details, R.drawable.ic_person, (fragment, item) -> {
         if (item.getUploaderUrl() != null && !Objects.equals(item.getUploaderUrl(), "")) {
             openChannelFragment(fragment, item, item.getUploaderUrl());
         } else {
@@ -66,32 +67,32 @@ public enum StreamDialogDefaultEntry {
         }
     }),
 
-    ENQUEUE(R.string.enqueue_stream, (fragment, item) -> {
+    ENQUEUE(R.string.enqueue_stream, R.drawable.ic_queue_add, (fragment, item) -> {
         final Context context = fragment.requireContext();
         final boolean music = MusicMode.forFragment(fragment);
         fetchItemInfoIfSparse(context, item, queue ->
                 NavigationHelper.enqueueOnPlayer(context, music ? queue.withMusicMode() : queue));
     }),
 
-    ENQUEUE_NEXT(R.string.enqueue_next_stream, (fragment, item) -> {
+    ENQUEUE_NEXT(R.string.enqueue_next_stream, R.drawable.ic_next, (fragment, item) -> {
         final Context context = fragment.requireContext();
         final boolean music = MusicMode.forFragment(fragment);
         fetchItemInfoIfSparse(context, item, queue ->
                 NavigationHelper.enqueueNextOnPlayer(context, music ? queue.withMusicMode() : queue));
     }),
 
-    ENQUEUE_MUSIC(R.string.queue_add_music, (fragment, item) -> {
+    ENQUEUE_MUSIC(R.string.queue_add_music, R.drawable.ic_music_note, (fragment, item) -> {
         final Context context = fragment.requireContext();
         fetchItemInfoIfSparse(context, item, queue ->
                 NavigationHelper.addToOtherQueue(context, queue.withMusicMode()));
     }),
 
-    ENQUEUE_VIDEO(R.string.queue_add_video, (fragment, item) -> {
+    ENQUEUE_VIDEO(R.string.queue_add_video, R.drawable.ic_tv, (fragment, item) -> {
         final Context context = fragment.requireContext();
         fetchItemInfoIfSparse(context, item, queue -> NavigationHelper.addToOtherQueue(context, queue));
     }),
 
-    START_HERE_ON_BACKGROUND(R.string.start_here_on_background, (fragment, item) -> {
+    START_HERE_ON_BACKGROUND(R.string.start_here_on_background, R.drawable.ic_headset, (fragment, item) -> {
         final Context context = fragment.requireContext();
         final boolean music = MusicMode.forFragment(fragment);
         fetchItemInfoIfSparse(context, item, queue ->
@@ -99,7 +100,7 @@ public enum StreamDialogDefaultEntry {
                         music ? queue.withMusicMode() : queue, true));
     }),
 
-    START_HERE_ON_POPUP(R.string.start_here_on_popup, (fragment, item) -> {
+    START_HERE_ON_POPUP(R.string.start_here_on_popup, R.drawable.ic_picture_in_picture, (fragment, item) -> {
         final Context context = fragment.requireContext();
         final boolean music = MusicMode.forFragment(fragment);
         fetchItemInfoIfSparse(context, item, queue ->
@@ -107,12 +108,13 @@ public enum StreamDialogDefaultEntry {
                         music ? queue.withMusicMode() : queue, true));
     }),
 
-    SET_AS_PLAYLIST_THUMBNAIL(R.string.set_as_playlist_thumbnail, (fragment, item) -> {
+    SET_AS_PLAYLIST_THUMBNAIL(R.string.set_as_playlist_thumbnail,
+            R.drawable.ic_playlist_add_check, (fragment, item) -> {
         throw new UnsupportedOperationException("This needs to be implemented manually "
                 + "by using InfoItemDialog.Builder.setAction()");
     }),
 
-    DELETE(R.string.delete, (fragment, item) -> {
+    DELETE(R.string.delete, R.drawable.ic_delete, (fragment, item) -> {
         throw new UnsupportedOperationException("This needs to be implemented manually "
                 + "by using InfoItemDialog.Builder.setAction()");
     }),
@@ -121,7 +123,7 @@ public enum StreamDialogDefaultEntry {
      * Opens a {@link PlaylistDialog} to either append the stream to a playlist
      * or create a new playlist if there are no local playlists.
      */
-    APPEND_PLAYLIST(R.string.add_to_playlist, (fragment, item) ->
+    APPEND_PLAYLIST(R.string.add_to_playlist, R.drawable.ic_playlist_add, (fragment, item) ->
         PlaylistDialog.createCorrespondingDialog(
                 fragment.getContext(),
                 Collections.singletonList(new StreamEntity(item)),
@@ -134,11 +136,11 @@ public enum StreamDialogDefaultEntry {
         )
     ),
 
-    SHARE(R.string.share, (fragment, item) ->
+    SHARE(R.string.share, R.drawable.ic_share, (fragment, item) ->
             ShareUtils.shareText(fragment.requireContext(), item.getName(), item.getUrl(),
                     item.getThumbnailUrl())),
 
-    DOWNLOAD(R.string.download, (fragment, item) ->
+    DOWNLOAD(R.string.download, R.drawable.ic_file_download, (fragment, item) ->
             fetchStreamInfoAndSaveToDatabase(fragment.requireContext(), item.getServiceId(),
                     item.getUrl(), info -> {
                         final DownloadDialog downloadDialog
@@ -147,11 +149,11 @@ public enum StreamDialogDefaultEntry {
                     })
     ),
 
-    OPEN_IN_BROWSER(R.string.open_in_browser, (fragment, item) ->
+    OPEN_IN_BROWSER(R.string.open_in_browser, R.drawable.ic_language, (fragment, item) ->
             ShareUtils.openUrlInBrowser(fragment.requireContext(), item.getUrl())),
 
 
-    MARK_AS_WATCHED(R.string.mark_as_watched, (fragment, item) ->
+    MARK_AS_WATCHED(R.string.mark_as_watched, R.drawable.ic_done, (fragment, item) ->
         new HistoryRecordManager(fragment.getContext())
                 .markAsWatched(item)
                 .onErrorComplete()
@@ -159,7 +161,7 @@ public enum StreamDialogDefaultEntry {
                 .subscribe()
     ),
 
-    ADD_TO_FILTER_LIST(R.string.add_to_filter_list, (fragment, item) -> {
+    ADD_TO_FILTER_LIST(R.string.add_to_filter_list, R.drawable.ic_blocking, (fragment, item) -> {
         final android.content.Context appContext = fragment.requireContext()
                 .getApplicationContext();
         // Create confirmation dialog
@@ -195,7 +197,7 @@ public enum StreamDialogDefaultEntry {
     }),
 
 
-    SUBSCRIBE_TO_CHANNEL(R.string.subscribe_to_channel, (fragment, item) -> {
+    SUBSCRIBE_TO_CHANNEL(R.string.subscribe_to_channel, R.drawable.ic_subscriptions, (fragment, item) -> {
         final Context appContext = fragment.requireContext().getApplicationContext();
         final int serviceId = item.getServiceId();
         final java.util.function.Consumer<String> subscribe = channelUrl ->
@@ -221,12 +223,12 @@ public enum StreamDialogDefaultEntry {
         }
     }),
 
-    NAVIGATE_TO(R.string.navigate_to, (fragment, item) -> {
+    NAVIGATE_TO(R.string.navigate_to, R.drawable.ic_list, (fragment, item) -> {
         throw new UnsupportedOperationException("This needs to be implemented manually "
                 + "by using InfoItemDialog.Builder.setAction()");
     }),
 
-    SHOW_STREAM_DETAILS(R.string.show_stream_details, (fragment, item) -> {
+    SHOW_STREAM_DETAILS(R.string.show_stream_details, R.drawable.ic_info_outline, (fragment, item) -> {
         throw new UnsupportedOperationException("This needs to be implemented manually "
                 + "by using InfoItemDialog.Builder.setAction()");
     });
@@ -234,18 +236,21 @@ public enum StreamDialogDefaultEntry {
 
     @StringRes
     public final int resource;
+    @DrawableRes
+    public final int icon;
     @NonNull
     public final StreamDialogEntry.StreamDialogEntryAction action;
 
-    StreamDialogDefaultEntry(@StringRes final int resource,
+    StreamDialogDefaultEntry(@StringRes final int resource, @DrawableRes final int icon,
                              @NonNull final StreamDialogEntry.StreamDialogEntryAction action) {
         this.resource = resource;
+        this.icon = icon;
         this.action = action;
     }
 
     @NonNull
     public StreamDialogEntry toStreamDialogEntry() {
-        return new StreamDialogEntry(resource, action);
+        return new StreamDialogEntry(resource, icon, action);
     }
 
 }
