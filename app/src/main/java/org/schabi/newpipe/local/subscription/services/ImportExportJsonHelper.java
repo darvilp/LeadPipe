@@ -31,6 +31,7 @@ import org.schabi.newpipe.BuildConfig;
 import org.schabi.newpipe.extractor.subscription.SubscriptionExtractor.InvalidSourceException;
 import org.schabi.newpipe.extractor.subscription.SubscriptionItem;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
@@ -105,6 +106,18 @@ public final class ImportExportJsonHelper {
         }
 
         return channels;
+    }
+
+    /** Takes ownership of a newly opened export stream, including on write or flush failure. */
+    static void writeAndClose(final List<SubscriptionItem> items, @Nullable final OutputStream out,
+                              @Nullable final ImportExportEventListener listener) throws IOException {
+        if (out == null) {
+            throw new IOException("Unable to open subscription export");
+        }
+        try (OutputStream output = out) {
+            writeTo(items, output, listener);
+            output.flush();
+        }
     }
 
     /**

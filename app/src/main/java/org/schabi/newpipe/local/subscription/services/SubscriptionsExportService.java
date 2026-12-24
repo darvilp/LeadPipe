@@ -31,16 +31,11 @@ import org.schabi.newpipe.App;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.subscription.SubscriptionEntity;
 import org.schabi.newpipe.extractor.subscription.SubscriptionItem;
-import org.schabi.newpipe.streams.io.SharpOutputStream;
-import org.schabi.newpipe.streams.io.StoredFileHelper;
 
-import java.io.IOException;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
-import io.reactivex.rxjava3.functions.Function;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 import static org.schabi.newpipe.MainActivity.DEBUG;
@@ -56,8 +51,6 @@ public class SubscriptionsExportService extends BaseImportExportService {
             + ".services.SubscriptionsExportService.EXPORT_COMPLETE";
 
     private Subscription subscription;
-    private StoredFileHelper outFile;
-    private OutputStream outputStream;
 
     @Override
     public int onStartCommand(final Intent intent, final int flags, final int startId) {
@@ -73,15 +66,7 @@ public class SubscriptionsExportService extends BaseImportExportService {
             return START_NOT_STICKY;
         }
 
-        try {
-            outFile = new StoredFileHelper(this, path, "application/json");
-            outputStream = new SharpOutputStream(outFile.getStream());
-        } catch (final IOException e) {
-            handleError(e);
-            return START_NOT_STICKY;
-        }
-
-        startExport();
+        startExport(path);
 
         return START_NOT_STICKY;
     }
@@ -104,7 +89,7 @@ public class SubscriptionsExportService extends BaseImportExportService {
         }
     }
 
-    private void startExport() {
+    private void startExport(final Uri path) {
         showToast(R.string.export_ongoing);
 
         subscriptionManager.subscriptionTable().getAll().take(1)
@@ -117,14 +102,19 @@ public class SubscriptionsExportService extends BaseImportExportService {
                     }
                     return result;
                 })
-                .map(exportToFile())
+                .map(items -> {
+                    // Open only after the query succeeds. Providers can finish writing on close.
+                    ImportExportJsonHelper.writeAndClose(items,
+                            getContentResolver().openOutputStream(path, "wt"), eventListener);
+                    return path;
+                })
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(getSubscriber());
     }
 
-    private Subscriber<StoredFileHelper> getSubscriber() {
-        return new Subscriber<StoredFileHelper>() {
+    private Subscriber<Uri> getSubscriber() {
+        return new Subscriber<Uri>() {
             @Override
             public void onSubscribe(final Subscription s) {
                 subscription = s;
@@ -132,7 +122,7 @@ public class SubscriptionsExportService extends BaseImportExportService {
             }
 
             @Override
-            public void onNext(final StoredFileHelper file) {
+            public void onNext(final Uri file) {
                 if (DEBUG) {
                     Log.d(TAG, "startExport() success: file = " + file);
                 }
@@ -151,13 +141,6 @@ public class SubscriptionsExportService extends BaseImportExportService {
                 showToast(R.string.export_complete_toast);
                 stopService();
             }
-        };
-    }
-
-    private Function<List<SubscriptionItem>, StoredFileHelper> exportToFile() {
-        return subscriptionItems -> {
-            ImportExportJsonHelper.writeTo(subscriptionItems, outputStream, eventListener);
-            return outFile;
         };
     }
 
