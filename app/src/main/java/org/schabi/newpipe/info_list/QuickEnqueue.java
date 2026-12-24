@@ -40,12 +40,11 @@ public final class QuickEnqueue {
                 && type != StreamType.LIVE_STREAM && type != StreamType.AUDIO_LIVE_STREAM) {
             return null;
         }
-        final Context context = row.getContext();
         return new QuickEnqueue(next -> {
             // Resolve sparse entries during playback so metadata requests cannot reorder taps.
             final PlayQueue queue = musicQueue ? MusicMode.queueFor(stream)
                     : new SinglePlayQueue(stream);
-            NavigationHelper.quickEnqueueOnPlayer(context, queue, next);
+            NavigationHelper.quickEnqueueOnPlayer(row, queue, next);
         });
     }
 

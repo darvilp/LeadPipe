@@ -69,7 +69,7 @@ internal object QueueRecommendations {
         else -> false
     }
 
-    private fun key(serviceId: Int, url: String): Pair<Int, String> {
+    fun key(serviceId: Int, url: String): Pair<Int, String> {
         val canonicalUrl = if (serviceId == ServiceList.YouTube.serviceId) {
             MusicMode.canonicalUrl(url)
         } else url

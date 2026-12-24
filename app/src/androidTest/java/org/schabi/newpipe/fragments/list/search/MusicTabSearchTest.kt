@@ -1,7 +1,10 @@
 package org.schabi.newpipe.fragments.list.search
 
 import android.content.Context
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.PopupMenu
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
@@ -42,6 +45,71 @@ import org.schabi.newpipe.util.ServiceHelper
 
 @RunWith(AndroidJUnit4::class)
 class MusicTabSearchTest {
+    @Test
+    fun quickEnqueueDestinationFollowsTheSearchScreenAndLeavesItsFiltersAlone() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val manager = activity.supportFragmentManager
+                fun destination(music: Boolean): ImageButton {
+                    manager.executePendingTransactions()
+                    val button = activity.findViewById<ImageButton>(R.id.toolbar_search_queue)
+                    val label = if (music) R.string.quick_enqueue_music_destination
+                        else R.string.quick_enqueue_video_destination
+                    assertEquals(activity.getString(label), button.contentDescription)
+                    return button
+                }
+                NavigationHelper.openSearchFragment(manager, ServiceList.YouTube.serviceId, "")
+                assertTrue(destination(false).performClick())
+                destination(true)
+                val regular = manager.findFragmentById(R.id.fragment_holder) as SearchFragment
+                assertFalse(regular.isMusicMode)
+
+                NavigationHelper.openMusicSearchFragment(manager, MusicMode.SONGS)
+                assertTrue(destination(true).performClick())
+                destination(false)
+                val music = manager.findFragmentById(R.id.fragment_holder) as SearchFragment
+                assertTrue(music.isMusicMode)
+                assertEquals(MusicMode.SONGS, music.selectedContentFilter.single().name)
+
+                assertTrue(manager.popBackStackImmediate())
+                destination(true)
+                assertSame(regular, manager.findFragmentById(R.id.fragment_holder))
+                assertTrue(manager.popBackStackImmediate())
+                NavigationHelper.openSearchFragment(manager, ServiceList.YouTube.serviceId, "")
+                destination(false)
+            }
+        }
+    }
+
+    @Test
+    fun keyboardSearchStillSubmitsWhileQuickEnqueueTargetsMusic() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val manager = activity.supportFragmentManager
+                NavigationHelper.openSearchFragment(manager, ServiceList.YouTube.serviceId, "")
+                manager.executePendingTransactions()
+                val search = manager.findFragmentById(R.id.fragment_holder) as SearchFragment
+                val previousScheduler = RxJavaPlugins.getIoSchedulerHandler()
+                val scheduler = TestScheduler()
+                RxJavaPlugins.setIoSchedulerHandler { scheduler }
+                try {
+                    val input = activity.findViewById<EditText>(R.id.toolbar_search_edit_text)
+                    val toggle = activity.findViewById<ImageButton>(R.id.toolbar_search_queue)
+                    input.setText("test search")
+                    assertTrue(toggle.performClick())
+                    assertTrue(search.searchString.isNullOrEmpty())
+                    input.onEditorAction(EditorInfo.IME_ACTION_SEARCH)
+                    assertEquals("test search", search.searchString)
+                    assertFalse(search.isMusicMode)
+                    assertEquals(activity.getString(R.string.quick_enqueue_music_destination),
+                        toggle.contentDescription)
+                } finally {
+                    RxJavaPlugins.setIoSchedulerHandler(previousScheduler)
+                }
+            }
+        }
+    }
+
     @Test
     fun bothSearchLayoutsShowMusicPlaysAndClearRecycledCounts() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->

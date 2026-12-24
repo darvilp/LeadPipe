@@ -91,6 +91,8 @@ class QuickEnqueueComposeTest {
                 assertQueuedUrl(append, url)
                 assertEquals(1, starts.get())
 
+                scenario.onActivity { adapter.setMusicQueue(true) }
+                instrumentation.waitForIdleSync()
                 assertTrue(button.actionList.any {
                     it.id == AccessibilityNodeInfo.ACTION_LONG_CLICK &&
                         it.label == context.getString(R.string.enqueue_next_stream)
@@ -103,7 +105,7 @@ class QuickEnqueueComposeTest {
                 instrumentation.waitForIdleSync()
                 val next = checkNotNull(intent.getAndSet(null))
                 assertTrue(next.getBooleanExtra(PlayerIntentConstants.ENQUEUE_NEXT, false))
-                assertQueuedUrl(next, url)
+                assertQueuedUrl(next, url, music = true)
                 assertEquals(2, starts.get())
 
                 scenario.onActivity {
@@ -125,10 +127,11 @@ class QuickEnqueueComposeTest {
         }
     }
 
-    private fun assertQueuedUrl(intent: Intent, url: String) {
+    private fun assertQueuedUrl(intent: Intent, url: String, music: Boolean = false) {
         val key = checkNotNull(intent.getStringExtra(PlayerIntentConstants.PLAY_QUEUE_KEY))
         val queue = checkNotNull(SerializedCache.getInstance().take(key, PlayQueue::class.java))
         assertEquals(url, checkNotNull(queue.item).url)
+        assertEquals(music, queue.isMusicMode)
         queue.dispose()
     }
 

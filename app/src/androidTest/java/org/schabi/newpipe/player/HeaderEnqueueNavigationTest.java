@@ -214,6 +214,21 @@ public final class HeaderEnqueueNavigationTest {
                     assertEquals("https://example.invalid/recycled", next.getItem().getUrl());
                     next.dispose();
 
+                    adapter.setMusicQueue(true);
+                    adapter.onBindViewHolder(row, 1, List.of(InfoListAdapter.SELECTION_PAYLOAD));
+                    assertTrue(button.performLongClick());
+                    assertTrue(capture.intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_NEXT,
+                            false));
+                    assertEquals(PlayerType.AUDIO.ordinal(), capture.intent.getIntExtra(
+                            PlayerIntentConstants.PLAYER_TYPE, -1));
+                    final PlayQueue music = SerializedCache.getInstance().take(
+                            capture.intent.getStringExtra(PlayerIntentConstants.PLAY_QUEUE_KEY),
+                            PlayQueue.class);
+                    assertTrue(music.isMusicMode());
+                    assertEquals("https://example.invalid/recycled", music.getItem().getUrl());
+                    music.dispose();
+                    adapter.setMusicQueue(false);
+
                     adapter.setQuickEnqueueEnabled(false);
                     adapter.onBindViewHolder(row, 1, List.of(InfoListAdapter.SELECTION_PAYLOAD));
                     assertEquals(View.GONE, button.getVisibility());

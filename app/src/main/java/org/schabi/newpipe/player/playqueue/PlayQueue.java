@@ -602,9 +602,15 @@ public abstract class PlayQueue implements Serializable {
         broadcast(new AppendEvent(streams.size() - amount, amount));
     }
 
+    public synchronized boolean isUnplayedAutomaticTail(@NonNull final PlayerMediaItem item) {
+        final int lastIndex = streams.size() - 1;
+        return lastIndex > getIndex() && item.getUuid().equals(autoQueuedUuid)
+                && item.equals(streams.get(lastIndex));
+    }
+
     public synchronized void removeUnplayedAutomaticTail() {
         final int lastIndex = streams.size() - 1;
-        if (lastIndex > getIndex() && streams.get(lastIndex).getUuid().equals(autoQueuedUuid)) {
+        if (lastIndex >= 0 && isUnplayedAutomaticTail(streams.get(lastIndex))) {
             remove(lastIndex);
         }
     }

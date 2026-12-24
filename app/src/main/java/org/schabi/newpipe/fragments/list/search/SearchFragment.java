@@ -26,6 +26,7 @@ import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -38,6 +39,8 @@ import androidx.core.text.HtmlCompat;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.snackbar.Snackbar;
 
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.R;
@@ -177,11 +180,12 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     private EditText searchEditText;
     private View searchClear;
     private View searchFilter;
-    private View searchSubmit;
+    private ImageButton quickQueueButton;
 
     private SearchFilterUI searchFilterUi;
     private boolean isTv;
     private boolean useOldSearchFilter;
+    private boolean swapQuickQueue;
 
     private boolean suggestionsPanelVisible = false;
 
@@ -438,12 +442,11 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         }
         unsetSearchListeners();
 
-        updateSearchActionLayout(searchSubmit, 48, 0);
         updateSearchActionLayout(searchFilter, 48, 48);
         updateSearchActionLayout(searchClear, 48, 0);
         searchClear.setVisibility(View.VISIBLE);
         searchFilter.setVisibility(View.GONE);
-        searchSubmit.setVisibility(View.GONE);
+        quickQueueButton.setVisibility(View.GONE);
         updateSearchEditTextMargin();
 
         searchBinding = null;
@@ -510,16 +513,15 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         searchEditText = searchToolbarContainer.findViewById(R.id.toolbar_search_edit_text);
         searchClear = searchToolbarContainer.findViewById(R.id.toolbar_search_clear);
         searchFilter = searchToolbarContainer.findViewById(R.id.toolbar_search_filter);
-        searchSubmit = searchToolbarContainer.findViewById(R.id.toolbar_search_submit);
+        quickQueueButton = searchToolbarContainer.findViewById(R.id.toolbar_search_queue);
 
-        updateSearchActionLayout(searchSubmit, 40, 0);
         updateSearchActionLayout(searchFilter, 40, 40);
         updateSearchActionLayout(searchClear, 40,
                 useOldSearchFilter || channelSearchMode ? 40 : 80);
         searchClear.setVisibility(View.GONE);
         searchFilter.setVisibility(useOldSearchFilter || channelSearchMode
                 ? View.GONE : View.VISIBLE);
-        searchSubmit.setVisibility(View.VISIBLE);
+        quickQueueButton.setVisibility(View.VISIBLE);
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -570,6 +572,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         bundle.putString("searchSuggestion", searchSuggestion);
         bundle.putBoolean("isCorrectedSearch", isCorrectedSearch);
         bundle.putBoolean("channelSearchMode", channelSearchMode);
+        bundle.putBoolean("swapQuickQueue", swapQuickQueue);
         bundle.putString("channelUrl", channelUrl);
         bundle.putString("channelName", channelName);
         bundle.putBoolean("wasSearchFocused", wasSearchFocused);
@@ -580,6 +583,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     @Override
     protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
         super.onRestoreInstanceState(savedInstanceState);
+        swapQuickQueue = savedInstanceState.getBoolean("swapQuickQueue");
         serviceId = savedInstanceState.getInt("serviceId", Constants.NO_SERVICE_ID);
         searchString = savedInstanceState.getString("searchString");
         lastSearchedString = savedInstanceState.getString("lastSearchedString");
@@ -696,7 +700,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     private void updateSearchEditTextMargin() {
         final ViewGroup.MarginLayoutParams layoutParams =
                 (ViewGroup.MarginLayoutParams) searchEditText.getLayoutParams();
-        final int rightMargin = Math.max(getSearchActionEnd(searchSubmit),
+        final int rightMargin = Math.max(getSearchActionEnd(quickQueueButton),
                 Math.max(getSearchActionEnd(searchFilter), getSearchActionEnd(searchClear)));
 
         if (layoutParams.rightMargin != rightMargin) {
@@ -730,6 +734,21 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         }
     }
 
+    // This override belongs to the search screen. Opening an item still follows its search mode.
+    private boolean quickEnqueueToMusic() {
+        return isMusicMode() != swapQuickQueue;
+    }
+
+    private void updateQuickQueueButton() {
+        final boolean music = quickEnqueueToMusic();
+        infoListAdapter.setMusicQueue(music);
+        quickQueueButton.setImageResource(music ? R.drawable.ic_music_note : R.drawable.ic_tv);
+        final String label = getString(music
+                ? R.string.quick_enqueue_music_destination : R.string.quick_enqueue_video_destination);
+        quickQueueButton.setContentDescription(label);
+        TooltipCompat.setTooltipText(quickQueueButton, label);
+    }
+
     private void initSearchListeners() {
         if (DEBUG) {
             Log.d(TAG, "initSearchListeners() called");
@@ -750,12 +769,18 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         if (!channelSearchMode) {
             TooltipCompat.setTooltipText(searchFilter, getString(R.string.filter));
         }
-        TooltipCompat.setTooltipText(searchSubmit, getString(R.string.search));
+        updateQuickQueueButton();
 
         if (!channelSearchMode) {
             searchFilter.setOnClickListener(v -> showFilterDialog());
         }
-        searchSubmit.setOnClickListener(v -> search());
+        quickQueueButton.setOnClickListener(v -> {
+            swapQuickQueue = !swapQuickQueue;
+            updateQuickQueueButton();
+            final int destination = quickEnqueueToMusic() ? R.string.music_tab : R.string.video;
+            Snackbar.make(requireView(), getString(R.string.quick_enqueue_set, getString(destination)),
+                    Snackbar.LENGTH_SHORT).show();
+        });
 
         searchEditText.setOnClickListener(v -> {
             if (DEBUG) {
@@ -837,10 +862,14 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                     }
                     if (actionId == EditorInfo.IME_ACTION_PREVIOUS) {
                         hideKeyboardSearch();
-                    } else if (event != null
-                            && (event.getKeyCode() == KeyEvent.KEYCODE_ENTER
-                            || event.getAction() == EditorInfo.IME_ACTION_SEARCH)) {
-                        search(searchEditText.getText().toString());
+                    } else if (actionId == EditorInfo.IME_ACTION_SEARCH
+                            || (event != null && (event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                            || event.getKeyCode() == KeyEvent.KEYCODE_NUMPAD_ENTER))) {
+                        // Soft keyboards can send only an action. Hardware Enter sends both edges.
+                        if (event == null || (event.getAction() == KeyEvent.ACTION_DOWN
+                                && event.getRepeatCount() == 0)) {
+                            search();
+                        }
                         return true;
                     }
                     return false;
@@ -858,7 +887,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         searchClear.setOnClickListener(null);
         searchClear.setOnLongClickListener(null);
         searchFilter.setOnClickListener(null);
-        searchSubmit.setOnClickListener(null);
+        quickQueueButton.setOnClickListener(null);
         searchEditText.setOnClickListener(null);
         searchEditText.setOnFocusChangeListener(null);
         searchEditText.setOnEditorActionListener(null);

@@ -8,6 +8,8 @@ import android.content.DialogInterface;
 import android.os.Build;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -68,9 +70,20 @@ public final class InfoItemDialog {
             detailsView.setVisibility(View.GONE);
         }
 
-        // Get the entry's descriptions which are displayed in the dialog
         final String[] items = entries.stream()
                 .map(entry -> entry.getString(activity)).toArray(String[]::new);
+        final ArrayAdapter<String> rows = new ArrayAdapter<>(
+                activity, R.layout.queue_action_dialog_row, items) {
+            @Override
+            @NonNull
+            public View getView(final int position, final View recycled,
+                                @NonNull final ViewGroup parent) {
+                final TextView row = (TextView) super.getView(position, recycled, parent);
+                row.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                        entries.get(position).icon, 0, 0, 0);
+                return row;
+            }
+        };
 
         // Call an entry's action / onClick method when the entry is selected.
         final DialogInterface.OnClickListener action = (d, index) -> {
@@ -84,7 +97,7 @@ public final class InfoItemDialog {
 
         dialog = new AlertDialog.Builder(activity)
                 .setCustomTitle(bannerView)
-                .setItems(items, action)
+                .setAdapter(rows, action)
                 .create();
 
         final Lifecycle viewLifecycle = fragment.getViewLifecycleOwner().getLifecycle();
@@ -252,7 +265,7 @@ public final class InfoItemDialog {
                               @NonNull final StreamDialogEntry.StreamDialogEntryAction action) {
             for (int i = 0; i < entries.size(); i++) {
                 if (entries.get(i).resource == entry.resource) {
-                    entries.set(i, new StreamDialogEntry(entry.resource, action));
+                    entries.set(i, new StreamDialogEntry(entry.resource, entry.icon, action));
                     return this;
                 }
             }

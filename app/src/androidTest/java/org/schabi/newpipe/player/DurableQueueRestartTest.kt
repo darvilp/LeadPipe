@@ -12,6 +12,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Button
 import androidx.car.app.connection.CarConnection
 import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
@@ -36,12 +37,17 @@ import org.schabi.newpipe.App
 import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.R
+import org.schabi.newpipe.databinding.FragmentVideoDetailBinding
 import org.schabi.newpipe.extractor.InfoItem.InfoType
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.stream.Description
 import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.stream.VideoStream
+import org.schabi.newpipe.fragments.detail.DetailActions
+import org.schabi.newpipe.fragments.detail.DetailHeaderBinder
+import org.schabi.newpipe.info_list.QuickEnqueue
 import org.schabi.newpipe.player.helper.AudioPlaybackDiagnostics
 import org.schabi.newpipe.player.helper.PlayerHolder
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
@@ -393,6 +399,86 @@ class DurableQueueRestartTest {
             SystemClock.sleep(100)
         } while (SystemClock.elapsedRealtime() < deadline)
         throw AssertionError("Couldn't click $text in the queue clear confirmation")
+    }
+
+    @Test
+    fun detailsAddsToAnIdleMusicQueueAndLongPressInsertsNext() {
+        requireProbe()
+        assertTrue(file.write(QueueSnapshot.EMPTY))
+        assertTrue(musicFile.write(QueueSnapshot.EMPTY))
+        launchMain(launcher = false)
+        val media = cacheMedia()
+        onMain {
+            val activity = ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(Stage.RESUMED).filterIsInstance<MainActivity>().first()
+            val fragment = checkNotNull(
+                activity.supportFragmentManager.findFragmentById(R.id.fragment_holder))
+            val binding = FragmentVideoDetailBinding.inflate(activity.layoutInflater)
+            val host = object : DetailActions.Host {
+                override val serviceId = 0
+                override var currentInfo = media.getValue(first)
+                override var isLoading = true
+                override val player: Player? = null
+                override fun openBackgroundPlayer() = error("Unexpected background playback")
+                override fun openPopupPlayer() = error("Unexpected popup playback")
+                override fun playInMainPlayer() = error("Unexpected main playback")
+            }
+            val header = DetailHeaderBinder(fragment, binding, {}, {})
+            DetailActions(fragment, binding, header, host).setup()
+            val content = binding.detailContentRootLayout
+            val button = content.detailControlsMusic
+            assertSame(content.detailControlPanel, button.parent)
+            assertSame(content.detailSecondaryControlPanel, content.detailControlsDownload.parent)
+            button.performClick()
+            assertFalse(button.performLongClick())
+            host.isLoading = false
+            assertTrue(button.performClick())
+            host.currentInfo = media.getValue(second)
+            assertTrue(button.performClick())
+            host.currentInfo = media.getValue(first)
+            assertTrue(button.performLongClick())
+        }
+        await("Only the loaded items were saved in Music, with the held item next") {
+            musicFile.read()?.entries?.map { it.url } == listOf(first, first, second)
+        }
+        assertEquals(QueueSnapshot.EMPTY, file.read())
+        onMain { assertNull(App.getApp().carConnectionState.activePlayer?.playQueue) }
+    }
+
+    @Test
+    fun correctingAQuickAddMovesOnlyThatSlotWithoutChangingPlayback() {
+        requireProbe()
+        assertTrue(musicFile.write(QueueSnapshot.EMPTY))
+        val player = startOfflineQueue(checkNotNull(PlayQueue.restore(snapshot)),
+            PlayerService.PlayerType.AUDIO)
+        try {
+            val queue = onMain { checkNotNull(player.playQueue) }
+            val screen = onMain {
+                ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                    .filterIsInstance<MainActivity>().first()
+            }
+            onMain {
+                val stream = StreamInfoItem(0, second, "Quick add", StreamType.VIDEO_STREAM)
+                val view = screen.findViewById<View>(android.R.id.content)
+                checkNotNull(QuickEnqueue.actionFor(view, stream, false)).enqueueNext()
+            }
+            await("Move to Music acts on the quick add") {
+                val move = screen.findViewById<Button>(com.google.android.material.R.id.snackbar_action)
+                queue.size() == snapshot.entries.size + 1 && move?.isShown == true &&
+                    move.text == context.getString(R.string.queue_move_to_music) && move.performClick()
+            }
+            await("The earlier duplicate and the selected video are unchanged") {
+                queue.ids() == snapshot.entries.map { it.uuid } &&
+                    musicFile.read()?.entries?.singleOrNull()?.url == second
+            }
+            onMain {
+                assertSame(queue, player.playQueue)
+                assertEquals(snapshot.selectedId, queue.item?.uuid)
+                assertFalse(player.playWhenReady)
+            }
+        } finally {
+            onMain { player.service.stopService() }
+        }
     }
 
     @Test

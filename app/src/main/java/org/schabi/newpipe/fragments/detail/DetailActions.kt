@@ -1,10 +1,11 @@
 package org.schabi.newpipe.fragments.detail
 
-import android.content.Intent
 import android.util.Log
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
 import io.reactivex.rxjava3.disposables.CompositeDisposable
@@ -23,7 +24,6 @@ import org.schabi.newpipe.cast.CastDialogs
 import org.schabi.newpipe.player.Player
 import org.schabi.newpipe.player.VideoDetailPlayerCrasher
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
-import org.schabi.newpipe.sleep.SleepTimerService
 import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.PermissionHelper
@@ -67,7 +67,7 @@ class DetailActions(
             // remove the ripple effects of the controls
             val transparent = ContextCompat.getColor(context, R.color.transparent_background_color)
             listOf(content.detailControlsPlaylistAppend, content.detailControlsBackground,
-                content.detailControlsPopup, content.detailControlsDownload,
+                content.detailControlsMusic, content.detailControlsPopup, content.detailControlsDownload,
                 content.detailControlsShare, content.detailControlsOpenInBrowser)
                 .forEach { it.setBackgroundColor(transparent) }
         }
@@ -93,6 +93,14 @@ class DetailActions(
         binding.detailThumbnailRootLayout.root.setOnClickListener { host.playInMainPlayer() }
 
         content.detailControlsBackground.setOnClickListener { host.openBackgroundPlayer() }
+        content.detailControlsMusic.apply {
+            setOnClickListener {
+                if (!host.isLoading) host.currentInfo?.let { enqueueMusic(it, false) }
+            }
+            setOnLongClickListener(longClick { enqueueMusic(it, true) })
+            ViewCompat.replaceAccessibilityAction(this, AccessibilityActionCompat.ACTION_LONG_CLICK,
+                context.getString(R.string.queue_next_music)) { view, _ -> view.performLongClick() }
+        }
         content.detailControlsPopup.setOnClickListener { host.openPopupPlayer() }
         val enqueueStream = longClick { info ->
             NavigationHelper.enqueueOnPlayer(activity, SinglePlayQueue(info))
@@ -124,11 +132,6 @@ class DetailActions(
         content.detailControlsOpenInBrowser.setOnClickListener {
             host.currentInfo?.let { ShareUtils.openUrlInBrowser(context, it.url) }
         }
-        content.detailControlsStartSleepTimer.setOnClickListener {
-            if (host.currentInfo != null) {
-                startSleepTimer()
-            }
-        }
         content.detailControlsCastPipepipe.setOnClickListener {
             host.currentInfo?.let { castToPipePipe(it) }
         }
@@ -138,6 +141,10 @@ class DetailActions(
                     fragment.layoutInflater)
             }
         }
+    }
+
+    private fun enqueueMusic(info: StreamInfo, next: Boolean) {
+        NavigationHelper.addToOtherQueue(activity, SinglePlayQueue(info).withMusicMode(), next)
     }
 
     fun openDownloadDialog() {
@@ -191,16 +198,6 @@ class DetailActions(
         disposables.add(PlaylistDialog.createCorrespondingDialog(fragment.context, streams) {
             it.show(fm, TAG)
         })
-    }
-
-    private fun startSleepTimer() {
-        val context = fragment.requireContext()
-        val minutes = PreferenceManager.getDefaultSharedPreferences(context)
-            .getString(context.getString(R.string.sleep_timer_length_key), "15")!!.toInt()
-        val intent = Intent(context, SleepTimerService::class.java)
-            .setAction(SleepTimerService.ACTION_START_TIMER)
-            .putExtra("timeInMillis", minutes * 60000)
-        activity.startService(intent)
     }
 
     private fun castToPipePipe(info: StreamInfo) {

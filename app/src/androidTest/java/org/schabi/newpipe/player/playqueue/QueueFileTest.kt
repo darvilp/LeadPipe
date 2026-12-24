@@ -4,16 +4,55 @@ import android.util.AtomicFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.schabi.newpipe.extractor.stream.StreamType
+import org.schabi.newpipe.player.QuickQueueCorrection
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
 import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class QueueFileTest {
+    @Test
+    fun correctionCommitsTheDestinationBeforeRemovingTheOriginal() = inDirectory { directory ->
+        val files = QueueFiles(directory)
+        val slot = item("quick")
+        val source = QueueSnapshot(listOf(item("a"), slot), "a", 3600, 1, null, null)
+        val target = QueueSnapshot(listOf(item("song"), item("later")), "song", 4500, 2,
+            listOf("later", "song"), null, true)
+        assertTrue(files.write(false, source))
+        assertTrue(files.write(true, target))
+        val correction = QuickQueueCorrection(slot, fromMusic = false, next = true)
+        assertFalse(correction.removeSaved(files, slot))
+        assertEquals(source, files.read(false))
+        assertTrue(correction.saveDestination(files))
+        val updated = checkNotNull(files.read(true))
+        assertEquals(slot.url, updated.entries[1].url)
+        assertEquals("song", updated.selectedId)
+        assertEquals(4500L, updated.positionMs)
+        assertEquals(2, updated.repeatMode)
+        assertEquals(listOf("later", "song", updated.entries[1].uuid), updated.originalOrder)
+        assertTrue(correction.removeSaved(files, updated.entries[1]))
+        assertEquals(source.copy(entries = listOf(item("a"))), files.read(false))
+        assertTrue(correction.saveDestination(files))
+        assertEquals(updated, files.read(true))
+    }
+
+    @Test
+    fun correctionCanEmptyAnInactiveQueueWithoutStartingPlayback() = inDirectory { directory ->
+        val files = QueueFiles(directory)
+        val slot = item("quick")
+        val correction = QuickQueueCorrection(slot, fromMusic = true, next = false)
+        assertTrue(files.write(true, QueueSnapshot(listOf(slot), slot.uuid, 0, 0, null, null, true)))
+        assertTrue(correction.saveDestination(files))
+        val accepted = checkNotNull(files.read(false)).entries.single()
+        assertTrue(correction.removeSaved(files, accepted))
+        assertEquals(QueueSnapshot.EMPTY, files.read(true))
+    }
+
     @Test
     fun interruptedWriteLeavesPriorSnapshotAndClearSurvivesReopen() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

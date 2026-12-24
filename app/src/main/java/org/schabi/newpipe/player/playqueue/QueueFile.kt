@@ -182,11 +182,16 @@ internal object DurableQueueStore {
         submit(context, music, notify, { it.write(music, snapshot) }, result)
     }
 
+    fun edit(context: Context, music: Boolean, change: (QueueFiles) -> Boolean,
+             result: (Boolean) -> Unit) {
+        cancelLauncherRestore()
+        submit(context, music, true, change, result)
+    }
+
     @JvmStatic
     fun enqueue(context: Context, incoming: PlayQueue, next: Boolean, ordered: Boolean) {
         val app = context.applicationContext
-        cancelLauncherRestore()
-        submit(app, incoming.isMusicMode, true, { it.enqueue(incoming, next, ordered) }) { saved ->
+        edit(app, incoming.isMusicMode, { it.enqueue(incoming, next, ordered) }) { saved ->
             if (!saved) Toast.makeText(app, R.string.queue_save_failed, Toast.LENGTH_SHORT).show()
         }
     }
