@@ -1542,6 +1542,12 @@ Only add repositories you trust.</string>
 <string name="cast_locked">Too many wrong codes. Restart the app on the receiving device to try again.</string>
 <string name="cast_disconnect">Disconnect</string>
 <string name="cast_pairing_code_toast">%1$s wants to cast here. Pairing code: %2$s</string>
+<string name="tv_pair_phone">Pair phone</string>
+<string name="tv_pair_disabled">Turn on casting so devices on your local network can find this TV while LeadPipe is open.</string>
+<string name="tv_enable_casting">Turn on casting</string>
+<string name="tv_pair_code">Pair phone · %1$s</string>
+<string name="tv_pair_steps">Connect your phone to the same network as this TV.\n\nIn LeadPipe on your phone, start or pause a video. Open %2$s and choose %3$s from the menu.\n\nSelect %1$s and enter the code above.</string>
+<string name="tv_pair_done">Phone paired. You can now control playback from your phone.</string>
 <string name="cast_receiver_title">Receive casts from compatible devices</string>
 <string name="cast_receiver_summary">Keeps a local network listener running while LeadPipe is open, which uses some battery. Enabled by default on TVs.</string>
 <string name="cast_plugin_missing">%2$s does not have the %1$s plugin installed, so it cannot play this video.</string>

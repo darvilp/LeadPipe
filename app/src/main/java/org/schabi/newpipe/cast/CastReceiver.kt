@@ -41,6 +41,8 @@ class CastReceiver private constructor(private val context: Context) :
     private val random = SecureRandom()
 
     private var pin = newPin()
+    // UI observers live only as long as the TV pairing dialog. Never persist the PIN.
+    private val pairingCode = androidx.lifecycle.MutableLiveData<String?>(pin)
     private var failures = 0
     private var lastPinToast = 0L
     private var registration: NsdManager.RegistrationListener? = null
@@ -138,11 +140,13 @@ class CastReceiver private constructor(private val context: Context) :
                 prefs.edit { putStringSet(KEY_TOKENS, tokens + fresh) }
                 failures = 0
                 pin = newPin()
+                pairingCode.value = pin
                 conn.setAttachment(true)
                 reply(true, newToken = fresh)
             }
             else -> {
                 failures++
+                if (failures >= MAX_FAILURES) pairingCode.value = null
                 reply(false, CastProtocol.REASON_BAD_PIN)
             }
         }
@@ -278,6 +282,8 @@ class CastReceiver private constructor(private val context: Context) :
         private const val MAX_FAILURES = 5
 
         private var instance: CastReceiver? = null
+
+        internal fun pairingCode(): androidx.lifecycle.LiveData<String?>? = instance?.pairingCode
 
         @SuppressLint("HardwareIds")
         fun deviceId(context: Context): String =

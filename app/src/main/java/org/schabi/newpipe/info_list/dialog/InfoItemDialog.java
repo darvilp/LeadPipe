@@ -4,7 +4,6 @@ import static org.schabi.newpipe.MainActivity.DEBUG;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.os.Build;
 import android.util.Log;
 import android.view.View;
@@ -29,9 +28,12 @@ import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamType;
+import org.schabi.newpipe.util.DeviceUtils;
+import org.schabi.newpipe.views.TvActionPanel;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 
 /**
@@ -41,14 +43,7 @@ import java.util.stream.Stream;
  */
 public final class InfoItemDialog {
     private static final String TAG = Build.class.getSimpleName();
-    /**
-     * Ideally, {@link InfoItemDialog} would extend {@link AlertDialog}.
-     * However, extending {@link AlertDialog} requires many additional lines
-     * and brings more complexity to this class, especially the constructor.
-     * To circumvent this, an {@link AlertDialog.Builder} is used in the constructor.
-     * Its result is stored in this class variable to allow access via the {@link #show()} method.
-     */
-    private final AlertDialog dialog;
+    private final Runnable showDialog;
 
     private InfoItemDialog(@NonNull final Activity activity,
                            @NonNull final Fragment fragment,
@@ -86,7 +81,7 @@ public final class InfoItemDialog {
         };
 
         // Call an entry's action / onClick method when the entry is selected.
-        final DialogInterface.OnClickListener action = (d, index) -> {
+        final IntConsumer action = index -> {
             if (fragment.getView() == null
                     || !fragment.getViewLifecycleOwner().getLifecycle().getCurrentState()
                     .isAtLeast(Lifecycle.State.STARTED)) {
@@ -95,11 +90,16 @@ public final class InfoItemDialog {
             entries.get(index).action.onClick(fragment, info);
         };
 
-        dialog = new AlertDialog.Builder(activity)
+        if (DeviceUtils.isTv(activity)) {
+            showDialog = () -> TvActionPanel.show(fragment, bannerView, rows, action);
+            return;
+        }
+        final AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setCustomTitle(bannerView)
-                .setAdapter(rows, action)
+                .setAdapter(rows, (d, index) -> action.accept(index))
                 .create();
 
+        showDialog = dialog::show;
         final Lifecycle viewLifecycle = fragment.getViewLifecycleOwner().getLifecycle();
         viewLifecycle.addObserver(new DefaultLifecycleObserver() {
             @Override
@@ -112,7 +112,7 @@ public final class InfoItemDialog {
     }
 
     public void show() {
-        dialog.show();
+        showDialog.run();
     }
 
     /**

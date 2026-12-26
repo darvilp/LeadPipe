@@ -34,6 +34,7 @@ import com.google.android.material.tabs.TabLayout;
 
 import org.schabi.newpipe.BaseFragment;
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.cast.TvPairingDialog;
 import org.schabi.newpipe.databinding.FragmentMainBinding;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
@@ -41,6 +42,7 @@ import org.schabi.newpipe.fragments.list.search.SearchFragment;
 import org.schabi.newpipe.player.music.MusicMode;
 import org.schabi.newpipe.settings.tabs.Tab;
 import org.schabi.newpipe.settings.tabs.TabsManager;
+import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.ThemeHelper;
@@ -105,6 +107,12 @@ public class MainFragment extends BaseFragment
         binding = FragmentMainBinding.bind(rootView);
 
         binding.mainTabLayout.setupWithViewPager(binding.pager);
+        if (DeviceUtils.isTv(requireContext())) {
+            // TabLayout inherits focusability from HorizontalScrollView. A remote should
+            // land on an actual tab, including after returning from Search.
+            binding.mainTabLayout.setFocusable(false);
+            binding.mainTabLayout.setInlineLabel(true);
+        }
         binding.mainTabLayout.addOnTabSelectedListener(this);
         binding.pager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener() {
             @Override
@@ -128,6 +136,14 @@ public class MainFragment extends BaseFragment
 
         if (hasTabsChanged) {
             setupTabs();
+        }
+
+        if (DeviceUtils.isTv(requireContext()) && binding.mainTabLayout.hasFocus()) {
+            final TabLayout.Tab current = binding.mainTabLayout.getTabAt(
+                    binding.pager.getCurrentItem());
+            if (current != null) {
+                current.view.requestFocus();
+            }
         }
 
         final boolean newMainTabsPosition = prefs.getBoolean(mainTabsPositionKey, false);
@@ -160,6 +176,14 @@ public class MainFragment extends BaseFragment
                     + "menu = [" + menu + "], inflater = [" + inflater + "]");
         }
         inflater.inflate(R.menu.menu_main_fragment, menu);
+        if (DeviceUtils.isTv(requireContext())) {
+            menu.add(Menu.NONE, Menu.NONE, 2, R.string.tv_pair_phone)
+                    .setOnMenuItemClickListener(item -> {
+                        TvPairingDialog.show(this);
+                        return true;
+                    })
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+        }
 
         final ActionBar supportActionBar = activity.getSupportActionBar();
         if (supportActionBar != null) {
@@ -226,6 +250,9 @@ public class MainFragment extends BaseFragment
                 final Tab tab = tabsList.get(i);
                 tabToSet.setIcon(tab.getTabIconRes(requireContext()));
                 tabToSet.setContentDescription(tab.getTabName(requireContext()));
+                if (DeviceUtils.isTv(requireContext())) {
+                    tabToSet.setText(tab.getTabName(requireContext()));
+                }
             }
         }
     }
