@@ -9,6 +9,7 @@ package org.schabi.newpipe.player
  * the player state machine. The string values must not be changed.
  */
 object PlayerIntentConstants {
+    const val CAST_QUEUE = "cast_queue"
     /**
      * Key of the [org.schabi.newpipe.player.playqueue.PlayQueue] inside
      * [org.schabi.newpipe.util.SerializedCache]. The queue is too large to be put into an intent

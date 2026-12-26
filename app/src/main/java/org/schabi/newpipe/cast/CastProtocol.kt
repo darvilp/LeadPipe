@@ -15,10 +15,14 @@ import org.json.JSONObject
  *   watch {on}                       ask for 1 Hz state pushes only while a UI is visible
  *
  * receiver -> controller
- *   auth  {ok, reason?, token?, name}  reason = need_pin|bad_pin|locked
- *   state {title, playing, pos, dur, speed, idx, size, repeat, danmaku}
+ *   auth  {ok, reason?, token?, name, queue1?}  reason = need_pin|bad_pin|locked
+ *   state {title, playing, pos, dur, speed, idx, size, repeat, danmaku, music}
  *         danmaku = -1 unavailable|0 hidden|1 shown
  *   playres {ok, reason?, name?}       reason = no_plugin|no_service|failed; name = plugin name
+ *
+ * After authentication, if queue1 was advertised, the controller can send an offer or request
+ * one with get. Both directions use queue1 {id, op, queue?, position?, play?, reason?}.
+ * Only loaded entries are sent. See CastQueueTransfer for the handshake.
  */
 object CastProtocol {
     const val SERVICE_TYPE = "_pipepipe-cast._tcp."
@@ -28,6 +32,7 @@ object CastProtocol {
 
     const val T_HELLO = "hello"
     const val T_AUTH = "auth"
+    const val T_QUEUE = "queue1"
     const val T_PLAY = "play"
     const val T_CMD = "cmd"
     const val T_WATCH = "watch"

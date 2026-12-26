@@ -1196,6 +1196,14 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
                 behavior.state = BottomSheetBehavior.STATE_EXPANDED
             DetailPlayerEvents.Event.HideMainPlayer ->
                 behavior.state = BottomSheetBehavior.STATE_HIDDEN
+            is DetailPlayerEvents.Event.QueueReceived -> {
+                if (player?.playQueue?.item?.uuid == event.entry && showNowPlaying()) {
+                    // Metadata can reach the collapsed sheet before the player has a surface.
+                    // Even when the right title is already showing, attach the video itself.
+                    attachMainPlayerToDisplayedVideo()
+                    prepareMainPlayerUi(DeviceUtils.isTv(requireContext()))
+                }
+            }
             DetailPlayerEvents.Event.PlayerStarted -> {
                 // Only show the mini player if the sheet is hidden
                 if (behavior.state == BottomSheetBehavior.STATE_HIDDEN) {

@@ -138,7 +138,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     public boolean onPrepareOptionsMenu(final Menu m) {
         final boolean ready = player != null && player.isModeSwitchReady()
                 && queueControlBinding.playQueue.getVisibility() == View.VISIBLE;
-        m.findItem(R.id.action_cast_pipepipe).setVisible(ready && !DeviceUtils.isTv(this));
+        m.findItem(R.id.action_cast_pipepipe).setVisible(!DeviceUtils.isTv(this));
         final PlayQueue queue = player == null ? null : player.getPlayQueue();
         m.findItem(R.id.action_append_playlist).setVisible(ready);
         m.findItem(R.id.action_playback_speed).setVisible(ready);

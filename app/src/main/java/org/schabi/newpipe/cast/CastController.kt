@@ -12,6 +12,7 @@ import org.java_websocket.client.WebSocketClient
 import org.java_websocket.drafts.Draft_6455
 import org.java_websocket.handshake.ServerHandshake
 import org.json.JSONObject
+import org.schabi.newpipe.player.CastQueueTransfer
 import org.schabi.newpipe.plugin.PluginManager
 import java.net.URI
 import java.util.ArrayDeque
@@ -27,7 +28,8 @@ data class CastState(
     val index: Int,
     val size: Int,
     val repeat: Int = 0,
-    val danmaku: Int = -1
+    val danmaku: Int = -1,
+    val music: Boolean = false
 )
 
 interface CastListener {
@@ -62,6 +64,8 @@ object CastController {
     private var current: CastDevice? = null
     private var pendingPin: String? = null
     private var authed = false
+    internal var supportsQueueTransfer = false
+        private set
     private var pendingPlay: String? = null
     private var watching = false
     var listener: CastListener? = null
@@ -226,7 +230,8 @@ object CastController {
                 )
             }
             override fun onMessage(message: String) {
-                main.post { onFrame(message) }
+                if (message.length > CastQueueCodec.MAX_FRAME) return
+                main.post { if (client === this && isOpen) onFrame(message) }
             }
             override fun onClose(code: Int, reason: String?, remote: Boolean) {
                 main.post { if (client === this) { clear(); listener?.onDisconnected() } }
@@ -246,6 +251,7 @@ object CastController {
             CastProtocol.T_AUTH -> {
                 val ok = json.optBoolean("ok")
                 authed = ok
+                supportsQueueTransfer = ok && json.optBoolean(CastProtocol.T_QUEUE)
                 if (ok) {
                     current?.let { saveLast(it) }
                     json.optString("token").takeIf { it.isNotEmpty() }?.let { saveToken(current!!.id, it) }
@@ -258,6 +264,9 @@ object CastController {
                 }
                 listener?.onAuth(ok, json.optString("reason").takeIf { it.isNotEmpty() })
             }
+            CastProtocol.T_QUEUE -> if (supportsQueueTransfer) {
+                client?.let { CastQueueTransfer.onFrame(it, json, receiver = false) }
+            }
             CastProtocol.T_PLAY_RESULT -> listener?.onPlayResult(
                 json.optBoolean("ok"),
                 json.optString("reason").takeIf { it.isNotEmpty() },
@@ -268,9 +277,23 @@ object CastController {
                     json.optString("title"), json.optBoolean("playing"), json.optLong("pos"),
                     json.optLong("dur"), json.optDouble("speed", 1.0).toFloat(),
                     json.optInt("idx"), json.optInt("size"),
-                    json.optInt("repeat"), json.optInt("danmaku", -1)
+                    json.optInt("repeat"), json.optInt("danmaku", -1), json.optBoolean("music")
                 )
             )
+        }
+    }
+
+    internal fun moveQueue(sendLocal: Boolean, result: (CastQueueTransfer.Result) -> Unit) {
+        val socket = client
+        if (!supportsQueueTransfer || socket == null || !socket.isOpen) {
+            return result(CastQueueTransfer.Result.FAILED)
+        }
+        main.removeCallbacks(idleClose)
+        CastQueueTransfer.start(socket, sendLocal) {
+            if (!watching && client === socket && !CastQueueTransfer.activeOn(socket)) {
+                main.postDelayed(idleClose, IDLE_CLOSE_MS)
+            }
+            result(it)
         }
     }
 
@@ -297,7 +320,9 @@ object CastController {
         watching = on
         if (authed) client?.send(CastProtocol.msg(CastProtocol.T_WATCH) { put("on", on) })
         main.removeCallbacks(idleClose)
-        if (!on && client != null) main.postDelayed(idleClose, IDLE_CLOSE_MS)
+        if (!on && client != null && !CastQueueTransfer.activeOn(client)) {
+            main.postDelayed(idleClose, IDLE_CLOSE_MS)
+        }
     }
 
     fun disconnect() {
@@ -308,7 +333,9 @@ object CastController {
     }
 
     private fun clear() {
+        client?.let { CastQueueTransfer.disconnected(it) }
         client = null
+        supportsQueueTransfer = false
         authed = false
         current = null
         pendingPin = null

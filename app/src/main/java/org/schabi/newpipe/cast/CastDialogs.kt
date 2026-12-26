@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -57,7 +59,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.preference.PreferenceManager
+import org.schabi.newpipe.App
 import org.schabi.newpipe.R
+import org.schabi.newpipe.player.CastQueueTransfer.Result
 import org.schabi.newpipe.util.ThemeHelper
 
 /** Device picker and remote control panel for casting to another PipePipe. */
@@ -124,10 +128,12 @@ object CastDialogs {
     private fun Card(
         title: String?,
         buttons: @Composable () -> Unit,
+        scroll: Boolean = false,
         content: @Composable () -> Unit
     ) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            Column(Modifier.padding(24.dp)) {
+            val modifier = if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier
+            Column(modifier.padding(24.dp)) {
                 if (title != null) {
                     Text(title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
                     androidx.compose.foundation.layout.Spacer(Modifier.size(16.dp))
@@ -308,6 +314,58 @@ object CastDialogs {
         private var speed by mutableFloatStateOf(1f)
         private var repeat by mutableStateOf(0)
         private var danmaku by mutableStateOf(-1)
+        private var canMove by mutableStateOf(false)
+        private var moving by mutableStateOf(false)
+        private var choosing by mutableStateOf(false)
+        private var localCount by mutableStateOf(0)
+        private var remoteCount by mutableStateOf(0)
+        private var localMusic by mutableStateOf(false)
+        private var remoteMusic by mutableStateOf(false)
+
+        private fun moveQueue(sendLocal: Boolean) {
+            moving = true
+            CastController.moveQueue(sendLocal) { result ->
+                moving = false
+                choosing = false
+                val message = when (result) {
+                    Result.MOVED -> R.string.cast_queue_moved
+                    Result.EMPTY -> R.string.cast_queue_empty
+                    Result.UNSUPPORTED -> R.string.cast_queue_unsupported
+                    Result.CHANGED -> R.string.cast_queue_changed
+                    Result.BUSY -> R.string.cast_queue_busy
+                    Result.FAILED -> R.string.cast_queue_failed
+                }
+                Toast.makeText(activity.applicationContext, message, Toast.LENGTH_LONG).show()
+                if (!closed && result == Result.MOVED && !sendLocal) host.dismiss()
+            }
+        }
+
+        @Composable
+        private fun QueueChoices() {
+            Card(
+                title = stringResource(R.string.cast_queue_move),
+                scroll = true,
+                buttons = {
+                    TextButton({ choosing = false }) { Text(stringResource(android.R.string.cancel)) }
+                }
+            ) {
+                Text(stringResource(R.string.cast_queue_explain), color = MaterialTheme.colorScheme.onSurface)
+                if (localCount > 0) {
+                    TextButton({ moveQueue(true) }) {
+                        Text(stringResource(R.string.cast_queue_send,
+                            stringResource(if (localMusic) R.string.music_tab else R.string.video),
+                            device.name, localCount))
+                    }
+                }
+                if (remoteCount > 0) {
+                    TextButton({ moveQueue(false) }) {
+                        Text(stringResource(R.string.cast_queue_take,
+                            stringResource(if (remoteMusic) R.string.music_tab else R.string.video),
+                            device.name, remoteCount))
+                    }
+                }
+            }
+        }
 
         private fun seekStepMs(): Double {
             val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
@@ -325,6 +383,12 @@ object CastDialogs {
 
         private val listener = object : CastListener {
             override fun onState(state: CastState) {
+                val local = App.getApp().carConnectionState.activePlayer?.playQueue
+                localCount = local?.size() ?: 0
+                localMusic = local?.isMusicMode == true
+                remoteCount = state.size
+                remoteMusic = state.music
+                canMove = CastController.supportsQueueTransfer && (localCount > 0 || remoteCount > 0)
                 titleText = state.title
                 playing = state.playing
                 durMs = state.dur.coerceAtLeast(0)
@@ -365,6 +429,8 @@ object CastDialogs {
 
             override fun onDisconnected() {
                 if (closed) return
+                canMove = false
+                choosing = false
                 if (!busy) {
                     // A live session dropped.
                     if (isInteractive()) startReconnect() else showDisconnected()
@@ -428,8 +494,13 @@ object CastDialogs {
 
         @Composable
         override fun Content() {
+            if (choosing && canMove && !moving) {
+                QueueChoices()
+                return
+            }
             Card(
                 title = device.name,
+                scroll = true,
                 buttons = {
                     TextButton({ host.dismiss(); CastController.disconnect() }) {
                         Text(stringResource(R.string.cast_disconnect))
@@ -448,6 +519,13 @@ object CastDialogs {
                     statusRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.onSurface) }
                     if (showRetry) {
                         TextButton({ startReconnect() }) { Text(stringResource(R.string.cast_reconnect)) }
+                    }
+                    if (moving) {
+                        Text(stringResource(R.string.cast_queue_busy), color = MaterialTheme.colorScheme.onSurface)
+                        return@Column
+                    }
+                    if (canMove) {
+                        TextButton({ choosing = true }) { Text(stringResource(R.string.cast_queue_move)) }
                     }
                     val max = durMs.toFloat().coerceAtLeast(1f)
                     Slider(

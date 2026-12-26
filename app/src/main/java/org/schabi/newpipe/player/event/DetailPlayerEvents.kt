@@ -24,6 +24,7 @@ object DetailPlayerEvents {
 
         /** A player started playing; the mini player should be shown if it is hidden. */
         object PlayerStarted : Event()
+        class QueueReceived(val entry: String) : Event()
 
         /** The detail page became visible. */
         object DetailResumed : Event()

@@ -220,6 +220,16 @@ Open **Play queue** from the navigation drawer or choose **Open full queue** in 
 - Tap **×** on the mini-player to stop. Open the [queue tab](#video-and-music-queues) and tap **Resume Video** or **Resume Music** to play again.
 - Hold **×** and confirm **Stop and clear queue** to discard the saved queue too. Cancel to keep listening.
 
+### Move a queue between a phone and an Android TV
+
+1. Open LeadPipe on both devices on the same trusted network. On the TV, choose **Pair phone**.
+2. On the phone, open **LeadPipe remote control** from the home screen menu or the play queue. Select the TV and enter its code if prompted.
+3. Choose **Move queue**. Choose **Send** to continue on the TV or **Bring** to continue on the phone. You can bring a queue back even if the phone has no active player.
+
+The receiving device replaces its matching **Video** or **Music** queue. The original stays paused on the sending device. A paused queue stays paused, and a playing queue resumes at the new destination. The order, shuffle and repeat settings travel with it. Live streams start at the live edge.
+
+Only loaded items move. For an artist mix or **All Music**, later pages stay on the original device. Each device loads the media itself, so both need access to the service and any required plugin. If you don’t see **Move queue**, check that both devices have a version that supports it and at least one has an active queue.
+
 ## Read the time displays
 
 Tap the playtime summary above the queue to switch between elapsed and remaining media time. Elapsed time counts entries before the current item at their full durations, plus the current position. Partially loaded queues show totals for loaded items. A plus sign means the displayed value is a lower bound because a duration is unknown. These figures show media time at 1× speed.

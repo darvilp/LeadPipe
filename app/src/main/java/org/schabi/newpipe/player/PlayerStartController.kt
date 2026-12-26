@@ -107,6 +107,10 @@ class PlayerStartController(private val player: Player) {
         val newQueue = SerializedCache.getInstance().take(queueCache, PlayQueue::class.java)
             ?: return
 
+        val handoff = intent.getStringExtra(PlayerIntentConstants.CAST_QUEUE)
+        if (handoff != null && (newQueue.item?.uuid != handoff || !CastQueueTransfer.isStarting(handoff)
+                || (player.service is PlayerServiceForAuto && !newQueue.isMusicMode))) return
+
         val enqueue = intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE, false)
             || intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_NEXT, false)
         val restoring = intent.getBooleanExtra(PlayerIntentConstants.RESTORE_DURABLE_QUEUE, false)
@@ -228,7 +232,8 @@ class PlayerStartController(private val player: Player) {
     }
 
     private fun startQueue(intent: Intent, newQueue: PlayQueue) {
-        val restoring = intent.getBooleanExtra(PlayerIntentConstants.RESTORE_DURABLE_QUEUE, false)
+        val handoff = intent.hasExtra(PlayerIntentConstants.CAST_QUEUE)
+        val restoring = handoff || intent.getBooleanExtra(PlayerIntentConstants.RESTORE_DURABLE_QUEUE, false)
         val activeQueue = player.playQueue
         if (intent.getBooleanExtra(PlayerIntentConstants.ENQUEUE_NEXT_AND_PLAY, false)
             && activeQueue != null
@@ -284,7 +289,7 @@ class PlayerStartController(private val player: Player) {
         val playbackPitch = savedParameters.pitch
         val playbackSkipSilence = PlayerHelper.retrieveSkipSilence(player, newQueue.isMusicMode)
 
-        val samePlayQueue = playQueue != null && playQueue.isMusicMode == newQueue.isMusicMode
+        val samePlayQueue = !handoff && playQueue != null && playQueue.isMusicMode == newQueue.isMusicMode
             && playQueue == newQueue
         val repeatMode = RepeatShuffleController.fromExoPlayerRepeatMode(
             intent.getIntExtra(
@@ -309,7 +314,7 @@ class PlayerStartController(private val player: Player) {
          *  task and requires network calls
          * */
         // seek to timestamp if stream is already playing
-        if (!player.exoPlayerIsNull()
+        if (!handoff && !player.exoPlayerIsNull()
             && newQueue.size() == 1 && newQueue.getItem() != null
             && playQueue != null && playQueue.isMusicMode == newQueue.isMusicMode
             && playQueue.size() == 1 && playQueue.getItem() != null

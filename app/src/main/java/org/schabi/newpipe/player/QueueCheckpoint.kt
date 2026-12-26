@@ -51,13 +51,12 @@ internal class QueueCheckpoint(private val player: Player) {
         if (SystemClock.elapsedRealtime() - lastCaptureAt >= 10_000) request()
     }
 
-    fun save() {
-        val active = queue ?: return
-        if (active === clearing) return
+    /** The engine can still point to the previous item during a skip or restore. */
+    fun positionFor(active: PlayQueue): Long {
         val selected = active.item
         val last = lastRequested?.takeIf { it.selectedId == selected?.uuid }
         val engine = player.simpleExoPlayer
-        val position = when {
+        return when {
             selected == null || StreamTypeUtil.isLiveStream(selected.streamType) -> 0L
             engine != null && player.isPrepared && engine.currentMediaItem?.mediaId == selected.uuid ->
                 engine.contentPosition.coerceAtLeast(0)
@@ -65,7 +64,12 @@ internal class QueueCheckpoint(private val player: Player) {
                 active.getRecoveryPosition(selected).coerceAtLeast(0)
             else -> last?.positionMs ?: 0
         }
-        val snapshot = active.snapshot(position, player.repeatMode.ordinal)
+    }
+
+    fun save() {
+        val active = queue ?: return
+        if (active === clearing) return
+        val snapshot = active.snapshot(positionFor(active), player.repeatMode.ordinal)
         lastCaptureAt = SystemClock.elapsedRealtime()
         if (snapshot == lastRequested) return
         val first = lastRequested?.selectedId == null

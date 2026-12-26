@@ -36,6 +36,7 @@ import org.schabi.newpipe.BaseFragment;
 import org.schabi.newpipe.BuildConfig;
 import org.schabi.newpipe.NewVersionWorker;
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.cast.CastDialogs;
 import org.schabi.newpipe.cast.TvPairingDialog;
 import org.schabi.newpipe.databinding.FragmentMainBinding;
 import org.schabi.newpipe.error.ErrorUtil;
@@ -193,6 +194,13 @@ public class MainFragment extends BaseFragment
                         })
                         .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
             }
+        } else {
+            menu.add(Menu.NONE, Menu.NONE, 3, R.string.cast_remote_menu)
+                    .setOnMenuItemClickListener(item -> {
+                        CastDialogs.INSTANCE.open(activity);
+                        return true;
+                    })
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         }
 
         final ActionBar supportActionBar = activity.getSupportActionBar();

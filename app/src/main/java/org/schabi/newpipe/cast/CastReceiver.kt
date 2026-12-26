@@ -23,7 +23,8 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.plugin.PluginManager
 import org.schabi.newpipe.player.RepeatMode
-import org.schabi.newpipe.player.helper.PlayerHolder
+import org.schabi.newpipe.App
+import org.schabi.newpipe.player.CastQueueTransfer
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 import org.schabi.newpipe.util.ExtractorHelper
 import org.schabi.newpipe.util.NavigationHelper
@@ -86,7 +87,10 @@ class CastReceiver private constructor(private val context: Context) :
     override fun onOpen(conn: WebSocket, handshake: ClientHandshake) {}
 
     override fun onClose(conn: WebSocket, code: Int, reason: String?, remote: Boolean) {
-        main.post { watchers.remove(conn) }
+        main.post {
+            watchers.remove(conn)
+            CastQueueTransfer.disconnected(conn)
+        }
     }
 
     override fun onError(conn: WebSocket?, ex: Exception) {
@@ -94,6 +98,7 @@ class CastReceiver private constructor(private val context: Context) :
     }
 
     override fun onMessage(conn: WebSocket, message: String) {
+        if (message.length > CastQueueCodec.MAX_FRAME) return
         val json = try {
             JSONObject(message)
         } catch (e: Exception) {
@@ -109,6 +114,7 @@ class CastReceiver private constructor(private val context: Context) :
     }
 
     private fun authenticate(conn: WebSocket, json: JSONObject) {
+        if (!conn.isOpen) return
         val token = json.optString("token")
         val given = json.optString("pin")
         val name = json.optString("name", "?")
@@ -119,6 +125,7 @@ class CastReceiver private constructor(private val context: Context) :
                 CastProtocol.msg(CastProtocol.T_AUTH) {
                     put("ok", ok)
                     put("name", deviceName())
+                    if (ok) put(CastProtocol.T_QUEUE, true)
                     reason?.let { put("reason", it) }
                     newToken?.let { put("token", it) }
                 }
@@ -165,7 +172,14 @@ class CastReceiver private constructor(private val context: Context) :
 
     private fun handle(conn: WebSocket, type: String, json: JSONObject) {
         when (type) {
-            CastProtocol.T_PLAY -> play(conn, json)
+            CastProtocol.T_QUEUE -> {
+                if (json.optString("op") == "offer") loading?.dispose()
+                CastQueueTransfer.onFrame(conn, json, receiver = true)
+            }
+            CastProtocol.T_PLAY -> {
+                CastQueueTransfer.disconnected(conn)
+                play(conn, json)
+            }
             CastProtocol.T_CMD -> command(json.optString("a"), json.optDouble("v", 0.0))
             CastProtocol.T_WATCH -> {
                 if (json.optBoolean("on")) {
@@ -225,7 +239,7 @@ class CastReceiver private constructor(private val context: Context) :
     }
 
     private fun command(action: String, value: Double) {
-        val player = PlayerHolder.getInstance().player ?: return
+        val player = App.getApp().carConnectionState.activePlayer ?: return
         when (action) {
             "play" -> player.play()
             "pause" -> player.pause()
@@ -243,7 +257,7 @@ class CastReceiver private constructor(private val context: Context) :
 
     private fun pushState() {
         if (watchers.isEmpty()) return
-        val player = PlayerHolder.getInstance().player
+        val player = App.getApp().carConnectionState.activePlayer
         val text = CastProtocol.msg(CastProtocol.T_STATE) {
             if (player != null) {
                 put("title", player.currentStreamInfo.map { it.name }.orElse(""))
@@ -256,6 +270,7 @@ class CastReceiver private constructor(private val context: Context) :
                 put("danmaku", if (!danmaku.isSwitchAvailable) -1 else if (danmaku.isSwitchOn) 1 else 0)
                 put("idx", player.playQueue?.index ?: 0)
                 put("size", player.playQueue?.size() ?: 0)
+                put("music", player.playQueue?.isMusicMode == true)
             } else {
                 put("title", "")
             }
