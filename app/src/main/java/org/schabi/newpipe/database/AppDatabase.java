@@ -1,7 +1,7 @@
 package org.schabi.newpipe.database;
 
 import static org.schabi.newpipe.database.Migrations.DB_VER_6;
-import static org.schabi.newpipe.database.Migrations.DB_VER_908;
+import static org.schabi.newpipe.database.Migrations.DB_VER_909;
 
 import androidx.room.Database;
 import androidx.room.RoomDatabase;
@@ -38,7 +38,10 @@ import org.schabi.newpipe.database.stream.model.StreamStateEntity;
 import org.schabi.newpipe.database.subscription.FeedRefreshPause;
 import org.schabi.newpipe.database.subscription.SubscriptionDAO;
 import org.schabi.newpipe.database.subscription.SubscriptionEntity;
+import org.schabi.newpipe.database.subscription.HiddenSubscription;
 import org.schabi.newpipe.database.subscription.SubscriptionMembership;
+import org.schabi.newpipe.database.subscription.SubscriptionMirror;
+import org.schabi.newpipe.database.subscription.SubscriptionVersion;
 import org.schabi.newpipe.database.subscription.SubscriptionSyncRevision;
 
 @TypeConverters({Converters.class})
@@ -50,9 +53,10 @@ import org.schabi.newpipe.database.subscription.SubscriptionSyncRevision;
                 FeedEntity.class, FeedGroupEntity.class, FeedGroupSubscriptionEntity.class,
                 FeedLastUpdatedEntity.class, StreamNotificationHistory.class, PluginServiceEntity.class,
                 Artist.class, ArtistGroup.class, ArtistMember.class,
+                HiddenSubscription.class, SubscriptionMirror.class, SubscriptionVersion.class,
                 SubscriptionMembership.class, SubscriptionSyncRevision.class, FeedRefreshPause.class
         },
-        version = DB_VER_908
+        version = DB_VER_909
 )
 public abstract class AppDatabase extends RoomDatabase {
     public static final String DATABASE_NAME = "newpipe.db";

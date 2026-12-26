@@ -2,6 +2,7 @@ package org.schabi.newpipe.local.subscription
 
 import android.content.Context
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
+import org.schabi.newpipe.R
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.core.Single
@@ -19,6 +20,12 @@ import org.schabi.newpipe.local.feed.FeedDatabaseManager
 import org.schabi.newpipe.local.feed.service.FeedUpdateInfo
 import org.schabi.newpipe.sync.subscriptions.SubscriptionSync
 import java.util.concurrent.Callable
+
+enum class Removal(val message: Int) {
+    UNSUBSCRIBED(R.string.channel_unsubscribed),
+    HIDDEN(R.string.subscriptions_hidden_here),
+    LOCKED(R.string.subscriptions_locked)
+}
 
 class SubscriptionManager(context: Context) {
     private val appContext = context.applicationContext
@@ -143,10 +150,16 @@ class SubscriptionManager(context: Context) {
         return subscriptionEntity
     }
 
-    fun deleteSubscription(serviceId: Int, url: String): Single<Boolean> {
+    fun deleteSubscription(serviceId: Int, url: String): Single<Removal> {
         return Single.fromCallable {
             database.runInTransaction(Callable {
-                subscriptionTable.exactId(serviceId, url)?.let(subscriptionTable::unsubscribeLocally) ?: false
+                val id = subscriptionTable.exactId(serviceId, url)
+                when {
+                    id == null -> Removal.UNSUBSCRIBED
+                    !subscriptionTable.removeOnDevice(id) -> Removal.LOCKED
+                    subscriptionTable.exactId(serviceId, url) == null -> Removal.UNSUBSCRIBED
+                    else -> Removal.HIDDEN
+                }
             })
         }
             .subscribeOn(Schedulers.io())
@@ -168,6 +181,6 @@ class SubscriptionManager(context: Context) {
     }
 
     fun deleteSubscription(subscriptionEntity: SubscriptionEntity) {
-        subscriptionTable.unsubscribeLocally(subscriptionEntity.uid)
+        subscriptionTable.removeOnDevice(subscriptionEntity.uid)
     }
 }

@@ -274,10 +274,18 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(getSubscribeUpdateMonitor(info), onError));
 
-        disposables.add(observable
+        disposables.add(Observable.combineLatest(observable, subscriptionManager.subscriptionTable()
+                        .observeMirror(info.getServiceId()).toObservable(), android.util.Pair::create)
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(ownership -> updateSubscribeButton(!ownership.isEmpty(),
-                        !ownership.isEmpty() && ownership.get(0).getLocallyOwned()), onError));
+                .subscribe(state -> {
+                    final boolean subscribed = !state.first.isEmpty();
+                    updateSubscribeButton(subscribed, subscribed && state.first.get(0).getLocallyOwned());
+                    headerBinding.channelSubscribeButton.setEnabled(!state.second);
+                    if (state.second) {
+                        headerBinding.channelSubscribeButton.setText(subscribed
+                                ? R.string.subscriptions_mirrored : R.string.subscriptions_read_only);
+                    }
+                }, onError));
 
         disposables.add(observable
                 .map(ownership -> ownership.isEmpty() || !ownership.get(0).getLocallyOwned())

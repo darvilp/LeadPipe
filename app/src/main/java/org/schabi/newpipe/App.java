@@ -173,6 +173,7 @@ public class App extends Application {
         configureRxJavaErrorHandler();
 
         registerActivityLifecycleCallbacks(org.schabi.newpipe.sync.settings.SettingsSync.INSTANCE);
+        registerActivityLifecycleCallbacks(org.schabi.newpipe.sync.subscriptions.SubscriptionForeground.INSTANCE);
         ScheduledBackupWorker.schedule(this);
         LoginSessions.scheduleRefresh(this);
         // not gated on DEBUG: only the settings entry is debug-only

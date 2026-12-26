@@ -352,5 +352,86 @@ class SubscriptionSyncStoreTest {
         }
     }
 
+    @Test
+    fun migration908StartsWithoutVisibilityRestrictionsOrRemovalHistory() {
+        val name = "subscription-sync-migration-test.db"
+        helper.createDatabase(name, 908).use {
+            it.execSQL("INSERT INTO subscriptions(uid,service_id,url,name,notification_mode) " +
+                "VALUES(1,0,'https://www.youtube.com/@local','Local',1)")
+        }
+        helper.runMigrationsAndValidate(name, 909, true,
+            org.schabi.newpipe.database.Migrations.MIGRATION_908_909).use { db ->
+            for (table in listOf("subscription_mirror", "subscription_hidden", "subscription_versions")) {
+                db.query("SELECT * FROM $table").use { assertEquals(0, it.count) }
+            }
+            db.query("SELECT notification_mode FROM subscriptions").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(1, it.getInt(0))
+            }
+        }
+    }
+
+    @Test
+    fun strictPreviewIsReversibleAndKeepsPluginsAndLocalPreferences() {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val dao = db.subscriptionDAO()
+            val store = SubscriptionSyncStore(db)
+            val peer = SubscriptionPeer(origin, "pin", false, false).configure(SubscriptionSharing.RECEIVE, true)
+            val local = channel("local")
+            val remote = channel("remote")
+            val item = SubscriptionEntity.from(SubscriptionItem(0, local.url, local.name))
+            assertTrue(dao.subscribeLocally(item))
+            dao.setNotificationMode(listOf(item.uid), 1)
+            assertTrue(dao.subscribeLocally(SubscriptionEntity.from(SubscriptionItem(33, "plugin", "Local plugin"))))
+            val transfer = SubscriptionTransfer(SubscriptionSnapshot(origin, 1, listOf(remote)))
+            val preview = store.preview(transfer, peer)
+            assertEquals(SubscriptionPreview(1, 1, 1, 1), preview)
+            assertNull(dao.acceptedRevision(origin))
+            assertNull(dao.mirror())
+            assertNull(dao.exactId(0, remote.url))
+            assertTrue(store.receive(transfer, peer, preview))
+            assertEquals(setOf("plugin", remote.url), dao.getAll().blockingFirst().map { it.url }.toSet())
+            assertFalse(dao.removeOnDevice(dao.exactId(0, remote.url)!!))
+            assertTrue(store.localSubscriptions().any { it.uid == item.uid })
+            dao.stopMirroring()
+            assertTrue(dao.settingsForIds(listOf(item.uid)).single().alertsEnabled)
+            assertTrue(dao.removeOnDevice(dao.exactId(0, remote.url)!!))
+            assertTrue(store.apply(SubscriptionSnapshot(origin, 2, listOf(remote))))
+            assertFalse(dao.visibleNow().any { it.url == remote.url })
+            dao.show(0, remote.url)
+            assertTrue(dao.visibleNow().any { it.url == remote.url })
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun sharedDeletionSurvivesOldSnapshotAndCopyDoesNotRemoveLocalSubscriptions() {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val dao = db.subscriptionDAO()
+            val store = SubscriptionSyncStore(db)
+            val item = channel("common")
+            val copy = SubscriptionPeer(origin, "pin", false, false).configure(SubscriptionSharing.COPY_IN)
+            val first = SubscriptionSnapshot(origin, 1, listOf(item))
+            assertTrue(store.receive(SubscriptionTransfer(first), copy))
+            assertTrue(store.receive(SubscriptionTransfer(SubscriptionSnapshot(origin, 2, emptyList())), copy))
+            assertEquals(item.url, dao.localSubscriptions().single().url)
+            val shared = copy.configure(SubscriptionSharing.SHARED)
+            fun incoming(revision: Long, version: Long) = SubscriptionTransfer(
+                first.copy(revision = revision), "link", mapOf(item.key to version))
+            assertTrue(store.receive(incoming(3, 1), shared))
+            assertTrue(dao.removeOnDevice(dao.localSubscriptions().single().uid))
+            assertTrue(store.receive(incoming(4, 1), shared))
+            assertTrue(dao.visibleNow().isEmpty())
+            assertEquals(2L, store.prepare(anotherOrigin, 1, origin, "link").transfer.versions[item.key])
+            assertTrue(store.receive(incoming(5, 3), shared))
+            assertEquals(item.url, dao.localSubscriptions().single().url)
+        } finally {
+            db.close()
+        }
+    }
+
     private fun channel(handle: String) = SnapshotChannel("youtube", "https://www.youtube.com/@$handle", handle)
 }

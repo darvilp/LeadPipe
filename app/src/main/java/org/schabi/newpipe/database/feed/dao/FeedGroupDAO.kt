@@ -1,6 +1,7 @@
 package org.schabi.newpipe.database.feed.dao
 
 import androidx.lifecycle.LiveData
+import org.schabi.newpipe.database.subscription.VISIBLE_SUBSCRIPTIONS
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -61,6 +62,7 @@ abstract class FeedGroupDAO {
         """
         DELETE FROM feed_group_subscription_join
         WHERE group_id = :groupId AND subscription_id IN (:subscriptionIds)
+        AND subscription_id IN (SELECT uid FROM $VISIBLE_SUBSCRIPTIONS)
         """
     )
     protected abstract fun deleteSubscriptionsFromGroup(

@@ -1102,9 +1102,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
                 disposables.add(SubscriptionManager(requireContext()).deleteSubscription(
                     subscriptionEntity.serviceId, subscriptionEntity.url
                 ).subscribe({ removed ->
-                    if (!removed) {
-                        Toast.makeText(requireContext(), R.string.subscription_sync_from_peer, Toast.LENGTH_SHORT).show()
-                    }
+                    Toast.makeText(requireContext(), removed.message, Toast.LENGTH_SHORT).show()
                     handleItemsErrors(nextItemsErrors)
                 }, { showSnackBarError(ErrorInfo(it, UserAction.SUBSCRIPTION_CHANGE, "Unsubscribing")) }))
             }

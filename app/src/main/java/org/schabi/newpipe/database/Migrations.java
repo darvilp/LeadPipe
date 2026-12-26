@@ -37,6 +37,7 @@ public final class Migrations {
     public static final int DB_VER_906 = 906;
     public static final int DB_VER_907 = 907;
     public static final int DB_VER_908 = 908;
+    public static final int DB_VER_909 = 909;
 
     private static final String TAG = Migrations.class.getName();
     public static final boolean DEBUG = MainActivity.DEBUG;
@@ -451,6 +452,18 @@ public final class Migrations {
                     + "WHERE uid = feed.stream_id AND is_upload_date_approximation = 0 "
                     + "AND upload_date BETWEEN 1 AND feed.live_first_seen) "
                     + "WHERE live_first_seen IS NOT NULL");
+        }
+    };
+
+    public static final Migration MIGRATION_908_909 = new Migration(DB_VER_908, DB_VER_909) {
+        @Override
+        public void migrate(@NonNull final SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE subscription_mirror (origin TEXT NOT NULL PRIMARY KEY)");
+            database.execSQL("CREATE TABLE subscription_hidden (service_id INTEGER NOT NULL, "
+                    + "url TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY(service_id, url))");
+            database.execSQL("CREATE TABLE subscription_versions (origin TEXT NOT NULL, "
+                    + "service TEXT NOT NULL, url TEXT NOT NULL, library TEXT NOT NULL, "
+                    + "version INTEGER NOT NULL, PRIMARY KEY(origin, service, url))");
         }
     };
 }

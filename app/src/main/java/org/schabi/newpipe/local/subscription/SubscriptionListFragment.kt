@@ -359,7 +359,7 @@ class SubscriptionListFragment : BaseStateFragment<FeedState>() {
                     { removed ->
                         Toast.makeText(
                             requireContext(),
-                            getString(if (removed) R.string.channel_unsubscribed else R.string.subscription_sync_from_peer),
+                            getString(removed.message),
                             Toast.LENGTH_SHORT
                         ).show()
                         // Reload subscriptions to reflect the change

@@ -43,7 +43,9 @@ internal class SubscriptionLan(
     val pairingOnly: Boolean = false,
     private val onPaired: () -> Unit = {},
     private val settingsAccess: ((String) -> Boolean)? = null,
-    private val onSettings: (String) -> Unit = {}
+    private val onSettings: (String) -> Unit = {},
+    private val subscriptionAccess: ((String) -> Boolean)? = null,
+    private val onSubscriptions: (String) -> Unit = {}
 ) : AutoCloseable {
     private val store by lazy { store ?: SubscriptionSyncStore(NewPipeDatabase.getInstance(context)) }
     private val discoveryType = if (settingsAccess != null) "_leadpipe-prefs._tcp." else SERVICE
@@ -69,6 +71,7 @@ internal class SubscriptionLan(
                 port = serverPort
                 setAttribute("id", session.deviceId)
                 setAttribute("name", Build.MODEL)
+                setAttribute("pair", if (pairingOnly) "1" else "0")
             }
             main.post { if (!closed) advertise(service) }
         }
@@ -155,7 +158,11 @@ internal class SubscriptionLan(
                     if (closed) return@post
                     val id = serviceInfo.attributes["id"]?.decodeToString()
                     val host = serviceInfo.host?.hostAddress
-                    if (id != null && id != session.deviceId && SubscriptionSnapshot.validOrigin(id)
+                    // A device may be open for pairing while foreground sync is active.
+                    // Older versions advertised only one endpoint.
+                    val pair = serviceInfo.attributes["pair"]?.decodeToString()
+                    if ((pair == null || (pair == "1") == pairingOnly)
+                        && id != null && id != session.deviceId && SubscriptionSnapshot.validOrigin(id)
                         && host != null && serviceInfo.port in 1..65535) {
                         val name = serviceInfo.attributes["name"]?.decodeToString()
                             ?.take(100) ?: serviceInfo.serviceName
@@ -187,7 +194,7 @@ internal class SubscriptionLan(
         check(!closed)
         val peer = SubscriptionSync.peer(context, device.id)
         check(pairingOnly == (peer == null)) { "Choose an unpaired device to pair or a paired device to sync." }
-        val slot = if (settingsAccess == null) "" else device.id
+        val slot = if (pairingOnly) "" else device.id
         clients.remove(slot)?.close()
         val address = URI("wss", null, device.host, device.port, "/", null, null)
         val client = object : WebSocketClient(address, draft(), null, 4000) {
@@ -260,6 +267,8 @@ internal class SubscriptionLan(
         private var remotePin: String? = null
         private var remoteName = ""
         private var allowRemote = false
+        private var grant: SubscriptionPeer? = null
+        private var library: String? = null
         private var sendSnapshot = false
         private var receiveSnapshot = false
         private var receivedSnapshot = false
@@ -284,8 +293,11 @@ internal class SubscriptionLan(
                 put("id", session.deviceId)
                 put("name", Build.MODEL)
                 put("pair", pairing)
-                put("send", peer?.send == true)
-                put("receive", peer?.receive == true)
+                // Older clients must never interpret a shared library as ordinary Combine.
+                put("send", peer?.send == true && peer.library == null && !peer.once)
+                put("receive", peer?.receive == true && peer.library == null && !peer.once)
+                put("library", peer?.library)
+                put("copy", peer?.sharing?.takeIf { peer.once }?.name)
             }
         }
 
@@ -303,11 +315,12 @@ internal class SubscriptionLan(
                     val peer = pairedPeer()
                     if (pairing) check(canPair() && peer == null) { "Enable pairing on the receiving device." }
                     else check(peer != null) { "Pair this device before syncing." }
-                    sendSnapshot = peer?.send == true && frame.getBoolean("receive")
-                    receiveSnapshot = peer?.receive == true && frame.getBoolean("send")
+                    if (!pairing) negotiate(requireNotNull(peer), frame)
                     send("welcome") {
                         put("id", session.deviceId)
                         put("name", Build.MODEL)
+                        put("library", peer?.library)
+                        put("copy", peer?.sharing?.takeIf { peer.once }?.name)
                         put("send", sendSnapshot)
                         put("receive", receiveSnapshot)
                     }
@@ -318,8 +331,7 @@ internal class SubscriptionLan(
                     identify(frame)
                     if (!pairing) {
                         val peer = requireNotNull(pairedPeer())
-                        sendSnapshot = peer.send && frame.getBoolean("receive")
-                        receiveSnapshot = peer.receive && frame.getBoolean("send")
+                        negotiate(peer, frame)
                     }
                     proceed()
                 }
@@ -330,10 +342,9 @@ internal class SubscriptionLan(
                 }
                 "subscriptions" -> {
                     check(!pairing && receiveSnapshot && !receivedSnapshot && !remoteDone)
-                    val snapshot = SubscriptionSnapshot.decode(frame.getString("data"))
-                    check(snapshot.origin == remoteId) { "The snapshot belongs to a different device." }
+                    val transfer = SubscriptionTransfer.read(frame, library)
                     check(!closed)
-                    SubscriptionSync.apply(context, session, snapshot, requireNotNull(remotePin), store)
+                    SubscriptionSync.receive(context, session, requireNotNull(grant), transfer, store)
                     receivedSnapshot = true
                     done()
                 }
@@ -349,6 +360,35 @@ internal class SubscriptionLan(
                     socket.close()
                 }
                 else -> error("Unsupported LAN subscription message")
+            }
+        }
+
+        private fun negotiate(peer: SubscriptionPeer, frame: JSONObject) {
+            check(subscriptionAccess?.invoke(peer.id) != false) { "Open subscription sync on the other device." }
+            grant = peer
+            val other = frame.optString("library")
+            val copy = frame.optString("copy")
+            when {
+                peer.library != null || other.isNotEmpty() -> {
+                    check(peer.library != null && SubscriptionSnapshot.validOrigin(other) && copy.isEmpty()) {
+                        "Choose Shared library on both devices."
+                    }
+                    // A new relationship on either side starts with a union, never old removals.
+                    library = peer.library + ":" + other
+                    sendSnapshot = true
+                    receiveSnapshot = true
+                }
+                peer.once || copy.isNotEmpty() -> {
+                    check(peer.once && copy == (if (peer.send) "COPY_IN" else "COPY_OUT")) {
+                        "Choose Send a copy on one device and Receive a copy on the other."
+                    }
+                    sendSnapshot = peer.send
+                    receiveSnapshot = peer.receive
+                }
+                else -> {
+                    sendSnapshot = peer.send && frame.getBoolean("receive")
+                    receiveSnapshot = peer.receive && frame.getBoolean("send")
+                }
             }
         }
 
@@ -378,10 +418,10 @@ internal class SubscriptionLan(
                 return
             }
             if (sendSnapshot) {
-                val outgoing = SubscriptionSync.outgoing(context, session, store)
-                check(!closed && pairedPeer()?.send == true) { "Sending is disabled for this peer." }
+                val outgoing = SubscriptionSync.outgoing(context, session, store, requireNotNull(grant), library)
+                check(!closed && pairedPeer() == grant) { "Sending is disabled for this peer." }
                 skipped = outgoing.skipped
-                send("subscriptions") { put("data", outgoing.snapshot.encode()) }
+                send("subscriptions") { outgoing.transfer.write(this) }
             }
             if (!receiveSnapshot) done()
         }
@@ -414,6 +454,11 @@ internal class SubscriptionLan(
 
         private fun complete() {
             if (!localDone || !remoteDone) return
+            if (!pairing && (sendSnapshot || receiveSnapshot)) {
+                val peer = requireNotNull(grant)
+                if (peer.once && peer.send) SubscriptionSync.sentCopy(context, session, peer)
+                main.post { if (!closed) onSubscriptions(peer.id) }
+            }
             finished = true
             main.removeCallbacks(timeout)
             status(when {
@@ -453,7 +498,7 @@ internal class SubscriptionLan(
 
     private fun draft() = Draft_6455(emptyList(), listOf(Protocol(
         if (settingsAccess != null) "leadpipe-settings.v1" else "leadpipe-subs.v1"
-    )), SubscriptionSnapshot.MAX_BYTES * 2 + 16_384)
+    )), SubscriptionSnapshot.MAX_BYTES * 3 + 16_384)
 
     companion object {
         private const val SERVICE = "_leadpipe-subs._tcp."

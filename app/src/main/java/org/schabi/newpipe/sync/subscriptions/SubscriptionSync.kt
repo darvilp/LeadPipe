@@ -12,9 +12,14 @@ import java.io.FileNotFoundException
 import java.util.UUID
 
 internal data class SyncSession(val deviceId: String, val generation: Long)
-internal data class OutgoingSubscriptions(val snapshot: SubscriptionSnapshot, val skipped: Int)
+internal data class OutgoingSubscriptions(
+    val snapshot: SubscriptionSnapshot,
+    val skipped: Int,
+    val transfer: SubscriptionTransfer = SubscriptionTransfer(snapshot)
+)
 internal enum class SubscriptionSharing(val send: Boolean, val receive: Boolean) {
-    COMBINE(true, true), SEND(true, false), RECEIVE(false, true), PAUSED(false, false)
+    COMBINE(true, true), SEND(true, false), RECEIVE(false, true), PAUSED(false, false),
+    COPY_OUT(true, false), COPY_IN(false, true), SHARED(true, true)
 }
 
 internal data class SubscriptionPeer(
@@ -23,11 +28,34 @@ internal data class SubscriptionPeer(
     val send: Boolean,
     val receive: Boolean,
     val name: String = "",
-    val allowRemote: Boolean = false
+    val allowRemote: Boolean = false,
+    val automatic: Boolean = false,
+    val strict: Boolean = false,
+    val review: Boolean = false,
+    val once: Boolean = false,
+    val library: String? = null
 ) {
-    val sharing get() = SubscriptionSharing.entries.first { it.send == send && it.receive == receive }
+    val sharing get() = when {
+        library != null -> SubscriptionSharing.SHARED
+        once && send -> SubscriptionSharing.COPY_OUT
+        once -> SubscriptionSharing.COPY_IN
+        else -> SubscriptionSharing.entries.first { it.send == send && it.receive == receive }
+    }
 
-    fun withSharing(mode: SubscriptionSharing) = copy(send = mode.send, receive = mode.receive)
+    fun withSharing(mode: SubscriptionSharing): SubscriptionPeer {
+        if (mode == sharing) return this
+        return copy(send = mode.send, receive = mode.receive, strict = false, review = false,
+            once = mode == SubscriptionSharing.COPY_IN || mode == SubscriptionSharing.COPY_OUT,
+            automatic = automatic && mode in listOf(SubscriptionSharing.COMBINE, SubscriptionSharing.RECEIVE,
+                SubscriptionSharing.SEND, SubscriptionSharing.SHARED),
+            library = if (mode == SubscriptionSharing.SHARED) UUID.randomUUID().toString() else null)
+    }
+
+    fun configure(mode: SubscriptionSharing, strictMirror: Boolean = false): SubscriptionPeer {
+        require(!strictMirror || mode == SubscriptionSharing.RECEIVE)
+        if (mode == sharing && strictMirror == strict) return this
+        return withSharing(mode).copy(strict = strictMirror, review = mode.receive)
+    }
 }
 
 object SubscriptionSync {
@@ -104,33 +132,20 @@ object SubscriptionSync {
     internal fun outgoing(
         context: Context,
         session: SyncSession,
-        store: SubscriptionSyncStore = SubscriptionSyncStore(NewPipeDatabase.getInstance(context))
+        store: SubscriptionSyncStore = SubscriptionSyncStore(NewPipeDatabase.getInstance(context)),
+        peer: SubscriptionPeer? = null,
+        library: String? = null
     ): OutgoingSubscriptions = synchronized(changes) {
         val revision = synchronized(this) {
             val state = requireActive(context, session)
+            if (peer != null) check(peer.send && this.peer(context, peer.id) == peer)
             Math.addExact(state.optLong("revision"), 1)
         }
-        val subscriptions = store.localSubscriptions()
-        val supported = subscriptions.mapNotNull {
-            val service = SubscriptionSnapshot.serviceKey(it.serviceId) ?: return@mapNotNull null
-            // A missing item in a complete snapshot means "unsubscribe" at the receiver.
-            // Only skip unsupported services, never silently publish a partial built-in list.
-            val url = try {
-                SubscriptionSnapshot.canonicalUrl(service, it.url)
-            } catch (invalid: Exception) {
-                throw IllegalStateException("Cannot sync ${it.name ?: service}. Check its channel URL.", invalid)
-            }
-            SnapshotChannel(service, url, it.name.orEmpty().ifBlank { url }.take(1024))
-        }
-        val snapshot = SubscriptionSnapshot(session.deviceId, revision, supported.distinctBy { it.key })
-        check(snapshot.channels.size <= SubscriptionSnapshot.MAX_CHANNELS &&
-            snapshot.encode().toByteArray(Charsets.UTF_8).size <= SubscriptionSnapshot.MAX_BYTES) {
-            "Subscription snapshot is too large"
-        }
+        val outgoing = store.prepare(session.deviceId, revision, peer?.id, library)
         synchronized(this) {
             save(context, requireActive(context, session).put("revision", revision))
         }
-        OutgoingSubscriptions(snapshot, subscriptions.size - supported.size)
+        outgoing
     }
 
     internal fun apply(
@@ -167,6 +182,7 @@ object SubscriptionSync {
         pauseLocked(context)
         val db = NewPipeDatabase.getInstance(context)
         db.runInTransaction {
+            db.subscriptionDAO().clearSyncRules()
             db.subscriptionDAO().deleteAll()
             db.subscriptionDAO().allowAcceptedRevisionReplay()
         }
@@ -177,7 +193,10 @@ object SubscriptionSync {
     @Synchronized
     private fun pauseLocked(context: Context) {
         val state = settings(context)
-        if (state.optBoolean("enabled")) save(context, state.put("enabled", false))
+        if (state.optBoolean("enabled")) {
+            save(context, state.put("enabled", false))
+            if (pairedDevices(context).any { it.strict }) NewPipeDatabase.getInstance(context).subscriptionDAO().stopMirroring()
+        }
         generation++
     }
 
@@ -192,7 +211,9 @@ object SubscriptionSync {
     private fun JSONObject.readPeer(id: String): SubscriptionPeer? {
         val peer = optJSONObject(id) ?: return null
         return SubscriptionPeer(id, peer.getString("pin"), peer.optBoolean("send"), peer.optBoolean("receive"),
-            peer.optString("name"), peer.optBoolean("remote"))
+            peer.optString("name"), peer.optBoolean("remote"), peer.optBoolean("automatic"),
+            peer.optBoolean("strict"), peer.optBoolean("review"), peer.optBoolean("once"),
+            peer.optString("library").takeIf { it.isNotEmpty() })
     }
 
     @Synchronized
@@ -218,7 +239,9 @@ object SubscriptionSync {
         val previous = peers.readPeer(peer.id)
         check(previous == null || previous.pin == peer.pin) { "Device key changed. Forget the pairing first." }
         peers.put(peer.id, JSONObject().put("pin", peer.pin).put("send", peer.send).put("receive", peer.receive)
-            .put("name", peer.name).put("remote", peer.allowRemote))
+            .put("name", peer.name).put("remote", peer.allowRemote)
+            .put("automatic", peer.automatic).put("strict", peer.strict).put("review", peer.review)
+            .put("once", peer.once).put("library", peer.library))
         save(context, state.put("peers", peers))
     }
 
@@ -230,14 +253,97 @@ object SubscriptionSync {
         savePeer(context, session, peer)
     }
 
-    @Synchronized
-    internal fun changePeer(context: Context, previous: SubscriptionPeer, next: SubscriptionPeer?) {
+    internal fun changePeer(context: Context, previous: SubscriptionPeer, next: SubscriptionPeer?) = synchronized(changes) {
         check(peer(context, previous.id) == previous) { "Pairing changed. Open the device again." }
         val session = deviceSession(context)
+        if (next?.strict == true) check(pairedDevices(context).none { it.strict && it.id != next.id }) {
+            "Turn off strict mirroring from the other device first."
+        }
+        if (next?.sharing != previous.sharing || next.strict != previous.strict) {
+            pending(context, previous.id).delete()
+            if (previous.strict || previous.library != null) {
+                val dao = NewPipeDatabase.getInstance(context).subscriptionDAO()
+                if (previous.strict && dao.mirror() == previous.id) dao.stopMirroring()
+                if (previous.library != null) dao.forgetVersions(previous.id)
+            }
+        }
         if (next == null) forgetPeer(context, session, previous.id) else {
             require(next.id == previous.id && next.pin == previous.pin)
             savePeer(context, session, next)
         }
+    }
+
+    private fun pending(context: Context, id: String): AtomicFile {
+        require(SubscriptionSnapshot.validOrigin(id))
+        return AtomicFile(File(context.noBackupFilesDir, "subscription-preview-$id.json"))
+    }
+
+    internal fun hasPreview(context: Context, peer: SubscriptionPeer): Boolean =
+        peer.review && pending(context, peer.id).baseFile.exists()
+
+    internal fun receive(
+        context: Context, session: SyncSession, peer: SubscriptionPeer,
+        transfer: SubscriptionTransfer, store: SubscriptionSyncStore
+    ) = synchronized(changes) {
+        check(active(context, session, peer) && peer.receive && transfer.snapshot.origin == peer.id)
+        check((peer.library != null) == (transfer.library != null))
+        if (peer.review) {
+            // A delayed transfer must not replace a newer review or get acknowledged as a copy.
+            check(store.canReceive(transfer.snapshot)) { "Subscription list is out of date." }
+            val previous = runCatching { staged(context, peer) }.getOrNull()
+            check(previous == null || previous.snapshot.revision < transfer.snapshot.revision) {
+                "A more recent subscription list is waiting for review."
+            }
+            val frame = JSONObject().put("library", transfer.library)
+            transfer.write(frame)
+            val file = pending(context, peer.id)
+            val output = file.startWrite()
+            try {
+                output.write(frame.toString().toByteArray())
+                file.finishWrite(output)
+            } catch (failure: Exception) {
+                file.failWrite(output)
+                throw failure
+            }
+        } else {
+            store.receive(transfer, peer)
+        }
+        Unit
+    }
+
+    @Synchronized
+    private fun active(context: Context, session: SyncSession, peer: SubscriptionPeer) =
+        activeSettings(context, session) != null && peer(context, peer.id) == peer
+
+    private fun staged(context: Context, peer: SubscriptionPeer): SubscriptionTransfer? {
+        if (!peer.review || peer(context, peer.id) != peer) return null
+        val data = try {
+            pending(context, peer.id).readFully()
+        } catch (_: FileNotFoundException) {
+            return null
+        }
+        val frame = JSONObject(data.toString(Charsets.UTF_8))
+        val library = frame.optString("library").takeIf { it.isNotBlank() }
+        check((peer.library != null) == (library != null))
+        return SubscriptionTransfer.read(frame, library).also { check(it.snapshot.origin == peer.id) }
+    }
+
+    internal fun preview(context: Context, peer: SubscriptionPeer): SubscriptionPreview? = synchronized(changes) {
+        staged(context, peer)?.let { SubscriptionSyncStore(NewPipeDatabase.getInstance(context)).preview(it, peer) }
+    }
+
+    internal fun approve(context: Context, peer: SubscriptionPeer, expected: SubscriptionPreview) = synchronized(changes) {
+        val session = session(context)
+        val transfer = checkNotNull(staged(context, peer))
+        check(SubscriptionSyncStore(NewPipeDatabase.getInstance(context)).receive(transfer, peer, expected))
+        val next = if (peer.once) peer.withSharing(SubscriptionSharing.PAUSED) else peer.copy(review = false)
+        savePeer(context, session, next)
+        pending(context, peer.id).delete()
+    }
+
+    internal fun sentCopy(context: Context, session: SyncSession, peer: SubscriptionPeer) = synchronized(changes) {
+        check(active(context, session, peer) && peer.sharing == SubscriptionSharing.COPY_OUT)
+        savePeer(context, session, peer.withSharing(SubscriptionSharing.PAUSED))
     }
 
     @Synchronized

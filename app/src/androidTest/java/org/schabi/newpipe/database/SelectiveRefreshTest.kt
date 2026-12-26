@@ -46,6 +46,22 @@ class SelectiveRefreshTest {
     fun close() = db.close()
 
     @Test
+    fun strictMirrorFiltersRefreshAndGroupEditsLeaveInvisibleMembershipsAlone() {
+        val sql = db.openHelper.writableDatabase
+        sql.execSQL("INSERT INTO subscription_memberships VALUES(2,'phone'),(7,'phone')")
+        sql.execSQL("INSERT INTO subscription_mirror VALUES('phone')")
+        val cutoff = Instant.ofEpochMilli(50).atOffset(ZoneOffset.UTC)
+        val feed = db.feedDAO()
+        assertEquals(listOf(2L, 7L), feed.getAllOutdated(cutoff).blockingFirst().map { it.uid }.sorted())
+        assertEquals(1L, feed.notLoadedCountForGroup(1).blockingFirst())
+        assertEquals(10L, feed.oldestSubscriptionUpdate(1).blockingFirst().first().toInstant().toEpochMilli())
+        db.feedGroupDAO().updateSubscriptionsForGroup(1, listOf(2L))
+        db.subscriptionDAO().stopMirroring()
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 8L),
+            db.subscriptionDAO().getSubscriptionsForCurrentGroup(1).blockingFirst().map { it.uid }.sorted())
+    }
+
+    @Test
     fun candidatesAndFailureIndicatorsShareTheSameExclusions() {
         val cutoff = Instant.ofEpochMilli(50).atOffset(ZoneOffset.UTC)
         val feed = db.feedDAO()

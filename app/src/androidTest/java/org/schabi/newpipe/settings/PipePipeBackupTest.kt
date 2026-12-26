@@ -69,7 +69,7 @@ class PipePipeBackupTest {
             assertTrue(File(source.path + "-wal").length() > 0)
 
             export(source, zip)
-            assertEquals(908, db.version)
+            assertEquals(909, db.version)
             db.query("SELECT live_first_seen, live_started_at FROM feed WHERE stream_id=9").use {
                 assertTrue(it.moveToFirst())
                 assertEquals(90, it.getInt(0))
@@ -95,6 +95,8 @@ class PipePipeBackupTest {
         }
         SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
             assertEquals(902, db.version)
+            assertEquals("0", db.value("SELECT count(*) FROM sqlite_master WHERE name IN " +
+                "('subscription_mirror','subscription_hidden','subscription_versions')"))
             assertEquals("41a9e2fdef19bd3f3837a5e326aa01e6",
                 db.value("SELECT identity_hash FROM room_master_table WHERE id=42"))
             assertEquals("ok", db.value("PRAGMA integrity_check"))
@@ -117,7 +119,7 @@ class PipePipeBackupTest {
         }
         NewPipeDatabase.migrateBackup(context, copy.path)
         SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            assertEquals(908, db.version)
+            assertEquals(909, db.version)
             assertEquals("7", db.value("SELECT content_selection FROM feed_group"))
             assertEquals("100", db.value("SELECT live_first_seen FROM feed WHERE stream_id=9"))
             assertEquals("1", db.value("SELECT live_started_at IS NULL FROM feed WHERE stream_id=9"))

@@ -105,7 +105,7 @@ class DatabaseRestoreTest {
 
     @Test
     fun unsupportedVersionAndIncompatibleTablesPreserveTheOriginalFiles() {
-        for (version in listOf(909, 908, 907, 9)) {
+        for (version in listOf(910, 909, 908, 907, 9)) {
             val invalid = temporaryFolder.newFile()
             SQLiteDatabase.openOrCreateDatabase(invalid, null).use {
                 it.execSQL("CREATE TABLE subscriptions(uid INTEGER PRIMARY KEY)")
@@ -208,7 +208,7 @@ class DatabaseRestoreTest {
         assertFalse(files.dbJournal.exists())
 
         SQLiteDatabase.openDatabase(files.db.path, null, SQLiteDatabase.OPEN_READONLY).use {
-            assertEquals(908, it.version)
+            assertEquals(909, it.version)
             assertEquals("Restored channel", DatabaseUtils.stringForQuery(
                 it, "SELECT name FROM subscriptions", null
             ))
@@ -223,6 +223,9 @@ class DatabaseRestoreTest {
                 "uploader, is_paid) VALUES(8, 0, 'live', 'Show', 'LIVE_STREAM', -1, 'Studio', 0)")
             it.execSQL("INSERT INTO feed(stream_id, subscription_id, content_selection, " +
                 "live_first_seen, live_started_at) SELECT 8, uid, 4, 200, 100 FROM subscriptions")
+            it.execSQL("INSERT INTO subscription_mirror VALUES('other-device')")
+            it.execSQL("INSERT INTO subscription_hidden VALUES(0,'url','channel')")
+            it.execSQL("INSERT INTO subscription_versions VALUES('other-device','youtube','url','library',2)")
         }
         val archive = temporaryFolder.newFile()
         manager.exportDatabase(preferences, StoredFileHelper(
@@ -231,7 +234,10 @@ class DatabaseRestoreTest {
         restore(storedFile(backup()))
         restore(storedFile(archive))
         SQLiteDatabase.openDatabase(files.db.path, null, SQLiteDatabase.OPEN_READONLY).use {
-            assertEquals(908, it.version)
+            assertEquals(909, it.version)
+            for (table in listOf("subscription_mirror", "subscription_hidden", "subscription_versions")) {
+                assertEquals(0L, DatabaseUtils.longForQuery(it, "SELECT COUNT(*) FROM $table", null))
+            }
             assertEquals(1L, DatabaseUtils.longForQuery(it,
                 "SELECT COUNT(*) FROM feed f JOIN streams s ON s.uid=f.stream_id " +
                     "WHERE live_first_seen=200 AND live_started_at=100 AND upload_date IS NULL",

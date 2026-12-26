@@ -1,5 +1,6 @@
 package org.schabi.newpipe.database.feed.dao
 
+import org.schabi.newpipe.database.subscription.VISIBLE_SUBSCRIPTIONS
 import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Insert
@@ -41,7 +42,7 @@ abstract class FeedDAO {
         ON s.uid = sh.stream_id
 
         INNER JOIN feed f
-        ON s.uid = f.stream_id
+        ON s.uid = f.stream_id AND f.subscription_id IN (SELECT uid FROM $VISIBLE_SUBSCRIPTIONS)
 
         ORDER BY feed_date DESC, s.uploader ASC, s.uid DESC
         LIMIT 500
@@ -61,7 +62,7 @@ abstract class FeedDAO {
         ON s.uid = sh.stream_id
 
         INNER JOIN feed f
-        ON s.uid = f.stream_id
+        ON s.uid = f.stream_id AND f.subscription_id IN (SELECT uid FROM $VISIBLE_SUBSCRIPTIONS)
 
         INNER JOIN feed_group_subscription_join fgs
         ON fgs.subscription_id = f.subscription_id
@@ -99,7 +100,7 @@ abstract class FeedDAO {
         ON s.uid = sh.stream_id    
             
         INNER JOIN feed f
-        ON s.uid = f.stream_id
+        ON s.uid = f.stream_id AND f.subscription_id IN (SELECT uid FROM $VISIBLE_SUBSCRIPTIONS)
 
         WHERE (
             sh.stream_id IS NULL
@@ -135,7 +136,7 @@ abstract class FeedDAO {
         ON s.uid = sh.stream_id
         
         INNER JOIN feed f
-        ON s.uid = f.stream_id
+        ON s.uid = f.stream_id AND f.subscription_id IN (SELECT uid FROM $VISIBLE_SUBSCRIPTIONS)
 
         INNER JOIN feed_group_subscription_join fgs
         ON fgs.subscription_id = f.subscription_id
@@ -194,7 +195,7 @@ abstract class FeedDAO {
             f.live_first_seen AS firstSeen
         FROM feed f JOIN streams s ON s.uid = f.stream_id
         WHERE f.subscription_id IN (:subscriptionIds) AND s.service_id = :serviceId
-        AND f.subscription_id NOT IN (SELECT subscription_id FROM feed_refresh_pauses)
+        AND f.subscription_id IN (SELECT uid FROM $VISIBLE_SUBSCRIPTIONS) AND f.subscription_id NOT IN (SELECT subscription_id FROM feed_refresh_pauses)
         AND s.stream_type = 'LIVE_STREAM'
         AND f.live_first_seen IS NOT NULL AND f.live_started_at IS NULL
     """)
@@ -292,22 +293,22 @@ abstract class FeedDAO {
 
         INNER JOIN feed_group_subscription_join fgs
         ON fgs.subscription_id = lu.subscription_id AND fgs.group_id = :groupId
-        WHERE lu.subscription_id NOT IN (SELECT subscription_id FROM feed_refresh_pauses)
+        WHERE lu.subscription_id IN (SELECT uid FROM $VISIBLE_SUBSCRIPTIONS) AND lu.subscription_id NOT IN (SELECT subscription_id FROM feed_refresh_pauses)
         """
     )
     abstract fun oldestSubscriptionUpdate(groupId: Long): Flowable<List<OffsetDateTime>>
 
     @Query("SELECT MIN(last_updated) FROM feed_last_updated " +
-        "WHERE subscription_id NOT IN (SELECT subscription_id FROM feed_refresh_pauses)")
+        "WHERE subscription_id IN (SELECT uid FROM $VISIBLE_SUBSCRIPTIONS) AND subscription_id NOT IN (SELECT subscription_id FROM feed_refresh_pauses)")
     abstract fun oldestSubscriptionUpdateFromAll(): Flowable<List<OffsetDateTime>>
 
     @Query("SELECT COUNT(*) FROM feed_last_updated WHERE last_updated IS NULL " +
-        "AND subscription_id NOT IN (SELECT subscription_id FROM feed_refresh_pauses)")
+        "AND subscription_id IN (SELECT uid FROM $VISIBLE_SUBSCRIPTIONS) AND subscription_id NOT IN (SELECT subscription_id FROM feed_refresh_pauses)")
     abstract fun notLoadedCount(): Flowable<Long>
 
     @Query(
         """
-        SELECT s.* FROM subscriptions s
+        SELECT s.* FROM $VISIBLE_SUBSCRIPTIONS s
 
         INNER JOIN feed_last_updated lu
         ON s.uid = lu.subscription_id
@@ -322,7 +323,7 @@ abstract class FeedDAO {
 
     @Query(
         """
-        SELECT COUNT(*) FROM subscriptions s
+        SELECT COUNT(*) FROM $VISIBLE_SUBSCRIPTIONS s
         
         INNER JOIN feed_group_subscription_join fgs
         ON s.uid = fgs.subscription_id AND fgs.group_id = :groupId
@@ -338,7 +339,7 @@ abstract class FeedDAO {
 
     @Query(
         """
-        SELECT s.* FROM subscriptions s
+        SELECT s.* FROM $VISIBLE_SUBSCRIPTIONS s
 
         INNER JOIN feed_group_subscription_join fgs
         ON s.uid = fgs.subscription_id AND fgs.group_id = :groupId
@@ -356,7 +357,7 @@ abstract class FeedDAO {
 
     @Query(
         """
-        SELECT s.* FROM subscriptions s
+        SELECT s.* FROM $VISIBLE_SUBSCRIPTIONS s
 
         LEFT JOIN feed_last_updated lu
         ON s.uid = lu.subscription_id 
@@ -369,7 +370,7 @@ abstract class FeedDAO {
 
     @Query(
         """
-        SELECT s.* FROM subscriptions s
+        SELECT s.* FROM $VISIBLE_SUBSCRIPTIONS s
 
         INNER JOIN feed_group_subscription_join fgs
         ON s.uid = fgs.subscription_id AND fgs.group_id = :groupId
@@ -385,7 +386,7 @@ abstract class FeedDAO {
 
     @Query(
         """
-        SELECT s.* FROM subscriptions s
+        SELECT s.* FROM $VISIBLE_SUBSCRIPTIONS s
 
         LEFT JOIN feed_last_updated lu
         ON s.uid = lu.subscription_id

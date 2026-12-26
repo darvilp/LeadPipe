@@ -33,7 +33,11 @@ object DbDiff {
     /** A column that exists on one side only; never equal to anything, so the row is re-sent. */
     private object Missing
 
-    private val SKIPPED = setOf("android_metadata", "room_master_table", "sqlite_sequence")
+    // Device visibility and per-pair removal history must not follow a full database sync.
+    private val SKIPPED = setOf(
+        "android_metadata", "room_master_table", "sqlite_sequence",
+        "subscription_hidden", "subscription_mirror", "subscription_versions"
+    )
 
     fun q(id: String) = "\"" + id.replace("\"", "\"\"") + "\""
 

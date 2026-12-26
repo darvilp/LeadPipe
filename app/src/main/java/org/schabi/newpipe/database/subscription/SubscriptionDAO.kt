@@ -16,7 +16,7 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
     @Query(
         """
         SELECT s.*, s.notification_mode = 1 AS alertsEnabled, p.subscription_id IS NULL AS refreshEnabled
-        FROM subscriptions s LEFT JOIN feed_refresh_pauses p ON s.uid = p.subscription_id
+        FROM $VISIBLE_SUBSCRIPTIONS s LEFT JOIN feed_refresh_pauses p ON s.uid = p.subscription_id
         WHERE (:groupId = -1 OR s.uid IN (
             SELECT subscription_id FROM feed_group_subscription_join WHERE group_id = :groupId
         )) AND (:filter = '' OR s.name LIKE '%' || :filter || '%')
@@ -25,7 +25,7 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
     )
     abstract fun observeSettings(groupId: Long, filter: String): Flowable<List<ChannelSettings>>
 
-    @Query("SELECT s.*, s.notification_mode = 1 AS alertsEnabled, p.subscription_id IS NULL AS refreshEnabled FROM subscriptions s " +
+    @Query("SELECT s.*, s.notification_mode = 1 AS alertsEnabled, p.subscription_id IS NULL AS refreshEnabled FROM $VISIBLE_SUBSCRIPTIONS s " +
         "LEFT JOIN feed_refresh_pauses p ON s.uid = p.subscription_id WHERE s.uid IN (:ids)")
     abstract fun settingsForIds(ids: List<Long>): List<ChannelSettings>
 
@@ -46,18 +46,18 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
         channel.uid, channel.name, channel.avatarUrl, channel.description, channel.subscriberCount
     )
 
-    @Query("SELECT COUNT(*) FROM subscriptions")
+    @Query("SELECT COUNT(*) FROM $VISIBLE_SUBSCRIPTIONS")
     abstract fun rowCount(): Flowable<Long>
 
-    @Query("SELECT * FROM subscriptions WHERE service_id = :serviceId")
+    @Query("SELECT * FROM $VISIBLE_SUBSCRIPTIONS WHERE service_id = :serviceId")
     abstract override fun listByService(serviceId: Int): Flowable<List<SubscriptionEntity>>
 
-    @Query("SELECT * FROM subscriptions ORDER BY name COLLATE NOCASE ASC")
+    @Query("SELECT * FROM $VISIBLE_SUBSCRIPTIONS ORDER BY name COLLATE NOCASE ASC")
     abstract override fun getAll(): Flowable<List<SubscriptionEntity>>
 
     @Query(
         """
-        SELECT * FROM subscriptions
+        SELECT * FROM $VISIBLE_SUBSCRIPTIONS
 
         WHERE name LIKE '%' || :filter || '%'
 
@@ -69,7 +69,7 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
     @RewriteQueriesToDropUnusedColumns
     @Query(
         """
-        SELECT * FROM subscriptions s
+        SELECT * FROM $VISIBLE_SUBSCRIPTIONS s
 
         LEFT JOIN feed_group_subscription_join fgs
         ON s.uid = fgs.subscription_id
@@ -86,7 +86,7 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
     @RewriteQueriesToDropUnusedColumns
     @Query(
         """
-        SELECT * FROM subscriptions s
+        SELECT * FROM $VISIBLE_SUBSCRIPTIONS s
 
         LEFT JOIN feed_group_subscription_join fgs
         ON s.uid = fgs.subscription_id
@@ -106,7 +106,7 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
     @RewriteQueriesToDropUnusedColumns
     @Query(
         """
-        SELECT * FROM subscriptions s
+        SELECT * FROM $VISIBLE_SUBSCRIPTIONS s
 
         LEFT JOIN feed_group_subscription_join fgs
         ON s.uid = fgs.subscription_id
@@ -123,7 +123,7 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
     @RewriteQueriesToDropUnusedColumns
     @Query(
         """
-        SELECT * FROM subscriptions s
+        SELECT * FROM $VISIBLE_SUBSCRIPTIONS s
 
         LEFT JOIN feed_group_subscription_join fgs
         ON s.uid = fgs.subscription_id
@@ -139,13 +139,13 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
         filter: String
     ): Flowable<List<SubscriptionEntity>>
 
-    @Query("SELECT * FROM subscriptions WHERE url = :url AND service_id = :serviceId")
+    @Query("SELECT * FROM $VISIBLE_SUBSCRIPTIONS WHERE url = :url AND service_id = :serviceId")
     abstract fun getSubscriptionFlowable(serviceId: Int, url: String): Flowable<List<SubscriptionEntity>>
 
-    @Query("SELECT * FROM subscriptions WHERE url = :url AND service_id = :serviceId")
+    @Query("SELECT * FROM $VISIBLE_SUBSCRIPTIONS WHERE url = :url AND service_id = :serviceId")
     abstract fun getSubscription(serviceId: Int, url: String): Maybe<SubscriptionEntity>
 
-    @Query("SELECT * FROM subscriptions WHERE uid = :subscriptionId")
+    @Query("SELECT * FROM $VISIBLE_SUBSCRIPTIONS WHERE uid = :subscriptionId")
     abstract fun getSubscription(subscriptionId: Long): SubscriptionEntity?
 
     @Query("DELETE FROM subscriptions")
@@ -174,7 +174,7 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
         """
         SELECT s.*, EXISTS (SELECT 1 FROM subscription_memberships m
             WHERE m.subscription_id = s.uid AND m.origin = 'local') AS locally_owned
-        FROM subscriptions s WHERE s.service_id = :serviceId AND s.url = :url
+        FROM $VISIBLE_SUBSCRIPTIONS s WHERE s.service_id = :serviceId AND s.url = :url
         """
     )
     abstract fun observeOwnership(serviceId: Int, url: String): Flowable<List<SubscriptionOwnership>>
@@ -184,6 +184,9 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
             "ON m.subscription_id = s.uid WHERE m.origin = 'local' ORDER BY s.uid"
     )
     abstract fun localSubscriptions(): List<SubscriptionEntity>
+
+    @Query("SELECT subscription_id FROM subscription_memberships WHERE origin = 'local' ORDER BY subscription_id")
+    abstract fun observeLocalIds(): Flowable<List<Long>>
 
     @Query("SELECT * FROM subscriptions WHERE service_id IN (:serviceIds) ORDER BY uid")
     abstract fun syncCandidates(serviceIds: List<Int>): List<SubscriptionEntity>
@@ -203,9 +206,67 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
     )
     abstract fun deleteIfUnowned(id: Long): Int
 
+    @Query("SELECT * FROM $VISIBLE_SUBSCRIPTIONS")
+    abstract fun visibleNow(): List<SubscriptionEntity>
+
+    @Query("SELECT origin FROM subscription_mirror LIMIT 1")
+    abstract fun mirror(): String?
+
+    @Query("SELECT :serviceId IN (0, 5, 6) AND EXISTS(SELECT 1 FROM subscription_mirror)")
+    abstract fun observeMirror(serviceId: Int): Flowable<Boolean>
+
+    @Insert
+    abstract fun followStrictly(mirror: SubscriptionMirror)
+
+    @Query("DELETE FROM subscription_mirror")
+    abstract fun stopMirroring()
+
+    @Query("SELECT * FROM subscription_hidden ORDER BY name COLLATE NOCASE")
+    abstract fun hidden(): List<HiddenSubscription>
+
+    @Upsert
+    abstract fun hide(channel: HiddenSubscription)
+
+    @Query("DELETE FROM subscription_hidden WHERE service_id = :serviceId AND url = :url")
+    abstract fun show(serviceId: Int, url: String)
+
+    @Query("DELETE FROM subscription_hidden")
+    abstract fun clearHidden()
+
+    @Query("SELECT * FROM subscription_versions WHERE origin = :origin")
+    abstract fun versions(origin: String): List<SubscriptionVersion>
+
+    @Upsert
+    abstract fun saveVersions(versions: List<SubscriptionVersion>)
+
+    @Query("DELETE FROM subscription_versions WHERE origin = :origin")
+    abstract fun forgetVersions(origin: String)
+
+    @Query("DELETE FROM subscription_versions")
+    abstract fun clearVersions()
+
+    @Transaction
+    open fun clearSyncRules() {
+        stopMirroring()
+        clearHidden()
+        clearVersions()
+    }
+
+    @Transaction
+    open fun removeOnDevice(id: Long): Boolean {
+        val channel = getSubscription(id) ?: return false
+        if (channel.serviceId in listOf(0, 5, 6) && mirror() != null) return false
+        if (!unsubscribeLocally(id)) {
+            hide(HiddenSubscription(channel.serviceId, channel.url, channel.name.orEmpty()))
+        }
+        return true
+    }
+
     /** Returns true only when this is a new local follow, including an adopted peer channel. */
     @Transaction
     open fun subscribeLocally(entity: SubscriptionEntity): Boolean {
+        if (entity.serviceId in listOf(0, 5, 6) && mirror() != null) return false
+        show(entity.serviceId, entity.url)
         val id = exactId(entity.serviceId, entity.url) ?: insert(entity)
         entity.uid = id
         return addMembership(SubscriptionMembership(id, SubscriptionMembership.LOCAL)) != -1L

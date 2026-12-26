@@ -1350,6 +1350,30 @@
     <item quantity="one">Sync paused. Removed %d peer-only subscription.</item>
     <item quantity="other">Sync paused. Removed %d peer-only subscriptions.</item>
 </plurals>
+<string name="subscriptions_sync">Subscription sync</string>
+<string name="subscriptions_give">Mirror my subscriptions</string>
+<string name="subscriptions_shared">Shared library</string>
+<string name="subscriptions_help_shared">Choose Shared library on both devices. Start with both lists combined. Subscribing or unsubscribing on either device changes both.</string>
+<string name="subscriptions_help_combine">Choose Combine on both devices. Each device shares its own subscriptions. Removing a channel here won’t unsubscribe the other device.</string>
+<string name="subscriptions_help_follow">Choose Mirror my subscriptions on the other device. Review the first transfer here.</string>
+<string name="subscriptions_help_give">Choose Follow paired device on the other device. Only subscriptions you own here are sent.</string>
+<string name="subscriptions_help_copy">Choose Send a copy once on one device and Receive a copy once on the other. The receiver keeps a local copy after review.</string>
+<string name="subscriptions_help_off">Choose a relationship to start. Stopping sync keeps existing subscriptions. Groups, notifications, refresh preferences and plugin channels stay local.</string>
+<string name="subscriptions_keep_detail">Keep local channels and hide individual incoming channels. Turn off to show only the other device’s built-in channels after review. Your local channels are saved.</string>
+<string name="subscriptions_read_only">Read only</string>
+<string name="subscriptions_mirrored">Mirrored</string>
+<string name="subscriptions_hidden_here">Hidden here. The other device is still subscribed.</string>
+<string name="subscriptions_locked">Following another device. Enable local overrides to edit subscriptions.</string>
+<string name="subscriptions_auto_detail">Turn on for both devices to sync while both apps are open. Review the first incoming list here.</string>
+<string name="subscriptions_waiting">Open Subscription sync on both devices to sync manually.</string>
+<string name="subscriptions_stale">Couldn’t review the incoming list. Sync again to get a new copy.</string>
+<string name="subscriptions_transferred">Subscription transfer complete.</string>
+<string name="subscriptions_preview">Review subscriptions</string>
+<string name="subscriptions_counts">%1$d added · %2$d no longer shown · %3$d kept</string>
+<string name="subscriptions_apply">Accept list</string>
+<string name="subscriptions_hidden">Hidden on this device</string>
+<string name="subscriptions_show">Show a hidden channel again</string>
+<string name="subscriptions_switch">Changing the relationship discards the pending preview and resets shared removal history. Existing subscriptions stay here.</string>
 <!-- Settings shared between paired devices -->
 <string name="sync_preferences">Settings sync</string>
 <string name="sync_relationship">Relationship</string>
