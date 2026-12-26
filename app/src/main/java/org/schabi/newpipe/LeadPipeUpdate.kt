@@ -103,14 +103,13 @@ internal object LeadPipeUpdate {
         signatures
     }
 
-    // Android 9 can skip certificate collection without GET_SIGNATURES. Still compare
-    // only the actual current signers on API 28+, never the signing history.
+    // Android 9 and 10 can skip archive certificate collection without GET_SIGNATURES.
+    // On API 28+ only compare the actual current signers, never the signing history.
     @Suppress("DEPRECATION")
-    private val signingFlags get() = when {
-        Build.VERSION.SDK_INT == 28 -> PackageManager.GET_SIGNING_CERTIFICATES or
-            PackageManager.GET_SIGNATURES
-        Build.VERSION.SDK_INT > 28 -> PackageManager.GET_SIGNING_CERTIFICATES
-        else -> PackageManager.GET_SIGNATURES
+    private val signingFlags get() = if (Build.VERSION.SDK_INT >= 28) {
+        PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
+    } else {
+        PackageManager.GET_SIGNATURES
     }
 
     @Suppress("DEPRECATION")

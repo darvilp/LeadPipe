@@ -35,7 +35,7 @@ class LeadPipeUpdateInstallerTest {
 
     @Test fun installedApkHasReadableSignersButCannotUpdateItself() {
         val apk = File(app.applicationInfo.sourceDir)
-        // GET_SIGNING_CERTIFICATES alone returns missing signers on Android TV 9.
+        // GET_SIGNING_CERTIFICATES alone returns missing signers on Android TV 9 and Android 10.
         assertEquals(app.packageName, LeadPipeUpdate.signedArchive(app.packageManager, apk)?.packageName)
         assertFalse(LeadPipeUpdate.verify(app, apk, BuildConfig.VERSION_NAME))
     }
