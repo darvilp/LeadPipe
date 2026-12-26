@@ -24,6 +24,7 @@ import org.schabi.newpipe.cast.CastController
 import org.schabi.newpipe.cast.CastReceiver
 import org.schabi.newpipe.sync.subscriptions.DiscoveredSubscriptionPeer
 import org.schabi.newpipe.sync.subscriptions.SubscriptionFolder
+import org.schabi.newpipe.sync.settings.SettingsSync
 import org.schabi.newpipe.sync.subscriptions.SubscriptionLan
 import org.schabi.newpipe.sync.subscriptions.SubscriptionPeer
 import org.schabi.newpipe.sync.subscriptions.SubscriptionSharing
@@ -299,6 +300,12 @@ class SubscriptionSyncSettingsFragment : PreferenceFragmentCompat() {
                 .setNegativeButton(android.R.string.cancel, null).show()
             Unit
         }
+        actions += getString(R.string.sync_preferences) to {
+            parentFragmentManager.beginTransaction()
+                .replace(R.id.settings_fragment_holder, DeviceSettingsFragment.create(peer.id))
+                .addToBackStack(null).commit()
+            Unit
+        }
         if (device != null && lan?.pairingOnly == false && peer.sharing != SubscriptionSharing.PAUSED) {
             actions += getString(R.string.subscription_sync_now) to { connect(device) }
         }
@@ -325,7 +332,10 @@ class SubscriptionSyncSettingsFragment : PreferenceFragmentCompat() {
         withContext(NonCancellable) {
             withContext(Dispatchers.IO) { SubscriptionSync.changePeer(context, previous, next) }
             if (next?.allowRemote != true) CastReceiver.revokeAccess(previous.id)
-            if (next == null) CastController.forget(context, previous.id)
+            if (next == null) {
+                CastController.forget(context, previous.id)
+                SettingsSync.refresh()
+            }
         }
         when {
             next == null -> context.getString(R.string.subscription_sync_forgotten)

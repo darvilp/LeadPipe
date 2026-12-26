@@ -33,6 +33,8 @@ Open **Settings → Paired devices** and select a device under **Saved devices**
 
 To use your phone as a remote, turn on **Receive remote control** on the TV and allow the phone to control it. You can leave incoming control blocked on the phone and still bring the TV’s queue back. **Block remote control and queue transfers** disconnects just that remote. Turning off **Receive remote control** disconnects all remotes.
 
+Choose [Settings sync](https://github.com/darvilp/LeadPipe/wiki/Settings-Sync) to copy or mirror selected preferences, or to share changes both ways. Pairing alone leaves settings independent.
+
 Choose **Subscriptions** on each device to set a sharing direction. Both devices must allow each direction.
 
 | On this device | What happens when you sync |

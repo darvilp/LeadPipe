@@ -246,5 +246,6 @@ object SubscriptionSync {
         val peers = state.optJSONObject("peers") ?: return
         peers.remove(id)
         save(context, state)
+        org.schabi.newpipe.sync.settings.SettingsStore.forget(context, id)
     }
 }

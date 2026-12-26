@@ -2,6 +2,8 @@ package org.schabi.newpipe.sync.subscriptions
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.SharedPreferences
+import androidx.preference.PreferenceManager
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -9,9 +11,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.schabi.newpipe.R
 import org.schabi.newpipe.database.AppDatabase
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
 import org.schabi.newpipe.extractor.subscription.SubscriptionItem
+import org.schabi.newpipe.sync.settings.SettingsMode
+import org.schabi.newpipe.sync.settings.SettingsPolicy
+import org.schabi.newpipe.sync.settings.SettingsStore
 import java.io.File
 import java.net.InetSocketAddress
 import java.security.KeyStore
@@ -31,6 +37,8 @@ class SubscriptionLanTest {
         private val directory = File(app.cacheDir, key).apply { mkdirs() }
         val context = object : ContextWrapper(app) {
             override fun getNoBackupFilesDir(): File = directory
+            override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences =
+                app.getSharedPreferences(key, mode)
         }
         private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         val dao = db.subscriptionDAO()
@@ -49,6 +57,18 @@ class SubscriptionLanTest {
             pairingOnly = pairing
         ).also { it.start() }
 
+        fun startSettings(policy: SettingsPolicy): SettingsStore {
+            lan.close()
+            val peer = SubscriptionSync.pairedDevices(context).single()
+            val settings = SettingsStore(context, peer)
+            settings.configure(policy)
+            lan = SubscriptionLan(context, session, SubscriptionTls.load(key), {}, { messages.add(it) },
+                { _, _, _ -> error("Settings cannot pair") }, bindAddress = loopback,
+                settingsAccess = { it == peer.id }, onSettings = { messages.add("Transferred") })
+            lan.start()
+            return settings
+        }
+
         fun startSync() {
             lan.close()
             SubscriptionSync.enable(context)
@@ -62,6 +82,7 @@ class SubscriptionLanTest {
         override fun close() {
             lan.close()
             db.close()
+            app.deleteSharedPreferences(key)
             directory.deleteRecursively()
             KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(key)
         }
@@ -73,6 +94,36 @@ class SubscriptionLanTest {
             Thread.sleep(25)
         }
         assertTrue("Timed out. LAN messages: $messages", condition())
+    }
+
+    @Test
+    fun pairedSettingsTransferRequiresBothSelectionsAndKeepsSubscriptionsOff() {
+        Device("source").use { source ->
+            Device("target").use { target ->
+                await { source.lan.port > 0 && target.lan.port > 0 }
+                target.lan.allowPairing()
+                source.connectTo(target)
+                await { messages.count { it.startsWith("Device paired") } == 2 }
+                val shorts = app.getString(R.string.filter_shorts_key)
+                val ai = app.getString(R.string.exclude_ai_auto_queue_key)
+                val local = PreferenceManager.getDefaultSharedPreferences(target.context)
+                PreferenceManager.getDefaultSharedPreferences(source.context).edit()
+                    .putBoolean(shorts, true).putBoolean(ai, true).commit()
+                source.startSettings(SettingsPolicy(SettingsMode.SEND, setOf(shorts, ai)))
+                val receiving = target.startSettings(SettingsPolicy(SettingsMode.RECEIVE, setOf(shorts)))
+                await { source.lan.port > 0 && target.lan.port > 0 }
+                // The receiver can request a mirror even with both subscription permissions off.
+                target.connectTo(source)
+                await { messages.count { it == "Transferred" } == 2 }
+                assertTrue(local.all.isEmpty())
+                assertEquals(setOf(shorts), receiving.review().proposed.keys)
+                receiving.apply(receiving.review())
+                assertTrue(local.getBoolean(shorts, false))
+                assertTrue(!local.contains(ai))
+                assertTrue(!SubscriptionSync.isEnabled(target.context))
+                assertEquals(0, target.dao.peerOnlyCount())
+            }
+        }
     }
 
     @Test

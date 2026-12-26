@@ -18,6 +18,8 @@ import org.java_websocket.server.WebSocketServer
 import org.json.JSONObject
 import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.NewPipeDatabase
+import org.schabi.newpipe.R
+import org.schabi.newpipe.sync.settings.SettingsExchange
 import java.net.InetSocketAddress
 import java.net.URI
 import java.util.ArrayDeque
@@ -36,11 +38,15 @@ internal class SubscriptionLan(
     private val onDevices: (List<DiscoveredSubscriptionPeer>) -> Unit,
     private val onStatus: (String) -> Unit,
     private val onPairing: (String, String, (Boolean, Boolean) -> Unit) -> Unit,
-    private val store: SubscriptionSyncStore = SubscriptionSyncStore(NewPipeDatabase.getInstance(context)),
+    store: SubscriptionSyncStore? = null,
     private val bindAddress: InetSocketAddress = InetSocketAddress(0),
     val pairingOnly: Boolean = false,
-    private val onPaired: () -> Unit = {}
+    private val onPaired: () -> Unit = {},
+    private val settingsAccess: ((String) -> Boolean)? = null,
+    private val onSettings: (String) -> Unit = {}
 ) : AutoCloseable {
+    private val store by lazy { store ?: SubscriptionSyncStore(NewPipeDatabase.getInstance(context)) }
+    private val discoveryType = if (settingsAccess != null) "_leadpipe-prefs._tcp." else SERVICE
     private val main = Handler(Looper.getMainLooper())
     private val nsd by lazy { context.getSystemService(Context.NSD_SERVICE) as NsdManager }
     private val exchanges = ConcurrentHashMap<WebSocket, Exchange>()
@@ -51,7 +57,7 @@ internal class SubscriptionLan(
     @Volatile private var closed = false
     @Volatile private var pairUntil = 0L
     @Volatile private var registration: NsdManager.RegistrationListener? = null
-    @Volatile private var outgoingClient: WebSocketClient? = null
+    private val clients = ConcurrentHashMap<String, WebSocketClient>()
 
     private val server = object : WebSocketServer(bindAddress, 2, listOf(draft())) {
         override fun onStart() {
@@ -59,7 +65,7 @@ internal class SubscriptionLan(
             val serverPort = this.port
             val service = NsdServiceInfo().apply {
                 serviceName = "LeadPipe-" + session.deviceId.take(8)
-                serviceType = SERVICE
+                serviceType = discoveryType
                 port = serverPort
                 setAttribute("id", session.deviceId)
                 setAttribute("name", Build.MODEL)
@@ -115,7 +121,7 @@ internal class SubscriptionLan(
     fun start() {
         server.start()
         if (!bindAddress.address.isLoopbackAddress) {
-            nsd.discoverServices(SERVICE, NsdManager.PROTOCOL_DNS_SD, discovery)
+            nsd.discoverServices(discoveryType, NsdManager.PROTOCOL_DNS_SD, discovery)
         }
     }
 
@@ -170,7 +176,7 @@ internal class SubscriptionLan(
     }
 
     fun allowPairing() {
-        check(pairingOnly)
+        check(pairingOnly && settingsAccess == null)
         pairUntil = SystemClock.elapsedRealtime() + PAIR_WINDOW
         status("Ready to pair for two minutes.")
     }
@@ -181,7 +187,8 @@ internal class SubscriptionLan(
         check(!closed)
         val peer = SubscriptionSync.peer(context, device.id)
         check(pairingOnly == (peer == null)) { "Choose an unpaired device to pair or a paired device to sync." }
-        outgoingClient?.close()
+        val slot = if (settingsAccess == null) "" else device.id
+        clients.remove(slot)?.close()
         val address = URI("wss", null, device.host, device.port, "/", null, null)
         val client = object : WebSocketClient(address, draft(), null, 4000) {
             lateinit var exchange: Exchange
@@ -190,7 +197,7 @@ internal class SubscriptionLan(
             override fun onSetSSLParameters(sslParameters: SSLParameters) = Unit
 
             override fun onOpen(handshakedata: ServerHandshake) {
-                if (closed || outgoingClient !== this) {
+                if (closed || clients[slot] !== this) {
                     close()
                     return
                 }
@@ -204,6 +211,7 @@ internal class SubscriptionLan(
             }
 
             override fun onClose(code: Int, reason: String?, remote: Boolean) {
+                clients.remove(slot, this)
                 val opened = exchanges.remove(this)
                 if (opened != null) opened.disconnected()
                 else if (!closed) status("Could not connect to ${device.name}.")
@@ -214,7 +222,7 @@ internal class SubscriptionLan(
             }
         }
         client.setSocketFactory(tls.client(peer?.pin))
-        outgoingClient = client
+        clients[slot] = client
         status("Connecting to ${device.name}…")
         client.connect()
     }
@@ -225,7 +233,8 @@ internal class SubscriptionLan(
 
     override fun close() {
         closed = true
-        outgoingClient?.close()
+        clients.values.forEach { it.close() }
+        clients.clear()
         registration?.let { runCatching { nsd.unregisterService(it) } }
         if (!bindAddress.address.isLoopbackAddress) runCatching { nsd.stopServiceDiscovery(discovery) }
         pairingActions.shutdownNow()
@@ -237,6 +246,16 @@ internal class SubscriptionLan(
         private val expected: String?,
         private var pairing: Boolean
     ) {
+        private val settings = settingsAccess?.let { enabled ->
+            SettingsExchange(context, session.deviceId, expected,
+                { tls.peerPin(socket) }, { !closed && enabled(it) },
+                { socket.send(it.toString()) }) { id ->
+                finished = true
+                main.removeCallbacks(timeout)
+                main.post { if (!closed) onSettings(id) }
+                if (expected != null) socket.close()
+            }
+        }
         private var remoteId: String? = null
         private var remotePin: String? = null
         private var remoteName = ""
@@ -260,6 +279,7 @@ internal class SubscriptionLan(
 
         @Synchronized
         fun start(peer: SubscriptionPeer?) = attempt {
+            if (settings != null) return@attempt settings.start()
             send("hello") {
                 put("id", session.deviceId)
                 put("name", Build.MODEL)
@@ -273,6 +293,7 @@ internal class SubscriptionLan(
         fun accept(message: String) = attempt {
             check(!closed)
             val frame = JSONObject(message)
+            if (settings != null) return@attempt settings.accept(frame)
             when (frame.getString("t")) {
                 "hello" -> {
                     check(expected == null && remoteId == null)
@@ -408,7 +429,8 @@ internal class SubscriptionLan(
         @Synchronized
         fun disconnected() {
             main.removeCallbacks(timeout)
-            if (!finished) status("The LAN subscription session ended before it completed.")
+            if (!finished) status(if (settings != null) context.getString(R.string.sync_peer_failed)
+                else "The LAN subscription session ended before it completed.")
         }
 
         private inline fun attempt(block: () -> Unit) {
@@ -418,7 +440,8 @@ internal class SubscriptionLan(
             } catch (error: Exception) {
                 finished = true
                 main.removeCallbacks(timeout)
-                status(error.message ?: "LAN subscription sync failed.")
+                status(if (settings != null && error !is IllegalStateException)
+                    context.getString(R.string.sync_peer_failed) else error.message ?: "LAN subscription sync failed.")
                 runCatching { send("error") }
                 socket.close(1008, "Subscription exchange refused")
             }
@@ -428,11 +451,12 @@ internal class SubscriptionLan(
             socket.send(JSONObject().put("t", type).apply(build).toString())
     }
 
+    private fun draft() = Draft_6455(emptyList(), listOf(Protocol(
+        if (settingsAccess != null) "leadpipe-settings.v1" else "leadpipe-subs.v1"
+    )), SubscriptionSnapshot.MAX_BYTES * 2 + 16_384)
+
     companion object {
         private const val SERVICE = "_leadpipe-subs._tcp."
         private const val PAIR_WINDOW = 120_000L
-
-        private fun draft() = Draft_6455(emptyList(), listOf(Protocol("leadpipe-subs.v1")),
-            SubscriptionSnapshot.MAX_BYTES * 2 + 16_384)
     }
 }

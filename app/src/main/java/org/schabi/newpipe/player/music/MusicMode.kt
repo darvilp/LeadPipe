@@ -28,7 +28,7 @@ import org.schabi.newpipe.util.NavigationHelper
 object MusicMode {
     const val ARG_ENABLED = "leadpipe_music_mode"
     const val SONGS = YoutubeSearchQueryHandlerFactory.MUSIC_SONGS
-    private const val AUTO_QUEUE_KEY = "leadpipe_music_auto_queue"
+    internal const val AUTO_QUEUE_KEY = "leadpipe_music_auto_queue"
 
     @JvmField
     val filters = listOf(
