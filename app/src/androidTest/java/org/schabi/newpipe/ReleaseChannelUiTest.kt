@@ -1,11 +1,9 @@
 package org.schabi.newpipe
 
 import android.content.Context
-import android.graphics.Rect
 import android.os.SystemClock
-import android.view.InputDevice
-import android.view.MotionEvent
 import android.view.KeyEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import android.widget.TextView
 import androidx.core.content.edit
@@ -91,7 +89,11 @@ class ReleaseChannelUiTest {
                 } else {
                     tapExperimental()
                 }
-                instrumentation.waitForIdleSync()
+                // ListView may post the row click after the instrumentation queue goes idle.
+                val deadline = SystemClock.elapsedRealtime() + TimeUnit.SECONDS.toMillis(10)
+                while (!LeadPipeChannels.experimental(app) && SystemClock.elapsedRealtime() < deadline) {
+                    SystemClock.sleep(50)
+                }
                 assertTrue("Experimental was not selected", LeadPipeChannels.experimental(app))
                 scenario.recreate()
                 assertTrue(LeadPipeChannels.experimental(app))
@@ -122,22 +124,7 @@ class ReleaseChannelUiTest {
         while (SystemClock.elapsedRealtime() < deadline) {
             val row = ui.rootInActiveWindow?.findAccessibilityNodeInfosByText(app.getString(R.string.lp_experimental))
                 ?.firstOrNull { it.packageName == app.packageName && it.text?.toString() == label && it.isVisibleToUser }
-            if (row != null) {
-                val bounds = Rect()
-                row.getBoundsInScreen(bounds)
-                val down = SystemClock.uptimeMillis()
-                for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                    val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
-                        bounds.exactCenterX(), bounds.exactCenterY(), 0)
-                    event.source = InputDevice.SOURCE_TOUCHSCREEN
-                    try {
-                        assertTrue(ui.injectInputEvent(event, true))
-                    } finally {
-                        event.recycle()
-                    }
-                }
-                return
-            }
+            if (row?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
             SystemClock.sleep(150)
         }
         throw AssertionError("Channel dialog did not show the Experimental option")

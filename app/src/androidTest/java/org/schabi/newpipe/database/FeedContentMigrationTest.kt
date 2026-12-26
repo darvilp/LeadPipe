@@ -112,13 +112,17 @@ class FeedContentMigrationTest {
             db.execSQL("INSERT INTO feed (stream_id,subscription_id,content_selection) VALUES (1,1,4)")
         }
         migrationHelper.runMigrationsAndValidate(
-            TEST_DATABASE, 908, true, Migrations.MIGRATION_906_907, Migrations.MIGRATION_907_908
+            TEST_DATABASE, 909, true, Migrations.MIGRATION_906_907,
+            Migrations.MIGRATION_907_908, Migrations.MIGRATION_908_909
         ).use { db ->
             fun scalar(query: String): Long = db.query(query).use {
                 assertEquals(true, it.moveToFirst())
                 it.getLong(0)
             }
             assertEquals(0L, scalar("SELECT COUNT(*) FROM feed_refresh_pauses"))
+            assertEquals(0L, scalar("SELECT COUNT(*) FROM subscription_mirror"))
+            assertEquals(0L, scalar("SELECT COUNT(*) FROM subscription_hidden"))
+            assertEquals(0L, scalar("SELECT COUNT(*) FROM subscription_versions"))
             assertEquals(4L, scalar("SELECT COUNT(*) FROM subscription_memberships"))
             assertEquals(42L, scalar("SELECT revision FROM subscription_sync_revisions"))
             assertEquals(2L, scalar("SELECT SUM(notification_mode) FROM subscriptions"))
@@ -349,9 +353,10 @@ class FeedContentMigrationTest {
             database.execSQL("INSERT INTO feed (stream_id, subscription_id) VALUES (1, 1)")
         }
         migrationHelper.runMigrationsAndValidate(
-            TEST_DATABASE, 908, true, MIGRATION_901_902, MIGRATION_902_903,
+            TEST_DATABASE, 909, true, MIGRATION_901_902, MIGRATION_902_903,
             Migrations.MIGRATION_903_904, Migrations.MIGRATION_904_905,
-            Migrations.MIGRATION_905_906, Migrations.MIGRATION_906_907, Migrations.MIGRATION_907_908
+            Migrations.MIGRATION_905_906, Migrations.MIGRATION_906_907,
+            Migrations.MIGRATION_907_908, Migrations.MIGRATION_908_909
         ).close()
         val database = Room.databaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(),
