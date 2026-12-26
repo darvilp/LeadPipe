@@ -3,7 +3,8 @@ package org.schabi.newpipe.cast
 import org.json.JSONObject
 
 /**
- * Wire format of the PipePipe-to-PipePipe remote control. One JSON object per WebSocket text frame.
+ * One JSON object per WebSocket text frame. LeadPipe receivers require a paired TLS key
+ * and its matching installation UUID. PIN and token fields are only for older outgoing remotes.
  *
  * controller -> receiver
  *   hello {id, name, token?, pin?}   first message; token wins over pin
@@ -39,6 +40,7 @@ object CastProtocol {
     const val T_STATE = "state"
     const val T_PLAY_RESULT = "playres"
 
+    const val REASON_PAIR = "pair"
     const val REASON_NEED_PIN = "need_pin"
     const val REASON_BAD_PIN = "bad_pin"
     const val REASON_LOCKED = "locked"

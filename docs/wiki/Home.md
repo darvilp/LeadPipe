@@ -45,6 +45,7 @@ Before updating, save a copy with **Settings → Backup → Export database**. K
 | Set volume preferences separately for music and video | [Stable volume](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#stable-volume) |
 | Shorten a refresh or change channel alerts | [Choose which channels refresh](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh) and [set notification bells](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-send-notifications) |
 | Choose which channels show Shorts and live streams | [Subscription Groups](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups) |
+| Pair a phone and TV | [Set up remote control](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network) · [Move a queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#move-a-queue-between-a-phone-and-an-android-tv) |
 | Sync subscriptions manually between devices | [Experimental subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) |
 | Mark or skip a greeting, edit timestamps or choose a server | [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock) |
 

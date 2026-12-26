@@ -35,9 +35,11 @@ internal class SubscriptionLan(
     private val tls: SubscriptionTls,
     private val onDevices: (List<DiscoveredSubscriptionPeer>) -> Unit,
     private val onStatus: (String) -> Unit,
-    private val onPairing: (String, (Boolean) -> Unit) -> Unit,
+    private val onPairing: (String, String, (Boolean, Boolean) -> Unit) -> Unit,
     private val store: SubscriptionSyncStore = SubscriptionSyncStore(NewPipeDatabase.getInstance(context)),
-    private val bindAddress: InetSocketAddress = InetSocketAddress(0)
+    private val bindAddress: InetSocketAddress = InetSocketAddress(0),
+    val pairingOnly: Boolean = false,
+    private val onPaired: () -> Unit = {}
 ) : AutoCloseable {
     private val main = Handler(Looper.getMainLooper())
     private val nsd by lazy { context.getSystemService(Context.NSD_SERVICE) as NsdManager }
@@ -87,7 +89,7 @@ internal class SubscriptionLan(
     }.apply {
         connectionLostTimeout = 30
         setWebSocketFactory(tls.server { !closed &&
-            (canPair() || SubscriptionSync.knowsPin(context, it)) })
+            (if (pairingOnly) canPair() else SubscriptionSync.knowsPin(context, it)) })
     }
 
     private val discovery = object : NsdManager.DiscoveryListener {
@@ -168,6 +170,7 @@ internal class SubscriptionLan(
     }
 
     fun allowPairing() {
+        check(pairingOnly)
         pairUntil = SystemClock.elapsedRealtime() + PAIR_WINDOW
         status("Ready to pair for two minutes.")
     }
@@ -177,6 +180,7 @@ internal class SubscriptionLan(
     fun connect(device: DiscoveredSubscriptionPeer) {
         check(!closed)
         val peer = SubscriptionSync.peer(context, device.id)
+        check(pairingOnly == (peer == null)) { "Choose an unpaired device to pair or a paired device to sync." }
         outgoingClient?.close()
         val address = URI("wss", null, device.host, device.port, "/", null, null)
         val client = object : WebSocketClient(address, draft(), null, 4000) {
@@ -190,7 +194,7 @@ internal class SubscriptionLan(
                     close()
                     return
                 }
-                exchange = Exchange(this, device.id, peer == null)
+                exchange = Exchange(this, device.id, pairingOnly)
                 exchanges[this] = exchange
                 exchange.start(peer)
             }
@@ -235,6 +239,8 @@ internal class SubscriptionLan(
     ) {
         private var remoteId: String? = null
         private var remotePin: String? = null
+        private var remoteName = ""
+        private var allowRemote = false
         private var sendSnapshot = false
         private var receiveSnapshot = false
         private var receivedSnapshot = false
@@ -256,6 +262,7 @@ internal class SubscriptionLan(
         fun start(peer: SubscriptionPeer?) = attempt {
             send("hello") {
                 put("id", session.deviceId)
+                put("name", Build.MODEL)
                 put("pair", pairing)
                 put("send", peer?.send == true)
                 put("receive", peer?.receive == true)
@@ -270,6 +277,7 @@ internal class SubscriptionLan(
                 "hello" -> {
                     check(expected == null && remoteId == null)
                     pairing = frame.getBoolean("pair")
+                    check(pairing == pairingOnly) { "Open the same pairing or sync screen on both devices." }
                     identify(frame)
                     val peer = pairedPeer()
                     if (pairing) check(canPair() && peer == null) { "Enable pairing on the receiving device." }
@@ -278,6 +286,7 @@ internal class SubscriptionLan(
                     receiveSnapshot = peer?.receive == true && frame.getBoolean("send")
                     send("welcome") {
                         put("id", session.deviceId)
+                        put("name", Build.MODEL)
                         put("send", sendSnapshot)
                         put("receive", receiveSnapshot)
                     }
@@ -327,6 +336,7 @@ internal class SubscriptionLan(
             check(SubscriptionSnapshot.validOrigin(id) && id != session.deviceId &&
                 (expected == null || expected == id)) { "Unexpected device identity" }
             remoteId = id
+            remoteName = frame.optString("name").filterNot(Char::isISOControl).take(64)
             remotePin = tls.peerPin(socket)
         }
 
@@ -340,8 +350,8 @@ internal class SubscriptionLan(
             if (pairing) {
                 val code = tls.verificationCode(requireNotNull(remotePin))
                 main.post {
-                    if (!closed && socket.isOpen) onPairing(code) { approved ->
-                        if (!closed) runCatching { pairingActions.execute { decide(approved) } }
+                    if (!closed && socket.isOpen) onPairing(remoteName.ifBlank { requireNotNull(remoteId).take(8) }, code) { approved, remote ->
+                        if (!closed) runCatching { pairingActions.execute { decide(approved, remote) } }
                     }
                 }
                 return
@@ -356,8 +366,9 @@ internal class SubscriptionLan(
         }
 
         @Synchronized
-        private fun decide(approve: Boolean) = attempt {
-            check(approve && !closed && socket.isOpen) { "Pairing declined." }
+        private fun decide(approve: Boolean, remote: Boolean) = attempt {
+            check(approve && !closed && socket.isOpen && !localApproved) { "Pairing declined." }
+            allowRemote = remote
             localApproved = true
             send("approve")
             completePair()
@@ -366,8 +377,10 @@ internal class SubscriptionLan(
         private fun completePair() {
             if (localApproved && remoteApproved && !localDone) {
                 check(!closed && socket.isOpen)
-                SubscriptionSync.savePeer(context, session,
-                    SubscriptionPeer(requireNotNull(remoteId), requireNotNull(remotePin), send = true, receive = true))
+                SubscriptionSync.addPair(context, session,
+                    SubscriptionPeer(requireNotNull(remoteId), requireNotNull(remotePin), send = false, receive = false,
+                        name = remoteName, allowRemote = allowRemote))
+                pairUntil = 0
                 done()
             }
         }
@@ -383,12 +396,13 @@ internal class SubscriptionLan(
             finished = true
             main.removeCallbacks(timeout)
             status(when {
-                pairing -> "Device paired. Select it again to sync."
+                pairing -> "Device paired. Manage access under Paired devices."
                 !sendSnapshot && !receiveSnapshot -> "Neither device allowed a subscription transfer."
                 skipped > 0 -> "LAN sync complete. Skipped $skipped unsupported subscriptions."
                 else -> "LAN subscription sync complete."
             })
             if (expected != null) socket.close()
+            if (pairing) main.post { if (!closed) onPaired() }
         }
 
         @Synchronized

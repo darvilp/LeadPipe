@@ -5,6 +5,21 @@ import org.junit.Test
 
 class SubscriptionSharingTest {
     @Test
+    fun sharingChangesNeverGrantOrRevokeRemoteAccess() {
+        val old = SubscriptionPeer("old", "pinned", send = true, receive = false)
+        assertEquals(false, old.allowRemote)
+        for (access in listOf(true, false)) {
+            val pair = old.copy(name = "Living room", allowRemote = access)
+            for (mode in SubscriptionSharing.entries) {
+                val edited = pair.withSharing(mode)
+                assertEquals(access, edited.allowRemote)
+                assertEquals(pair, edited.withSharing(pair.sharing))
+                assertEquals(mode, edited.copy(allowRemote = !access).sharing)
+            }
+        }
+    }
+
+    @Test
     fun existingPeerPreferencesRoundTripWithoutChangingIdentityOrPermissions() {
         val modes = mapOf(
             SubscriptionSharing.COMBINE to (true to true),

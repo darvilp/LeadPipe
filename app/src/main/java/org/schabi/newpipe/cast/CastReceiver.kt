@@ -1,51 +1,50 @@
 package org.schabi.newpipe.cast
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.provider.Settings
 import android.util.Log
-import android.widget.Toast
-import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.disposables.Disposable
 import io.reactivex.rxjava3.schedulers.Schedulers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.java_websocket.WebSocket
 import org.java_websocket.handshake.ClientHandshake
 import org.java_websocket.server.WebSocketServer
 import org.json.JSONObject
+import org.schabi.newpipe.App
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.plugin.PluginManager
-import org.schabi.newpipe.player.RepeatMode
-import org.schabi.newpipe.App
 import org.schabi.newpipe.player.CastQueueTransfer
+import org.schabi.newpipe.player.RepeatMode
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
+import org.schabi.newpipe.plugin.PluginManager
+import org.schabi.newpipe.sync.subscriptions.SubscriptionSync
+import org.schabi.newpipe.sync.subscriptions.SubscriptionTls
 import org.schabi.newpipe.util.ExtractorHelper
 import org.schabi.newpipe.util.NavigationHelper
 import java.net.InetSocketAddress
-import java.security.SecureRandom
-import java.util.UUID
 
-/** Accepts remote control connections from other PipePipe instances on the local network. */
-class CastReceiver private constructor(private val context: Context) :
-    WebSocketServer(InetSocketAddress(0)) {
+/** Only devices approved on this receiver can control playback, over mutually authenticated TLS. */
+class CastReceiver private constructor(
+    private val context: Context,
+    private val tls: SubscriptionTls,
+    private val deviceId: String
+) : WebSocketServer(InetSocketAddress(0), 2) {
 
     private val main = Handler(Looper.getMainLooper())
-    private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
     private val nsd = context.getSystemService(Context.NSD_SERVICE) as NsdManager
-    private val random = SecureRandom()
-
-    private var pin = newPin()
-    // UI observers live only as long as the TV pairing dialog. Never persist the PIN.
-    private val pairingCode = androidx.lifecycle.MutableLiveData<String?>(pin)
-    private var failures = 0
-    private var lastPinToast = 0L
+    private val controllers = mutableMapOf<WebSocket, String>()
+    private var loadingFor: WebSocket? = null
     private var registration: NsdManager.RegistrationListener? = null
     private var loading: Disposable? = null
 
@@ -59,6 +58,9 @@ class CastReceiver private constructor(private val context: Context) :
     }
 
     init {
+        setWebSocketFactory(tls.server { pin ->
+            SubscriptionSync.pairedDevices(context).any { it.allowRemote && it.pin == pin }
+        })
         isReuseAddr = true
         connectionLostTimeout = 30
     }
@@ -66,10 +68,10 @@ class CastReceiver private constructor(private val context: Context) :
     override fun onStart() {
         val serverPort = this.port
         val info = NsdServiceInfo().apply {
-            serviceName = CastProtocol.SERVICE_NAME_PREFIX + id().take(8)
+            serviceName = CastProtocol.SERVICE_NAME_PREFIX + deviceId.take(8)
             serviceType = CastProtocol.SERVICE_TYPE
             port = serverPort
-            setAttribute(CastProtocol.TXT_ID, id())
+            setAttribute(CastProtocol.TXT_ID, deviceId)
             setAttribute(CastProtocol.TXT_NAME, deviceName())
         }
         val listener = object : NsdManager.RegistrationListener {
@@ -81,13 +83,18 @@ class CastReceiver private constructor(private val context: Context) :
             override fun onUnregistrationFailed(i: NsdServiceInfo, code: Int) {}
         }
         registration = listener
-        nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener)
+        main.post {
+            if (instance === this) runCatching {
+                nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener)
+            }.onFailure { Log.w(TAG, "Receiver discovery failed", it) }
+        }
     }
 
     override fun onOpen(conn: WebSocket, handshake: ClientHandshake) {}
 
     override fun onClose(conn: WebSocket, code: Int, reason: String?, remote: Boolean) {
         main.post {
+            controllers.remove(conn)
             watchers.remove(conn)
             CastQueueTransfer.disconnected(conn)
         }
@@ -105,69 +112,38 @@ class CastReceiver private constructor(private val context: Context) :
             return
         }
         val type = json.optString("t")
-        if (type == CastProtocol.T_HELLO) {
-            main.post { authenticate(conn, json) }
-            return
-        }
-        if (conn.getAttachment<Boolean>() != true) return
-        main.post { handle(conn, type, json) }
-    }
-
-    private fun authenticate(conn: WebSocket, json: JSONObject) {
-        if (!conn.isOpen) return
-        val token = json.optString("token")
-        val given = json.optString("pin")
-        val name = json.optString("name", "?")
-        val tokens = prefs.getStringSet(KEY_TOKENS, emptySet()).orEmpty()
-
-        fun reply(ok: Boolean, reason: String? = null, newToken: String? = null) {
-            conn.send(
-                CastProtocol.msg(CastProtocol.T_AUTH) {
-                    put("ok", ok)
-                    put("name", deviceName())
-                    if (ok) put(CastProtocol.T_QUEUE, true)
-                    reason?.let { put("reason", it) }
-                    newToken?.let { put("token", it) }
+        main.post {
+            if (instance !== this || !conn.isOpen) return@post
+            if (type == CastProtocol.T_HELLO && conn !in controllers) {
+                val id = json.optString("id")
+                val allowed = runCatching {
+                    val peer = SubscriptionSync.peer(context, id)
+                    peer != null && peer.allowRemote && peer.pin == tls.peerPin(conn)
+                }.getOrDefault(false)
+                if (!allowed) {
+                    conn.close(1008, "Playback access denied")
+                    return@post
                 }
-            )
-        }
-
-        when {
-            token.isNotEmpty() && token in tokens -> {
-                conn.setAttachment(true)
-                reply(true)
-            }
-            failures >= MAX_FAILURES -> reply(false, CastProtocol.REASON_LOCKED)
-            given.isEmpty() -> {
-                reply(false, CastProtocol.REASON_NEED_PIN)
-                showPin(name)
-            }
-            given == pin -> {
-                val fresh = UUID.randomUUID().toString()
-                prefs.edit { putStringSet(KEY_TOKENS, tokens + fresh) }
-                failures = 0
-                pin = newPin()
-                pairingCode.value = pin
-                conn.setAttachment(true)
-                reply(true, newToken = fresh)
-            }
-            else -> {
-                failures++
-                if (failures >= MAX_FAILURES) pairingCode.value = null
-                reply(false, CastProtocol.REASON_BAD_PIN)
+                controllers[conn] = id
+                conn.send(CastProtocol.msg(CastProtocol.T_AUTH) {
+                    put("ok", true)
+                    put("name", deviceName())
+                    put(CastProtocol.T_QUEUE, true)
+                })
+            } else if (conn in controllers) {
+                handle(conn, type, json)
             }
         }
     }
 
-    private fun showPin(clientName: String) {
-        val now = System.currentTimeMillis()
-        if (now - lastPinToast < 5000) return
-        lastPinToast = now
-        Toast.makeText(
-            context,
-            context.getString(R.string.cast_pairing_code_toast, clientName, pin),
-            Toast.LENGTH_LONG
-        ).show()
+    private fun revoke(id: String) {
+        if (loadingFor?.let(controllers::get) == id) loading?.dispose()
+        controllers.filterValues { it == id }.keys.forEach { conn ->
+            controllers.remove(conn)
+            watchers.remove(conn)
+            CastQueueTransfer.disconnected(conn)
+            conn.close(1008, "Playback access revoked")
+        }
     }
 
     private fun handle(conn: WebSocket, type: String, json: JSONObject) {
@@ -226,6 +202,7 @@ class CastReceiver private constructor(private val context: Context) :
         }
 
         loading?.dispose()
+        loadingFor = conn
         loading = ExtractorHelper.getStreamInfo(serviceId, url, false)
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
@@ -281,40 +258,47 @@ class CastReceiver private constructor(private val context: Context) :
     private fun shutdown() {
         main.removeCallbacks(ticker)
         watchers.clear()
+        controllers.keys.forEach(CastQueueTransfer::disconnected)
+        controllers.clear()
         loading?.dispose()
         registration?.let { runCatching { nsd.unregisterService(it) } }
         registration = null
         runCatching { stop(500) }
     }
 
-    private fun newPin() = "%04d".format(random.nextInt(10000))
-
-    private fun id(): String = deviceId(context)
-
     companion object {
         private const val TAG = "CastReceiver"
-        private const val KEY_TOKENS = "cast_receiver_tokens"
-        private const val MAX_FAILURES = 5
-
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        private var startup: Job? = null
         private var instance: CastReceiver? = null
-
-        internal fun pairingCode(): androidx.lifecycle.LiveData<String?>? = instance?.pairingCode
-
-        @SuppressLint("HardwareIds")
-        fun deviceId(context: Context): String =
-            Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
-                ?: Build.FINGERPRINT
 
         fun deviceName(): String = Build.MODEL ?: "Android"
 
-        @Synchronized
+        internal fun revokeAccess(id: String) {
+            instance?.revoke(id)
+        }
+
         fun setEnabled(context: Context, enabled: Boolean) {
             val app = context.applicationContext
-            if (enabled && instance == null) {
-                instance = CastReceiver(app).also { it.start() }
-            } else if (!enabled) {
-                instance?.shutdown()
+            if (!enabled) {
+                startup?.cancel()
+                startup = null
+                val previous = instance
                 instance = null
+                previous?.shutdown()
+            } else if (instance == null && startup?.isActive != true) {
+                startup = scope.launch {
+                    try {
+                        val (tls, id) = withContext(Dispatchers.IO) {
+                            SubscriptionTls.load() to SubscriptionSync.deviceSession(app).deviceId
+                        }
+                        instance = CastReceiver(app, tls, id).also { it.start() }
+                    } catch (failure: Exception) {
+                        if (failure !is kotlinx.coroutines.CancellationException) {
+                            Log.w(TAG, "Could not start the paired playback receiver", failure)
+                        }
+                    }
+                }
             }
         }
 

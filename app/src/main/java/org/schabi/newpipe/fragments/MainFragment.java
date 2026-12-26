@@ -8,6 +8,7 @@ import static com.google.android.material.tabs.TabLayout.INDICATOR_GRAVITY_BOTTO
 import static com.google.android.material.tabs.TabLayout.INDICATOR_GRAVITY_TOP;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -37,7 +38,6 @@ import org.schabi.newpipe.BuildConfig;
 import org.schabi.newpipe.NewVersionWorker;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.cast.CastDialogs;
-import org.schabi.newpipe.cast.TvPairingDialog;
 import org.schabi.newpipe.databinding.FragmentMainBinding;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
@@ -45,6 +45,7 @@ import org.schabi.newpipe.fragments.list.search.SearchFragment;
 import org.schabi.newpipe.player.music.MusicMode;
 import org.schabi.newpipe.settings.tabs.Tab;
 import org.schabi.newpipe.settings.tabs.TabsManager;
+import org.schabi.newpipe.settings.SettingsActivity;
 import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.ServiceHelper;
@@ -182,7 +183,8 @@ public class MainFragment extends BaseFragment
         if (DeviceUtils.isTv(requireContext())) {
             menu.add(Menu.NONE, Menu.NONE, 2, R.string.tv_pair_phone)
                     .setOnMenuItemClickListener(item -> {
-                        TvPairingDialog.show(this);
+                        startActivity(new Intent(requireContext(), SettingsActivity.class)
+                                .putExtra(SettingsActivity.EXTRA_PAIR_DEVICE, true));
                         return true;
                     })
                     .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);

@@ -223,8 +223,8 @@ Open **Play queue** from the navigation drawer or choose **Open full queue** in 
 ### Move a queue between a phone and an Android TV
 
 1. Open LeadPipe on both devices on the same trusted network. On the TV, choose **Pair phone**.
-2. On the phone, open **LeadPipe remote control** from the home screen menu or the play queue. Select the TV and enter its code if prompted.
-3. Choose **Move queue**. Choose **Send** to continue on the TV or **Bring** to continue on the phone. You can bring a queue back even if the phone has no active player.
+2. On the phone, choose **Settings → Paired devices → Pair device**. Select the TV, compare codes and confirm on both devices. Allow playback control on the TV. [Manage access](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#manage-a-saved-device) separately from subscriptions.
+3. Open **LeadPipe remote control** on the phone from the home screen menu or the play queue. Select the TV, then **Move queue**. Choose **Send** to continue on the TV or **Bring** to continue on the phone. You can bring a queue back even if the phone has no active player.
 
 The receiving device replaces its matching **Video** or **Music** queue. The original stays paused on the sending device. A paused queue stays paused, and a playing queue resumes at the new destination. The order, shuffle and repeat settings travel with it. Live streams start at the live edge.
 

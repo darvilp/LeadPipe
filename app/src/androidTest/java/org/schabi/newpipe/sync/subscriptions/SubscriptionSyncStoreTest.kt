@@ -234,6 +234,58 @@ class SubscriptionSyncStoreTest {
     }
 
     @Test
+    fun existingSyncPairKeepsItsDirectionWithoutGrantingPlaybackAccess() {
+        val directory = Files.createTempDirectory(context.cacheDir.toPath(), "legacy-pair").toFile()
+        val isolated = object : ContextWrapper(context) {
+            override fun getNoBackupFilesDir(): File = directory
+        }
+        try {
+            File(directory, "subscription-sync.json").writeText(
+                """{"id":"$anotherOrigin","enabled":true,
+                    "peers":{"$origin":{"pin":"test-key","send":false,"receive":true}}}"""
+            )
+            assertEquals(anotherOrigin, SubscriptionSync.deviceSession(isolated).deviceId)
+            val peer = SubscriptionSync.pairedDevices(isolated).single()
+            assertEquals(SubscriptionSharing.RECEIVE, peer.sharing)
+            assertFalse(peer.allowRemote)
+            SubscriptionSync.changePeer(isolated, peer, peer.copy(allowRemote = true))
+            assertEquals(peer.copy(allowRemote = true), SubscriptionSync.peer(isolated, origin))
+            assertTrue(SubscriptionSync.isEnabled(isolated))
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun pairingWhileSyncIsOffDoesNotGrantAccessOrResurrectForgottenDevices() {
+        val directory = Files.createTempDirectory(context.cacheDir.toPath(), "pairing").toFile()
+        val isolated = object : ContextWrapper(context) {
+            override fun getNoBackupFilesDir(): File = directory
+        }
+        try {
+            val session = SubscriptionSync.deviceSession(isolated)
+            val peer = SubscriptionPeer(origin, "test-key", false, false, "Living room", true)
+            SubscriptionSync.addPair(isolated, session, peer)
+            assertFalse(SubscriptionSync.isEnabled(isolated))
+            assertTrue(runCatching { SubscriptionSync.session(isolated) }.isFailure)
+            assertEquals(peer, SubscriptionSync.peer(isolated, origin))
+            assertTrue(runCatching { SubscriptionSync.addPair(isolated, session, peer.copy(pin = "other")) }.isFailure)
+            assertTrue(runCatching { SubscriptionSync.addPair(isolated, session, peer.copy(id = "other")) }.isFailure)
+            SubscriptionSync.enable(isolated)
+            assertEquals(session.deviceId, SubscriptionSync.session(isolated).deviceId)
+            SubscriptionSync.pause(isolated)
+            val blocked = peer.copy(allowRemote = false)
+            SubscriptionSync.changePeer(isolated, peer, blocked)
+            assertEquals(blocked, SubscriptionSync.peer(isolated, origin))
+            SubscriptionSync.changePeer(isolated, blocked, null)
+            assertTrue(runCatching { SubscriptionSync.changePeer(isolated, blocked, peer) }.isFailure)
+            assertTrue(SubscriptionSync.pairedDevices(isolated).isEmpty())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
     fun pausePreservesDataAndRejectsLateOrUntrustedTransfers() {
         val directory = Files.createTempDirectory(context.cacheDir.toPath(), "sync-pause").toFile()
         val isolated = object : ContextWrapper(context) {

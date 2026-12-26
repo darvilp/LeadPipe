@@ -1,6 +1,7 @@
 package org.schabi.newpipe.cast
 
 import android.content.Context
+import android.content.Intent
 import android.os.PowerManager
 import android.view.ViewGroup
 import android.widget.Toast
@@ -12,18 +13,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOn
+import org.schabi.newpipe.settings.SettingsActivity
 
 import androidx.compose.material.icons.filled.RepeatOneOn
 import androidx.compose.material.icons.filled.PlayArrow
@@ -204,6 +206,7 @@ object CastDialogs {
                 buttons = { TextButton({ host.dismiss() }) { Text(stringResource(android.R.string.cancel)) } }
             ) {
                 Column {
+                    ChoiceRow(stringResource(R.string.subscription_sync_pair)) { pair(host) }
                     if (found.isEmpty()) {
                         Text(stringResource(R.string.cast_searching), color = MaterialTheme.colorScheme.onSurface)
                     }
@@ -227,17 +230,26 @@ object CastDialogs {
         }
     }
 
+    private fun pair(host: Host) {
+        host.dismiss()
+        host.activity.startActivity(Intent(host.activity, SettingsActivity::class.java)
+            .putExtra(SettingsActivity.EXTRA_PAIR_DEVICE, true))
+    }
+
     private fun connectAndPlay(host: Host, device: CastDevice, play: String?, pin: String?) {
         val activity = host.activity
         CastController.listener = object : CastListener {
             override fun onAuth(ok: Boolean, reason: String?) {
+                if (CastController.listener === this) CastController.listener = null
                 when {
                     ok -> host.show(RemotePanel(host, device, connect = false))
+                    device.pairedProtocol -> pair(host)
                     reason == CastProtocol.REASON_LOCKED -> host.show(LockedScreen(host))
                     else -> host.show(PinScreen(host, device, play, reason == CastProtocol.REASON_BAD_PIN))
                 }
             }
             override fun onDisconnected() {
+                if (CastController.listener === this) CastController.listener = null
                 Toast.makeText(activity, activity.getString(R.string.cast_connect_failed, device.name), Toast.LENGTH_LONG)
                     .show()
             }
@@ -409,7 +421,9 @@ object CastDialogs {
                     showRetry = false
                     return
                 }
-                if (reason == CastProtocol.REASON_LOCKED) {
+                if (device.pairedProtocol) {
+                    pair(host)
+                } else if (reason == CastProtocol.REASON_LOCKED) {
                     host.show(LockedScreen(host))
                 } else {
                     host.show(PinScreen(host, device, null, reason == CastProtocol.REASON_BAD_PIN))
@@ -457,7 +471,7 @@ object CastDialogs {
             CastController.setWatching(true)
             if (connect) startReconnect()
             // Reports the current state immediately, and again on every return to the foreground.
-            activity.lifecycle.addObserver(this)
+            if (!closed) activity.lifecycle.addObserver(this)
         }
 
         override fun onClose() {

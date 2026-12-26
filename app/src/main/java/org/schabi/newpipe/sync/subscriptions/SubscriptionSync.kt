@@ -17,7 +17,14 @@ internal enum class SubscriptionSharing(val send: Boolean, val receive: Boolean)
     COMBINE(true, true), SEND(true, false), RECEIVE(false, true), PAUSED(false, false)
 }
 
-internal data class SubscriptionPeer(val id: String, val pin: String, val send: Boolean, val receive: Boolean) {
+internal data class SubscriptionPeer(
+    val id: String,
+    val pin: String,
+    val send: Boolean,
+    val receive: Boolean,
+    val name: String = "",
+    val allowRemote: Boolean = false
+) {
     val sharing get() = SubscriptionSharing.entries.first { it.send == send && it.receive == receive }
 
     fun withSharing(mode: SubscriptionSharing) = copy(send = mode.send, receive = mode.receive)
@@ -63,6 +70,21 @@ object SubscriptionSync {
         if (!state.has("id")) state.put("id", UUID.randomUUID().toString())
         save(context, state.put("enabled", true))
     }
+
+    // Pairing and playback use the same install identity even when subscriptions are disabled.
+    @Synchronized
+    internal fun deviceSession(context: Context): SyncSession {
+        val state = settings(context)
+        if (!state.has("id")) save(context, state.put("id", UUID.randomUUID().toString()))
+        return SyncSession(state.getString("id"), generation)
+    }
+
+    private fun deviceSettings(context: Context, session: SyncSession): JSONObject =
+        settings(context).also {
+            check(it.optString("id") == session.deviceId && session.generation == generation) {
+                "Device settings changed. Try again."
+            }
+        }
 
     @Synchronized
     internal fun session(context: Context): SyncSession {
@@ -169,7 +191,8 @@ object SubscriptionSync {
 
     private fun JSONObject.readPeer(id: String): SubscriptionPeer? {
         val peer = optJSONObject(id) ?: return null
-        return SubscriptionPeer(id, peer.getString("pin"), peer.optBoolean("send"), peer.optBoolean("receive"))
+        return SubscriptionPeer(id, peer.getString("pin"), peer.optBoolean("send"), peer.optBoolean("receive"),
+            peer.optString("name"), peer.optBoolean("remote"))
     }
 
     @Synchronized
@@ -190,15 +213,36 @@ object SubscriptionSync {
 
     @Synchronized
     internal fun savePeer(context: Context, session: SyncSession, peer: SubscriptionPeer) {
-        val state = requireActive(context, session)
+        val state = deviceSettings(context, session)
         val peers = state.optJSONObject("peers") ?: JSONObject()
-        peers.put(peer.id, JSONObject().put("pin", peer.pin).put("send", peer.send).put("receive", peer.receive))
+        val previous = peers.readPeer(peer.id)
+        check(previous == null || previous.pin == peer.pin) { "Device key changed. Forget the pairing first." }
+        peers.put(peer.id, JSONObject().put("pin", peer.pin).put("send", peer.send).put("receive", peer.receive)
+            .put("name", peer.name).put("remote", peer.allowRemote))
         save(context, state.put("peers", peers))
     }
 
     @Synchronized
+    internal fun addPair(context: Context, session: SyncSession, peer: SubscriptionPeer) {
+        check(peer.id != session.deviceId && this.peer(context, peer.id) == null && !knowsPin(context, peer.pin)) {
+            "Device already paired."
+        }
+        savePeer(context, session, peer)
+    }
+
+    @Synchronized
+    internal fun changePeer(context: Context, previous: SubscriptionPeer, next: SubscriptionPeer?) {
+        check(peer(context, previous.id) == previous) { "Pairing changed. Open the device again." }
+        val session = deviceSession(context)
+        if (next == null) forgetPeer(context, session, previous.id) else {
+            require(next.id == previous.id && next.pin == previous.pin)
+            savePeer(context, session, next)
+        }
+    }
+
+    @Synchronized
     internal fun forgetPeer(context: Context, session: SyncSession, id: String) {
-        val state = requireActive(context, session)
+        val state = deviceSettings(context, session)
         val peers = state.optJSONObject("peers") ?: return
         peers.remove(id)
         save(context, state)

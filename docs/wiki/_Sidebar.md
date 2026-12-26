@@ -40,6 +40,7 @@
 - [Choose notification bells](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-send-notifications)
 - [Live stream order](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#where-live-streams-appear)
 - [Feed alerts and retry](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#feed-alerts-and-retry)
+- [Pair a phone and TV](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network)
 - [Experimental subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync)
 
 **[SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock)**

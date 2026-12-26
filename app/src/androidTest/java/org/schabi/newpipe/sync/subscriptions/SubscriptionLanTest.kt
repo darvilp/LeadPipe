@@ -26,7 +26,7 @@ class SubscriptionLanTest {
     private val messages = CopyOnWriteArrayList<String>()
     private val codes = CopyOnWriteArrayList<String>()
 
-    private inner class Device(name: String) : AutoCloseable {
+    private inner class Device(name: String, private val approve: Boolean = true) : AutoCloseable {
         private val key = "leadpipe-lan-test-" + UUID.randomUUID()
         private val directory = File(app.cacheDir, key).apply { mkdirs() }
         val context = object : ContextWrapper(app) {
@@ -35,17 +35,24 @@ class SubscriptionLanTest {
         private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         val dao = db.subscriptionDAO()
         val session: SyncSession
-        val lan: SubscriptionLan
+        var lan: SubscriptionLan
 
         init {
-            SubscriptionSync.enable(context)
-            session = SubscriptionSync.session(context)
+            session = SubscriptionSync.deviceSession(context)
             dao.subscribeLocally(SubscriptionEntity.from(SubscriptionItem(0, "https://www.youtube.com/@$name", name)))
-            lan = SubscriptionLan(
-                context, session, SubscriptionTls.load(key), {}, { messages.add(it) },
-                { code, decide -> codes.add(code); decide(true) }, SubscriptionSyncStore(db), loopback
-            )
-            lan.start()
+            lan = open(pairing = true)
+        }
+
+        private fun open(pairing: Boolean) = SubscriptionLan(
+            context, session, SubscriptionTls.load(key), {}, { messages.add(it) },
+            { _, code, decide -> codes.add(code); decide(approve, true) }, SubscriptionSyncStore(db), loopback,
+            pairingOnly = pairing
+        ).also { it.start() }
+
+        fun startSync() {
+            lan.close()
+            SubscriptionSync.enable(context)
+            lan = open(pairing = false)
         }
 
         fun connectTo(peer: Device) {
@@ -69,6 +76,20 @@ class SubscriptionLanTest {
     }
 
     @Test
+    fun decliningOnOneDeviceLeavesBothUnpaired() {
+        Device("first").use { first ->
+            Device("second", approve = false).use { second ->
+                await { second.lan.port > 0 && first.lan.port > 0 }
+                second.lan.allowPairing()
+                first.connectTo(second)
+                await { messages.any { it == "Pairing declined." } }
+                assertTrue(SubscriptionSync.pairedDevices(first.context).isEmpty())
+                assertTrue(SubscriptionSync.pairedDevices(second.context).isEmpty())
+            }
+        }
+    }
+
+    @Test
     fun pairingRequiresMatchingCodesAndOneWaySyncDoesNotEcho() {
         Device("first").use { first ->
             Device("second").use { second ->
@@ -81,14 +102,23 @@ class SubscriptionLanTest {
                 assertEquals(0, second.dao.peerOnlyCount())
 
                 val peer = requireNotNull(SubscriptionSync.peer(first.context, second.session.deviceId))
-                SubscriptionSync.savePeer(first.context, first.session, peer.copy(receive = false))
+                assertTrue(peer.allowRemote)
+                assertEquals(SubscriptionSharing.PAUSED, peer.sharing)
+                assertTrue(!SubscriptionSync.isEnabled(first.context))
+                assertTrue(runCatching { first.connectTo(second) }.isFailure)
+                val other = requireNotNull(SubscriptionSync.peer(second.context, first.session.deviceId))
+                SubscriptionSync.changePeer(second.context, other, other.withSharing(SubscriptionSharing.COMBINE))
+                SubscriptionSync.changePeer(first.context, peer, peer.withSharing(SubscriptionSharing.SEND))
+                first.startSync()
+                second.startSync()
+                await { second.lan.port > 0 && first.lan.port > 0 }
                 first.connectTo(second)
                 await { messages.count { it == "LAN subscription sync complete." } == 2 }
                 assertEquals(0, first.dao.peerOnlyCount())
                 assertEquals(1, second.dao.peerOnlyCount())
                 assertEquals(listOf("second"), second.dao.localSubscriptions().map { it.name })
 
-                SubscriptionSync.savePeer(first.context, first.session, peer)
+                SubscriptionSync.savePeer(first.context, first.session, peer.withSharing(SubscriptionSharing.COMBINE))
                 second.connectTo(first)
                 await { messages.count { it == "LAN subscription sync complete." } == 4 }
                 assertEquals(1, first.dao.peerOnlyCount())

@@ -3,6 +3,7 @@ package org.schabi.newpipe.settings
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.widget.CheckBox
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.Lifecycle
@@ -10,15 +11,21 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.SwitchPreferenceCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.R
+import org.schabi.newpipe.cast.CastController
+import org.schabi.newpipe.cast.CastReceiver
 import org.schabi.newpipe.sync.subscriptions.DiscoveredSubscriptionPeer
 import org.schabi.newpipe.sync.subscriptions.SubscriptionFolder
 import org.schabi.newpipe.sync.subscriptions.SubscriptionLan
+import org.schabi.newpipe.sync.subscriptions.SubscriptionPeer
 import org.schabi.newpipe.sync.subscriptions.SubscriptionSharing
 import org.schabi.newpipe.sync.subscriptions.SubscriptionSync
 import org.schabi.newpipe.sync.subscriptions.SubscriptionTls
@@ -33,11 +40,13 @@ class SubscriptionSyncSettingsFragment : PreferenceFragmentCompat() {
     private lateinit var enable: Preference
     private lateinit var pause: Preference
     private lateinit var toggleLan: Preference
-    private lateinit var paired: Preference
+    private var pairingTimer: Job? = null
+    private var openPairing = false
+    private lateinit var paired: PreferenceCategory
     private lateinit var lanCategory: PreferenceCategory
     private lateinit var nasCategory: PreferenceCategory
     private lateinit var allowPairing: Preference
-    private lateinit var nearby: Preference
+    private lateinit var nearby: PreferenceCategory
     private lateinit var folder: Preference
     private lateinit var folderSync: Preference
     private lateinit var purge: Preference
@@ -60,8 +69,42 @@ class SubscriptionSyncSettingsFragment : PreferenceFragmentCompat() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         val screen = preferenceManager.createPreferenceScreen(requireContext())
-        screen.setTitle(R.string.subscription_sync_title)
+        screen.setTitle(R.string.subscription_sync_paired)
         preferenceScreen = screen
+        openPairing = savedInstanceState == null &&
+            requireActivity().intent.getBooleanExtra(SettingsActivity.EXTRA_PAIR_DEVICE, false)
+        allowPairing = action(R.string.subscription_sync_pair) {
+            if (lan?.pairingOnly == true) {
+                stopLan()
+                status.summary = null
+            } else startLan(pairing = true)
+            render()
+        }.also(screen::addPreference)
+        nearby = PreferenceCategory(requireContext()).apply {
+            setTitle(R.string.subscription_sync_nearby)
+        }.also(screen::addPreference)
+        status = Preference(requireContext()).apply {
+            isSelectable = false
+            isVisible = false
+        }.also(screen::addPreference)
+        paired = PreferenceCategory(requireContext()).apply {
+            setTitle(R.string.device_saved)
+        }.also(screen::addPreference)
+        val context = requireContext().applicationContext
+        SwitchPreferenceCompat(requireContext()).apply {
+            key = getString(R.string.cast_receiver_enabled_key)
+            setTitle(R.string.cast_receiver_title)
+            setSummary(R.string.cast_receiver_summary)
+            setDefaultValue(CastReceiver.isEnabledByUser(context))
+            setOnPreferenceChangeListener { _, newValue ->
+                CastReceiver.setEnabled(context, newValue as Boolean)
+                render()
+                true
+            }
+        }.also(screen::addPreference)
+        PreferenceCategory(requireContext()).apply {
+            setTitle(R.string.subscription_sync_title)
+        }.also(screen::addPreference)
         enable = action(R.string.subscription_sync_enable) {
             work {
                 val context = requireContext().applicationContext
@@ -78,27 +121,17 @@ class SubscriptionSyncSettingsFragment : PreferenceFragmentCompat() {
             }
         }.also(screen::addPreference)
         pause.setSummary(R.string.subscription_sync_pause_summary)
-        status = Preference(requireContext()).apply {
-            setTitle(R.string.subscription_sync_status)
-            setSummary(R.string.subscription_sync_status_waiting)
-            isSelectable = false
-        }.also(screen::addPreference)
         lanCategory = PreferenceCategory(requireContext()).apply {
             setTitle(R.string.subscription_sync_lan)
         }.also(screen::addPreference)
         toggleLan = action(R.string.subscription_sync_start_lan) {
-            if (lan == null) startLan() else {
+            if (lan?.pairingOnly != false) startLan(pairing = false) else {
                 stopLan()
                 status.setSummary(R.string.subscription_sync_lan_stopped)
                 render()
             }
         }.also(lanCategory::addPreference)
         toggleLan.setSummary(R.string.subscription_sync_lan_summary)
-        paired = action(R.string.subscription_sync_paired, ::showPaired).also(lanCategory::addPreference)
-        paired.setSummary(R.string.subscription_sync_paired_summary)
-        allowPairing = action(R.string.subscription_sync_allow_pairing) { lan?.allowPairing() }
-            .also(lanCategory::addPreference)
-        nearby = action(R.string.subscription_sync_nearby, ::showNearby).also(lanCategory::addPreference)
         nasCategory = PreferenceCategory(requireContext()).apply {
             setTitle(R.string.subscription_sync_nas)
         }.also(screen::addPreference)
@@ -121,11 +154,16 @@ class SubscriptionSyncSettingsFragment : PreferenceFragmentCompat() {
 
     override fun onStart() {
         super.onStart()
+        requireActivity().setTitle(R.string.subscription_sync_paired)
+        if (openPairing) {
+            openPairing = false
+            startLan(pairing = true)
+        }
         render()
     }
 
     override fun onStop() {
-        if (lan != null) status.setSummary(R.string.subscription_sync_lan_stopped)
+        if (lan != null) status.summary = null
         stopLan()
         super.onStop()
     }
@@ -142,42 +180,80 @@ class SubscriptionSyncSettingsFragment : PreferenceFragmentCompat() {
         enable.isEnabled = !busy
         pause.isVisible = enabled
         pause.isEnabled = !busy
+        val pairing = lan?.pairingOnly == true
+        val syncing = lan?.pairingOnly == false
+        status.isVisible = !status.summary.isNullOrEmpty()
         lanCategory.isVisible = enabled
-        toggleLan.setTitle(if (lan == null) R.string.subscription_sync_start_lan else R.string.subscription_sync_stop_lan)
-        toggleLan.isEnabled = !busy
-        paired.isEnabled = !busy && SubscriptionSync.pairedDevices(context).isNotEmpty()
+        toggleLan.setTitle(if (syncing) R.string.subscription_sync_stop_lan else R.string.subscription_sync_start_lan)
+        toggleLan.isEnabled = !busy && !pairing
         nasCategory.isVisible = enabled
         purge.isEnabled = !busy
-        allowPairing.isEnabled = lan != null && !busy
-        nearby.isEnabled = devices.isNotEmpty() && !busy
-        nearby.summary = resources.getQuantityString(
-            R.plurals.subscription_sync_nearby_count, devices.size, devices.size
-        )
+        allowPairing.setTitle(if (pairing) R.string.device_stop_pairing else R.string.subscription_sync_pair)
+        allowPairing.setSummary(if (pairing) R.string.device_searching else R.string.device_pair_help)
+        allowPairing.isEnabled = !busy && !syncing
+        val saved = SubscriptionSync.pairedDevices(context)
+        val candidates = devices.filter { device -> saved.none { it.id == device.id } }
+        nearby.isVisible = pairing && candidates.isNotEmpty()
+        nearby.removeAll()
+        if (pairing) for (device in candidates) {
+            nearby.addPreference(action(R.string.subscription_sync_pair) { connect(device) }.apply {
+                title = device.name
+                summary = device.id.take(8)
+            })
+        }
+        paired.isVisible = saved.isNotEmpty()
+        paired.removeAll()
+        for (peer in saved) {
+            val found = devices.firstOrNull { it.id == peer.id }
+            val label = peer.name.ifBlank { found?.name.orEmpty() }
+            val name = listOf(label, peer.id.take(8)).filter(String::isNotBlank).joinToString(" · ")
+            val remote = getString(if (peer.allowRemote) R.string.device_remote_allowed else R.string.device_remote_off)
+            paired.addPreference(action(R.string.subscription_sync_paired) { showPeer(name, peer) }.apply {
+                title = name
+                summary = listOfNotNull(remote, sharingLabel(peer.sharing),
+                    if (syncing && found != null && peer.sharing != SubscriptionSharing.PAUSED)
+                        getString(R.string.subscription_sync_now) else null)
+                    .joinToString(" · ")
+                isEnabled = !busy
+            })
+        }
         val directory = SubscriptionSync.directory(context)
         folder.summary = directory?.lastPathSegment ?: getString(R.string.subscription_sync_folder_unset)
         folder.isEnabled = !busy
         folderSync.isEnabled = directory != null && !busy
     }
 
-    private fun startLan() {
+    private fun startLan(pairing: Boolean) {
         val context = requireContext().applicationContext
-        if (!SubscriptionSync.isEnabled(context) || lan != null || lanStartup?.isActive == true) return
+        if (lan != null || lanStartup?.isActive == true || (!pairing && !SubscriptionSync.isEnabled(context))) return
         lanStartup = viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val tls = withContext(Dispatchers.IO) { SubscriptionTls.load() }
                 if (!viewLifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@launch
-                val session = SubscriptionSync.session(context)
+                val session = if (pairing) SubscriptionSync.deviceSession(context) else SubscriptionSync.session(context)
                 val connection = SubscriptionLan(context, session, tls,
                     onDevices = { devices = it; render() },
                     onStatus = {
                         status.summary = it
                         render()
                     },
-                    onPairing = ::confirmPair
+                    onPairing = ::confirmPair,
+                    pairingOnly = pairing,
+                    onPaired = { stopLan(); render() }
                 )
                 lan = connection
+                if (pairing) {
+                    connection.allowPairing()
+                    pairingTimer = viewLifecycleOwner.lifecycleScope.launch {
+                        delay(120_000L)
+                        if (lan === connection) {
+                            stopLan()
+                            status.setSummary(R.string.device_pairing_expired)
+                            render()
+                        }
+                    }
+                } else status.setSummary(R.string.subscription_sync_lan_started)
                 connection.start()
-                status.setSummary(R.string.subscription_sync_lan_started)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (failure: Exception) {
@@ -189,6 +265,8 @@ class SubscriptionSyncSettingsFragment : PreferenceFragmentCompat() {
     }
 
     private fun stopLan() {
+        pairingTimer?.cancel()
+        pairingTimer = null
         lanStartup?.cancel()
         lanStartup = null
         lan?.close()
@@ -198,16 +276,6 @@ class SubscriptionSyncSettingsFragment : PreferenceFragmentCompat() {
         pairingDialog = null
     }
 
-    private fun showNearby() {
-        val nearbyDevices = devices
-        AlertDialog.Builder(requireContext())
-            .setTitle(R.string.subscription_sync_nearby)
-            .setItems(nearbyDevices.map { "${it.name} · ${it.id.take(8)}" }.toTypedArray()) { _, index ->
-                showPeer(nearbyDevices[index].id, nearbyDevices[index])
-            }
-            .show()
-    }
-
     private fun sharingLabel(mode: SubscriptionSharing) = getString(when (mode) {
         SubscriptionSharing.COMBINE -> R.string.subscription_sync_combine
         SubscriptionSharing.SEND -> R.string.subscription_sync_send
@@ -215,65 +283,58 @@ class SubscriptionSyncSettingsFragment : PreferenceFragmentCompat() {
         SubscriptionSharing.PAUSED -> R.string.subscription_sync_peer_pause
     })
 
-    private fun showPaired() {
-        val peers = SubscriptionSync.pairedDevices(requireContext())
+    private fun showPeer(name: String, peer: SubscriptionPeer) {
+        val device = devices.firstOrNull { it.id == peer.id }
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+        val remote = if (peer.allowRemote) R.string.device_block_remote else R.string.device_allow_remote
+        actions += getString(remote) to { update(peer, peer.copy(allowRemote = !peer.allowRemote)) }
+        actions += getString(R.string.device_sharing, sharingLabel(peer.sharing)) to {
+            AlertDialog.Builder(requireContext())
+                .setTitle(R.string.subscription_sync_title)
+                .setSingleChoiceItems(SubscriptionSharing.entries.map(::sharingLabel).toTypedArray(),
+                    peer.sharing.ordinal) { dialog, index ->
+                    dialog.dismiss()
+                    update(peer, peer.withSharing(SubscriptionSharing.entries[index]))
+                }
+                .setNegativeButton(android.R.string.cancel, null).show()
+            Unit
+        }
+        if (device != null && lan?.pairingOnly == false && peer.sharing != SubscriptionSharing.PAUSED) {
+            actions += getString(R.string.subscription_sync_now) to { connect(device) }
+        }
+        actions += getString(R.string.subscription_sync_forget) to {
+            AlertDialog.Builder(requireContext())
+                .setTitle(name)
+                .setMessage(R.string.device_forget_confirm)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.subscription_sync_forget) { _, _ ->
+                    stopLan()
+                    update(peer, null)
+                }.show()
+            Unit
+        }
         AlertDialog.Builder(requireContext())
-            .setTitle(R.string.subscription_sync_paired)
-            .setItems(peers.map { peer ->
-                val name = devices.firstOrNull { it.id == peer.id }?.name
-                listOfNotNull(name, peer.id.take(8), sharingLabel(peer.sharing)).joinToString(" · ")
-            }.toTypedArray()) { _, index ->
-                val id = peers[index].id
-                showPeer(id, devices.firstOrNull { it.id == id })
-            }
-            .show()
+            .setTitle(name)
+            .setItems(actions.map { it.first }.toTypedArray()) { _, index -> actions[index].second() }
+            .setNegativeButton(android.R.string.cancel, null).show()
     }
 
-    private fun showPeer(id: String, device: DiscoveredSubscriptionPeer?) {
+    private fun update(previous: SubscriptionPeer, next: SubscriptionPeer?) = work {
         val context = requireContext().applicationContext
-        val peer = SubscriptionSync.peer(context, id)
-        val dialog = AlertDialog.Builder(requireContext()).setTitle(device?.name ?: id.take(8))
-        if (peer == null) {
-            if (device == null) return
-            dialog.setMessage(R.string.subscription_sync_pair_help)
-                .setPositiveButton(R.string.subscription_sync_pair) { _, _ -> connect(device) }
-                .setNegativeButton(android.R.string.cancel, null)
-        } else {
-            var sharing = peer.sharing
-            fun action() = if (device == null || sharing == SubscriptionSharing.PAUSED) {
-                R.string.subscription_sync_save
-            } else R.string.subscription_sync_now
-            dialog.setSingleChoiceItems(
-                SubscriptionSharing.entries.map(::sharingLabel).toTypedArray(), sharing.ordinal
-            ) { prompt, index ->
-                sharing = SubscriptionSharing.entries[index]
-                (prompt as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).setText(action())
-            }
-                .setPositiveButton(action()) { _, _ ->
-                    work {
-                        withContext(Dispatchers.IO) {
-                            SubscriptionSync.savePeer(context, SubscriptionSync.session(context),
-                                peer.withSharing(sharing))
-                        }
-                        if (device != null && sharing != SubscriptionSharing.PAUSED) {
-                            connect(device)
-                            null
-                        } else {
-                            getString(R.string.subscription_sync_peer_saved, sharingLabel(sharing))
-                        }
-                    }
-                }
-                .setNeutralButton(R.string.subscription_sync_forget) { _, _ ->
-                    work {
-                        withContext(Dispatchers.IO) {
-                            SubscriptionSync.forgetPeer(context, SubscriptionSync.session(context), peer.id)
-                        }
-                        getString(R.string.subscription_sync_forgotten)
-                    }
-                }
-                .setNegativeButton(android.R.string.cancel, null)
+        // Leaving Settings during the disk write must not leave an open, revoked connection.
+        withContext(NonCancellable) {
+            withContext(Dispatchers.IO) { SubscriptionSync.changePeer(context, previous, next) }
+            if (next?.allowRemote != true) CastReceiver.revokeAccess(previous.id)
+            if (next == null) CastController.forget(context, previous.id)
         }
-        dialog.show()
+        when {
+            next == null -> context.getString(R.string.subscription_sync_forgotten)
+            next.allowRemote && !previous.allowRemote && !CastReceiver.isEnabledByUser(context) ->
+                context.getString(R.string.device_receiver_paused)
+            next.sharing != previous.sharing && next.sharing != SubscriptionSharing.PAUSED &&
+                !SubscriptionSync.isEnabled(context) -> context.getString(R.string.device_sync_paused)
+            else -> context.getString(R.string.device_saved_permissions)
+        }
     }
 
     private fun connect(device: DiscoveredSubscriptionPeer) {
@@ -287,17 +348,22 @@ class SubscriptionSyncSettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
-    private fun confirmPair(code: String, decide: (Boolean) -> Unit) {
-        if (pairingDialog != null) {
-            decide(false)
+    private fun confirmPair(name: String, code: String, decide: (Boolean, Boolean) -> Unit) {
+        if (pairingDialog != null || lan?.pairingOnly != true) {
+            decide(false, false)
             return
         }
+        val access = CheckBox(requireContext()).apply {
+            setText(R.string.device_pair_control)
+            isChecked = CastReceiver.isEnabledByUser(context)
+        }
         pairingDialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.subscription_sync_pair)
+            .setTitle(getString(R.string.device_pair_with, name))
             .setMessage(getString(R.string.subscription_sync_compare, code))
-            .setPositiveButton(R.string.subscription_sync_match) { _, _ -> decide(true) }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> decide(false) }
-            .setOnCancelListener { decide(false) }
+            .setView(access)
+            .setPositiveButton(R.string.subscription_sync_match) { _, _ -> decide(true, access.isChecked) }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> decide(false, false) }
+            .setOnCancelListener { decide(false, false) }
             .setOnDismissListener { pairingDialog = null }
             .show()
     }

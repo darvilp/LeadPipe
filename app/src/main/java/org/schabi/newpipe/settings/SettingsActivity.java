@@ -68,6 +68,7 @@ public class SettingsActivity extends AppCompatActivity implements
         PreferenceFragmentCompat.OnPreferenceStartFragmentCallback,
         PreferenceSearchResultListener {
     public static final String EXTRA_FEED = "feed_settings";
+    public static final String EXTRA_PAIR_DEVICE = "pair_device";
     public static final String EXTRA_SUBSCRIPTION_SYNC = "subscription_sync_settings";
     public static final String EXTRA_CONTENT_FILTER = "content_filter";
     public static final String EXTRA_PLUGINS = "plugins";
@@ -128,7 +129,8 @@ public class SettingsActivity extends AppCompatActivity implements
                 initialFragment = new PluginSettingsFragment();
             } else if (getIntent().getBooleanExtra(EXTRA_EXOPLAYER, false)) {
                 initialFragment = new ExoPlayerSettingsFragment();
-            } else if (getIntent().getBooleanExtra(EXTRA_SUBSCRIPTION_SYNC, false)) {
+            } else if (getIntent().getBooleanExtra(EXTRA_SUBSCRIPTION_SYNC, false)
+                    || getIntent().getBooleanExtra(EXTRA_PAIR_DEVICE, false)) {
                 initialFragment = new SubscriptionSyncSettingsFragment();
             } else if (getIntent().getBooleanExtra(EXTRA_FEED, false)) {
                 initialFragment = new NotificationsSettingsFragment();

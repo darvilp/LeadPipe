@@ -8,16 +8,28 @@ import android.os.Looper
 import android.util.Log
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.java_websocket.client.WebSocketClient
 import org.java_websocket.drafts.Draft_6455
 import org.java_websocket.handshake.ServerHandshake
 import org.json.JSONObject
 import org.schabi.newpipe.player.CastQueueTransfer
 import org.schabi.newpipe.plugin.PluginManager
+import org.schabi.newpipe.sync.subscriptions.SubscriptionSnapshot
+import org.schabi.newpipe.sync.subscriptions.SubscriptionSync
+import org.schabi.newpipe.sync.subscriptions.SubscriptionTls
 import java.net.URI
 import java.util.ArrayDeque
+import javax.net.ssl.SSLParameters
 
-data class CastDevice(val id: String, val name: String, val host: String, val port: Int)
+data class CastDevice(val id: String, val name: String, val host: String, val port: Int) {
+    // LeadPipe advertises its installation UUID. Older PipePipe receivers use an Android ID.
+    val pairedProtocol get() = SubscriptionSnapshot.validOrigin(id)
+}
 
 data class CastState(
     val title: String,
@@ -53,6 +65,7 @@ object CastController {
     private const val LOCATE_TIMEOUT_MS = 5_000L
     private const val CONNECT_TIMEOUT_MS = 4_000
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val main = Handler(Looper.getMainLooper())
     private val devices = LinkedHashMap<String, CastDevice>()
     private val resolveQueue = ArrayDeque<NsdServiceInfo>()
@@ -200,7 +213,7 @@ object CastController {
 
     fun init(context: Context) {
         appContext = context.applicationContext
-        ownId = CastReceiver.deviceId(context)
+        ownId = SubscriptionSync.deviceSession(context).deviceId
     }
 
     /** Connects (reusing an open session) and optionally sends a play request once authenticated. */
@@ -211,21 +224,31 @@ object CastController {
             return
         }
         disconnect()
+        val secure = device.pairedProtocol
+        val peer = if (secure) SubscriptionSync.peer(requireNotNull(appContext), device.id) else null
+        if (secure && peer == null) {
+            listener?.onAuth(false, CastProtocol.REASON_PAIR)
+            return
+        }
         current = device
         pendingPin = pin
         pendingPlay = thenPlay
         // The default connect timeout is infinite, which would leave a stale address hanging forever.
         val c = object : WebSocketClient(
-            URI("ws://${device.host}:${device.port}"), Draft_6455(), null, CONNECT_TIMEOUT_MS
+            URI(if (secure) "wss" else "ws", null, device.host, device.port, "/", null, null),
+            Draft_6455(), null, CONNECT_TIMEOUT_MS
         ) {
+            // The paired key identifies this receiver even if DHCP changes its address.
+            override fun onSetSSLParameters(sslParameters: SSLParameters) = Unit
+
             override fun onOpen(h: ServerHandshake) {
-                val token = tokens().optString(device.id)
+                val token = if (secure) "" else tokens().optString(device.id)
                 send(
                     CastProtocol.msg(CastProtocol.T_HELLO) {
                         put("id", ownId)
                         put("name", CastReceiver.deviceName())
                         if (token.isNotEmpty()) put("token", token)
-                        pendingPin?.let { put("pin", it) }
+                        if (!secure) pendingPin?.let { put("pin", it) }
                     }
                 )
             }
@@ -242,7 +265,23 @@ object CastController {
         }
         c.connectionLostTimeout = 0 // no periodic pings: they would keep the radio awake
         client = c
-        c.connect()
+        if (peer == null) {
+            c.connect()
+            return
+        }
+        scope.launch {
+            try {
+                val factory = withContext(Dispatchers.IO) { SubscriptionTls.load().client(peer.pin) }
+                if (client !== c) return@launch
+                c.setSocketFactory(factory)
+                c.connect()
+            } catch (failure: Exception) {
+                if (client === c) {
+                    clear()
+                    listener?.onDisconnected()
+                }
+            }
+        }
     }
 
     private fun onFrame(text: String) {
@@ -254,11 +293,11 @@ object CastController {
                 supportsQueueTransfer = ok && json.optBoolean(CastProtocol.T_QUEUE)
                 if (ok) {
                     current?.let { saveLast(it) }
-                    json.optString("token").takeIf { it.isNotEmpty() }?.let { saveToken(current!!.id, it) }
+                    if (current?.pairedProtocol == false) json.optString("token").takeIf { it.isNotEmpty() }?.let { saveToken(current!!.id, it) }
                     pendingPlay?.let { client?.send(it) }
                     pendingPlay = null
                     if (watching) client?.send(CastProtocol.msg(CastProtocol.T_WATCH) { put("on", true) })
-                } else if (json.optString("reason") != CastProtocol.REASON_NEED_PIN) {
+                } else if (current?.pairedProtocol == false && json.optString("reason") != CastProtocol.REASON_NEED_PIN) {
                     // A stale token or wrong PIN: forget the token so the next attempt asks for a PIN.
                     current?.let { saveToken(it.id, "") }
                 }
@@ -322,6 +361,15 @@ object CastController {
         main.removeCallbacks(idleClose)
         if (!on && client != null && !CastQueueTransfer.activeOn(client)) {
             main.postDelayed(idleClose, IDLE_CLOSE_MS)
+        }
+    }
+
+    internal fun forget(context: Context, id: String) {
+        if (current?.id == id) disconnect()
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val last = prefs.getString(KEY_LAST, null) ?: return
+        if (runCatching { JSONObject(last).optString("id") }.getOrNull() == id) {
+            prefs.edit { remove(KEY_LAST) }
         }
     }
 
