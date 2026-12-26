@@ -109,15 +109,13 @@ See [Gradle options](../doc/gradle.md) for the isolated Android Auto diagnostics
 
 ## Publication
 
-Before building a release candidate, carry forward the release workflow from the current channel. The tag runs the workflow in the accepted commit, so check that it sets `draft: true` and `prerelease: false`.
+### Device testing and promotion
 
-After candidate acceptance and publication approval:
+1. **Build only.** Push a configured candidate branch for signed CI artifacts. Increase both counters for every new build. Keep the hidden `<!-- leadpipe-room: N -->` line in the notes in sync with the Room schema. The signed build checks it. The updater blocks newer releases without compatible metadata.
+2. **Experimental.** After approval to distribute for testing, push the pinned sources and a fresh `leadpipe/v<version_name>` tag on the tested candidate commit. The tag workflow verifies the assets and creates a draft prerelease. Verify the tag, both source pins, downloaded SHA256SUMS, signer and four APKs. Publish with **Pre-release** on and **Latest** off. Verify the previous stable tag still resolves at /releases/latest. Share the signed APK and hashes for device testing.
+3. **Stable.** Wait for device acceptance and explicit promotion approval. Fast-forward the maintained branch to the accepted source when possible. Verify that the prerelease still has exactly the accepted tag, commit and asset hashes. Edit that same release, clear **Pre-release** and mark it **Latest**. Preserve the schema marker. Verify /releases/latest and the asset hashes again. Promotion needs no build or new tag.
 
-1. Make both exact source revisions available on the fork repositories using normal pushes.
-2. Tag the accepted client commit as `leadpipe/v<version_name>` or use the manifest's `legacy_release_tag` for the bridge. Refuse an existing tag.
-3. Let the tag workflow create a draft release in `darvilp/LeadPipe` with the four verified ABI APKs, checksums, generated manifests and release notes.
-4. Check that the draft names the exact tag from step 2 and that the tag points to the accepted commit. Match the client commit in `source-manifest.json` to the tag. Verify the downloaded APKs against `SHA256SUMS`, check the signer and compare hashes with the accepted candidate. If a rebuild differs, record both hashes and identify which file received device testing.
-5. Publish the draft as a regular release. Check that **Draft** and **Pre-release** are off and that [the latest release](https://github.com/darvilp/LeadPipe/releases/latest) resolves to that tag.
+An explicit device choice wins. Otherwise the updater infers the channel on the first successful lookup of the installed tag. Experimental considers both channels. Switching to Stable never installs an older build.
 
 Keep previous releases and local APK copies. A safe rollback may require rebuilding corrected source with a higher version code; do not assume an older APK can downgrade newer database state. Runtime acceptance remains device-specific even though every ABI split receives the same structural verification.
 

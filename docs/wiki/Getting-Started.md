@@ -25,6 +25,10 @@ If Android says the package is incompatible, check your device’s supported pro
 
 ## Update without losing your library
 
+Starting with 5.7.1.84, open **Settings → Updates → Release channel** on each phone or TV. **Stable** follows regular releases. **Experimental** also offers early builds for testing. The choice stays on this device even if you sync settings. To join from an older version, install the [latest prerelease](https://github.com/darvilp/LeadPipe/releases) manually once.
+
+Switching back to Stable keeps the installed version until a compatible Stable update is available. Back up before installing an early build. An older app may be unable to read your upgraded library.
+
 Check **About** for your current version. Use **Check for updates** there or in **Settings → Updates**. If you downloaded the new APK yourself, open it and tap **Update** over the existing app.
 
 Before updating, save a copy with **Settings → Backup → Export database**. Keep that ZIP if you may go back. Earlier versions of LeadPipe can’t open a library upgraded by 5.7.1.82.

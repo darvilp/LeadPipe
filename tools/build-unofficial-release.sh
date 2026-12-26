@@ -35,6 +35,12 @@ if re.search(r'def appVersionName = "([^"]+)"', build)[1] != m['version_name']:
     raise SystemExit('Gradle version name does not match release manifest')
 if int(re.search(r'def baseVersionCode = (\d+)', build)[1]) != m['base_version_code']:
     raise SystemExit('Gradle version code does not match release manifest')
+source = Path('app/src/main/java/org/schabi/newpipe')
+schema = re.search(r'version = DB_VER_(\d+)', (source / 'database/AppDatabase.java').read_text())[1]
+if f'const val DATABASE = Migrations.DB_VER_{schema}\n' not in (source / 'LeadPipeChannels.kt').read_text():
+    raise SystemExit('Update compatibility check must match AppDatabase')
+if re.findall(r'^<!-- leadpipe-room: (\d+) -->$', Path('release/RELEASE_NOTES.md').read_text(), re.M) != [schema]:
+    raise SystemExit('Release notes must include exactly one matching leadpipe-room marker')
 wrapper = Path('gradle/wrapper/gradle-wrapper.properties').read_text()
 if f"gradle-{m['gradle_version']}-" not in wrapper:
     raise SystemExit('Gradle wrapper does not match release manifest')

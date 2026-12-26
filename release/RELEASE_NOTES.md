@@ -1,6 +1,19 @@
-# LeadPipe 5.7.1.83
+# LeadPipe 5.7.1.84
 
-**Installing for the first time?** Open **Assets** below and choose the file ending in `-arm64-v8a.apk` for most recent Android phones. [Installation help](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#install-leadpipe).
+**Back up your library before installing.** Open **Settings → Backup → Export database**. This update upgrades your library. Earlier versions cannot open the upgraded database.
+
+## Phone and Android TV
+
+- **Pair once** on your local network. Choose which devices can receive playback, settings and subscriptions. You can change access later.
+- **Move a queue** from your phone to the TV or back. Pick up the current track and position on the other device.
+- **Choose what to share.** Mirror selected settings with local overrides, combine subscription lists, or use a shared library. With a shared library, unsubscribing removes the channel on both devices. Open LeadPipe on both devices to sync.
+- **Use the remote** to reach player controls, return to the item you opened and manage playlists.
+
+## Updates
+
+Open **Settings → Updates → Release channel** on each device. Experimental includes early builds and stable releases. Stable waits for a compatible version and never downgrades your library. You can now read update notes and start installation inside LeadPipe. Android may ask you to allow installs from LeadPipe once.
+
+**Installing manually?** Choose the APK for your device under **Assets**. Most recent phones use arm64-v8a. Many Android TV devices use armeabi-v7a even with a 64-bit processor.
 
 ## Fixes
 
@@ -11,3 +24,5 @@
 - **Upcoming livestreams** show the scheduled time when YouTube puts the year first or uses a single digit for the hour.
 - **DeArrow** keeps responding to changes in your title and thumbnail settings during long sessions.
 - Corrected error messages in Japanese, Italian and Vietnamese.
+
+<!-- leadpipe-room: 909 -->
