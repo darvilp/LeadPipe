@@ -170,6 +170,9 @@ public class MainActivity extends AppCompatActivity {
         }
         if (DeviceUtils.isTv(this)) {
             FocusOverlayView.setupFocusObserver(this);
+            if (BuildConfig.UNOFFICIAL_BUILD) {
+                new TvUpdateBanner(this);
+            }
         }
         openMiniPlayerUponPlayerStarted();
         restoreQueueOnResume = isLauncherIntent(getIntent());

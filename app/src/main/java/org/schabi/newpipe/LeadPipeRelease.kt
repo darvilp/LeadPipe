@@ -1,5 +1,6 @@
 package org.schabi.newpipe
 
+import com.grack.nanojson.JsonObject
 import com.grack.nanojson.JsonParser
 import java.net.URI
 import java.net.URISyntaxException
@@ -8,14 +9,21 @@ internal class LeadPipeRelease private constructor(
     val version: String,
     private val revision: Int,
     val downloadUrl: String?,
-    val releaseUrl: String
+    val releaseUrl: String,
+    val experimental: Boolean,
+    val notes: String,
+    private val schema: Int?
 ) {
     // The fork counter increases across changes to the upstream version.
     fun compareToInstalled(installedVersion: String): Int? {
         return revisionOf(installedVersion)?.let(revision::compareTo)
     }
 
+    // A newer APK can be a hotfix built on an older database branch.
+    fun supportsDatabase(current: Int) = schema != null && schema >= current
+
     companion object {
+        private val schemaMarker = Regex("""(?m)^<!-- leadpipe-room: (\d+) -->\r?$""")
         private const val REPOSITORY = "darvilp/LeadPipe"
         private const val LEGACY_REPOSITORY = "darvilp/PipePipeClient"
         const val API_URL = "https://api.github.com/repositories/1316188248/releases/latest"
@@ -40,10 +48,18 @@ internal class LeadPipeRelease private constructor(
         }
 
         fun fromJson(body: String, supportedAbis: Array<String>): LeadPipeRelease? {
-            val release = JsonParser.`object`().from(body)
-            if (release.getBoolean("draft", true) || release.getBoolean("prerelease", true)) {
-                return null
+            return parse(JsonParser.`object`().from(body), supportedAbis)?.takeUnless { it.experimental }
+        }
+
+        fun recent(body: String, supportedAbis: Array<String>): List<LeadPipeRelease> {
+            val releases = JsonParser.`array`().from(body)
+            return (0 until releases.size).mapNotNull { i ->
+                releases.getObject(i)?.let { parse(it, supportedAbis) }
             }
+        }
+
+        private fun parse(release: JsonObject, supportedAbis: Array<String>): LeadPipeRelease? {
+            if (release.getBoolean("draft", true) || release["prerelease"] !is Boolean) return null
             val tag = release.getString("tag_name", "")
             val tagVersion: String
             val apkPrefix: String
@@ -79,13 +95,32 @@ internal class LeadPipeRelease private constructor(
                 knownReleaseUrl(apk.getString("browser_download_url"), "download/$tag/$name")
                     ?: "$RELEASES_URL/download/${tag.replace("/", "%2F")}/$name"
             }
+            val body = release.getString("body", "")
             return LeadPipeRelease(
                 version,
                 revision,
                 downloadUrl,
                 knownReleaseUrl(release.getString("html_url"), "tag/$tag")
-                    ?: "$RELEASES_URL/tag/$tag"
+                    ?: "$RELEASES_URL/tag/$tag",
+                release.getBoolean("prerelease"),
+                schemaMarker.replace(body, "").trim().take(16000),
+                schemaMarker.findAll(body).singleOrNull()?.groupValues?.get(1)?.toIntOrNull()
             )
+        }
+
+        fun select(
+            releases: List<LeadPipeRelease>,
+            experimental: Boolean,
+            installed: String,
+            database: Int
+        ): LeadPipeRelease? {
+            val eligible = releases.filter { experimental || !it.experimental }
+            // Retain the newest result for meaningful waiting/incompatibility messages
+            // if none of the newer releases can actually be installed.
+            return eligible.filter {
+                it.downloadUrl != null && it.supportsDatabase(database) &&
+                    it.compareToInstalled(installed) == 1
+            }.maxByOrNull { it.revision } ?: eligible.maxByOrNull { it.revision }
         }
 
         private fun knownReleaseUrl(url: String?, path: String): String? {

@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
@@ -28,7 +29,7 @@ import java.io.File
 
 internal sealed interface UpdateState {
     object Checking : UpdateState
-    object Current : UpdateState
+    data class Current(val message: Int) : UpdateState
     data class Available(val release: LeadPipeRelease) : UpdateState
     data class Downloading(val version: String, val percent: Int = 0) : UpdateState
     data class Ready(val version: String, val file: File) : UpdateState
@@ -44,10 +45,13 @@ internal class UpdateModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun checkLatest() = run(UpdateState.Checking, R.string.leadpipe_update_failed) {
-        val release = LeadPipeUpdate.latest()
-        val newer = requireNotNull(release.compareToInstalled(BuildConfig.VERSION_NAME)) > 0
+        val app = getApplication<Application>()
+        val release = LeadPipeChannels.latest(app)
+        val comparison = requireNotNull(release.compareToInstalled(BuildConfig.VERSION_NAME))
         when {
-            !newer -> UpdateState.Current
+            comparison < 0 && !LeadPipeChannels.experimental(app) -> UpdateState.Current(R.string.lp_wait_stable)
+            comparison <= 0 -> UpdateState.Current(R.string.leadpipe_update_current)
+            !release.supportsDatabase(LeadPipeChannels.DATABASE) -> UpdateState.Current(R.string.lp_wait_database)
             release.downloadUrl == null -> UpdateState.Failed(R.string.leadpipe_incompatible)
             else -> UpdateState.Available(release)
         }
@@ -96,7 +100,6 @@ class LeadPipeUpdateActivity : AppCompatActivity() {
         views = ActivityLeadpipeUpdateBinding.inflate(layoutInflater)
         setContentView(views.root)
         if (DeviceUtils.isTv(this)) FocusOverlayView.setupFocusObserver(this)
-        views.installed.text = getString(R.string.leadpipe_installed, BuildConfig.VERSION_NAME)
         views.close.setOnClickListener { finish() }
         model = ViewModelProvider(this)[UpdateModel::class.java]
         model.state.observe(this, ::render)
@@ -112,15 +115,27 @@ class LeadPipeUpdateActivity : AppCompatActivity() {
     }
 
     private fun render(state: UpdateState) {
+        views.installed.text = getString(R.string.lp_channel_installed, getString(channelName(this)), BuildConfig.VERSION_NAME)
         val busy = state is UpdateState.Downloading || state is UpdateState.Checking
         views.progress.isVisible = busy
         views.close.setText(if (busy) R.string.cancel else R.string.close)
-        views.action.isVisible = !busy && state != UpdateState.Current
-        views.releases.isVisible = state is UpdateState.Failed || state is UpdateState.Available
+        views.action.isVisible = !busy && state !is UpdateState.Current
+        val available = (state as? UpdateState.Available)?.release
+        views.remind.isVisible = available != null && LeadPipeChannels.enabled(this)
+        views.skip.isVisible = views.remind.isVisible
+        val notes = available?.notes.orEmpty()
+        views.releases.isVisible = notes.isNotBlank() || state is UpdateState.Failed
+        views.releases.setText(if (notes.isNotBlank()) R.string.leadpipe_view_release_notes else R.string.leadpipe_releases_title)
         views.releases.setOnClickListener {
-            val url = (state as? UpdateState.Available)?.release?.releaseUrl ?: LeadPipeRelease.RELEASES_URL
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+            if (notes.isNotBlank()) {
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.leadpipe_view_release_notes)
+                    .setMessage(notes.replace(Regex("""\[([^]]+)]\([^)]+\)"""), "$1")
+                        .replace("**", "").replace(Regex("""(?m)^#+ """), ""))
+                    .setPositiveButton(R.string.close, null)
+                    .show()
+            } else try {
+                startActivity(Intent(Intent.ACTION_VIEW, LeadPipeRelease.RELEASES_URL.toUri()))
             } catch (_: android.content.ActivityNotFoundException) {
                 Toast.makeText(this, R.string.leadpipe_browser_unavailable, Toast.LENGTH_LONG).show()
             }
@@ -130,13 +145,17 @@ class LeadPipeUpdateActivity : AppCompatActivity() {
                 views.status.setText(R.string.checking_updates_toast)
                 views.progress.isIndeterminate = true
             }
-            UpdateState.Current -> views.status.setText(R.string.leadpipe_update_current)
+            is UpdateState.Current -> views.status.setText(state.message)
             is UpdateState.Failed -> {
                 views.status.setText(state.message)
                 action(R.string.retry) { model.checkLatest() }
             }
             is UpdateState.Available -> {
-                views.status.text = getString(R.string.leadpipe_new_version, state.release.version)
+                val version = state.release.version
+                val type = if (state.release.experimental) R.string.lp_experimental else R.string.lp_stable
+                views.status.text = getString(R.string.leadpipe_new_version, "$version (${getString(type)})")
+                views.remind.setOnClickListener { dismissUpdate(version, false) }
+                views.skip.setOnClickListener { dismissUpdate(version, true) }
                 action(R.string.leadpipe_download_install) { model.download(state.release) }
             }
             is UpdateState.Downloading -> {
@@ -165,6 +184,13 @@ class LeadPipeUpdateActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun dismissUpdate(version: String, skip: Boolean) {
+        LeadPipeChannels.dismiss(this, version, skip)
+        val message = if (skip) getString(R.string.lp_notice_skipped, version) else getString(R.string.lp_notice_later)
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        finish()
     }
 
     private fun action(label: Int, onClick: () -> Unit) {

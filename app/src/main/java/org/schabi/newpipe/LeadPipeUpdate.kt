@@ -17,18 +17,12 @@ import java.util.concurrent.TimeUnit
 
 class UpdateFileProvider : FileProvider()
 
-/** Only the ABI-specific stable release selected by LeadPipeRelease may reach the installer. */
+/** Only a compatible ABI-specific release selected by LeadPipeRelease may reach the installer. */
 internal object LeadPipeUpdate {
     private const val MAX_BYTES = 256L * 1024 * 1024
     private val client by lazy {
         // Keep app cookies and service-specific request headers out of the release download.
         OkHttpClient.Builder().followSslRedirects(false).readTimeout(45, TimeUnit.SECONDS).build()
-    }
-
-    fun latest(): LeadPipeRelease {
-        val body = NewVersionWorker.latestReleaseResponse().responseBody()
-        return LeadPipeRelease.fromJson(body, Build.SUPPORTED_ABIS)
-            ?: throw IOException("Invalid release")
     }
 
     fun download(
@@ -37,6 +31,8 @@ internal object LeadPipeUpdate {
         checkActive: () -> Unit,
         progress: (Int) -> Unit
     ): File? {
+        require(release.supportsDatabase(LeadPipeChannels.DATABASE))
+        require(!release.experimental || LeadPipeChannels.experimental(context))
         val url = requireNotNull(release.downloadUrl)
         require(release.compareToInstalled(BuildConfig.VERSION_NAME)?.let { it > 0 } == true)
         val directory = File(context.cacheDir, "updates").apply { mkdirs() }

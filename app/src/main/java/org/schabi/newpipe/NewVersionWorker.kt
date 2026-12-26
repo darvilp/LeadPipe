@@ -12,7 +12,11 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.preference.PreferenceManager
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
@@ -25,6 +29,8 @@ import org.schabi.newpipe.extractor.exceptions.AntiBotException
 import org.schabi.newpipe.util.ReleaseVersionUtil.coerceUpdateCheckExpiry
 import org.schabi.newpipe.util.ReleaseVersionUtil.isLastUpdateCheckExpired
 import java.io.IOException
+import java.util.concurrent.TimeUnit
+import org.schabi.newpipe.util.DeviceUtils
 
 class NewVersionWorker(
     context: Context,
@@ -68,7 +74,7 @@ class NewVersionWorker(
     }
 
     private fun showUpdateNotification(versionName: String, targetUrl: String? = null) {
-        // Re-check the latest stable release on tap. Never trust an APK URL from an intent.
+        // Re-check the selected channel on tap. Never trust an APK URL from an intent.
         val intent = if (BuildConfig.UNOFFICIAL_BUILD) {
             Intent(applicationContext, LeadPipeUpdateActivity::class.java)
         } else {
@@ -106,6 +112,31 @@ class NewVersionWorker(
 //            return
 //        }
 
+        if (BuildConfig.UNOFFICIAL_BUILD) {
+            val context = applicationContext
+            val prefs = LeadPipeChannels.prefs(context)
+            if (!LeadPipeChannels.enabled(context)) return
+            if (!inputData.getBoolean(IS_MANUAL, false) &&
+                System.currentTimeMillis() - prefs.getLong(LeadPipeChannels.LAST_CHECK, 0) in
+                    0 until TimeUnit.HOURS.toMillis(6)) return
+            val release = try {
+                LeadPipeChannels.latest(context)
+            } catch (e: JsonParserException) {
+                throw IOException("Invalid release metadata", e)
+            }
+            if (release.compareToInstalled(BuildConfig.VERSION_NAME) == 1 &&
+                release.supportsDatabase(LeadPipeChannels.DATABASE) && release.downloadUrl != null &&
+                (!release.experimental || LeadPipeChannels.experimental(context)) &&
+                LeadPipeChannels.shouldAlert(context, release.version)) {
+                prefs.edit { putString(LeadPipeChannels.AVAILABLE, release.version) }
+                if (!DeviceUtils.isTv(context) &&
+                    NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+                    showUpdateNotification(release.version)
+                }
+            }
+            return
+        }
+
         if (!inputData.getBoolean(IS_MANUAL, false)) {
             val prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
             // Check if the last request has happened a certain time ago
@@ -116,13 +147,7 @@ class NewVersionWorker(
             }
         }
 
-        if (BuildConfig.UNOFFICIAL_BUILD) {
-            val response = latestReleaseResponse()
-            handleLeadPipeRelease(response.responseBody())
-            saveUpdateExpiry(response)
-        } else {
-            handleResponse(DownloaderImpl.getInstance().get(NEWPIPE_API_URL))
-        }
+        handleResponse(DownloaderImpl.getInstance().get(NEWPIPE_API_URL))
     }
 
     private fun saveUpdateExpiry(response: Response) {
@@ -166,27 +191,6 @@ class NewVersionWorker(
             }
         } catch (e: JsonParserException) {
             if (DEBUG) Log.w(TAG, "JSON解析错误", e)
-        }
-    }
-
-    private fun handleLeadPipeRelease(body: String) {
-        val release = try {
-            LeadPipeRelease.fromJson(body, Build.SUPPORTED_ABIS)
-        } catch (e: JsonParserException) {
-            throw IOException("Invalid LeadPipe release response", e)
-        }
-        val comparison = release?.compareToInstalled(BuildConfig.VERSION_NAME)
-        if (release == null || comparison == null) {
-            throw IOException("Unrecognized LeadPipe release or installed version")
-        }
-
-        val isManual = inputData.getBoolean(IS_MANUAL, false)
-        if (comparison <= 0) {
-            if (isManual) showToast(R.string.leadpipe_update_current)
-        } else if (NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()) {
-            showUpdateNotification(release.version)
-        } else if (isManual) {
-            showToast(R.string.leadpipe_update_available_without_notifications, release.version)
         }
     }
 
@@ -247,11 +251,12 @@ class NewVersionWorker(
             return RELEASE_APK_ABIS.firstOrNull { name.contains("-$it-") }
         }
 
-        internal fun latestReleaseResponse(): Response {
+        internal fun latestReleaseResponse(recent: Boolean = false): Response {
+            fun endpoint(url: String) = if (recent) url.removeSuffix("/latest") + "?per_page=30" else url
             val downloader = DownloaderImpl.getInstance()
-            var response = downloader.get(LeadPipeRelease.API_URL)
+            var response = downloader.get(endpoint(LeadPipeRelease.API_URL))
             if (response.responseCode() == 404) {
-                response = downloader.get(LeadPipeRelease.NAMED_API_URL)
+                response = downloader.get(endpoint(LeadPipeRelease.NAMED_API_URL))
             }
             if (response.responseCode() != 200) {
                 throw IOException("LeadPipe releases API returned HTTP ${response.responseCode()}")
@@ -274,7 +279,24 @@ class NewVersionWorker(
          * Automatic checks are throttled using the previous response's expiry time.
          */
         @JvmStatic
+        fun scheduleUpdates(context: Context, enabled: Boolean) {
+            val manager = WorkManager.getInstance(context)
+            val name = "leadpipe_update_checks"
+            if (!enabled) {
+                manager.cancelUniqueWork(name)
+                LeadPipeChannels.clearAlert(context)
+                return
+            }
+            val periodic = PeriodicWorkRequestBuilder<NewVersionWorker>(12, TimeUnit.HOURS)
+                .setInitialDelay(12, TimeUnit.HOURS)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            manager.enqueueUniquePeriodicWork(name, ExistingPeriodicWorkPolicy.KEEP, periodic)
+        }
+
+        @JvmStatic
         fun enqueueNewVersionCheckingWork(context: Context, isManual: Boolean) {
+            if (BuildConfig.UNOFFICIAL_BUILD) scheduleUpdates(context, true)
             val workRequest = OneTimeWorkRequestBuilder<NewVersionWorker>()
                 .setInputData(workDataOf(IS_MANUAL to isManual))
                 .build()

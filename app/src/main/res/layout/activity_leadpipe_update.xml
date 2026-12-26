@@ -51,6 +51,20 @@
             android:visibility="gone" />
 
         <Button
+            android:id="@+id/remind"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/lp_remind"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/skip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/lp_skip"
+            android:visibility="gone" />
+
+        <Button
             android:id="@+id/close"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
