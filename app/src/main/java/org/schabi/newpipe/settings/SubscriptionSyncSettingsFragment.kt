@@ -19,6 +19,7 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.sync.subscriptions.DiscoveredSubscriptionPeer
 import org.schabi.newpipe.sync.subscriptions.SubscriptionFolder
 import org.schabi.newpipe.sync.subscriptions.SubscriptionLan
+import org.schabi.newpipe.sync.subscriptions.SubscriptionSharing
 import org.schabi.newpipe.sync.subscriptions.SubscriptionSync
 import org.schabi.newpipe.sync.subscriptions.SubscriptionTls
 
@@ -94,6 +95,7 @@ class SubscriptionSyncSettingsFragment : PreferenceFragmentCompat() {
         }.also(lanCategory::addPreference)
         toggleLan.setSummary(R.string.subscription_sync_lan_summary)
         paired = action(R.string.subscription_sync_paired, ::showPaired).also(lanCategory::addPreference)
+        paired.setSummary(R.string.subscription_sync_paired_summary)
         allowPairing = action(R.string.subscription_sync_allow_pairing) { lan?.allowPairing() }
             .also(lanCategory::addPreference)
         nearby = action(R.string.subscription_sync_nearby, ::showNearby).also(lanCategory::addPreference)
@@ -143,7 +145,7 @@ class SubscriptionSyncSettingsFragment : PreferenceFragmentCompat() {
         lanCategory.isVisible = enabled
         toggleLan.setTitle(if (lan == null) R.string.subscription_sync_start_lan else R.string.subscription_sync_stop_lan)
         toggleLan.isEnabled = !busy
-        paired.isEnabled = !busy && SubscriptionSync.pairedIds(context).isNotEmpty()
+        paired.isEnabled = !busy && SubscriptionSync.pairedDevices(context).isNotEmpty()
         nasCategory.isVisible = enabled
         purge.isEnabled = !busy
         allowPairing.isEnabled = lan != null && !busy
@@ -206,13 +208,24 @@ class SubscriptionSyncSettingsFragment : PreferenceFragmentCompat() {
             .show()
     }
 
+    private fun sharingLabel(mode: SubscriptionSharing) = getString(when (mode) {
+        SubscriptionSharing.COMBINE -> R.string.subscription_sync_combine
+        SubscriptionSharing.SEND -> R.string.subscription_sync_send
+        SubscriptionSharing.RECEIVE -> R.string.subscription_sync_receive
+        SubscriptionSharing.PAUSED -> R.string.subscription_sync_peer_pause
+    })
+
     private fun showPaired() {
-        val ids = SubscriptionSync.pairedIds(requireContext())
+        val peers = SubscriptionSync.pairedDevices(requireContext())
         AlertDialog.Builder(requireContext())
             .setTitle(R.string.subscription_sync_paired)
-            .setItems(ids.map { id ->
-                devices.firstOrNull { it.id == id }?.name?.let { "$it · ${id.take(8)}" } ?: id.take(8)
-            }.toTypedArray()) { _, index -> showPeer(ids[index], devices.firstOrNull { it.id == ids[index] }) }
+            .setItems(peers.map { peer ->
+                val name = devices.firstOrNull { it.id == peer.id }?.name
+                listOfNotNull(name, peer.id.take(8), sharingLabel(peer.sharing)).joinToString(" · ")
+            }.toTypedArray()) { _, index ->
+                val id = peers[index].id
+                showPeer(id, devices.firstOrNull { it.id == id })
+            }
             .show()
     }
 
@@ -226,20 +239,28 @@ class SubscriptionSyncSettingsFragment : PreferenceFragmentCompat() {
                 .setPositiveButton(R.string.subscription_sync_pair) { _, _ -> connect(device) }
                 .setNegativeButton(android.R.string.cancel, null)
         } else {
-            val directions = booleanArrayOf(peer.send, peer.receive)
-            val action = if (device == null) R.string.subscription_sync_save else R.string.subscription_sync_now
-            dialog.setMultiChoiceItems(
-                arrayOf(getString(R.string.subscription_sync_send), getString(R.string.subscription_sync_receive)),
-                directions
-            ) { _, index, checked -> directions[index] = checked }
-                .setPositiveButton(action) { _, _ ->
+            var sharing = peer.sharing
+            fun action() = if (device == null || sharing == SubscriptionSharing.PAUSED) {
+                R.string.subscription_sync_save
+            } else R.string.subscription_sync_now
+            dialog.setSingleChoiceItems(
+                SubscriptionSharing.entries.map(::sharingLabel).toTypedArray(), sharing.ordinal
+            ) { prompt, index ->
+                sharing = SubscriptionSharing.entries[index]
+                (prompt as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).setText(action())
+            }
+                .setPositiveButton(action()) { _, _ ->
                     work {
                         withContext(Dispatchers.IO) {
                             SubscriptionSync.savePeer(context, SubscriptionSync.session(context),
-                                peer.copy(send = directions[0], receive = directions[1]))
+                                peer.withSharing(sharing))
                         }
-                        if (device != null) connect(device)
-                        null
+                        if (device != null && sharing != SubscriptionSharing.PAUSED) {
+                            connect(device)
+                            null
+                        } else {
+                            getString(R.string.subscription_sync_peer_saved, sharingLabel(sharing))
+                        }
                     }
                 }
                 .setNeutralButton(R.string.subscription_sync_forget) { _, _ ->

@@ -36,9 +36,18 @@ Choose a local network for a direct transfer or a private shared folder for devi
 1. Connect both devices to the same trusted network. Open the sync screen and tap **Start local network sync** on both. Keep both screens open.
 2. On one device, tap **Allow incoming pairing**. On the other, select the first device under **Nearby devices** and tap **Pair device** within two minutes.
 3. Compare the codes. Tap **Codes match** on both devices only if the codes are identical.
-4. Select the nearby device again. Check **Send my subscriptions** and **Receive this device’s subscriptions** for the directions you want, then tap **Sync now**.
+4. Select the nearby device again, choose how to share, then tap **Sync now**.
 
-Pairing allows both directions by default. The first transfer happens when you sync. For a one-way transfer, allow sending on the source and receiving on the destination, and disable the reverse direction. You can edit permissions under **Paired devices** even when the other device is offline.
+Under **Paired devices**, you can also change these preferences while the other device is offline. Both devices must allow each direction. Your own channels stay on your device.
+
+| On this device | What happens when you sync |
+| --- | --- |
+| **Combine both lists** | Exchange subscriptions in both directions. This is the default for new pairs. |
+| **Send only** | Share your own subscriptions without importing any. |
+| **Receive only** | Import the other device’s subscriptions without sending yours. |
+| **Pause sharing** | Choose **Save** to stop exchanging subscriptions with this device. The pairing and existing subscriptions stay in place. |
+
+For example, choose **Send only** on your phone and **Receive only** on the TV to add your phone’s channels to the TV while keeping TV-only channels private. On the TV, **Pair phone → Experimental subscription sync** opens these settings. Pairing a playback remote alone does not share subscriptions.
 
 Tap **Stop local network sync** or leave the screen to stop discovery and incoming connections. Next time, start local network sync on both devices and select the paired device again.
 

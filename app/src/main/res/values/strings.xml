@@ -1319,13 +1319,17 @@
     <item quantity="other">%d devices found</item>
 </plurals>
 <string name="subscription_sync_now">Sync now</string>
-<string name="subscription_sync_send">Send my subscriptions</string>
-<string name="subscription_sync_receive">Receive this device’s subscriptions</string>
+<string name="subscription_sync_paired_summary">Choose how to share with each device. Receiving keeps your local subscriptions. Both devices must allow each direction.</string>
+<string name="subscription_sync_combine">Combine both lists</string>
+<string name="subscription_sync_send">Send only</string>
+<string name="subscription_sync_receive">Receive only</string>
+<string name="subscription_sync_peer_pause">Pause sharing</string>
+<string name="subscription_sync_peer_saved">Sharing preference saved · %1$s</string>
 <string name="subscription_sync_keep_local">Keep on this device</string>
 <string name="subscription_sync_from_peer">This subscription comes from another device.</string>
 <string name="subscription_sync_pair">Pair device</string>
 <string name="subscription_sync_pair_help">Start local network sync on the other device and select Allow incoming pairing there.</string>
-<string name="subscription_sync_compare">Confirm only if the codes match on both devices. Pairing allows both devices to send and receive subscriptions.\n\n%s</string>
+<string name="subscription_sync_compare">Confirm only if the codes match on both devices. New pairs can send and receive subscriptions. Choose how to share in Paired devices.\n\n%s</string>
 <string name="subscription_sync_match">Codes match</string>
 <string name="subscription_sync_forget">Forget pairing</string>
 <string name="subscription_sync_forgotten">Pairing removed. Existing subscriptions kept.</string>

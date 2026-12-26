@@ -13,7 +13,15 @@ import java.util.UUID
 
 internal data class SyncSession(val deviceId: String, val generation: Long)
 internal data class OutgoingSubscriptions(val snapshot: SubscriptionSnapshot, val skipped: Int)
-internal data class SubscriptionPeer(val id: String, val pin: String, val send: Boolean, val receive: Boolean)
+internal enum class SubscriptionSharing(val send: Boolean, val receive: Boolean) {
+    COMBINE(true, true), SEND(true, false), RECEIVE(false, true), PAUSED(false, false)
+}
+
+internal data class SubscriptionPeer(val id: String, val pin: String, val send: Boolean, val receive: Boolean) {
+    val sharing get() = SubscriptionSharing.entries.first { it.send == send && it.receive == receive }
+
+    fun withSharing(mode: SubscriptionSharing) = copy(send = mode.send, receive = mode.receive)
+}
 
 object SubscriptionSync {
     // Serialize changes in the background. Short settings reads on the UI thread should
@@ -159,15 +167,20 @@ object SubscriptionSync {
     internal fun setDirectory(context: Context, uri: Uri) =
         save(context, settings(context).put("directory", uri.toString()))
 
-    @Synchronized
-    internal fun peer(context: Context, id: String): SubscriptionPeer? {
-        val peer = settings(context).optJSONObject("peers")?.optJSONObject(id) ?: return null
+    private fun JSONObject.readPeer(id: String): SubscriptionPeer? {
+        val peer = optJSONObject(id) ?: return null
         return SubscriptionPeer(id, peer.getString("pin"), peer.optBoolean("send"), peer.optBoolean("receive"))
     }
 
     @Synchronized
-    internal fun pairedIds(context: Context): List<String> =
-        settings(context).optJSONObject("peers")?.keys()?.asSequence()?.toList().orEmpty()
+    internal fun peer(context: Context, id: String): SubscriptionPeer? =
+        settings(context).optJSONObject("peers")?.readPeer(id)
+
+    @Synchronized
+    internal fun pairedDevices(context: Context): List<SubscriptionPeer> {
+        val peers = settings(context).optJSONObject("peers") ?: return emptyList()
+        return peers.keys().asSequence().mapNotNull { peers.readPeer(it) }.toList()
+    }
 
     @Synchronized
     internal fun knowsPin(context: Context, pin: String): Boolean {
