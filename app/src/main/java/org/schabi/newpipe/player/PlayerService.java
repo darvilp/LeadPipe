@@ -108,7 +108,6 @@ public class PlayerService extends Service implements PlayerServiceInterface {
         windowManager = ContextCompat.getSystemService(this, WindowManager.class);
 
         ThemeHelper.setTheme(this);
-        createView();
         App.getApp().getCarConnectionState()
                 .setPhonePlayer(() -> player, this::stopService);
     }
@@ -142,10 +141,13 @@ public class PlayerService extends Service implements PlayerServiceInterface {
             // Player is not working, no need to process media button's action
             return START_NOT_STICKY;
         }
-        // null check
+        // A cold start can spend the entire foreground deadline inflating the player.
+        // Binding alone must not post a notification.
+        if (intent.hasExtra(PlayerIntentConstants.PLAY_QUEUE_KEY)
+                && (player == null || player.getMediaSessionManager() == null)) {
+            NotificationUtil.getInstance().startForegroundWithDummyNotification(this);
+        }
         if (player == null) {
-            // recreate the player together with its view binding, otherwise the player
-            // would crash on the first UI field access (e.g. in handleIntent())
             createView();
         }
 
@@ -246,6 +248,9 @@ public class PlayerService extends Service implements PlayerServiceInterface {
 
     @Override
     public IBinder onBind(final Intent intent) {
+        if (player == null) {
+            createView();
+        }
         return mBinder;
     }
 
