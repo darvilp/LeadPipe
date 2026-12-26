@@ -1,4 +1,53 @@
-Choose a walkthrough to expand it. Blue circles show where to tap or drag. These clips use a sample library. Each link opens the written steps.
+Choose a walkthrough to expand it. The clips use a sample library. In the touch demonstrations, blue circles mark taps and drags.
+
+## Phone and Android TV
+
+**[Experimental 5.7.1.84](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.84)** · Follow the phone on the left and the TV on the right. Open the written steps below each demo for larger screenshots.
+
+<details>
+<summary>Watch · Pair a phone and TV (14 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/pairing.gif" alt="Pair a phone and TV with the phone on the left and Android TV on the right" width="780">
+
+[Follow the steps](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network)
+
+</details>
+
+<details>
+<summary>Watch · Move a queue to the TV and back (14 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/queue.gif" alt="Move a queue to the TV and back with the phone on the left and Android TV on the right" width="780">
+
+[Follow the steps](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#move-a-queue-between-a-phone-and-an-android-tv)
+
+</details>
+
+<details>
+<summary>Watch · Mirror settings and keep a TV preference (14 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/settings.gif" alt="Mirror settings and keep a TV preference with the phone on the left and Android TV on the right" width="780">
+
+[Follow the steps](https://github.com/darvilp/LeadPipe/wiki/Settings-Sync)
+
+</details>
+
+<details>
+<summary>Watch · Set up a shared subscription library (11 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/subscriptions.gif" alt="Set up a shared subscription library with the phone on the left and Android TV on the right" width="780">
+
+[Follow the steps](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#choose-how-subscriptions-sync)
+
+</details>
+
+<details>
+<summary>Watch · Choose Stable or Experimental on each device (14 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/channels.gif" alt="Choose Stable or Experimental on each device with the phone on the left and Android TV on the right" width="780">
+
+[Follow the steps](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#update-without-losing-your-library)
+
+</details>
 
 ## Getting started
 

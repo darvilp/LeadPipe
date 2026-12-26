@@ -1,31 +1,33 @@
-**Pairing a phone and TV?** [Start with pairing](#pair-two-devices-on-a-local-network). You can [move your queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#move-a-queue-between-a-phone-and-an-android-tv) and use your phone as a remote without sharing any subscriptions.
+**Want to watch on the TV and control it from the couch?** [Pair once](#pair-two-devices-on-a-local-network) and [move a queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#move-a-queue-between-a-phone-and-an-android-tv). You can leave subscription and settings sync off.
 
-**Subscription sync is experimental.** Sync is manual and off by default. Use **Settings → Backup → Export database** on each device before starting. See [backup and upgrade guidance](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#before-updating-or-changing-apps) before updating an older installation.
-
-## What gets shared
-
-LeadPipe shares the YouTube, BiliBili and NicoNico channels you subscribe to locally. Each device keeps its own playlists, queues, history, My Artists, feed groups, [refresh and notification choices](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh) and plugin subscriptions.
-
-For example, if you send your phone’s subscriptions to your tablet, the tablet shows both lists. If you unsubscribe on the phone, the next successful transfer from that phone removes the channel from the tablet only if no other device supplies it and you haven’t kept it locally.
-
-A device only sends its own subscriptions. To keep a received channel independently and include it in that device’s outgoing list, open the channel and choose **Keep on this device**.
-
-## Enable sync
-
-Use LeadPipe on both devices. For a one-time move from another app, [import your subscriptions or backup](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-pipepipe-or-newpipe-to-leadpipe).
-
-Open **Settings → Paired devices** on each device. You can also get there from **Settings → Backup → Experimental subscription sync**.
-
-Choose **Enable subscription sync** to use a local network or a private shared folder. Playback and queue transfers work with subscription sync turned off.
+These steps use **[Experimental 5.7.1.84](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.84)** on both devices. [Back up each library](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#before-updating-or-changing-apps) before updating or combining lists. If you’re on Stable 5.7.1.82, [manual subscription sync](#sync-on-stable-57182) is still available.
 
 ## Pair two devices on a local network
 
-1. Connect both devices to the same trusted network. Open **Settings → Paired devices → Pair device** on both. On Android TV, **Pair phone** on the home screen opens pairing directly.
-2. Select the other device under **Nearby devices** on one screen. If the two-minute window closes, start pairing again.
-3. Compare the codes on both screens. On the TV, leave **Allow this device to control playback and move queues** checked to use your phone as a remote. The phone can keep its own incoming controls off.
-4. Choose **Codes match** on both screens only if the codes agree. Each device saves the other device’s identity. No subscriptions move during pairing.
+1. Connect the phone and TV to the same trusted network. Open LeadPipe on both. On the TV, choose **Pair phone** on the home screen. You can also open **Settings → Paired devices** on either device.
 
-A device paired for subscription sync in an earlier version keeps its sharing settings. To use it as a remote, open its entry under **Saved devices** on the receiving device and allow remote control. If you only used a four-digit playback PIN before, pair once with this version on both devices.
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/phone-settings.png" alt="Paired devices in phone Settings" width="213"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/tv-settings.png" alt="Paired devices in TV Settings" width="463">
+
+2. Choose **Pair device** on the phone. If you came through Settings on the TV, choose **Pair device** there too. Select the other device under **Nearby devices** on just one screen. If the two-minute window ends, start again.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/pair-phone.png" alt="Pair device on the phone" width="213"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/pair-tv.png" alt="TV waiting for another device to pair" width="463">
+
+3. Compare the full codes. Choose **Codes match** on both screens only if they agree. On the TV, check **Allow this device to control playback and move queues** to use the phone as a remote. The phone can keep incoming control off.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/confirm-phone.png" alt="Phone displaying the pairing code with incoming control off" width="213"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/confirm-tv.png" alt="TV showing the same code with control allowed" width="463">
+
+4. Check **Saved devices** on both screens. Pairing saves the connection. Your queues, subscriptions and preferences stay where they are until you choose to share them.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/saved-phone.png" alt="The TV saved on the phone" width="213"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/saved-tv.png" alt="The phone saved on the TV with remote control allowed" width="463">
+
+<details>
+<summary>Watch · Pair a phone and TV (14 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/pairing.gif" alt="Pair a phone and TV with the phone on the left and Android TV on the right" width="780">
+
+</details>
+
+**Can’t find the TV?** Keep both pairing screens open. Guest Wi-Fi may prevent devices from seeing each other. Try the same home network and restart pairing. If the codes differ, cancel both prompts.
 
 ## Manage a saved device
 
@@ -35,20 +37,63 @@ To use your phone as a remote, turn on **Receive remote control** on the TV and 
 
 Choose [Settings sync](https://github.com/darvilp/LeadPipe/wiki/Settings-Sync) to copy or mirror selected preferences, or to share changes both ways. Pairing alone leaves settings independent.
 
-Choose **Subscriptions** on each device to set a sharing direction. Both devices must allow each direction.
+A device paired for subscription sync in an earlier version keeps its sharing settings. To use it as a remote, open its entry under **Saved devices** on the receiving device and allow remote control. If you only used a four-digit playback PIN before, pair once with this version on both devices.
 
-| On this device | What happens when you sync |
-| --- | --- |
-| **Sharing paused** | New pairs start here. The pairing and existing subscriptions stay in place. |
-| **Combine both lists** | Exchange subscriptions in both directions. |
-| **Send only** | Share your own subscriptions without importing any. |
-| **Receive only** | Import the other device’s subscriptions without sending yours. |
+## What gets shared
 
-For example, choose **Send only** on your phone and **Receive only** on the TV to add your phone’s channels to the TV while keeping TV-only channels private.
+LeadPipe shares the YouTube, BiliBili and NicoNico channels you subscribe to locally. Each device keeps its own playlists, queues, history, My Artists, feed groups, [refresh and notification choices](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh) and plugin subscriptions.
 
-<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ece6819c77dc0812a1b3eca8b8f82a503ce756d2/docs/wiki/images/controls/paired-phone.png" alt="The phone sends subscriptions to the TV and offers to allow incoming remote control." width="210"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ece6819c77dc0812a1b3eca8b8f82a503ce756d2/docs/wiki/images/controls/paired-tv.png" alt="The TV receives subscriptions from the phone and offers to block its remote control and queue transfers." width="405">
+For example, you can follow your phone’s channels on the TV, keep one TV-only channel, and use a different blocklist. Choose the relationship for subscriptions separately from [settings sync](https://github.com/darvilp/LeadPipe/wiki/Settings-Sync).
 
-Choose **Start local network sync** on both devices. Keep both screens open. On either device, select the other under **Saved devices** and choose **Sync now**. Tap **Stop local network sync** or leave the screen to stop subscription discovery and incoming sync requests.
+## Enable sync
+
+Open **Settings → Paired devices** on each device and choose **Enable subscription sync**. Under **Saved devices**, select the other device, then **Subscriptions**. You can also reach Paired devices from **Settings → Backup → Experimental subscription sync**.
+
+## Choose how subscriptions sync
+
+Open **Relationship** on both devices. You can reverse the phone and TV choices.
+
+| Goal | Phone | TV |
+| --- | --- | --- |
+| Transfer subscriptions once and keep a local copy | Send a copy once | Receive a copy once |
+| Have the TV follow the phone | Mirror my subscriptions | Follow paired device |
+| See both lists but keep separate subscriptions | Combine both lists | Combine both lists |
+| Subscribe and unsubscribe together | Shared library | Shared library |
+| Stop sharing this pair’s subscriptions | Independent | Independent |
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/subscription-phone.png" alt="Relationship choices on the phone" width="213"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/subscription-tv.png" alt="Matching subscription options on Android TV" width="463">
+
+**What happens if you unsubscribe?** Suppose you both subscribe to the same channel. With **Combine both lists**, removing your phone’s copy leaves the TV’s subscription in place. The channel can still appear on the phone because the TV supplies it. With **Shared library**, you start with the two lists combined and unsubscribing on either device removes the channel from both after sync.
+
+**Want the TV to match the phone exactly?** Choose **Follow paired device** on the TV and turn off **Allow local overrides**. After review, only the phone’s supported channels appear for those services. Local subscriptions are saved and hidden. With overrides on, you can keep TV-only channels and hide individual incoming channels on the TV.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/mirror-review.png" alt="TV reviewing channels added, no longer shown and kept when following the phone" width="594">
+
+## Review the first transfer
+
+1. Leave **Subscription sync** open on both devices. Choose **Sync now** on either one.
+2. Open **Review subscriptions** on each receiving device. Check the numbers added, no longer shown and kept. Choose **Accept list** to apply. With a shared library, review on both screens.
+3. For an ongoing relationship, turn on **Sync when connected** on both devices if you want changes to travel automatically while both apps are open. Otherwise use **Sync now** again.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/shared-phone.png" alt="Shared library ready for review on the phone" width="213"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/shared-tv.png" alt="Review subscriptions and Sync when connected on TV" width="463">
+
+<details>
+<summary>Watch · Set up a shared subscription library (11 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/subscriptions.gif" alt="Set up a shared subscription library with the phone on the left and Android TV on the right" width="780">
+
+</details>
+
+Changing the relationship discards any pending preview and resets shared removal history. Check the next preview before accepting it.
+
+## Sync on Stable 5.7.1.82
+
+Open **Settings → Backup → Experimental subscription sync** on both devices and choose **Enable subscription sync**.
+
+1. Choose **Start local network sync** on both devices and keep both screens open.
+2. On one, choose **Allow incoming pairing**. On the other, select its name under **Nearby devices** and tap **Pair device** within two minutes.
+3. Compare the codes and choose **Codes match** on both screens if they agree.
+4. Select the nearby device again. Choose **Send my subscriptions** or **Receive this device’s subscriptions**, or both. Tap **Sync now**. Use **Keep on this device** to keep a received channel independently.
 
 ## Use a shared folder
 
@@ -65,7 +110,7 @@ The result counts updated **device lists**. One list can contain many channels. 
 | Action | What happens on this device |
 | --- | --- |
 | **Pause subscription sync** | Stops sync and keeps all subscriptions, pairings and folder settings. |
-| **Forget pairing** | Disconnects that remote and removes its local access for both features. Existing subscriptions and queues stay in place. Forget on both devices before pairing again. |
+| **Forget pairing** | Revokes that device’s remote, queue transfer and sync access here. Existing subscriptions and queues stay in place. Forget on both devices before pairing again. |
 | **Remove synced subscriptions** | Shows how many channels would be removed. Confirm to pause sync and remove channels supplied only by other devices. |
 
 Keep any channels you want before removing synced subscriptions. Removal leaves other devices and existing shared files alone. Syncing again can bring those channels back.

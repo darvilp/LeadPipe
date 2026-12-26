@@ -1,4 +1,6 @@
-Set up your TV from your phone, then keep a few TV preferences different. Settings sync starts off for every pairing. You can use it with subscription sharing and remote control turned off.
+**[Experimental 5.7.1.84](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.84)** · [Watch the phone and TV demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#phone-and-android-tv)
+
+Set up your TV from your phone, then keep a few TV preferences different. Settings sync is off until you set it up. You can use it with subscription sharing and remote control turned off.
 
 ## Set up a phone and TV
 
@@ -19,7 +21,18 @@ Set up your TV from your phone, then keep a few TV preferences different. Settin
 
 You can reverse the phone and TV choices. Copying and mirroring replace selected lists on the receiver. Leave a list unchecked to keep it, or use two-way sharing to combine lists.
 
-<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/261bf5c0a255ebb25f14ae1c92633c63bc18d001/docs/wiki/images/controls/settings-linked-phone.png" alt="Phone configured to send its settings" width="215"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/261bf5c0a255ebb25f14ae1c92633c63bc18d001/docs/wiki/images/controls/settings-preview.png" alt="TV review with setting changes and blocklist additions and removals" width="460">
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/261bf5c0a255ebb25f14ae1c92633c63bc18d001/docs/wiki/images/controls/settings-linked-phone.png" alt="Phone configured to send its settings" width="215"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/settings-linked-tv.png" alt="TV following the phone with local overrides allowed" width="463">
+
+**On the TV**, review changes before applying them.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/261bf5c0a255ebb25f14ae1c92633c63bc18d001/docs/wiki/images/controls/settings-preview.png" alt="TV review with setting changes and blocklist additions and removals" width="460">
+
+<details>
+<summary>Watch · Mirror settings and keep a TV preference (14 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/settings.gif" alt="Mirror settings and keep a TV preference with the phone on the left and Android TV on the right" width="780">
+
+</details>
 
 ## Keep a TV setting different
 
@@ -30,6 +43,8 @@ A link icon marks inherited preferences. To follow the phone again, open the TV�
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/261bf5c0a255ebb25f14ae1c92633c63bc18d001/docs/wiki/images/controls/settings-reset.png" alt="TV confirming that Filter short videos should use the paired device setting again" width="600">
 
 ## Choose what travels
+
+Choose an [update channel](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#update-without-losing-your-library) separately on each device. You can test early builds on the phone and leave the TV on Stable.
 
 SponsorBlock rules and channel exceptions, content filters, video and comment blocklists, DeArrow, content region, audio and subtitle language preferences, search options and queue preferences are selected initially. **Playback behavior** is optional. It includes autoplay, video auto-queue, seek duration and Stable volume.
 

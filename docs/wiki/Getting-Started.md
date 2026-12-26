@@ -2,7 +2,7 @@
 
 ## Install LeadPipe
 
-1. On a device running Android 7.0 or later, open the [latest release](https://github.com/darvilp/LeadPipe/releases/latest) and expand **Assets**.
+1. On a device running Android 7.0 or later, open the [latest Stable release](https://github.com/darvilp/LeadPipe/releases/latest) and expand **Assets**.
 2. Choose a file beginning with `LeadPipe-` and ending in **`-arm64-v8a.apk`** for most recent Android phones. The JSON files describe the downloads. Only an **.apk** installs the app.
 3. Open the APK from **Downloads**. If Android asks for permission, allow the browser or file manager you used to install apps from this source. Return to the installer and tap **Install**. You can turn that permission back off afterward.
 4. Open **LeadPipe**. Choose **Enable update alerts** or **Not now** on the welcome screen. Use the magnifying glass to search for a video and tap a result. If you see its details first, tap the large thumbnail to play.
@@ -15,7 +15,7 @@
 | Processor | Filename ending |
 | --- | --- |
 | Recent 64-bit ARM phones and tablets | `-arm64-v8a.apk` |
-| Older 32-bit ARM devices | `-armeabi-v7a.apk` |
+| 32-bit ARM devices, including many TVs | `-armeabi-v7a.apk` |
 | 64-bit Intel or AMD Android devices and emulators | `-x86_64.apk` |
 | 32-bit Intel Android devices and emulators | `-x86.apk` |
 
@@ -25,15 +25,37 @@ If Android says the package is incompatible, check your device’s supported pro
 
 ## Update without losing your library
 
-Starting with 5.7.1.84, open **Settings → Updates → Release channel** on each phone or TV. **Stable** follows regular releases. **Experimental** also offers early builds for testing. The choice stays on this device even if you sync settings. To join from an older version, install the [latest prerelease](https://github.com/darvilp/LeadPipe/releases) manually once.
+**Before updating**, choose **Settings → Backup → Export database** and keep that ZIP somewhere safe. Install over the existing app. You don’t need to uninstall or import anything.
 
-Switching back to Stable keeps the installed version until a compatible Stable update is available. Back up before installing an early build. An older app may be unable to read your upgraded library.
+- **Stable** is the [regular download](https://github.com/darvilp/LeadPipe/releases/latest) for everyday use. If you’re on 5.7.1.82, you can stay there and use **About → Check for updates**.
+- **Experimental** includes regular releases and early builds that may have bugs. To join from 5.7.1.82, download the matching APK from **[Experimental 5.7.1.84](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.84)** once. Open it and choose **Update**. Older versions can’t open the upgraded library.
 
-Check **About** for your current version. Use **Check for updates** there or in **Settings → Updates**. If you downloaded the new APK yourself, open it and tap **Update** over the existing app.
+### Choose a channel on a phone or TV
 
-Before updating, save a copy with **Settings → Backup → Export database**. Keep that ZIP if you may go back. Earlier versions of LeadPipe can’t open a library upgraded by 5.7.1.82.
+1. In 5.7.1.84 or later, open **Settings → Updates → Release channel**. On TV, use the direction pad and press OK. The **Updates** shortcut on the TV home screen checks for updates directly.
 
-The first three numbers in **5.7.1.82** identify the PipePipe version it’s based on. The last number is the LeadPipe release number.
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/phone-settings.png" alt="Phone Settings, where you can scroll to Updates" width="213"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/tv-updates.png" alt="Updates selected at the bottom of TV Settings" width="463">
+
+2. Choose **Stable** or **Experimental** on each device. Settings sync leaves this choice alone. If you haven’t chosen one, LeadPipe checks whether your installed release is experimental when it can reach GitHub. You can choose the channel yourself, even offline.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/channel-phone.png" alt="Release channel choices on a phone" width="213"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/channel-tv.png" alt="Release channel choices on TV" width="463">
+
+3. Look under **Release channel** for the saved choice and installed version. Switching back to **Stable** keeps your current build and waits for a compatible Stable release. If the updater says an older version can’t open your library, keep the app installed and wait for the next compatible release.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/channel-saved-phone.png" alt="Experimental selected on a phone with version 5.7.1.84 installed" width="213"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/channel-saved-tv.png" alt="Experimental selected on Android TV with version 5.7.1.84 installed" width="463">
+
+<details>
+<summary>Watch · Choose Stable or Experimental on each device (14 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/channels.gif" alt="Choose Stable or Experimental on each device with the phone on the left and Android TV on the right" width="780">
+
+</details>
+
+### Install an offered update
+
+Choose **Check for updates** whenever you like. **Automatically check for updates** checks at startup and periodically. You still decide when to install. **Remind me tomorrow** postpones the alert. **Skip this version** silences automatic alerts for that build. You can still check manually.
+
+When an update is available, review it and start the download. If Android asks, allow **LeadPipe** to install apps from this source and return to the app. Confirm **Update** or **Install** in Android’s installer. On a TV that blocks the installer, check the TV’s app installation permissions.
 
 **Using LeadPipe in the car?** [Allow apps installed from GitHub in Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#allow-leadpipe-in-android-auto) before connecting.
 

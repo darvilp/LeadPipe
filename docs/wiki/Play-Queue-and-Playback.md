@@ -222,11 +222,25 @@ Open **Play queue** from the navigation drawer or choose **Open full queue** in 
 
 ### Move a queue between a phone and an Android TV
 
-1. Open LeadPipe on both devices on the same trusted network. On the TV, choose **Pair phone**.
-2. On the phone, choose **Settings → Paired devices → Pair device**. Select the TV, compare codes and confirm on both devices. Allow playback control on the TV. [Manage access](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#manage-a-saved-device) separately from subscriptions.
-3. Open **LeadPipe remote control** on the phone from the home screen menu or the play queue. Select the TV, then **Move queue**. Choose **Send** to continue on the TV or **Bring** to continue on the phone. You can bring a queue back even if the phone has no active player.
+With **[Experimental 5.7.1.84](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.84)** on both devices, [pair the phone and TV](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network) and allow the phone to control playback on the TV. Keep both apps open on the same network. You can leave subscription and settings sync off.
 
-The receiving device replaces its matching **Video** or **Music** queue. The original stays paused on the sending device. A paused queue stays paused, and a playing queue resumes at the new destination. The order, shuffle and repeat settings travel with it. Live streams start at the live edge.
+1. On the phone, open **LeadPipe remote control** from the home screen menu or play queue. Select the TV. For play, pause or seeking, you can stay on this screen.
+2. Tap **Move queue**. Check the queue type and number of items. **Send** replaces the matching queue on the TV. **Bring** replaces the matching queue on the phone. You can bring the TV queue back even if there’s no player open on the phone.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/remote.png" alt="Phone remote showing Move queue above the seek bar" width="240"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/move.png" alt="Move queue offers Send and Bring for three items" width="240">
+
+3. Check the current item and position. Here the same clip is paused on the TV after moving back to the phone.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/returned.png" alt="The clip resumed on the phone" width="213"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/received.png" alt="The same clip paused on the TV" width="463">
+
+<details>
+<summary>Watch · Move a queue to the TV and back (14 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/queue.gif" alt="Move a queue to the TV and back with the phone on the left and Android TV on the right" width="780">
+
+</details>
+
+The sending device keeps a paused copy. The other queue type stays untouched. A paused queue stays paused, and a playing queue resumes at the new destination. The order, shuffle and repeat settings travel with it. Live streams start at the live edge.
 
 Only loaded items move. For an artist mix or **All Music**, later pages stay on the original device. Each device loads the media itself, so both need access to the service and any required plugin. If you don’t see **Move queue**, check that both devices have a version that supports it and at least one has an active queue.
 

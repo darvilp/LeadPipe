@@ -1,9 +1,17 @@
-**[LeadPipe guides](https://github.com/darvilp/LeadPipe/wiki)** · [Release 5.7.1.82](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.82)
+**[LeadPipe guides](https://github.com/darvilp/LeadPipe/wiki)** · [Stable 5.7.1.82](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.82)
 
 - [Install or update](https://github.com/darvilp/LeadPipe/wiki/Getting-Started)
 - [Download a video or song](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#download-a-video-or-song)
 - [Watch short demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos)
 - [Troubleshooting and bug reports](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#find-help-or-report-a-problem)
+
+**[Phone and Android TV · .84](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#phone-and-android-tv)**
+
+- [Pair and manage access](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network)
+- [Move a queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#move-a-queue-between-a-phone-and-an-android-tv)
+- [Settings and overrides](https://github.com/darvilp/LeadPipe/wiki/Settings-Sync)
+- [Subscription choices](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#choose-how-subscriptions-sync)
+- [Stable or Experimental](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#update-without-losing-your-library)
 
 **[Backup and Restore](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore)**
 
@@ -40,9 +48,6 @@
 - [Choose notification bells](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-send-notifications)
 - [Live stream order](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#where-live-streams-appear)
 - [Feed alerts and retry](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#feed-alerts-and-retry)
-- [Pair a phone and TV](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network)
-- [Settings sync](https://github.com/darvilp/LeadPipe/wiki/Settings-Sync)
-- [Experimental subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync)
 
 **[SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock)**
 
