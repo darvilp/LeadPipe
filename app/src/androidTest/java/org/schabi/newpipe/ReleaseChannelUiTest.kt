@@ -1,7 +1,10 @@
 package org.schabi.newpipe
 
 import android.content.Context
+import android.graphics.Rect
 import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.KeyEvent
 import android.widget.Button
 import android.widget.TextView
@@ -20,6 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.schabi.newpipe.settings.SettingsActivity
 import org.schabi.newpipe.settings.UpdateSettingsFragment
+import org.schabi.newpipe.util.DeviceUtils
 import java.util.concurrent.TimeUnit
 
 class ReleaseChannelUiTest {
@@ -81,10 +85,14 @@ class ReleaseChannelUiTest {
                 }
                 val instrumentation = InstrumentationRegistry.getInstrumentation()
                 instrumentation.waitForIdleSync()
-                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
-                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+                if (DeviceUtils.isTv(app)) {
+                    instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
+                    instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+                } else {
+                    tapExperimental()
+                }
                 instrumentation.waitForIdleSync()
-                assertTrue(LeadPipeChannels.experimental(app))
+                assertTrue("Experimental was not selected", LeadPipeChannels.experimental(app))
                 scenario.recreate()
                 assertTrue(LeadPipeChannels.experimental(app))
             }
@@ -105,6 +113,34 @@ class ReleaseChannelUiTest {
                 }
             }
         }
+    }
+
+    private fun tapExperimental() {
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.elapsedRealtime() + TimeUnit.SECONDS.toMillis(30)
+        val label = app.getString(R.string.lp_experimental_description)
+        while (SystemClock.elapsedRealtime() < deadline) {
+            val row = ui.rootInActiveWindow?.findAccessibilityNodeInfosByText(app.getString(R.string.lp_experimental))
+                ?.firstOrNull { it.packageName == app.packageName && it.text?.toString() == label && it.isVisibleToUser }
+            if (row != null) {
+                val bounds = Rect()
+                row.getBoundsInScreen(bounds)
+                val down = SystemClock.uptimeMillis()
+                for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                    val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+                        bounds.exactCenterX(), bounds.exactCenterY(), 0)
+                    event.source = InputDevice.SOURCE_TOUCHSCREEN
+                    try {
+                        assertTrue(ui.injectInputEvent(event, true))
+                    } finally {
+                        event.recycle()
+                    }
+                }
+                return
+            }
+            SystemClock.sleep(150)
+        }
+        throw AssertionError("Channel dialog did not show the Experimental option")
     }
 
     private fun checkScreen(expected: String, verify: (LeadPipeUpdateActivity) -> Unit) {
