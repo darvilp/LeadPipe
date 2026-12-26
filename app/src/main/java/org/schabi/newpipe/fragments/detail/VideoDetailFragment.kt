@@ -352,7 +352,10 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         tabs = DetailTabsController(this, binding.viewPager, binding.tabLayout,
             binding.relatedItemsLayout, vm.tabsState, hosts)
         playerView.updateStickyPlayerMode()
-        binding.detailThumbnailRootLayout.root.requestFocus()
+        // The TV sheet saves the focused card before it moves focus to the player.
+        if (!DeviceUtils.isTv(requireContext())) {
+            binding.detailThumbnailRootLayout.root.requestFocus()
+        }
         vm.results.observe(viewLifecycleOwner) { it.consume()?.let(::onLoadResult) }
     }
 
@@ -502,7 +505,17 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
         }
     }
 
-    // the pager first: ViewPager handled DPAD left/right itself before they reached the player
+    // Handle transport keys before Android's focus search can move to the detail actions.
+    fun handleTvPlayerKey(keyCode: Int): Boolean {
+        val active = player ?: return false
+        if (_binding == null || !active.videoPlayerSelected() || active.isStopped ||
+            displayedMainPlayerRelation() != Relation.ACTIVE_ITEM ||
+            !active.binding.root.isShown || !binding.root.hasFocus() ||
+            isFocusOutsidePlayer(active)) return false
+        return active.gestureController.handleTvKey(keyCode)
+    }
+
+    // The pager handles DPAD left/right when it owns focus.
     override fun onKeyDown(keyCode: Int): Boolean {
         if (tabs?.onKeyDown(keyCode) == true) {
             return true
@@ -641,6 +654,13 @@ class VideoDetailFragment : BaseStateFragment<StreamInfo>(), BackPressable,
             return true
         }
         val player = player
+        // On TV Back is navigation, never a request to play the previous queue item.
+        // The key handler has already dismissed visible controls.
+        if (DeviceUtils.isTv(requireContext()) && player != null &&
+            displayedMainPlayerRelation() == Relation.ACTIVE_ITEM) {
+            if (player.isFullscreen) player.changeFullscreen(false)
+            return false
+        }
         // In fullscreen the first back press only leaves fullscreen
         if (player != null && player.isFullscreen) {
             if (!DeviceUtils.isTablet(requireContext())) {

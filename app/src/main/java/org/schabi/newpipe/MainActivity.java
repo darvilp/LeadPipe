@@ -637,6 +637,39 @@ public class MainActivity extends AppCompatActivity {
         handleIntent(intent);
     }
 
+    private int handledTvKey = KeyEvent.KEYCODE_UNKNOWN;
+
+    @Override
+    public boolean dispatchKeyEvent(final KeyEvent event) {
+        final int key = event.getKeyCode();
+        if (key != KeyEvent.KEYCODE_UNKNOWN && key == handledTvKey) {
+            if (event.getAction() == KeyEvent.ACTION_UP) {
+                handledTvKey = KeyEvent.KEYCODE_UNKNOWN;
+                return true;
+            }
+            if (event.getRepeatCount() == 0) {
+                handledTvKey = KeyEvent.KEYCODE_UNKNOWN;
+            } else if (DeviceUtils.isConfirmKey(key)) {
+                return true;
+            }
+        }
+        if (event.getAction() == KeyEvent.ACTION_DOWN && DeviceUtils.isTv(this)
+                && (DeviceUtils.isConfirmKey(key) || key == KeyEvent.KEYCODE_DPAD_LEFT
+                || key == KeyEvent.KEYCODE_DPAD_RIGHT || key == KeyEvent.KEYCODE_DPAD_DOWN
+                || key == KeyEvent.KEYCODE_DPAD_UP)
+                && !bottomSheetHiddenOrCollapsed()
+                && !mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)) {
+            final Fragment fragment = getSupportFragmentManager()
+                    .findFragmentById(R.id.fragment_player_holder);
+            if (fragment instanceof VideoDetailFragment
+                    && ((VideoDetailFragment) fragment).handleTvPlayerKey(key)) {
+                handledTvKey = key;
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
     @Override
     public boolean onKeyDown(final int keyCode, final KeyEvent event) {
         final Fragment fragment = getSupportFragmentManager()

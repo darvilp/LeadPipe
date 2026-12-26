@@ -163,6 +163,32 @@ class PlayerGestureController(private val player: Player) {
         listener.doubleTapControls(player.binding.fastSeekOverlay)
     }
 
+    /** TV transport shortcuts only apply to the video surface and the central button. */
+    fun handleTvKey(key: Int): Boolean {
+        val binding = player.binding ?: return false
+        if (player.isQueueVisible || player.isScreenLocked || player.isSomePopupMenuVisible ||
+            binding.chatPanel.hasFocus() || player.currentState.isBlocked) return false
+        val visible = player.isControlsVisible
+        if (visible && !binding.playPauseButton.hasFocus()) return false
+
+        when (key) {
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                if (visible && (binding.playPreviousButton.isShown ||
+                        binding.playNextButton.isShown)) return false
+                if (!binding.playbackSeekBar.isEnabled) return false
+                if (key == KeyEvent.KEYCODE_DPAD_LEFT) player.fastRewind() else player.fastForward()
+            }
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> if (visible) return false
+            else -> {
+                if (visible || !DeviceUtils.isConfirmKey(key)) return false
+                player.playPause()
+            }
+        }
+        player.showControlsThenHide()
+        binding.playPauseButton.requestFocus()
+        return true
+    }
+
     /**
      * Handles [Player.onKeyDown] from the parent activity (remote/DPAD keys).
      */
@@ -177,11 +203,15 @@ class PlayerGestureController(private val player: Player) {
                 return true
             }
 
-            KeyEvent.KEYCODE_BACK -> if (DeviceUtils.isTv(player.context)
-                && player.isControlsVisible
-            ) {
-                player.hideControls(0L, 0L)
-                return true
+            KeyEvent.KEYCODE_BACK -> if (DeviceUtils.isTv(player.context)) {
+                if (player.isQueueVisible) {
+                    player.closeItemsList()
+                    return true
+                }
+                if (player.isControlsVisible) {
+                    player.hideControls(0L, 0L)
+                    return true
+                }
             }
 
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_DOWN,

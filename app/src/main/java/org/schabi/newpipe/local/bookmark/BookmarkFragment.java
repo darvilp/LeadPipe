@@ -50,6 +50,7 @@ import org.schabi.newpipe.player.music.MusicPlaylists;
 import org.schabi.newpipe.plugin.MissingPluginHelper;
 import org.schabi.newpipe.util.DebounceSavable;
 import org.schabi.newpipe.util.DebounceSaver;
+import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.OnClickGesture;
 import org.schabi.newpipe.util.SortMode;
@@ -150,6 +151,12 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         playlistFilters = rootView.findViewById(R.id.playlist_filters);
         allMusic = new AllMusicControls(AllMusicControlsBinding.bind(
                 rootView.findViewById(R.id.all_music_controls)));
+        if (DeviceUtils.isTv(requireContext())) {
+            for (int i = 0; i < playlistFilters.getChildCount(); i++) {
+                playlistFilters.getChildAt(i).setNextFocusDownId(R.id.all_music_play);
+            }
+            rootView.findViewById(R.id.all_music_play).setNextFocusUpId(R.id.playlist_filter_music);
+        }
         filterEmpty = rootView.findViewById(R.id.playlist_filter_empty);
         playlistFilters.setOnCheckedStateChangeListener((group, ids) -> {
             playlistFilterId = group.getCheckedChipId();

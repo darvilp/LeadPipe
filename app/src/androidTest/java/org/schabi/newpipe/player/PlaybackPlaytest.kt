@@ -65,7 +65,7 @@ import org.schabi.newpipe.util.NavigationHelper
 
 /** One instrumentation process per journey on a disposable emulator. See tools/playtest. */
 @RunWith(AndroidJUnit4::class)
-@SdkSuppress(minSdkVersion = 29)
+@SdkSuppress(minSdkVersion = 28)
 class PlaybackPlaytest {
     @get:Rule val flow = TestName()
     private var playlistId = -1L
@@ -75,6 +75,7 @@ class PlaybackPlaytest {
     private val shortLink = "https://youtu.be/brwtest0002?t=5"
     private val output by lazy { File(app.getExternalFilesDir(null), "playtest").apply { mkdirs() } }
     private lateinit var main: MainActivity
+    private val tvFlow get() = flow.methodName == "tvRemotePlayback"
     private val carFlow get() = flow.methodName == "androidAuto"
     private val player get() = if (carFlow) App.getApp().carConnectionState.activePlayer
         else PlayerHolder.getInstance().player
@@ -134,6 +135,8 @@ class PlaybackPlaytest {
         assumeTrue(args.getString("disposablePlaytest") == "true")
         check(android.os.Build.FINGERPRINT.contains("generic") ||
             android.os.Build.MODEL.contains("sdk") || android.os.Build.HARDWARE.startsWith("ranchu"))
+        // The x86 Android TV system image is API 28. Keep the other journeys on 29+.
+        assumeTrue(if (tvFlow) DeviceUtils.isTv(app) else android.os.Build.VERSION.SDK_INT >= 29)
         enabled = true
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
         org.schabi.newpipe.player.music.MusicMode.setAutoQueueEnabled(app, false)
@@ -234,7 +237,7 @@ class PlaybackPlaytest {
     }
 
     private fun await(label: String, predicate: () -> Boolean) {
-        val end = SystemClock.elapsedRealtime() + 12000
+        val end = SystemClock.elapsedRealtime() + if (tvFlow) 60_000 else 12_000
         do {
             if (ui(predicate)) return
             SystemClock.sleep(80)
@@ -278,7 +281,9 @@ class PlaybackPlaytest {
     // Require the expected color across the player and a reversal of the left/right
     // contrast. A spinner, a still poster or a small moving overlay cannot pass.
     private fun phase(frame: Bitmap, region: Rect, i: Int): Int {
-        if (region.width() < frame.width * 0.65 || region.height() < frame.height * 0.16) return 0
+        // The embedded 16:9 surface occupies half the width of a landscape TV.
+        val minWidth = if (tvFlow) 0.45 else 0.65
+        if (region.width() < frame.width * minWidth || region.height() < frame.height * 0.16) return 0
         if (!Rect(0, 0, frame.width, frame.height).contains(region)) return 0
         var matches = 0
         var difference = 0
@@ -295,11 +300,11 @@ class PlaybackPlaytest {
     }
 
     private fun motion(i: Int) {
-        val end = SystemClock.elapsedRealtime() + 9000
+        val end = SystemClock.elapsedRealtime() + if (tvFlow) 45_000 else 9_000
         var initial = 0
         do {
             val r = ui {
-                if (player?.isFullscreen == true) rect(R.id.surfaceView)
+                if (tvFlow || player?.isFullscreen == true) rect(R.id.surfaceView)
                 else rect(R.id.detail_thumbnail_root_layout)
             }
             val shot = inst.uiAutomation.takeScreenshot()
@@ -486,6 +491,40 @@ class PlaybackPlaytest {
         }
         SystemClock.sleep(400)
         save("mini")
+    }
+
+    @Test
+    fun tvRemotePlayback() {
+        // Send through the window, not directly to a button. Focus can move to Close
+        // during the icon change even though the underlying player is paused.
+        await("controls hidden") { player?.isControlsVisible == false }
+        var forwardSeek = false
+        val engine = ui { player!!.simpleExoPlayer }
+        val listener = object : com.google.android.exoplayer2.Player.Listener {
+            override fun onPositionDiscontinuity(
+                oldPosition: com.google.android.exoplayer2.Player.PositionInfo,
+                newPosition: com.google.android.exoplayer2.Player.PositionInfo, reason: Int
+            ) {
+                if (reason == com.google.android.exoplayer2.Player.DISCONTINUITY_REASON_SEEK) {
+                    forwardSeek = newPosition.positionMs > oldPosition.positionMs
+                }
+            }
+        }
+        ui { engine.addListener(listener) }
+        try {
+            inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_RIGHT)
+            await("seek and focus") {
+                forwardSeek && player?.binding?.playPauseButton?.hasFocus() == true
+            }
+        } finally {
+            ui { engine.removeListener(listener) }
+        }
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+        await("paused") { player?.playWhenReady == false }
+        SystemClock.sleep(400) // wait for the play/pause icon transition
+        check(ui { player?.binding?.playPauseButton?.hasFocus() == true })
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+        await("resumed same clip") { playing(1) }
     }
 
     @Test

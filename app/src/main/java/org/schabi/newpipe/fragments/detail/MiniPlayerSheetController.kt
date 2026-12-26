@@ -9,6 +9,7 @@ import androidx.appcompat.widget.Toolbar
 import androidx.appcompat.widget.TooltipCompat
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.ViewCompat
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
@@ -24,8 +25,10 @@ import org.schabi.newpipe.fragments.list.comments.CommentsFragment
 import org.schabi.newpipe.player.Player
 import org.schabi.newpipe.player.QueueClearDialog
 import org.schabi.newpipe.player.helper.PlayerHelper
+import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.PicassoHelper
+import java.lang.ref.WeakReference
 
 /**
  * The bottom sheet holding the detail page, and the mini player bar shown on top of the page
@@ -60,6 +63,8 @@ class MiniPlayerSheetController(
     }
 
     private val activity get() = fragment.requireActivity()
+    private val isTv = DeviceUtils.isTv(fragment.requireContext())
+    private var returnFocus: WeakReference<View>? = null
     private val overlay get() = binding.overlayLayout
     private val nowPlaying get() = binding.nowPlayingBar
     private var overlayArtwork: String? = null
@@ -91,6 +96,7 @@ class MiniPlayerSheetController(
     val state: Int get() = behavior.state
 
     init {
+        rememberFocus()
         val restoredState = sanitizeSheetState(host.savedSheetState)
         host.savedSheetState = restoredState
         // The player may already be in fullscreen when this view is (re)created
@@ -123,7 +129,16 @@ class MiniPlayerSheetController(
         }
     }
 
+    private fun rememberFocus() {
+        if (isTv) {
+            activity.findViewById<ViewGroup>(R.id.fragment_holder).findFocus()?.let {
+                returnFocus = WeakReference(it)
+            }
+        }
+    }
+
     fun expand() {
+        rememberFocus()
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
     }
 
@@ -191,16 +206,31 @@ class MiniPlayerSheetController(
         // Hamburger button steals the focus even under the bottom sheet
         val toolbar = activity.findViewById<Toolbar>(R.id.toolbar)
         val page = fragment.requireView() as ViewGroup
+        val collapsed = isTv && toMain && state == BottomSheetBehavior.STATE_COLLAPSED
+        if (isTv) {
+            // The mini player is a sibling of the detail content inside the sheet.
+            // In landscape the related-items column sits outside detailMainContent.
+            page.children.filterIsInstance<ViewGroup>().filter { it !== overlay.root }.forEach {
+                it.descendantFocusability = if (collapsed) ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                    else ViewGroup.FOCUS_AFTER_DESCENDANTS
+            }
+        }
         if (toMain) {
             mainFragment.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
             toolbar.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
-            page.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            page.descendantFocusability = if (collapsed) ViewGroup.FOCUS_AFTER_DESCENDANTS
+                else ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            val target = returnFocus?.get()
+            returnFocus = null
+            if (target != null && target.isShown && !toolbar.hasFocus() &&
+                !mainFragment.hasFocus() && target.requestFocus()) return
             // Only focus the main fragment if neither it (e.g. search results) nor the toolbar
             // (e.g. the search field) has the focus, see #7490
             if (!mainFragment.hasFocus() && !toolbar.hasFocus()) {
                 mainFragment.requestFocus()
             }
         } else {
+            rememberFocus()
             mainFragment.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             toolbar.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             page.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
@@ -399,6 +429,9 @@ class MiniPlayerSheetController(
                 // its view is still laid out at the opposite offset.
                 behavior.state = state
                 applyOverlayForState(state)
+                if (isTv && state != BottomSheetBehavior.STATE_HIDDEN) {
+                    moveFocusToMainFragment(state == BottomSheetBehavior.STATE_COLLAPSED)
+                }
             }
         }
         pendingLayoutListener = listener
@@ -416,6 +449,10 @@ class MiniPlayerSheetController(
         overlay.overlayMetadataLayout.isClickable = enable
         overlay.overlayMetadataLayout.isLongClickable = enable
         overlay.overlayButtonsLayout.isClickable = enable
+        if (isTv) {
+            overlay.overlayButtonsLayout.isFocusable = false
+            overlay.overlayThumbnail.isFocusable = false
+        }
         overlay.overlayPlayPauseButton.isClickable = enable
         overlay.overlayCloseButton.isClickable = enable
         overlay.overlayCloseButton.isLongClickable = enable

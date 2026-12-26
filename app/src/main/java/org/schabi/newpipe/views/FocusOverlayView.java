@@ -22,6 +22,7 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
@@ -42,7 +43,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.appcompat.view.WindowCallbackWrapper;
 
-import org.schabi.newpipe.R;
 
 import java.lang.ref.WeakReference;
 
@@ -56,7 +56,8 @@ public final class FocusOverlayView extends Drawable implements
 
     private final Rect focusRect = new Rect();
 
-    private final Paint rectPaint = new Paint();
+    private final Paint rectPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final float density;
 
     private final Handler animator = new Handler(Looper.getMainLooper()) {
         @Override
@@ -69,8 +70,7 @@ public final class FocusOverlayView extends Drawable implements
 
     public FocusOverlayView(final Context context) {
         rectPaint.setStyle(Paint.Style.STROKE);
-        rectPaint.setStrokeWidth(2);
-        rectPaint.setColor(context.getResources().getColor(R.color.white));
+        density = context.getResources().getDisplayMetrics().density;
     }
 
     @Override
@@ -156,7 +156,19 @@ public final class FocusOverlayView extends Drawable implements
     @Override
     public void draw(@NonNull final Canvas canvas) {
         if (!isInTouchMode && focusRect.width() != 0) {
-            canvas.drawRect(focusRect, rectPaint);
+            // Keep both edges visible against light cards, dark artwork and the screen edge.
+            final float inset = 2 * density;
+            if (focusRect.width() <= 2 * inset || focusRect.height() <= 2 * inset) {
+                return;
+            }
+            rectPaint.setStrokeWidth(4 * density);
+            rectPaint.setColor(Color.BLACK);
+            canvas.drawRect(focusRect.left + inset, focusRect.top + inset,
+                    focusRect.right - inset, focusRect.bottom - inset, rectPaint);
+            rectPaint.setStrokeWidth(2 * density);
+            rectPaint.setColor(Color.WHITE);
+            canvas.drawRect(focusRect.left + inset, focusRect.top + inset,
+                    focusRect.right - inset, focusRect.bottom - inset, rectPaint);
         }
     }
 
@@ -224,7 +236,7 @@ public final class FocusOverlayView extends Drawable implements
         observer.addOnTouchModeChangeListener(overlay);
         observer.addOnDrawListener(overlay);
 
-        overlay.setCurrentFocus(decor.getFocusedChild());
+        overlay.setCurrentFocus(decor.findFocus());
 
         // Some key presses don't actually move focus, but still result in movement on screen.
         // For example, MovementMethod of TextView may cause requestRectangleOnScreen() due to

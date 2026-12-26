@@ -12,6 +12,7 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.ktx.AnimationType
 import org.schabi.newpipe.ktx.animate
 import org.schabi.newpipe.player.helper.PlayerHelper
+import org.schabi.newpipe.util.DeviceUtils
 
 /**
  * Owns the playback state machine of a [Player].
@@ -276,6 +277,24 @@ class PlayerPlaybackStateController(private val player: Player) {
         NotificationUtil.getInstance().createNotificationIfNeededAndUpdate(player, false)
     }
 
+    private fun updatePlayPauseIcon(icon: Int) {
+        val button = player.binding.playPauseButton
+        // Making a focused button temporarily GONE on TV sends the next OK to Close.
+        if (DeviceUtils.isTv(player.context) && button.hasFocus()) {
+            button.setImageResource(icon)
+            animatePlayButtons(true, 200)
+            return
+        }
+        button.animate(false, 80L, AnimationType.SCALE_AND_ALPHA, 0L) {
+            button.setImageResource(icon)
+            animatePlayButtons(true, 200)
+            // Embedded playback must not take focus away from comments or other details.
+            if (!player.isQueueVisible && (player.isFullscreen || player.popupPlayerSelected())) {
+                button.requestFocus()
+            }
+        }
+    }
+
     private fun onPlaying() {
         player.historyController.registerRestoredView()
         if (Player.DEBUG) {
@@ -302,20 +321,7 @@ class PlayerPlaybackStateController(private val player: Player) {
 
         player.binding.currentDisplaySeek.animate(false, 200L, AnimationType.SCALE_AND_ALPHA)
 
-        player.binding.playPauseButton.animate(
-            false, 80L, AnimationType.SCALE_AND_ALPHA, 0L
-        ) {
-            player.binding.playPauseButton.setImageResource(R.drawable.ic_pause)
-            animatePlayButtons(true, 200)
-            // Only when the player owns the screen: on Android TV an embedded player
-            // (bottom sheet / sticky player) must not steal the D-pad focus from the
-            // page content, e.g. when returning from another activity
-            if (!player.isQueueVisible
-                    && (player.isFullscreen || player.popupPlayerSelected())) {
-                player.binding.playPauseButton.requestFocus()
-            }
-        }
-
+        updatePlayPauseIcon(R.drawable.ic_pause)
         player.changePopupWindowFlags(Player.ONGOING_PLAYBACK_WINDOW_FLAGS)
         player.binding.root.keepScreenOn = true
 
@@ -352,18 +358,7 @@ class PlayerPlaybackStateController(private val player: Player) {
             player.showControls(400L)
             player.binding.loadingPanel.visibility = View.GONE
 
-            player.binding.playPauseButton.animate(
-                false, 80L, AnimationType.SCALE_AND_ALPHA, 0L
-            ) {
-                player.binding.playPauseButton.setImageResource(R.drawable.ic_play_arrow)
-                animatePlayButtons(true, 200)
-                // Same as in onPlaying(): an embedded player must not steal focus from
-                // the detail page content, e.g. the comments list
-                if (!player.isQueueVisible
-                        && (player.isFullscreen || player.popupPlayerSelected())) {
-                    player.binding.playPauseButton.requestFocus()
-                }
-            }
+            updatePlayPauseIcon(R.drawable.ic_play_arrow)
         }
         player.changePopupWindowFlags(Player.IDLE_WINDOW_FLAGS)
 

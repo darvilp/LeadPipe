@@ -1,6 +1,7 @@
 package org.schabi.newpipe.fragments
 
 import android.util.Log
+import android.view.View
 import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
@@ -15,12 +16,14 @@ import org.schabi.newpipe.player.music.AllMusic
 import org.schabi.newpipe.player.music.MusicMode
 import org.schabi.newpipe.player.music.MusicPlaylists
 import org.schabi.newpipe.player.playqueue.PlayQueue
+import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.NavigationHelper
 
 /** Shared by Music and the Music & Auto filter, outside the editable playlist rows. */
 internal class AllMusicControls(private val views: AllMusicControlsBinding) {
     private val context = views.root.context
     private var loading: Disposable? = null
+    private var focusedAction: View? = null
 
     init {
         views.allMusicPlay.setOnClickListener { play(shuffle = false) }
@@ -89,11 +92,21 @@ internal class AllMusicControls(private val views: AllMusicControlsBinding) {
     }
 
     private fun setLoading(active: Boolean) {
+        val restoreFocus = !active && views.allMusicCancel.hasFocus()
+        if (active && DeviceUtils.isTv(context)) {
+            focusedAction = views.root.findFocus()
+        }
         views.allMusicPlay.isEnabled = !active
         views.allMusicShuffle.isVisible = !active
         views.allMusicEnqueue.isVisible = !active
         views.allMusicProgress.isVisible = active
         views.allMusicCancel.isVisible = active
+        if (active && focusedAction != null) {
+            views.allMusicCancel.requestFocus()
+        } else if (!active) {
+            if (restoreFocus) focusedAction?.requestFocus()
+            focusedAction = null
+        }
     }
 
     private fun showError() {
