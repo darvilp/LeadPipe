@@ -34,7 +34,7 @@ class ReleaseChannelUiTest {
         val tag = "5.7.1.$number"
         val abi = android.os.Build.SUPPORTED_ABIS.first()
         return """{"tag_name":"leadpipe/v$tag","draft":false,"prerelease":$preview,
-            "body":"Test notes\n<!-- leadpipe-room: 909 -->",
+            "body":"Test notes\n<!-- leadpipe-room: ${LeadPipeChannels.DATABASE} -->",
             "assets":[{"name":"LeadPipe-$tag-123456abc-20261226T010203Z-$abi.apk","state":"uploaded"}]}"""
     }
 

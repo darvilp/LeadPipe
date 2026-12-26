@@ -10,7 +10,7 @@ import java.io.IOException
 
 /** Device-only. Never copied by settings sync or app preference exports. */
 internal object LeadPipeChannels {
-    const val DATABASE = Migrations.DB_VER_909
+    const val DATABASE = Migrations.DB_VER_910
     const val CHANNEL = "channel"
     const val AVAILABLE = "available"
     const val LAST_CHECK = "last_check"

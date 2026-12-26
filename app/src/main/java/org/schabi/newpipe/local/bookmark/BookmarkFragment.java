@@ -90,7 +90,10 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     private ChipGroup playlistFilters;
     private AllMusicControls allMusic;
     private TextView filterEmpty;
-    private boolean hasTextFilter;
+    private BookmarkFolders folders;
+    private long folderId;
+    private String filterText = "";
+    private PlaylistFilter playlistMode = PlaylistFilter.ALL;
 
     private SortMode sortMode = SortMode.ORIGIN;
 
@@ -158,11 +161,18 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             rootView.findViewById(R.id.all_music_play).setNextFocusUpId(R.id.playlist_filter_music);
         }
         filterEmpty = rootView.findViewById(R.id.playlist_filter_empty);
+        folders = new BookmarkFolders(itemsList, itemListAdapter,
+                NewPipeDatabase.getInstance(requireContext()).playlistFolderDao(),
+                disposables, this::onFoldersChanged,
+                error -> showSnackBarError(new ErrorInfo(error,
+                        UserAction.REQUESTED_BOOKMARK, "Playlist folders")), folderId);
+        folders.observe();
         playlistFilters.setOnCheckedStateChangeListener((group, ids) -> {
             playlistFilterId = group.getCheckedChipId();
-            itemListAdapter.setPlaylistFilter(playlistFilterId == R.id.playlist_filter_music
+            playlistMode = playlistFilterId == R.id.playlist_filter_music
                     ? PlaylistFilter.MUSIC : playlistFilterId == R.id.playlist_filter_video
-                    ? PlaylistFilter.VIDEO : PlaylistFilter.ALL);
+                    ? PlaylistFilter.VIDEO : PlaylistFilter.ALL;
+            itemListAdapter.setPlaylistFilter(playlistMode);
             updateFilterEmptyState();
         });
         playlistFilters.check(playlistFilterId);
@@ -172,6 +182,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     @Override
     protected void onSelectionChanged() {
         if (playlistFilters != null) {
+            folders.setSelecting(selection.isActive());
             updateAllMusic();
             playlistFilters.setAlpha(selection.isActive() ? 0.5f : 1.0f);
             for (int i = 0; i < playlistFilters.getChildCount(); i++) {
@@ -191,18 +202,49 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
     private void updateAllMusic() {
         final boolean show = playlistFilterId == R.id.playlist_filter_music
-                && !hasTextFilter && !selection.isActive();
-        allMusic.showFor(show ? itemListAdapter.getCurrentItemsList() : Collections.emptyList());
+                && filterText.isEmpty() && !selection.isActive() && folders.getCurrentId() == 0;
+        if (!show) {
+            allMusic.showFor(Collections.emptyList());
+        } else {
+            // All Music includes pinned playlists inside folders as well.
+            final List<LocalItem> pins = new ArrayList<>();
+            for (final LocalItem item : itemListAdapter.getItemsList()) {
+                if (item instanceof PlaylistLocalItem playlist
+                        && MusicPlaylists.isPinned(requireContext(), playlist)) {
+                    pins.add(item);
+                }
+            }
+            allMusic.showFor(pins);
+        }
+    }
+
+    private void onFoldersChanged() {
+        if (folderId != folders.getCurrentId()) {
+            folderId = folders.getCurrentId();
+            // A folder name found by search rarely matches the names of its playlists.
+            if (filterHelper != null && filterHelper.isActive()) {
+                filterHelper.close();
+            }
+        }
+        updateFilterEmptyState();
+        if (isLoadingComplete.get() && itemListAdapter.getItemsList().isEmpty()) {
+            if (folders.hasFolders()) {
+                hideLoading();
+            } else {
+                showEmptyState();
+            }
+        }
     }
 
     private void updateFilterEmptyState() {
+        final boolean hasHeader = folders.render(playlistMode, sortMode, filterText);
         updateAllMusic();
-        if (itemListAdapter.getItemsList().isEmpty()
+        if (hasHeader || (itemListAdapter.getItemsList().isEmpty() && !folders.hasFolders())
                 || !itemListAdapter.getCurrentItemsList().isEmpty()) {
             filterEmpty.setVisibility(View.GONE);
             return;
         }
-        filterEmpty.setText(hasTextFilter ? R.string.search_no_results
+        filterEmpty.setText(!filterText.isEmpty() ? R.string.search_no_results
                 : playlistFilterId == R.id.playlist_filter_music
                 ? R.string.playlist_filter_music_empty : R.string.playlist_filter_video_empty);
         filterEmpty.setVisibility(View.VISIBLE);
@@ -246,11 +288,24 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
             @Override
             public void held(final LocalItem selectedItem) {
-                if (selectedItem instanceof PlaylistMetadataEntry) {
-                    showLocalDialog((PlaylistMetadataEntry) selectedItem);
-                } else if (selectedItem instanceof PlaylistRemoteEntity) {
-                    showRemoteDeleteDialog((PlaylistRemoteEntity) selectedItem);
+                if (toggleSelectionIfActive(selectedItem)) {
+                    return;
                 }
+                final PlaylistLocalItem playlist = (PlaylistLocalItem) selectedItem;
+                final boolean local = playlist instanceof PlaylistMetadataEntry;
+                final String[] actions = {getString(R.string.playlist_folder_move),
+                        getString(local ? R.string.playlist_folder_edit : R.string.delete)};
+                new AlertDialog.Builder(requireContext())
+                        .setTitle(playlist.getOrderingName())
+                        .setItems(actions, (dialog, index) -> {
+                            if (index == 0) {
+                                folders.move(Collections.singletonList(playlist), null);
+                            } else if (local) {
+                                showLocalDialog((PlaylistMetadataEntry) playlist);
+                            } else {
+                                showRemoteDeleteDialog((PlaylistRemoteEntity) playlist);
+                            }
+                        }).show();
             }
 
             @Override
@@ -308,12 +363,14 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         super.onSaveInstanceState(outState);
         outState.putParcelable("itemsListState", itemsListState);
         outState.putInt("playlistFilter", playlistFilterId);
+        outState.putLong("folder", folderId);
     }
 
     @Override
     protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
         super.onRestoreInstanceState(savedInstanceState);
         itemsListState = savedInstanceState.getParcelable("itemsListState");
+        folderId = savedInstanceState.getLong("folder");
         playlistFilterId = savedInstanceState.getInt("playlistFilter", R.id.playlist_filter_all);
     }
 
@@ -339,7 +396,8 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         allMusic = null;
         playlistFilters = null;
         filterEmpty = null;
-        hasTextFilter = false;
+        folders = null;
+        filterText = "";
     }
 
     @Override
@@ -411,7 +469,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
         itemListAdapter.clearStreamItemList();
 
-        if (result.isEmpty()) {
+        if (result.isEmpty() && !folders.hasFolders()) {
             updateFilterEmptyState();
             showEmptyState();
             return;
@@ -440,7 +498,10 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
     @Override
     public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
-        if (item.getItemId() == R.id.action_multi_select) {
+        if (item.getItemId() == R.id.action_folder_new) {
+            folders.create();
+            return true;
+        } else if (item.getItemId() == R.id.action_multi_select) {
             selection.enter();
             return true;
         } else if (item.getItemId() == R.id.menu_item_sort) {
@@ -450,7 +511,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             if (filterHelper == null) {
                 filterHelper = new ToolbarFilterHelper(activity, text -> {
                     if (itemListAdapter != null) {
-                        hasTextFilter = !text.isEmpty();
+                        filterText = text;
                         itemListAdapter.filter(text);
                         updateFilterEmptyState();
                     }
@@ -485,7 +546,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     }
 
     private boolean canReorderPlaylists() {
-        return itemListAdapter != null && !selection.isActive() && !hasTextFilter && isOriginMode();
+        return itemListAdapter != null && !selection.isActive() && filterText.isEmpty() && isOriginMode();
     }
 
     /** Sorts a copy of the items; the display index always holds the "original" position. */
@@ -533,6 +594,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         final List<PlaylistLocalItem> items = sorted(itemListAdapter.getItemsList(), newMode);
         itemListAdapter.clearStreamItemList();
         itemListAdapter.addItems(items);
+        updateFilterEmptyState();
     }
 
     @Override
@@ -544,7 +606,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             filterHelper.close();
             return true;
         }
-        return false;
+        return folders != null && folders.back();
     }
 
     @Override
@@ -566,6 +628,10 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
     @Override
     protected boolean onSelectionAction(@NonNull final MenuItem item) {
+        if (item.getItemId() == R.id.action_folder_move) {
+            folders.move(getSelectedItems(), selection::exit);
+            return true;
+        }
         if (item.getItemId() != R.id.action_selection_delete) {
             return false;
         }
@@ -591,7 +657,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         selection.exit();
         itemListAdapter.removeItems(items);
         updateFilterEmptyState();
-        if (itemListAdapter.getItemsList().isEmpty()) {
+        if (itemListAdapter.getItemsList().isEmpty() && !folders.hasFolders()) {
             showEmptyState();
         }
         markEdited();

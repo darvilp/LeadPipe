@@ -63,13 +63,16 @@ class PipePipeBackupTest {
             db.execSQL("INSERT INTO playlists VALUES(2, 'Saved', NULL, 4)")
             db.execSQL("INSERT INTO playlist_stream_join VALUES(2, 8, 0), (2, 8, 1)")
             db.execSQL("INSERT INTO remote_playlists VALUES(1, 0, 'Album', 'album', NULL, NULL, 3, 5)")
+            db.execSQL("INSERT INTO playlist_folders VALUES(1, 'Courses')")
+            db.execSQL("INSERT INTO playlist_folder_local VALUES(2, 1)")
+            db.execSQL("INSERT INTO playlist_folder_remote VALUES(1, 1)")
             db.execSQL("INSERT INTO search_history VALUES(100, 0, 'music', 1)")
             db.execSQL("INSERT INTO stream_history VALUES(8, 100, 3)")
             db.execSQL("INSERT INTO stream_state VALUES(8, 12345)")
             assertTrue(File(source.path + "-wal").length() > 0)
 
             export(source, zip)
-            assertEquals(909, db.version)
+            assertEquals(910, db.version)
             db.query("SELECT live_first_seen, live_started_at FROM feed WHERE stream_id=9").use {
                 assertTrue(it.moveToFirst())
                 assertEquals(90, it.getInt(0))
@@ -95,6 +98,7 @@ class PipePipeBackupTest {
         }
         SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
             assertEquals(902, db.version)
+            assertEquals("0", db.value("SELECT count(*) FROM sqlite_master WHERE name LIKE 'playlist_folder%'"))
             assertEquals("0", db.value("SELECT count(*) FROM sqlite_master WHERE name IN " +
                 "('subscription_mirror','subscription_hidden','subscription_versions')"))
             assertEquals("41a9e2fdef19bd3f3837a5e326aa01e6",
@@ -119,7 +123,7 @@ class PipePipeBackupTest {
         }
         NewPipeDatabase.migrateBackup(context, copy.path)
         SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            assertEquals(909, db.version)
+            assertEquals(910, db.version)
             assertEquals("7", db.value("SELECT content_selection FROM feed_group"))
             assertEquals("100", db.value("SELECT live_first_seen FROM feed WHERE stream_id=9"))
             assertEquals("1", db.value("SELECT live_started_at IS NULL FROM feed WHERE stream_id=9"))

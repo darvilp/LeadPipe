@@ -3,6 +3,12 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/action_folder_move"
+        android:icon="@drawable/ic_playlist_folder"
+        android:title="@string/playlist_folder_move"
+        app:showAsAction="ifRoom" />
+
+    <item
         android:id="@+id/action_selection_select_all"
         android:icon="@drawable/ic_select_all"
         android:title="@string/select_all"

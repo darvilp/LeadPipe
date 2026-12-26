@@ -25,4 +25,4 @@ Open **Settings → Updates → Release channel** on each device. Experimental i
 - **DeArrow** keeps responding to changes in your title and thumbnail settings during long sessions.
 - Corrected error messages in Japanese, Italian and Vietnamese.
 
-<!-- leadpipe-room: 909 -->
+<!-- leadpipe-room: 910 -->

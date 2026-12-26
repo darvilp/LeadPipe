@@ -112,8 +112,8 @@ class FeedContentMigrationTest {
             db.execSQL("INSERT INTO feed (stream_id,subscription_id,content_selection) VALUES (1,1,4)")
         }
         migrationHelper.runMigrationsAndValidate(
-            TEST_DATABASE, 909, true, Migrations.MIGRATION_906_907,
-            Migrations.MIGRATION_907_908, Migrations.MIGRATION_908_909
+            TEST_DATABASE, 910, true, Migrations.MIGRATION_906_907,
+            Migrations.MIGRATION_907_908, Migrations.MIGRATION_908_909, Migrations.MIGRATION_909_910
         ).use { db ->
             fun scalar(query: String): Long = db.query(query).use {
                 assertEquals(true, it.moveToFirst())
@@ -353,10 +353,10 @@ class FeedContentMigrationTest {
             database.execSQL("INSERT INTO feed (stream_id, subscription_id) VALUES (1, 1)")
         }
         migrationHelper.runMigrationsAndValidate(
-            TEST_DATABASE, 909, true, MIGRATION_901_902, MIGRATION_902_903,
+            TEST_DATABASE, 910, true, MIGRATION_901_902, MIGRATION_902_903,
             Migrations.MIGRATION_903_904, Migrations.MIGRATION_904_905,
             Migrations.MIGRATION_905_906, Migrations.MIGRATION_906_907,
-            Migrations.MIGRATION_907_908, Migrations.MIGRATION_908_909
+            Migrations.MIGRATION_907_908, Migrations.MIGRATION_908_909, Migrations.MIGRATION_909_910
         ).close()
         val database = Room.databaseBuilder(
             ApplicationProvider.getApplicationContext<Context>(),

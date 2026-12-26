@@ -38,6 +38,7 @@ public final class Migrations {
     public static final int DB_VER_907 = 907;
     public static final int DB_VER_908 = 908;
     public static final int DB_VER_909 = 909;
+    public static final int DB_VER_910 = 910;
 
     private static final String TAG = Migrations.class.getName();
     public static final boolean DEBUG = MainActivity.DEBUG;
@@ -464,6 +465,27 @@ public final class Migrations {
             database.execSQL("CREATE TABLE subscription_versions (origin TEXT NOT NULL, "
                     + "service TEXT NOT NULL, url TEXT NOT NULL, library TEXT NOT NULL, "
                     + "version INTEGER NOT NULL, PRIMARY KEY(origin, service, url))");
+        }
+    };
+
+    public static final Migration MIGRATION_909_910 = new Migration(DB_VER_909, DB_VER_910) {
+        @Override
+        public void migrate(@NonNull final SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE playlist_folders (uid INTEGER PRIMARY KEY "
+                    + "AUTOINCREMENT NOT NULL, name TEXT COLLATE NOCASE NOT NULL)");
+            database.execSQL("CREATE UNIQUE INDEX index_playlist_folders_name "
+                    + "ON playlist_folders(name)");
+            addMembership(database, "playlist_folder_local", "playlists");
+            addMembership(database, "playlist_folder_remote", "remote_playlists");
+        }
+
+        private void addMembership(final SupportSQLiteDatabase db, final String table,
+                                   final String parent) {
+            db.execSQL("CREATE TABLE " + table + " (playlist INTEGER NOT NULL PRIMARY KEY, "
+                    + "folder INTEGER NOT NULL, FOREIGN KEY(playlist) REFERENCES " + parent
+                    + "(uid) ON DELETE CASCADE, FOREIGN KEY(folder) REFERENCES "
+                    + "playlist_folders(uid) ON DELETE CASCADE)");
+            db.execSQL("CREATE INDEX index_" + table + "_folder ON " + table + "(folder)");
         }
     };
 }

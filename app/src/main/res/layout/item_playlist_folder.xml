@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical">
+    <TextView
+        android:id="@+id/folder_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:minHeight="56dp"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:drawablePadding="16dp"
+        android:background="?attr/selectableItemBackground"
+        android:focusable="true"
+        android:textAppearance="?attr/textAppearanceListItem"
+        android:ellipsize="end"
+        android:maxLines="2"
+        app:drawableStartCompat="@drawable/ic_playlist_folder" />
+    <ImageButton
+        android:id="@+id/folder_menu"
+        android:contentDescription="@string/playlist_folder_edit"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:focusable="true"
+        app:srcCompat="@drawable/ic_more_vert"
+        app:tint="?attr/colorControlNormal" />
+</LinearLayout>

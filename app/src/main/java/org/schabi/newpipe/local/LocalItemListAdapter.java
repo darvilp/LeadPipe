@@ -36,6 +36,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import static org.schabi.newpipe.util.ThemeHelper.isGrid;
 
@@ -108,6 +109,17 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
             this.musicQueue = musicQueue;
             notifySelectionChanged();
         }
+    }
+
+    @Nullable
+    private Predicate<PlaylistLocalItem> folderFilter;
+
+    public void setFolderFilter(@Nullable final Predicate<PlaylistLocalItem> filter) {
+        if (filter == null && folderFilter == null) {
+            return;
+        }
+        folderFilter = filter;
+        filter(currentFilterText);
     }
 
     public void setPlaylistFilter(@NonNull final PlaylistFilter filter) {
@@ -623,12 +635,16 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
     private void reapplyFilter() {
         final boolean byMode = playlistFilter != null && playlistFilter != PlaylistFilter.ALL;
         final String query = currentFilterText.toLowerCase(Locale.ROOT);
-        isFilterEnabled = byMode || !query.isEmpty();
+        isFilterEnabled = folderFilter != null || byMode || !query.isEmpty();
         filteredItems.clear();
         if (!isFilterEnabled) {
             return;
         }
         for (final LocalItem item : localItems) {
+            if (folderFilter != null && item instanceof PlaylistLocalItem playlist
+                    && !folderFilter.test(playlist)) {
+                continue;
+            }
             if (byMode && item instanceof PlaylistLocalItem playlist
                     && MusicPlaylists.isPinned(localItemBuilder.getContext(), playlist)
                             != (playlistFilter == PlaylistFilter.MUSIC)) {

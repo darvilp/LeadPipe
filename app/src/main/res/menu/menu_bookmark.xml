@@ -3,6 +3,12 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/action_folder_new"
+        android:icon="@drawable/ic_playlist_folder"
+        android:title="@string/playlist_folder_new"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_search_local"
         android:icon="@drawable/ic_filter_alt"
         android:orderInCategory="3"

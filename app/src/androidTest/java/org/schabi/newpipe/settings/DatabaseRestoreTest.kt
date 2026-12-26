@@ -105,7 +105,7 @@ class DatabaseRestoreTest {
 
     @Test
     fun unsupportedVersionAndIncompatibleTablesPreserveTheOriginalFiles() {
-        for (version in listOf(910, 909, 908, 907, 9)) {
+        for (version in listOf(911, 910, 909, 908, 907, 9)) {
             val invalid = temporaryFolder.newFile()
             SQLiteDatabase.openOrCreateDatabase(invalid, null).use {
                 it.execSQL("CREATE TABLE subscriptions(uid INTEGER PRIMARY KEY)")
@@ -208,10 +208,31 @@ class DatabaseRestoreTest {
         assertFalse(files.dbJournal.exists())
 
         SQLiteDatabase.openDatabase(files.db.path, null, SQLiteDatabase.OPEN_READONLY).use {
-            assertEquals(909, it.version)
+            assertEquals(910, it.version)
             assertEquals("Restored channel", DatabaseUtils.stringForQuery(
                 it, "SELECT name FROM subscriptions", null
             ))
+        }
+    }
+
+    @Test
+    fun nativeBackupKeepsLocalAndOnlinePlaylistsInTheirFolder() {
+        restore(storedFile(backup()))
+        SQLiteDatabase.openDatabase(files.db.path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("INSERT INTO playlists VALUES(1, 'Local', NULL, 0)")
+            it.execSQL("INSERT INTO remote_playlists VALUES(1, 0, 'Online', 'url', NULL, NULL, 2, 1)")
+            it.execSQL("INSERT INTO playlist_folders VALUES(2, 'Shows')")
+            it.execSQL("INSERT INTO playlist_folder_local VALUES(1, 2)")
+            it.execSQL("INSERT INTO playlist_folder_remote VALUES(1, 2)")
+        }
+        val archive = exportLibrary()
+        restore(storedFile(backup()))
+        restore(storedFile(archive))
+        SQLiteDatabase.openDatabase(files.db.path, null, SQLiteDatabase.OPEN_READONLY).use {
+            assertEquals("Shows", DatabaseUtils.stringForQuery(it,
+                "SELECT name FROM playlist_folders f JOIN playlist_folder_local l ON f.uid=l.folder " +
+                    "JOIN playlist_folder_remote r ON f.uid=r.folder WHERE l.playlist=1 AND r.playlist=1",
+                null))
         }
     }
 
@@ -227,14 +248,11 @@ class DatabaseRestoreTest {
             it.execSQL("INSERT INTO subscription_hidden VALUES(0,'url','channel')")
             it.execSQL("INSERT INTO subscription_versions VALUES('other-device','youtube','url','library',2)")
         }
-        val archive = temporaryFolder.newFile()
-        manager.exportDatabase(preferences, StoredFileHelper(
-            instrumentation.targetContext, null, Uri.fromFile(archive), null
-        ))
+        val archive = exportLibrary()
         restore(storedFile(backup()))
         restore(storedFile(archive))
         SQLiteDatabase.openDatabase(files.db.path, null, SQLiteDatabase.OPEN_READONLY).use {
-            assertEquals(909, it.version)
+            assertEquals(910, it.version)
             for (table in listOf("subscription_mirror", "subscription_hidden", "subscription_versions")) {
                 assertEquals(0L, DatabaseUtils.longForQuery(it, "SELECT COUNT(*) FROM $table", null))
             }
@@ -243,6 +261,12 @@ class DatabaseRestoreTest {
                     "WHERE live_first_seen=200 AND live_started_at=100 AND upload_date IS NULL",
                 null))
         }
+    }
+
+    private fun exportLibrary() = temporaryFolder.newFile().also { archive ->
+        manager.exportDatabase(preferences, StoredFileHelper(
+            instrumentation.targetContext, null, Uri.fromFile(archive), null
+        ))
     }
 
     private fun restore(file: StoredFileHelper, selected: SharedPreferences? = null) {
