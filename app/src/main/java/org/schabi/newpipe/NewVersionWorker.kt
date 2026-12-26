@@ -67,12 +67,13 @@ class NewVersionWorker(
         }
     }
 
-    private fun showUpdateNotification(
-        versionName: String,
-        targetUrl: String?,
-        opensReleasePage: Boolean = false
-    ) {
-        val intent = Intent(Intent.ACTION_VIEW, targetUrl?.toUri())
+    private fun showUpdateNotification(versionName: String, targetUrl: String? = null) {
+        // Re-check the latest stable release on tap. Never trust an APK URL from an intent.
+        val intent = if (BuildConfig.UNOFFICIAL_BUILD) {
+            Intent(applicationContext, LeadPipeUpdateActivity::class.java)
+        } else {
+            Intent(Intent.ACTION_VIEW, targetUrl?.toUri())
+        }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val pendingIntent = PendingIntent.getActivity(
             applicationContext, 0, intent,
@@ -91,7 +92,7 @@ class NewVersionWorker(
                 else R.string.app_update_notification_content_title_new
             ))
             .setContentText(applicationContext.getString(
-                if (opensReleasePage) R.string.leadpipe_update_view_release
+                if (BuildConfig.UNOFFICIAL_BUILD) R.string.leadpipe_open_update
                 else R.string.app_update_notification_content_text
             ) + " " + versionName)
         val notificationManager = NotificationManagerCompat.from(applicationContext)
@@ -115,20 +116,12 @@ class NewVersionWorker(
             }
         }
 
-        val apiUrl = if (BuildConfig.UNOFFICIAL_BUILD) LeadPipeRelease.API_URL else NEWPIPE_API_URL
-        val downloader = DownloaderImpl.getInstance()
-        var response = downloader.get(apiUrl)
         if (BuildConfig.UNOFFICIAL_BUILD) {
-            if (response.responseCode() == 404) {
-                response = downloader.get(LeadPipeRelease.NAMED_API_URL)
-            }
-            if (response.responseCode() != 200) {
-                throw IOException("LeadPipe releases API returned HTTP ${response.responseCode()}")
-            }
+            val response = latestReleaseResponse()
             handleLeadPipeRelease(response.responseBody())
             saveUpdateExpiry(response)
         } else {
-            handleResponse(response)
+            handleResponse(DownloaderImpl.getInstance().get(NEWPIPE_API_URL))
         }
     }
 
@@ -191,10 +184,7 @@ class NewVersionWorker(
         if (comparison <= 0) {
             if (isManual) showToast(R.string.leadpipe_update_current)
         } else if (NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()) {
-            showUpdateNotification(
-                release.version, release.downloadUrl ?: release.releaseUrl,
-                opensReleasePage = release.downloadUrl == null
-            )
+            showUpdateNotification(release.version)
         } else if (isManual) {
             showToast(R.string.leadpipe_update_available_without_notifications, release.version)
         }
@@ -257,8 +247,24 @@ class NewVersionWorker(
             return RELEASE_APK_ABIS.firstOrNull { name.contains("-$it-") }
         }
 
+        internal fun latestReleaseResponse(): Response {
+            val downloader = DownloaderImpl.getInstance()
+            var response = downloader.get(LeadPipeRelease.API_URL)
+            if (response.responseCode() == 404) {
+                response = downloader.get(LeadPipeRelease.NAMED_API_URL)
+            }
+            if (response.responseCode() != 200) {
+                throw IOException("LeadPipe releases API returned HTTP ${response.responseCode()}")
+            }
+            return response
+        }
+
         @JvmStatic
         fun checkForUpdatesManually(context: Context) {
+            if (BuildConfig.UNOFFICIAL_BUILD) {
+                context.startActivity(Intent(context, LeadPipeUpdateActivity::class.java))
+                return
+            }
             Toast.makeText(context, R.string.checking_updates_toast, Toast.LENGTH_SHORT).show()
             enqueueNewVersionCheckingWork(context, true)
         }

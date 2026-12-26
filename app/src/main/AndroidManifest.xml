@@ -4,6 +4,7 @@
           android:installLocation="auto">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
@@ -190,6 +191,22 @@
         <activity
             android:name=".error.ReCaptchaActivity"
             android:label="@string/recaptcha" />
+
+        <activity
+            android:name=".LeadPipeUpdateActivity"
+            android:exported="false"
+            android:label="@string/leadpipe_updates"
+            android:launchMode="singleTop" />
+
+        <provider
+            android:name=".UpdateFileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/leadpipe_update_paths" />
+        </provider>
 
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -33,6 +33,8 @@ import androidx.viewpager.widget.ViewPager;
 import com.google.android.material.tabs.TabLayout;
 
 import org.schabi.newpipe.BaseFragment;
+import org.schabi.newpipe.BuildConfig;
+import org.schabi.newpipe.NewVersionWorker;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.cast.TvPairingDialog;
 import org.schabi.newpipe.databinding.FragmentMainBinding;
@@ -183,6 +185,14 @@ public class MainFragment extends BaseFragment
                         return true;
                     })
                     .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+            if (BuildConfig.UNOFFICIAL_BUILD) {
+                menu.add(Menu.NONE, Menu.NONE, 3, R.string.leadpipe_updates)
+                        .setOnMenuItemClickListener(item -> {
+                            NewVersionWorker.checkForUpdatesManually(requireContext());
+                            return true;
+                        })
+                        .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
+            }
         }
 
         final ActionBar supportActionBar = activity.getSupportActionBar();
