@@ -84,7 +84,8 @@ public class LocalPlaylistManager {
         return Completable.fromRunnable(() -> database.runInTransaction(() -> {
             playlistStreamTable.deleteBatch(playlistId);
             playlistStreamTable.insertAll(joinEntities);
-        })).subscribeOn(Schedulers.io());
+        })).subscribeOn(Schedulers.from(database.getTransactionExecutor()))
+                .cache(); // Keep saves ordered and let an onPause save finish after view disposal.
     }
 
     public Flowable<List<PlaylistMetadataEntry>> getPlaylists() {

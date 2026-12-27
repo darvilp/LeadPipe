@@ -93,6 +93,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private PlaylistControlBinding playlistControlBinding;
 
     private ItemTouchHelper itemTouchHelper;
+    private PlaylistMoves moves;
+    private long editVersion;
 
     private LocalPlaylistManager playlistManager;
     private Subscription databaseSubscription;
@@ -282,6 +284,12 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
         headerBinding.playlistTitleView.setOnClickListener(view -> createRenameDialog());
 
+        moves = new PlaylistMoves(itemsList, itemListAdapter, () -> {
+            if (selection.isActive()) {
+                selection.exit();
+            }
+            saveChanges();
+        });
         itemTouchHelper = new ItemTouchHelper(getItemTouchCallback());
         itemTouchHelper.attachToRecyclerView(itemsList);
 
@@ -313,7 +321,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
             @Override
             public void held(final LocalItem selectedItem) {
-                if (selectedItem instanceof PlaylistStreamEntry) {
+                if (!toggleSelectionIfActive(selectedItem)
+                        && selectedItem instanceof PlaylistStreamEntry) {
                     showInfoItemDialog((PlaylistStreamEntry) selectedItem);
                 }
             }
@@ -463,6 +472,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
     @Override
     public void onDestroyView() {
+        if (moves != null) {
+            moves.detach();
+            moves = null;
+        }
         super.onDestroyView();
 
         if(Objects.requireNonNull(activity.getSupportActionBar()).getCustomView() != null){
@@ -692,6 +705,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                 .setTitle(R.string.sort)
                 .setSingleChoiceItems(items, java.util.Arrays.asList(modes)
                         .indexOf(itemListAdapter.sortMode), (dialog, which) -> {
+                    moves.dismissUndo();
                     itemListAdapter.sortMode = modes[which];
                     itemListAdapter.sort(modes[which]);
                     PreferenceManager.getDefaultSharedPreferences(requireContext()).edit()
@@ -972,8 +986,6 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             return;
         }
 
-        itemListAdapter.clearStreamItemList();
-
         if (selection.isActive()) {
             if (joinIndexesRenumbered) {
                 remapSelectionAfterSave(result);
@@ -982,6 +994,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             }
         }
         joinIndexesRenumbered = false;
+        itemListAdapter.clearStreamItemList();
 
         if (result.isEmpty()) {
             showEmptyState();
@@ -1207,6 +1220,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             return;
         }
 
+        if (moves != null) {
+            moves.dismissUndo();
+        }
+        editVersion++;
         isModified.set(true);
         debouncedSaveSignal.onNext(System.currentTimeMillis());
     }
@@ -1224,6 +1241,22 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                                 "Debounced saver")));
     }
 
+    private List<PlaylistStreamEntry> getSaveOrder() {
+        // A display sort must not change the saved order or reset the visible list.
+        final List<PlaylistStreamEntry> items = new ArrayList<>();
+        for (final LocalItem item : itemListAdapter.getItemsList()) {
+            if (item instanceof PlaylistStreamEntry entry) {
+                items.add(entry);
+            }
+        }
+        if (itemListAdapter.sortMode == SortMode.ORIGIN_REVERSE) {
+            Collections.reverse(items);
+        } else if (itemListAdapter.sortMode != SortMode.ORIGIN) {
+            items.sort(Comparator.comparingInt(PlaylistStreamEntry::getJoinIndex));
+        }
+        return items;
+    }
+
     private void saveImmediate() {
         if (playlistManager == null || itemListAdapter == null) {
             return;
@@ -1237,35 +1270,23 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             return;
         }
 
-        if(itemListAdapter.sortMode != SortMode.ORIGIN && itemListAdapter.sortMode != SortMode.ORIGIN_REVERSE) {
-            itemListAdapter.sort(SortMode.ORIGIN);
-        }
-
-        final List<LocalItem> items = itemListAdapter.getItemsList();
-        final List<Long> streamIds = new ArrayList<>(items.size());
-        for (final LocalItem item : items) {
-            if (item instanceof PlaylistStreamEntry) {
-                streamIds.add(((PlaylistStreamEntry) item).getStreamId());
-            }
-        }
-
-        if(itemListAdapter.sortMode == SortMode.ORIGIN_REVERSE) {
-            Collections.reverse(streamIds);
-        }
+        final List<Long> streamIds = getSaveOrder().stream().map(PlaylistStreamEntry::getStreamId)
+                .collect(Collectors.toList());
 
         if (DEBUG) {
             Log.d(TAG, "Updating playlist id=[" + playlistId + "] "
                     + "with [" + streamIds.size() + "] items");
         }
 
+        final long savingVersion = editVersion;
         final Disposable disposable = playlistManager.updateJoin(playlistId, streamIds)
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
                         () -> {
-                            if (isModified != null) {
+                            if (isModified != null && savingVersion == editVersion) {
                                 isModified.set(false);
+                                joinIndexesRenumbered = true;
                             }
-                            joinIndexesRenumbered = true;
                         },
                         throwable -> showSnackBarError(new ErrorInfo(throwable,
                                 UserAction.REQUESTED_BOOKMARK, "Saving playlist"))
@@ -1374,6 +1395,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
             // add entries in the middle
             dialogBuilder.addAllEntries(
+                    StreamDialogDefaultEntry.MOVE_IN_PLAYLIST,
                     StreamDialogDefaultEntry.SET_AS_PLAYLIST_THUMBNAIL,
                     StreamDialogDefaultEntry.DELETE
             );
@@ -1396,6 +1418,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                             StreamDialogDefaultEntry.START_HERE_ON_BACKGROUND,
                             (f, i) -> NavigationHelper.playOnBackgroundPlayer(
                                     context, getPlayQueueStartingAt(item), true))
+                    .setAction(StreamDialogDefaultEntry.MOVE_IN_PLAYLIST,
+                            (f, i) -> moves.show(Collections.singletonList(item)))
                     .setAction(
                             StreamDialogDefaultEntry.SET_AS_PLAYLIST_THUMBNAIL,
                             (f, i) ->
@@ -1570,10 +1594,8 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         final int id = item.getItemId();
         if (id == R.id.action_selection_delete) {
             confirmRemoveSelected();
-        } else if (id == R.id.action_selection_move_top) {
-            moveSelected(true);
-        } else if (id == R.id.action_selection_move_bottom) {
-            moveSelected(false);
+        } else if (id == R.id.action_selection_move) {
+            moves.show(getSelectedItems());
         } else {
             return false;
         }
@@ -1622,24 +1644,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         saveChanges();
     }
 
-    private void moveSelected(final boolean toTop) {
-        if (itemListAdapter == null) {
-            return;
+    @Override
+    protected void onSelectionChanged() {
+        if (moves != null && selection.isActive()) {
+            moves.dismissUndo();
         }
-        // other sort modes are re-sorted by join index on save, which would undo the move
-        if (itemListAdapter.sortMode != SortMode.ORIGIN
-                && itemListAdapter.sortMode != SortMode.ORIGIN_REVERSE) {
-            Toast.makeText(requireContext(), R.string.move_requires_original_order,
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        final List<LocalItem> items = getSelectedItems();
-        if (items.isEmpty()) {
-            return;
-        }
-        selection.exit();
-        itemListAdapter.moveItemsToEdge(items, toTop);
-        saveChanges();
     }
 
     /**
@@ -1650,20 +1659,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (itemListAdapter == null) {
             return;
         }
-        // order the old entries were saved in, see saveImmediate()
-        final List<PlaylistStreamEntry> savedOrder = new ArrayList<>();
-        for (final LocalItem item : itemListAdapter.getItemsList()) {
-            if (item instanceof PlaylistStreamEntry) {
-                savedOrder.add((PlaylistStreamEntry) item);
-            }
-        }
-        if (itemListAdapter.sortMode == SortMode.ORIGIN_REVERSE) {
-            Collections.reverse(savedOrder);
-        }
-
         final Set<String> selectedOccurrences = new HashSet<>();
         final Map<Long, Integer> occurrences = new HashMap<>();
-        for (final PlaylistStreamEntry entry : savedOrder) {
+        for (final PlaylistStreamEntry entry : getSaveOrder()) {
             final int occurrence = occurrences.merge(entry.getStreamId(), 1, Integer::sum);
             if (selection.isSelected((long) entry.getJoinIndex())) {
                 selectedOccurrences.add(entry.getStreamId() + ":" + occurrence);

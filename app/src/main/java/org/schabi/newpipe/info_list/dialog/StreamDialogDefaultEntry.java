@@ -108,6 +108,11 @@ public enum StreamDialogDefaultEntry {
                         music ? queue.withMusicMode() : queue, true));
     }),
 
+    MOVE_IN_PLAYLIST(R.string.playlist_move_to, R.drawable.ic_format_list_numbered,
+            (fragment, item) -> {
+                throw new UnsupportedOperationException("The playlist must supply the move action");
+            }),
+
     SET_AS_PLAYLIST_THUMBNAIL(R.string.set_as_playlist_thumbnail,
             R.drawable.ic_playlist_add_check, (fragment, item) -> {
         throw new UnsupportedOperationException("This needs to be implemented manually "
