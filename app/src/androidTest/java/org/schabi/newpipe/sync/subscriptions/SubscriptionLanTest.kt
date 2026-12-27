@@ -3,6 +3,8 @@ package org.schabi.newpipe.sync.subscriptions
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import android.system.ErrnoException
+import android.system.OsConstants
 import androidx.preference.PreferenceManager
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -19,6 +21,8 @@ import org.schabi.newpipe.sync.settings.SettingsMode
 import org.schabi.newpipe.sync.settings.SettingsPolicy
 import org.schabi.newpipe.sync.settings.SettingsStore
 import java.io.File
+import java.net.ConnectException
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.security.KeyStore
 import java.util.UUID
@@ -75,8 +79,8 @@ class SubscriptionLanTest {
             lan = open(pairing = false)
         }
 
-        fun connectTo(peer: Device) {
-            lan.connect(DiscoveredSubscriptionPeer(peer.session.deviceId, "test", "127.0.0.1", peer.lan.port, "test"))
+        fun connectTo(peer: Device, addresses: List<InetAddress> = listOf(loopback.address)) {
+            lan.connect(DiscoveredSubscriptionPeer(peer.session.deviceId, "test", addresses, peer.lan.port, "test"))
         }
 
         override fun close() {
@@ -94,6 +98,38 @@ class SubscriptionLanTest {
             Thread.sleep(25)
         }
         assertTrue("Timed out. LAN messages: $messages", condition())
+    }
+
+    @Test
+    fun pairingDistinguishesRefusedUnreachableAndBlockedConnections() {
+        fun failure(errno: Int): Int {
+            val error = ConnectException().apply { initCause(ErrnoException("connect", errno)) }
+            return SubscriptionLan.pairingFailure(error)
+        }
+        assertEquals(R.string.device_connection_refused, failure(OsConstants.ECONNREFUSED))
+        assertEquals(R.string.device_no_route, failure(OsConstants.ENETUNREACH))
+        assertEquals(R.string.device_network_denied, failure(OsConstants.EACCES))
+        assertEquals(R.string.device_secure_connection_failed,
+            SubscriptionLan.pairingFailure(javax.net.ssl.SSLHandshakeException("test")))
+    }
+
+    @Test
+    fun pairingTriesAnotherAdvertisedAddressAfterConnectionRefused() {
+        Device("first").use { first ->
+            Device("second").use { second ->
+                await { first.lan.port > 0 && second.lan.port > 0 }
+                second.lan.allowPairing()
+                // The listener binds only to 127.0.0.1, so its port on .2 will refuse the connection.
+                val refused = InetAddress.getByName("127.0.0.2")
+                first.connectTo(second, listOf(refused))
+                await { messages.contains(app.getString(R.string.device_connection_refused, "test")) }
+                assertTrue(codes.isEmpty())
+                first.connectTo(second, listOf(refused, loopback.address))
+                await { messages.count { it.startsWith("Device paired") } == 2 }
+                assertEquals(2, codes.size)
+                assertEquals(codes.first(), codes.last())
+            }
+        }
     }
 
     @Test

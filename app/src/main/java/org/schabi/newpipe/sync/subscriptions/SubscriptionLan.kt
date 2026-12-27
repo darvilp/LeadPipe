@@ -1,12 +1,15 @@
 package org.schabi.newpipe.sync.subscriptions
 
 import android.content.Context
+import android.net.Network
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.system.ErrnoException
+import android.system.OsConstants
 import android.util.Log
 import org.java_websocket.WebSocket
 import org.java_websocket.client.WebSocketClient
@@ -20,16 +23,37 @@ import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
 import org.schabi.newpipe.sync.settings.SettingsExchange
+import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.net.URI
 import java.util.ArrayDeque
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import javax.net.ssl.SSLException
 import javax.net.ssl.SSLParameters
 
 internal data class DiscoveredSubscriptionPeer(
-    val id: String, val name: String, val host: String, val port: Int, val serviceName: String
+    val id: String,
+    val name: String,
+    val addresses: List<InetAddress>,
+    val port: Int,
+    val serviceName: String,
+    val network: Network? = null
 )
+
+private val NsdServiceInfo.lanNetwork: Network?
+    get() = if (Build.VERSION.SDK_INT >= 33) network else null
+
+@Suppress("DEPRECATION")
+private fun NsdServiceInfo.lanAddresses(): List<InetAddress> {
+    val hosts = if (Build.VERSION.SDK_INT >= 34) hostAddresses else listOfNotNull(host)
+    // Some TVs advertise a link-local IPv6 address ahead of a reachable IPv4 address.
+    // Bound the wait to four connection attempts even for a large advertisement.
+    return hosts.distinct().sortedByDescending { it is Inet4Address }.take(4)
+}
 
 internal class SubscriptionLan(
     private val context: Context,
@@ -113,7 +137,11 @@ internal class SubscriptionLan(
         }
         override fun onServiceLost(serviceInfo: NsdServiceInfo) {
             main.post {
-                devices.values.removeAll { it.serviceName == serviceInfo.serviceName }
+                val network = serviceInfo.lanNetwork
+                resolves.removeAll { it.serviceName == serviceInfo.serviceName &&
+                    (network == null || it.lanNetwork == network) }
+                devices.values.removeAll { it.serviceName == serviceInfo.serviceName &&
+                    (network == null || it.network == network) }
                 if (!closed) onDevices(devices.values.toList())
             }
         }
@@ -145,28 +173,34 @@ internal class SubscriptionLan(
     @Suppress("DEPRECATION")
     private fun resolveNext() {
         if (resolving || closed) return
-        val pending = resolves.pollFirst() ?: return
+        val pending = resolves.peekFirst() ?: return
         resolving = true
         val listener = object : NsdManager.ResolveListener {
             override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
-                main.post { resolving = false; resolveNext() }
+                main.post { resolves.remove(pending); resolving = false; resolveNext() }
             }
 
             override fun onServiceResolved(serviceInfo: NsdServiceInfo) {
                 main.post {
                     resolving = false
                     if (closed) return@post
+                    // A service can be lost while Android is resolving it.
+                    if (!resolves.remove(pending)) {
+                        resolveNext()
+                        return@post
+                    }
                     val id = serviceInfo.attributes["id"]?.decodeToString()
-                    val host = serviceInfo.host?.hostAddress
+                    val addresses = serviceInfo.lanAddresses()
                     // A device may be open for pairing while foreground sync is active.
                     // Older versions advertised only one endpoint.
                     val pair = serviceInfo.attributes["pair"]?.decodeToString()
                     if ((pair == null || (pair == "1") == pairingOnly)
                         && id != null && id != session.deviceId && SubscriptionSnapshot.validOrigin(id)
-                        && host != null && serviceInfo.port in 1..65535) {
+                        && addresses.isNotEmpty() && serviceInfo.port in 1..65535) {
                         val name = serviceInfo.attributes["name"]?.decodeToString()
                             ?.take(100) ?: serviceInfo.serviceName
-                        devices[id] = DiscoveredSubscriptionPeer(id, name, host, serviceInfo.port, serviceInfo.serviceName)
+                        devices[id] = DiscoveredSubscriptionPeer(id, name, addresses, serviceInfo.port,
+                            serviceInfo.serviceName, serviceInfo.lanNetwork ?: pending.lanNetwork)
                         onDevices(devices.values.toList())
                     }
                     resolveNext()
@@ -176,6 +210,7 @@ internal class SubscriptionLan(
         try {
             nsd.resolveService(pending, listener)
         } catch (failure: RuntimeException) {
+            resolves.remove(pending)
             resolving = false
             status("Could not resolve a nearby device.")
             main.post { resolveNext() }
@@ -196,9 +231,18 @@ internal class SubscriptionLan(
         check(pairingOnly == (peer == null)) { "Choose an unpaired device to pair or a paired device to sync." }
         val slot = if (pairingOnly) "" else device.id
         clients.remove(slot)?.close()
-        val address = URI("wss", null, device.host, device.port, "/", null, null)
+        status("Connecting to ${device.name}…")
+        connectAddress(device, peer, slot, 0)
+    }
+
+    private fun connectAddress(
+        device: DiscoveredSubscriptionPeer, peer: SubscriptionPeer?, slot: String, index: Int
+    ) {
+        val host = device.addresses[index]
+        val address = URI("wss", null, host.hostAddress!!.substringBefore('%'), device.port, "/", null, null)
         val client = object : WebSocketClient(address, draft(), null, 4000) {
             lateinit var exchange: Exchange
+            @Volatile private var failure: Exception? = null
 
             // The TrustManager checks the device key. LAN addresses can change after pairing.
             override fun onSetSSLParameters(sslParameters: SSLParameters) = Unit
@@ -218,19 +262,40 @@ internal class SubscriptionLan(
             }
 
             override fun onClose(code: Int, reason: String?, remote: Boolean) {
-                clients.remove(slot, this)
                 val opened = exchanges.remove(this)
-                if (opened != null) opened.disconnected()
-                else if (!closed) status("Could not connect to ${device.name}.")
+                val cause = failure
+                main.post {
+                    val current = clients.remove(slot, this) && !closed
+                    if (opened != null) {
+                        opened.disconnected(current)
+                        return@post
+                    }
+                    if (!current) return@post
+                    // Retry only a failed transport connection. Never restart an exchange,
+                    // retry a certificate rejection or replace a newer attempt.
+                    if ((cause is SocketException || cause is SocketTimeoutException) &&
+                        socket?.isConnected != true && index < device.addresses.lastIndex) {
+                        connectAddress(device, peer, slot, index + 1)
+                        return@post
+                    }
+                    val message = if (pairingOnly) pairingFailure(cause) else R.string.cast_connect_failed
+                    onStatus(context.getString(message, device.name))
+                }
             }
 
             override fun onError(ex: Exception) {
+                failure = ex
                 if (BuildConfig.DEBUG && !closed) Log.d("SubscriptionLan", "Connection error", ex)
             }
         }
         client.setSocketFactory(tls.client(peer?.pin))
+        // Java-WebSocket resolves after creating the TLS socket and before connecting it.
+        // Preserve the discovery network and the scope on IPv6 addresses.
+        client.setDnsResolver {
+            device.network?.bindSocket(client.socket)
+            host
+        }
         clients[slot] = client
-        status("Connecting to ${device.name}…")
         client.connect()
     }
 
@@ -472,9 +537,9 @@ internal class SubscriptionLan(
         }
 
         @Synchronized
-        fun disconnected() {
+        fun disconnected(report: Boolean = true) {
             main.removeCallbacks(timeout)
-            if (!finished) status(if (settings != null) context.getString(R.string.sync_peer_failed)
+            if (report && !finished) status(if (settings != null) context.getString(R.string.sync_peer_failed)
                 else "The LAN subscription session ended before it completed.")
         }
 
@@ -501,6 +566,24 @@ internal class SubscriptionLan(
     )), SubscriptionSnapshot.MAX_BYTES * 3 + 16_384)
 
     companion object {
+        // Android wraps both ECONNREFUSED and ENETUNREACH in ConnectException.
+        // Report the cause without exposing host addresses or raw exceptions in the UI.
+        internal fun pairingFailure(error: Exception?): Int {
+            if (error is SSLException) return R.string.device_secure_connection_failed
+            val errno = generateSequence<Throwable>(error) { it.cause }
+                .take(6).filterIsInstance<ErrnoException>().firstOrNull()?.errno
+            return when (errno) {
+                OsConstants.EACCES, OsConstants.EPERM -> R.string.device_network_denied
+                OsConstants.ECONNREFUSED -> R.string.device_connection_refused
+                OsConstants.ENETUNREACH, OsConstants.EHOSTUNREACH -> R.string.device_no_route
+                else -> when (error) {
+                    is SecurityException -> R.string.device_network_denied
+                    is SocketException, is SocketTimeoutException -> R.string.device_unreachable
+                    else -> R.string.device_handshake_failed
+                }
+            }
+        }
+
         private const val SERVICE = "_leadpipe-subs._tcp."
         private const val PAIR_WINDOW = 120_000L
     }

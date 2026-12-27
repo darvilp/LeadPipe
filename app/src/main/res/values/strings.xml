@@ -1655,6 +1655,12 @@ Only add repositories you trust.</string>
 <string name="device_pair_help">Choose Pair device on both devices, or Pair phone on your TV.</string>
 <string name="device_searching">Open Paired devices on the other device and choose Pair device. Select a nearby device on one screen.</string>
 <string name="device_stop_pairing">Stop pairing</string>
+<string name="device_connection_refused">%1$s refused the connection. Restart pairing on both devices to refresh the address.</string>
+<string name="device_no_route">No network route to %1$s. Check that both devices are on the same local network.</string>
+<string name="device_unreachable">No response from %1$s. Check that both devices are on the same network and can reach each other.</string>
+<string name="device_network_denied">Android blocked the local connection to %1$s. Check network permissions.</string>
+<string name="device_secure_connection_failed">Could not establish a secure connection to %1$s. Check the date and time on both devices and restart pairing.</string>
+<string name="device_handshake_failed">%1$s disconnected before setup finished. Check that both devices are running compatible versions of LeadPipe.</string>
 <string name="device_pairing_expired">Pairing ended. Choose Pair device to try again.</string>
 <string name="device_remote_allowed">Incoming control allowed</string>
 <string name="device_remote_off">Incoming control blocked</string>
