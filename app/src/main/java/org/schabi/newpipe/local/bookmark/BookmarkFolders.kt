@@ -166,7 +166,7 @@ internal class BookmarkFolders(
         }.show()
     }
 
-    fun create() = edit(null, emptyList(), null)
+    fun create(done: Runnable) = edit(null, emptyList(), done)
 
     private fun edit(folder: PlaylistFolder?, items: List<LocalItem>, done: Runnable?) {
         val binding = DialogEditTextBinding.inflate(inflater)

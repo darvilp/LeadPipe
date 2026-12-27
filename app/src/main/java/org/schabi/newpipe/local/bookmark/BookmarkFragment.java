@@ -166,7 +166,6 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
                 disposables, this::onFoldersChanged,
                 error -> showSnackBarError(new ErrorInfo(error,
                         UserAction.REQUESTED_BOOKMARK, "Playlist folders")), folderId);
-        folders.observe();
         playlistFilters.setOnCheckedStateChangeListener((group, ids) -> {
             playlistFilterId = group.getCheckedChipId();
             playlistMode = playlistFilterId == R.id.playlist_filter_music
@@ -331,6 +330,8 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     @Override
     public void startLoading(final boolean forceLoad) {
         super.startLoading(forceLoad);
+        // BaseLocalListFragment resets our disposables on every load, including startup.
+        folders.observe();
 
         if (debounceSaver != null) {
             disposables.add(debounceSaver.getDebouncedSaver());
@@ -499,7 +500,15 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     @Override
     public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
         if (item.getItemId() == R.id.action_folder_new) {
-            folders.create();
+            folders.create(() -> {
+                // Empty folders only appear at the root with the All chip selected.
+                if (filterHelper != null && filterHelper.isActive()) {
+                    filterHelper.close();
+                }
+                folders.back();
+                playlistFilters.check(R.id.playlist_filter_all);
+                itemsList.scrollToPosition(0);
+            });
             return true;
         } else if (item.getItemId() == R.id.action_multi_select) {
             selection.enter();

@@ -1,12 +1,16 @@
 package org.schabi.newpipe.local
 
 import android.database.sqlite.SQLiteConstraintException
+import android.os.SystemClock
 import android.view.ContextThemeWrapper
 import android.widget.TextView
+import androidx.core.view.descendants
+import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.reactivex.rxjava3.disposables.CompositeDisposable
@@ -16,6 +20,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.schabi.newpipe.MainActivity
+import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.AppDatabase
 import org.schabi.newpipe.database.Migrations
@@ -24,8 +30,12 @@ import org.schabi.newpipe.database.playlist.model.PlaylistEntity
 import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity
 import org.schabi.newpipe.local.LocalItemListAdapter.PlaylistFilter
 import org.schabi.newpipe.local.bookmark.BookmarkFolders
+import org.schabi.newpipe.local.bookmark.BookmarkFragment
 import org.schabi.newpipe.local.bookmark.BookmarkOrder
 import org.schabi.newpipe.player.music.MusicPlaylists
+import org.schabi.newpipe.settings.tabs.Tab
+import org.schabi.newpipe.settings.tabs.TabsManager
+import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.SortMode
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -37,6 +47,52 @@ class PlaylistFolderTest {
 
     @get:Rule val migration = MigrationTestHelper(instrumentation,
         AppDatabase::class.java.canonicalName, FrameworkSQLiteOpenHelperFactory())
+
+    @Test fun bookmarkScreenObservesFoldersOnStartupAndAfterReload() {
+        val dao = NewPipeDatabase.getInstance(app).playlistFolderDao()
+        val prefs = PreferenceManager.getDefaultSharedPreferences(app)
+        val key = app.getString(R.string.saved_tabs_key)
+        val tabs = prefs.getString(key, null)
+        val name = "Folder ${System.nanoTime()}"
+        val id = dao.create(name, emptyList(), emptyList())
+        try {
+            TabsManager.getManager(app).saveTabs(listOf(Tab.BlankTab()))
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                fun awaitFolder(label: String) {
+                    val deadline = SystemClock.uptimeMillis() + 30_000
+                    do {
+                        var visible = false
+                        scenario.onActivity { activity ->
+                            val screen = activity.supportFragmentManager
+                                .findFragmentById(R.id.fragment_holder)!!.requireView()
+                            visible = screen.findViewById<RecyclerView>(R.id.items_list)
+                                .descendants.filterIsInstance<TextView>().any {
+                                    it.id == R.id.folder_name && it.isShown && it.text.startsWith(label)
+                                }
+                        }
+                        if (visible) return
+                        SystemClock.sleep(100)
+                    } while (SystemClock.uptimeMillis() < deadline)
+                    throw AssertionError("Missing bookmark row for $label")
+                }
+                scenario.onActivity { activity ->
+                    val manager = activity.supportFragmentManager
+                    NavigationHelper.openBookmarksFragment(manager)
+                    manager.executePendingTransactions()
+                }
+                awaitFolder(name)
+                scenario.onActivity { activity ->
+                    val screen = activity.supportFragmentManager.findFragmentById(R.id.fragment_holder)
+                    (screen as BookmarkFragment).reloadContent()
+                }
+                dao.rename(id, "Updated $name")
+                awaitFolder("Updated $name")
+            }
+        } finally {
+            dao.delete(id)
+            prefs.edit().putString(key, tabs).apply()
+        }
+    }
 
     @Test fun upgradeKeepsBothKindsAndRemovingFoldersNeverDeletesBookmarks() {
         val file = "folder-migration-test.db"
