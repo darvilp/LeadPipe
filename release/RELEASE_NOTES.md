@@ -1,28 +1,20 @@
-# LeadPipe 5.7.1.84
+# LeadPipe 5.7.1.85
 
-**Back up your library before installing.** Open **Settings → Backup → Export database**. This update upgrades your library. Earlier versions cannot open the upgraded database.
+**Back up before updating.** Open **Settings → Backup → Export database** and keep the ZIP. This version upgrades your library. Earlier versions, including 5.7.1.84, can’t open the upgraded library.
 
-## Phone and Android TV
+## Playlist folders
 
-- **Pair once** on your local network. Choose which devices can receive playback, settings and subscriptions. You can change access later.
-- **Move a queue** from your phone to the TV or back. Pick up the current track and position on the other device.
-- **Choose what to share.** Mirror selected settings with local overrides, combine subscription lists, or use a shared library. With a shared library, unsubscribing removes the channel on both devices. Open LeadPipe on both devices to sync.
-- **Use the remote** to reach player controls, return to the item you opened and manage playlists.
+- In **Bookmarked Playlists**, hold a playlist and choose **Move to folder → New folder**. You can also use the menu to create an empty folder or select several playlists and move them together.
+- Keep local and online playlists together. Tap a folder to open it. Tap its back arrow to return to the full list.
+- Search from the main list to find playlists across folders, or search inside a folder to narrow the results. **Music & Auto** and **Video** still work. **All Music** includes pinned playlists inside folders.
+- Use the menu beside a folder to rename or delete it. Deleting a folder returns its playlists to the main list and keeps every track.
 
-## Updates
+Full LeadPipe backups keep your folders. **Export for PipePipe** includes the playlists without the folders.
 
-Open **Settings → Updates → Release channel** on each device. Experimental includes early builds and stable releases. Stable waits for a compatible version and never downgrades your library. You can now read update notes and start installation inside LeadPipe. Android may ask you to allow installs from LeadPipe once.
+## Updating
 
-**Installing manually?** Choose the APK for your device under **Assets**. Most recent phones use arm64-v8a. Many Android TV devices use armeabi-v7a even with a 64-bit processor.
+Use **Settings → Updates → Release channel** to choose Stable or Experimental on each phone or TV. Switching back to Stable keeps this version installed until a compatible Stable update is available.
 
-## Fixes
-
-- **Bookmarked Playlists** remembers successive moves in **Music & Auto** and **Video**. You can switch filters and keep dragging without reopening the screen. Hidden playlists keep their places in **All**.
-- **YouTube playback** retries setup if LeadPipe started offline. If you switch accounts during startup, playback uses the new session.
-- **Subscription exports** finish writing the JSON file before LeadPipe reports success. Replacing a longer export with a shorter one no longer leaves old data at the end.
-- **Subtitles** clear when you switch videos, including when the next video has no captions.
-- **Upcoming livestreams** show the scheduled time when YouTube puts the year first or uses a single digit for the hour.
-- **DeArrow** keeps responding to changes in your title and thumbnail settings during long sessions.
-- Corrected error messages in Japanese, Italian and Vietnamese.
+For a manual install, choose the APK for your device under **Assets**. Most recent phones use **arm64-v8a**. Many Android TVs use **armeabi-v7a**.
 
 <!-- leadpipe-room: 910 -->
