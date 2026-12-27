@@ -1,12 +1,24 @@
 LeadPipe is an Android streaming app based on PipePipe and NewPipe. It adds separate Video and Music queues, playback controls and filters for subscription feeds.
 
-[Download LeadPipe](https://github.com/darvilp/LeadPipe/releases/latest) · [Install or update](https://github.com/darvilp/LeadPipe/wiki/Getting-Started) · [Watch short demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos) · [Compare with PipePipe](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) · [Get help](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#find-help-or-report-a-problem)
+[Download Stable](https://github.com/darvilp/LeadPipe/releases/latest) · [Install or update](https://github.com/darvilp/LeadPipe/wiki/Getting-Started) · [Watch short demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos) · [Compare with PipePipe](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) · [Get help](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#find-help-or-report-a-problem)
 
 **Coming from PipePipe or NewPipe?** [Copy channels or restore your library](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-pipepipe-or-newpipe-to-leadpipe). You can keep both apps installed.
 
 **Moving to PipePipe?** A regular LeadPipe backup can overwrite PipePipe’s library and leave the app unable to open. [Choose a safe transfer file](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe).
 
-## What’s new in [LeadPipe 5.7.1.82](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.82)
+## Phone and Android TV in **[Experimental 5.7.1.84](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.84)**
+
+[Pair your phone and TV](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network) to use the phone as a remote. [Move a Video or Music queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#move-a-queue-between-a-phone-and-an-android-tv) to the TV and bring it back at the same spot. You can leave both sync options off.
+
+- [Choose how subscriptions sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#choose-how-subscriptions-sync). Follow the phone, combine separate lists or use a shared library where unsubscribing affects both devices.
+- [Share selected settings](https://github.com/darvilp/LeadPipe/wiki/Settings-Sync) and keep exceptions on the TV.
+- [Choose Stable or Experimental](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#update-without-losing-your-library) separately on each device. Back up each library **before** trying Experimental. Switching back waits for a compatible Stable update.
+
+[<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/confirm-phone.png" alt="Compare the pairing code on the phone" width="213"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/2dedfff2a193dbcb13ef1a77750589be32955adc/docs/wiki/images/phone-and-tv/confirm-tv.png" alt="Confirm the matching code and allow playback control on Android TV" width="463">](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network)
+
+[Watch five short phone and TV demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#phone-and-android-tv)
+
+## What’s new in [Stable LeadPipe 5.7.1.82](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.82)
 
 - **Found a song in video search?** [Tap the TV to send Quick Enqueue to Music](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#choose-a-queue-in-search). From [video details](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-video-to-music), tap **Music** to add it to the end or hold to put it next.
 - [Reorder playlists in **Music & Auto** or **Video**](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#reorder-bookmarked-playlists). The playlists hidden by the filter keep their places in **All**.
@@ -47,7 +59,7 @@ Before updating, save a copy with **Settings → Backup → Export database**. K
 | Choose which channels show Shorts and live streams | [Subscription Groups](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups) |
 | Pair a phone and TV | [Set up remote control](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network) · [Move a queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#move-a-queue-between-a-phone-and-an-android-tv) |
 | Share preferences and keep local TV overrides | [Settings sync](https://github.com/darvilp/LeadPipe/wiki/Settings-Sync) |
-| Sync subscriptions manually between devices | [Experimental subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) |
+| Copy, mirror or share channel lists | [Experimental subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) |
 | Mark or skip a greeting, edit timestamps or choose a server | [SponsorBlock](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock) |
 
 If a network outage interrupts playback, reconnect and press **Play** to retry the same item in LeadPipe, from your phone’s media controls or in Android Auto.

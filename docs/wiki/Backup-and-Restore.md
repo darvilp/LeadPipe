@@ -41,7 +41,9 @@ If an import fails validation, your existing LeadPipe library stays in place. Ch
 
 Keep the full backup from **Settings → Backup → Export database** somewhere you can still access if you uninstall LeadPipe. For an ordinary update, [install the new APK over the existing app](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#update-without-losing-your-library). There’s no need to import anything.
 
-Keep a backup from before you installed 5.7.1.82 if you might go back. Older versions can’t open the upgraded library. Full LeadPipe backups now start with `LeadPipeData-` or `LeadPipeData-auto-`. Older LeadPipe backups may say `PipePipeData-` even though they are for LeadPipe. Renaming a file doesn’t convert it.
+**Trying [Experimental 5.7.1.84](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.84)?** Keep a separate backup from Stable for each device before you update. A backup made after the upgrade won’t open in 5.7.1.82. [Switching to Stable](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#update-without-losing-your-library) waits for a compatible release and keeps your library in place.
+
+Full LeadPipe backups now start with `LeadPipeData-` or `LeadPipeData-auto-`. Older LeadPipe backups may say `PipePipeData-` even though they are for LeadPipe. Renaming a file doesn’t convert it.
 
 ## Move from LeadPipe to PipePipe
 

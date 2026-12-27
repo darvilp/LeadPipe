@@ -1,5 +1,7 @@
 These tables compare [LeadPipe 5.7.1.82](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.82) with [PipePipe 5.7.1](https://github.com/InfinityLoop1308/PipePipe/releases/tag/v5.7.1). See the [wiki home](https://github.com/darvilp/LeadPipe/wiki) for walkthroughs.
 
+For the new phone remote, queue transfers, sync options and update channels in **Experimental 5.7.1.84**, see the [phone and Android TV demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#phone-and-android-tv).
+
 **Moving back to PipePipe?** A normal LeadPipe backup can overwrite PipePipe’s library and leave the app unable to open. [Check which file to use before importing](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe).
 
 [Feature comparison](#features) · [Playback and other fixes](#fixes) · [Install LeadPipe](https://github.com/darvilp/LeadPipe/wiki/Getting-Started)
