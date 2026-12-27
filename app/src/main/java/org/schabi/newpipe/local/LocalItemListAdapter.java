@@ -22,6 +22,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.info_list.ItemViewMode;
 import org.schabi.newpipe.info_list.QuickEnqueue;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
+import org.schabi.newpipe.local.playlist.PlaylistProgress;
 import org.schabi.newpipe.local.holder.*;
 import org.schabi.newpipe.player.music.MusicPlaylists;
 import org.schabi.newpipe.util.*;
@@ -35,6 +36,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -98,6 +100,26 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
     private SelectionState selectionState;
     private boolean quickEnqueueEnabled;
     private boolean musicQueue;
+    private boolean unfinishedOnly;
+    private Map<Long, Integer> watchedCounts = Collections.emptyMap();
+
+    public void setWatchedCounts(final Map<Long, Integer> counts) {
+        if (!counts.equals(watchedCounts)) {
+            watchedCounts = counts;
+            notifySelectionChanged();
+        }
+    }
+
+    public boolean isUnfinishedOnly() {
+        return unfinishedOnly;
+    }
+
+    public void setUnfinishedOnly(final boolean enabled) {
+        if (unfinishedOnly != enabled) {
+            unfinishedOnly = enabled;
+            filter(currentFilterText);
+        }
+    }
 
     public enum PlaylistFilter { ALL, MUSIC, VIDEO }
     // Null on screens that reuse playlist rows for another purpose, e.g. adding a stream.
@@ -195,7 +217,9 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
         final PlaylistModeToggle mode = playlistFilter != null
                 && item instanceof PlaylistLocalItem playlist
                 ? new PlaylistModeToggle(playlist, MusicPlaylists.isPinned(
-                        holder.itemView.getContext(), playlist), quickEnqueueEnabled) : null;
+                        holder.itemView.getContext(), playlist), quickEnqueueEnabled,
+                        item instanceof PlaylistMetadataEntry entry ? watchedCounts.get(entry.uid) : null)
+                : null;
         final boolean music = mode != null && mode.getMusic();
         final QuickEnqueue enqueue = quickEnqueueEnabled ? switch (item) {
             case PlaylistStreamEntry entry -> QuickEnqueue.actionFor(holder.itemView,
@@ -208,11 +232,17 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
                     entry.getServiceId(), entry.getUrl(), music);
             default -> null;
         } : null;
+        final String watchStatus = !musicQueue && item instanceof PlaylistStreamEntry entry
+                ? PlaylistProgress.status(holder.itemView.getContext(), entry) : null;
         if (holder instanceof ComposeLocalItemHolder composeHolder) {
-            composeHolder.setRowActions(enqueue, mode);
+            composeHolder.setRowActions(enqueue, mode, watchStatus);
         } else {
+            if (holder instanceof LocalPlaylistStreamItemHolder row
+                    && item instanceof PlaylistStreamEntry entry) {
+                row.bindWatchStatus(entry, watchStatus);
+            }
             if (mode != null) {
-                mode.bind(holder.itemView.findViewById(R.id.itemStreamCountView));
+                mode.bind(holder.itemView);
             }
             QuickEnqueue.bind(holder.itemView, enqueue);
         }
@@ -621,12 +651,16 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
     private void reapplyFilter() {
         final boolean byMode = playlistFilter != null && playlistFilter != PlaylistFilter.ALL;
         final String query = currentFilterText.toLowerCase(Locale.ROOT);
-        isFilterEnabled = folderFilter != null || byMode || !query.isEmpty();
+        isFilterEnabled = unfinishedOnly || folderFilter != null || byMode || !query.isEmpty();
         filteredItems.clear();
         if (!isFilterEnabled) {
             return;
         }
         for (final LocalItem item : localItems) {
+            if (unfinishedOnly && item instanceof PlaylistStreamEntry entry
+                    && PlaylistProgress.finished(entry)) {
+                continue;
+            }
             if (folderFilter != null && item instanceof PlaylistLocalItem playlist
                     && !folderFilter.test(playlist)) {
                 continue;

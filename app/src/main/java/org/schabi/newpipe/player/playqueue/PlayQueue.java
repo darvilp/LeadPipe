@@ -67,6 +67,9 @@ public abstract class PlayQueue implements Serializable {
      * playback state, so it is owned by the queue instead of the immutable media item.
      */
     private final Map<String, Long> recoveryPositions = new HashMap<>();
+    // Only positions explicitly requested by Continue / Play remaining travel with future
+    // entries through an enqueue or restart. Normal player recovery stays transient.
+    private final Map<String, Long> playlistResumes = new HashMap<>();
 
     /**
      * The uuid of the unplayed suggestion that a user enqueue can replace at the queue tail.
@@ -112,7 +115,7 @@ public abstract class PlayQueue implements Serializable {
         final String automaticTail = streams.get(streams.size() - 1).getUuid().equals(autoQueuedUuid)
                 ? autoQueuedUuid : null;
         return new QueueSnapshot(List.copyOf(streams), selected.getUuid(), positionMs, repeatMode,
-                originalOrder, automaticTail, musicMode, music.snapshot());
+                originalOrder, automaticTail, musicMode, music.snapshot(), Map.copyOf(playlistResumes));
     }
 
     @Nullable
@@ -132,6 +135,7 @@ public abstract class PlayQueue implements Serializable {
         }
         final PlayQueue restored = new SinglePlayQueue(index, entries);
         restored.music.restore(snapshot.getMusicSections());
+        restored.playlistResumes.putAll(snapshot.getPlaylistResumes());
         restored.autoQueuedUuid = snapshot.getAutomaticTailId();
         restored.musicMode = snapshot.getMusicMode();
         if (snapshot.getOriginalOrder() != null) {
@@ -142,7 +146,9 @@ public abstract class PlayQueue implements Serializable {
         }
         if (!org.schabi.newpipe.util.StreamTypeUtil.isLiveStream(
                 entries.get(index).getStreamType())) {
-            restored.setRecovery(index, snapshot.getPositionMs());
+            if (snapshot.getPositionMs() > 0 || !restored.hasPlaylistResume(entries.get(index))) {
+                restored.setRecovery(index, snapshot.getPositionMs());
+            }
         }
         return restored;
     }
@@ -646,7 +652,7 @@ public abstract class PlayQueue implements Serializable {
         final int originalIndex = backup == null ? -1 : backup.indexOf(item);
         final QueueSlot original = originalIndex < 0 ? displayed : new QueueSlot(backup, originalIndex);
         final Removal removal = new Removal(item, displayed, original, getRecoveryPosition(item),
-                item.getUuid().equals(autoQueuedUuid));
+                item.getUuid().equals(autoQueuedUuid), hasPlaylistResume(item));
         pendingRemoval = removal;
         music.rememberRemoval(index, original.index);
         remove(index);
@@ -672,7 +678,9 @@ public abstract class PlayQueue implements Serializable {
         if (backup != null) {
             backup.add(original, removal.item);
         }
-        if (removal.positionMs != RECOVERY_UNSET) {
+        if (removal.playlistResume) {
+            setPlaylistResume(index, removal.positionMs);
+        } else if (removal.positionMs != RECOVERY_UNSET) {
             recoveryPositions.put(removal.item.getUuid(), removal.positionMs);
         }
         if (removal.automatic && autoQueuedUuid == null && index == streams.size() - 1) {
@@ -705,14 +713,17 @@ public abstract class PlayQueue implements Serializable {
         private final QueueSlot original;
         private final long positionMs;
         private final boolean automatic;
+        private final boolean playlistResume;
 
         private Removal(final PlayerMediaItem item, final QueueSlot displayed,
-                        final QueueSlot original, final long positionMs, final boolean automatic) {
+                        final QueueSlot original, final long positionMs,
+                        final boolean automatic, final boolean playlistResume) {
             this.item = item;
             this.displayed = displayed;
             this.original = original;
             this.positionMs = positionMs;
             this.automatic = automatic;
+            this.playlistResume = playlistResume;
         }
     }
 
@@ -769,6 +780,7 @@ public abstract class PlayQueue implements Serializable {
         }
 
         recoveryPositions.remove(removedItem.getUuid());
+        playlistResumes.remove(removedItem.getUuid());
         if (removedItem.getUuid().equals(autoQueuedUuid)) {
             autoQueuedUuid = null;
         }
@@ -826,6 +838,7 @@ public abstract class PlayQueue implements Serializable {
         for (final PlayerMediaItem item : removed) {
             final String id = item.getUuid();
             recoveryPositions.remove(id);
+            playlistResumes.remove(id);
             if (id.equals(autoQueuedUuid)) {
                 autoQueuedUuid = null;
             }
@@ -907,6 +920,7 @@ public abstract class PlayQueue implements Serializable {
             return;
         }
 
+        playlistResumes.remove(streams.get(index).getUuid());
         recoveryPositions.put(streams.get(index).getUuid(), position);
         broadcast(new RecoveryEvent(index, position));
     }
@@ -916,7 +930,8 @@ public abstract class PlayQueue implements Serializable {
      * @return the saved recovery position of the given entry, or {@link #RECOVERY_UNSET}
      */
     public synchronized long getRecoveryPosition(@NonNull final PlayerMediaItem item) {
-        return recoveryPositions.getOrDefault(item.getUuid(), RECOVERY_UNSET);
+        final String id = item.getUuid();
+        return playlistResumes.getOrDefault(id, recoveryPositions.getOrDefault(id, RECOVERY_UNSET));
     }
 
     /**
@@ -928,6 +943,20 @@ public abstract class PlayQueue implements Serializable {
             return RECOVERY_UNSET;
         }
         return getRecoveryPosition(streams.get(index));
+    }
+
+    public synchronized void setPlaylistResume(final int index, final long positionMs) {
+        if (positionMs > 0 && index >= 0 && index < streams.size()) {
+            playlistResumes.put(streams.get(index).getUuid(), positionMs);
+        }
+    }
+
+    public synchronized boolean hasPlaylistResume(final PlayerMediaItem item) {
+        return playlistResumes.containsKey(item.getUuid());
+    }
+
+    synchronized void copyPlaylistResumes(final PlayQueue incoming) {
+        playlistResumes.putAll(incoming.playlistResumes);
     }
 
     /**
@@ -1056,7 +1085,10 @@ public abstract class PlayQueue implements Serializable {
                 && !getItem().getUuid().equals(other.getItem().getUuid())) {
             return false;
         }
-        if (size() != other.size() || getIndex() != other.getIndex() ) {
+        // Reusing a regular Play All queue would discard Continue's pending seeks, and
+        // reusing a Continue queue for Play All would unexpectedly keep them.
+        if (size() != other.size() || getIndex() != other.getIndex()
+                || !playlistResumes.equals(other.playlistResumes)) {
             return false;
         }
         for (int i = 0; i < size(); i++) {

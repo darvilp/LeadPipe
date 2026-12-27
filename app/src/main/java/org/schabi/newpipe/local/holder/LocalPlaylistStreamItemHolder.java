@@ -62,9 +62,6 @@ public class LocalPlaylistStreamItemHolder extends LocalItemHolder {
         if (itemUploaderView != null) {
             itemUploaderView.setVisibility(View.GONE);
         }
-        itemAdditionalDetailsView.setText(Localization
-                .concatenateStrings(item.getStreamEntity().getUploader(),
-                        NewPipe.getNameOfService(item.getStreamEntity().getServiceId())));
 
         if (item.getStreamEntity().isPaid()) {
             itemDurationView.setText(R.string.paid_video);
@@ -120,6 +117,13 @@ public class LocalPlaylistStreamItemHolder extends LocalItemHolder {
         });
 
         itemHandleView.setOnTouchListener(getDragHandleListener(item));
+    }
+
+    public void bindWatchStatus(final PlaylistStreamEntry item, final String status) {
+        itemAdditionalDetailsView.setText(Localization.concatenateStrings(
+                status == null ? item.getStreamEntity().getUploader() : status,
+                status == null ? NewPipe.getNameOfService(item.getStreamEntity().getServiceId())
+                        : item.getStreamEntity().getUploader()));
     }
 
     @Override

@@ -68,4 +68,30 @@ class QueueSnapshotTest {
         assertNull(QueueSnapshot.decode("""{"version":1,"entries":[{}]}"""))
         assertEquals(QueueSnapshot.EMPTY, QueueSnapshot.decode(QueueSnapshot.EMPTY.encode()))
     }
+
+    @Test
+    fun pendingPlaylistPositionsBelongToSlotsAndSurviveEnqueueUndoAndRestart() {
+        val items = listOf("active", "first", "later").map {
+            PlayerMediaItem.Builder().uuid(it).url("https://example.org/repeated")
+                .title(it).duration(120).streamType(StreamType.VIDEO_STREAM).build()
+        }
+        val active = SinglePlayQueue(0, listOf(items.first()))
+        val incoming = SinglePlayQueue(0, items.drop(1))
+        val playAll = SinglePlayQueue(0, items.drop(1))
+        assertEquals(playAll, incoming)
+        incoming.setPlaylistResume(1, 30000)
+        assertTrue(playAll != incoming)
+        active.addSelection(incoming, next = false, ordered = true)
+        val removed = checkNotNull(active.removeWithUndo(2))
+        assertTrue(active.snapshot(5000, 0).playlistResumes.isEmpty())
+        assertTrue(active.undoRemoval(removed))
+        val restored = checkNotNull(PlayQueue.restore(
+            checkNotNull(QueueSnapshot.decode(active.snapshot(5000, 0).encode()))))
+        assertEquals(5000L, restored.getRecoveryPosition(0))
+        assertEquals(PlayQueue.RECOVERY_UNSET, restored.getRecoveryPosition(1))
+        assertEquals(30000L, restored.getRecoveryPosition(2))
+        restored.unsetRecovery(2)
+        assertTrue(restored.snapshot(5000, 0).playlistResumes.isEmpty())
+        assertEquals(PlayQueue.RECOVERY_UNSET, restored.getRecoveryPosition(2))
+    }
 }

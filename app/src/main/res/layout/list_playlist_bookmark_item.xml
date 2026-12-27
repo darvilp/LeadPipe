@@ -24,7 +24,9 @@
 
     <org.schabi.newpipe.views.NewPipeTextView
         android:id="@+id/itemStreamCountView"
-        android:layout_width="48dp"
+        android:layout_width="wrap_content"
+        android:maxLines="1"
+        android:minWidth="48dp"
         android:layout_height="match_parent"
         android:layout_alignTop="@id/itemThumbnailView"
         android:layout_alignRight="@id/itemThumbnailView"
@@ -88,4 +90,15 @@
         android:layout_centerVertical="true"
         android:layout_toStartOf="@id/itemHandle" />
 
+    <ProgressBar
+        android:id="@+id/playlistWatchedBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:layout_alignStart="@id/itemThumbnailView"
+        android:layout_alignEnd="@id/itemThumbnailView"
+        android:layout_alignBottom="@id/itemThumbnailView"
+        android:importantForAccessibility="no"
+        android:progressTint="@color/playlist_music_note"
+        android:visibility="gone" />
 </RelativeLayout>

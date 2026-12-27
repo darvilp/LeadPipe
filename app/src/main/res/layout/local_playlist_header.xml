@@ -39,11 +39,101 @@
         android:textSize="@dimen/playlist_detail_subtext_size"
         tools:text="234 videos" />
 
+    <LinearLayout
+        android:id="@+id/playlist_progress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/playlist_stream_count"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/video_item_search_padding"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/watched_count"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="?android:attr/textColorPrimary"
+                tools:text="2 of 6 watched" />
+
+            <TextView
+                android:id="@+id/time_left"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                tools:text="1:12:00 left" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/watched_bar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginVertical="8dp"
+            android:importantForAccessibility="no"
+            android:progressTint="@color/playlist_music_note" />
+
+        <LinearLayout
+            android:id="@+id/continue_playlist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:background="#2980E8D4"
+            android:foreground="?attr/selectableItemBackground"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="8dp">
+
+            <TextView
+                android:id="@+id/continue_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:drawableStart="@drawable/ic_play_arrow"
+                android:drawablePadding="6dp"
+                android:drawableTint="?android:attr/textColorPrimary"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:maxLines="2"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textStyle="bold"
+                tools:text="Continue · 3. Glacier valley" />
+
+            <TextView
+                android:id="@+id/continue_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="8dp"
+                android:paddingEnd="0dp"
+                android:textColor="?android:attr/textColorPrimary"
+                tools:text="8:00" />
+        </LinearLayout>
+    </LinearLayout>
+
     <include
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:id="@+id/playlist_control"
         layout="@layout/playlist_control"
-        android:layout_below="@id/playlist_stream_count" />
+        android:layout_below="@id/playlist_progress" />
 
+
+    <TextView
+        android:id="@+id/show_all_videos"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/playlist_control"
+        android:background="?attr/selectableItemBackground"
+        android:focusable="true"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:text="@string/playlist_show_all"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textStyle="bold"
+        android:visibility="gone" />
 </RelativeLayout>

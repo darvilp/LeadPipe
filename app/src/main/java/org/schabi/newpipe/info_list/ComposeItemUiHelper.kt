@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -653,18 +654,6 @@ private fun ThumbnailBox(
             )
         }
 
-        state.progress?.takeIf { it > 0f }?.let {
-            LinearProgressIndicator(
-                progress = it.coerceIn(0f, 1f),
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .height(3.dp),
-                color = Color.Red,
-                trackColor = Color(0x33FFFFFF)
-            )
-        }
-
         state.playlistCount?.let {
             val mode = state.playlistMode
             val action = if (mode != null && mode.enabled) {
@@ -675,7 +664,7 @@ private fun ThumbnailBox(
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .then(if (mode == null) Modifier.fillMaxWidth(0.25f) else Modifier.width(48.dp))
+                    .then(if (mode == null) Modifier.fillMaxWidth(0.25f) else Modifier.widthIn(min = 48.dp))
                     .align(Alignment.CenterEnd)
                     .background(if (mode == null) Color(0x80000000) else colorResource(R.color.playlist_stream_count_background_color))
                     .then(action),
@@ -700,6 +689,18 @@ private fun ThumbnailBox(
                     )
                 }
             }
+        }
+
+        state.progress?.takeIf { it > 0f }?.let {
+            LinearProgressIndicator(
+                progress = it.coerceIn(0f, 1f),
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .height(3.dp),
+                color = if (state.playlistMode != null) colorResource(R.color.playlist_music_note) else Color.Red,
+                trackColor = Color(0x33FFFFFF)
+            )
         }
     }
 }

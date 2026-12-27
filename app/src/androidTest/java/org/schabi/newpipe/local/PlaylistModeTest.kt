@@ -104,6 +104,7 @@ class PlaylistModeTest {
                     setUseItemHandle(true)
                     setQuickEnqueueEnabled(true)
                     setPlaylistFilter(PlaylistFilter.VIDEO)
+                    setWatchedCounts(mapOf(local.uid to 1))
                     addItems(lists)
                 }
                 fun firstButton(): TextView {
@@ -113,12 +114,14 @@ class PlaylistModeTest {
                 }
 
                 assertEquals(listOf(local), adapter.currentItemsList)
+                assertEquals(context.getString(R.string.playlist_progress_fraction, 1, 2), firstButton().text)
                 assertTrue(firstButton().performClick())
                 adapter.refreshPlaylistModes()
                 assertEquals(0, adapter.itemCount)
                 assertEquals(lists, adapter.itemsList)
                 adapter.setPlaylistFilter(PlaylistFilter.MUSIC)
                 assertEquals(lists, adapter.currentItemsList)
+                assertFalse(firstButton().text.contains("/"))
                 adapter.filter("FAV")
                 assertEquals(listOf(remote), adapter.currentItemsList)
                 assertTrue(firstButton().contentDescription.contains("Favorites"))

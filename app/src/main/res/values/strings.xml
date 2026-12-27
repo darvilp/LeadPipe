@@ -1838,4 +1838,19 @@ Only add repositories you trust.</string>
     <string name="playlist_folder_empty">No playlists here. Go back and use Move to folder to add playlists.</string>
     <string name="playlist_folder_no_matches">No playlists in this folder match the filter.</string>
     <string name="playlist_folder_edit">Rename or delete</string>
+    <string name="playlist_progress_count">%1$d of %2$d watched</string>
+    <string name="playlist_progress_fraction">%1$d/%2$d</string>
+    <string name="playlist_progress_left">%1$s left</string>
+    <string name="playlist_progress_done">Completed</string>
+    <string name="playlist_progress_continue">Continue · %1$d. %2$s</string>
+    <string name="playlist_progress_watched">✓ Watched</string>
+    <string name="playlist_progress_position">%1$s of %2$s</string>
+    <string name="playlist_play_remaining">Play remaining</string>
+    <string name="playlist_enqueue_remaining">Enqueue remaining</string>
+    <string name="playlist_unfinished_only">Show unfinished only</string>
+    <string name="playlist_show_all">Show all videos</string>
+    <plurals name="playlist_watch_remaining">
+        <item quantity="one">Watch %d remaining video</item>
+        <item quantity="other">Watch %d remaining videos</item>
+    </plurals>
 </resources>

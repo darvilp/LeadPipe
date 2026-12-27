@@ -114,6 +114,7 @@ internal class QueueFiles(directory: File) {
 /** Use the same insertion rules for the live queue and for an offline edit. */
 internal fun PlayQueue.addSelection(incoming: PlayQueue, next: Boolean, ordered: Boolean) {
     require(isMusicMode == incoming.isMusicMode)
+    copyPlaylistResumes(incoming)
     when {
         incoming is AllMusicPlayQueue -> incoming.enqueueInto(this, next, ordered)
         ordered || next -> enqueueInOrder(incoming.streams, next)

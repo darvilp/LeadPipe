@@ -7,7 +7,9 @@ import androidx.room.Transaction;
 
 import org.schabi.newpipe.database.BasicDAO;
 import org.schabi.newpipe.database.playlist.PlaylistDuplicatesEntry;
+import org.schabi.newpipe.database.playlist.PlaylistLastView;
 import org.schabi.newpipe.database.playlist.PlaylistMetadataEntry;
+import org.schabi.newpipe.database.playlist.PlaylistWatchCount;
 import org.schabi.newpipe.database.playlist.PlaylistStreamEntry;
 import org.schabi.newpipe.database.playlist.model.PlaylistStreamEntity;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
@@ -33,6 +35,7 @@ import static org.schabi.newpipe.database.stream.model.StreamEntity.STREAM_TABLE
 import static org.schabi.newpipe.database.stream.model.StreamEntity.STREAM_THUMBNAIL_URL;
 import static org.schabi.newpipe.database.stream.model.StreamEntity.STREAM_URL;
 import static org.schabi.newpipe.database.stream.model.StreamStateEntity.JOIN_STREAM_ID_ALIAS;
+import static org.schabi.newpipe.database.stream.model.StreamStateEntity.PLAYBACK_FINISHED_END_MILLISECONDS;
 import static org.schabi.newpipe.database.stream.model.StreamStateEntity.STREAM_PROGRESS_MILLIS;
 import static org.schabi.newpipe.database.stream.model.StreamStateEntity.STREAM_STATE_TABLE;
 
@@ -86,6 +89,25 @@ public interface PlaylistStreamDAO extends BasicDAO<PlaylistStreamEntity> {
 
             + " ORDER BY " + JOIN_INDEX + " ASC")
     Flowable<List<PlaylistStreamEntry>> getOrderedStreamsOf(long playlistId);
+
+    // Keep history invalidations out of getPlaylistMetadata(): a full bookmark reload cancels
+    // active folder drags. Count playlist slots, including repeated occurrences of a stream.
+    // Match StreamStateEntity.isFinished and omit live streams and unknown durations.
+    @Query("SELECT p.playlist_id AS playlistId, SUM(CASE WHEN"
+            + " s.progress_time >= v.duration * 1000 - " + PLAYBACK_FINISHED_END_MILLISECONDS
+            + " AND s.progress_time >= v.duration * 750 THEN 1 ELSE 0 END) AS finished"
+            + " FROM stream_state s JOIN playlist_stream_join p ON s.stream_id = p.stream_id"
+            + " JOIN streams v ON v.uid = s.stream_id"
+            + " WHERE s.progress_time > 0 AND v.duration > 0"
+            + " AND v.stream_type NOT IN ('LIVE_STREAM', 'AUDIO_LIVE_STREAM')"
+            + " GROUP BY p.playlist_id")
+    Flowable<List<PlaylistWatchCount>> getPlaylistWatchCounts();
+
+    @Query("SELECT stream_id AS streamId, MAX(access_date) AS lastViewed"
+            + " FROM stream_history WHERE stream_id IN"
+            + " (SELECT stream_id FROM playlist_stream_join WHERE playlist_id = :playlistId)"
+            + " GROUP BY stream_id")
+    Flowable<List<PlaylistLastView>> getPlaylistLastViews(long playlistId);
 
     @Transaction
     @Query("SELECT " + PLAYLIST_ID + ", " + PLAYLIST_NAME + ", " + PLAYLIST_THUMBNAIL_URL + ", "

@@ -19,6 +19,7 @@ internal data class QueueSnapshot(
     val automaticTailId: String?,
     val musicMode: Boolean = false,
     val musicSections: List<MusicSection> = emptyList(),
+    val playlistResumes: Map<String, Long> = emptyMap(),
 ) {
     companion object {
         private const val VERSION = 1
@@ -67,8 +68,14 @@ internal data class QueueSnapshot(
                 val legacy = (root["allMusic"] as? JsonObject)?.let(AllMusicProgress::decode)
                 listOfNotNull(legacy?.let { MusicSection(entries.size, entries.size, it, null) })
             }
+            val resumes = (root["playlistResumes"] as? JsonObject)?.let { saved ->
+                entries.mapNotNull { item ->
+                    val ms = saved.getLong(item.uuid, 0)
+                    if (ms > 0 && ms / 1000 < item.duration) item.uuid to ms else null
+                }.toMap()
+            }.orEmpty()
             return QueueSnapshot(entries, selected, position, repeat, order, tail,
-                root.getBoolean("musicMode", false), sections)
+                root.getBoolean("musicMode", false), sections, resumes)
         }
 
         fun encodeEntry(it: PlayerMediaItem) = mapOf(
@@ -113,6 +120,7 @@ internal data class QueueSnapshot(
                 )
             },
             "entries" to entries.map(::encodeEntry),
+            "playlistResumes" to playlistResumes,
         )
     )
 }

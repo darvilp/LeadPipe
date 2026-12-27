@@ -16,6 +16,21 @@
         android:icon="@drawable/ic_sort" />
 
     <item
+        android:id="@+id/playlist_play_remaining"
+        android:title="@string/playlist_play_remaining"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/playlist_enqueue_remaining"
+        android:title="@string/playlist_enqueue_remaining"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/playlist_unfinished_only"
+        android:title="@string/playlist_unfinished_only"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_multi_select"
         android:title="@string/multi_select"
         app:showAsAction="never" />

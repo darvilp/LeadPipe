@@ -55,7 +55,9 @@ import org.schabi.newpipe.util.ToolbarFilterHelper;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
@@ -73,6 +75,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     private LocalPlaylistManager localPlaylistManager;
     private RemotePlaylistManager remotePlaylistManager;
     private BookmarkDrag drag;
+    private Disposable watchObserver;
 
     /* Have the bookmarked playlists been fully loaded from db */
     private AtomicBoolean isLoadingComplete;
@@ -133,6 +136,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         super.onResume();
         if (activity != null) {
             setTitle(activity.getString(R.string.tab_bookmarks));
+            observeProgress();
         }
     }
 
@@ -185,9 +189,34 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         }
     }
 
+    private void observeProgress() {
+        if (watchObserver != null) {
+            watchObserver.dispose();
+        }
+        if (!PreferenceManager.getDefaultSharedPreferences(requireContext())
+                .getBoolean(getString(R.string.enable_watch_history_key), true)) {
+            itemListAdapter.setWatchedCounts(Collections.emptyMap());
+            return;
+        }
+        watchObserver = NewPipeDatabase.getInstance(requireContext()).playlistStreamDAO()
+                .getPlaylistWatchCounts()
+                .map(rows -> {
+                    final Map<Long, Integer> counts = new HashMap<>();
+                    rows.forEach(row -> counts.put(row.getPlaylistId(), row.getFinished()));
+                    return counts;
+                })
+                .distinctUntilChanged()
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(itemListAdapter::setWatchedCounts,
+                        error -> Log.w(TAG, "Could not load playlist progress", error));
+    }
+
     @Override
     public void onSharedPreferenceChanged(final SharedPreferences preferences, final String key) {
         super.onSharedPreferenceChanged(preferences, key);
+        if (isResumed() && getString(R.string.enable_watch_history_key).equals(key)) {
+            observeProgress();
+        }
         if (itemListAdapter != null && (key == null || MusicPlaylists.PINS_KEY.equals(key))) {
             cancelDrag();
             itemListAdapter.refreshPlaylistModes();
@@ -356,6 +385,10 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
     @Override
     public void onPause() {
+        if (watchObserver != null) {
+            watchObserver.dispose();
+            watchObserver = null;
+        }
         cancelDrag();
         super.onPause();
         itemsListState = itemsList.getLayoutManager().onSaveInstanceState();

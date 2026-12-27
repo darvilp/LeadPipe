@@ -40,7 +40,10 @@ class ComposeLocalItemHolder(
     private val quickEnqueueAction = mutableStateOf<QuickEnqueue?>(null)
     private val playlistMode = mutableStateOf<PlaylistModeToggle?>(null)
 
-    fun setRowActions(action: QuickEnqueue?, mode: PlaylistModeToggle?) {
+    private val watchStatus = mutableStateOf<String?>(null)
+
+    fun setRowActions(action: QuickEnqueue?, mode: PlaylistModeToggle?, status: String?) {
+        watchStatus.value = status
         quickEnqueueAction.value = action
         playlistMode.value = mode
     }
@@ -54,7 +57,12 @@ class ComposeLocalItemHolder(
         composeView.setContent {
             PipePipeComposeTheme(composeView.context) {
                 CommonItem(
-                    state = state.copy(playlistMode = playlistMode.value),
+                    state = state.copy(
+                        playlistMode = playlistMode.value,
+                        playlistCount = playlistMode.value?.countText(composeView.context) ?: state.playlistCount,
+                        progress = playlistMode.value?.progress ?: state.progress,
+                        details = watchStatus.value ?: state.details,
+                    ),
                     isGridLayout = ThemeHelper.isGrid(itemViewMode),
                     isCardLayout = itemViewMode == ItemViewMode.CARD,
                     showDragHandle = showDragHandle,

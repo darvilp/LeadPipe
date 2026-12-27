@@ -267,7 +267,7 @@ class PlayerTransportController(private val player: Player) {
                         + "playlist length=[" + currentPlaylistSize + "]"
             )
         } else if (wasBlocked || currentPlaylistIndex != currentPlayQueueIndex
-            || !player.isPlaying()
+            || !player.isPlaying() || playQueue.hasPlaylistResume(item)
         ) {
             if (Player.DEBUG) {
                 Log.d(

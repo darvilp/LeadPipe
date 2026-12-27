@@ -94,6 +94,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
     private ItemTouchHelper itemTouchHelper;
     private PlaylistMoves moves;
+    private PlaylistProgressControls progressControls;
     private long editVersion;
 
     private LocalPlaylistManager playlistManager;
@@ -126,6 +127,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         queueMode.bind(headerBinding.playlistStreamCount, playlistControlBinding, music,
                 this::bindQueueMode);
         itemListAdapter.setMusicQueue(music);
+        progressControls.modeChanged(music);
     }
 
     private boolean randomBackgroundPlaying = false;
@@ -274,6 +276,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         playlistControlBinding.getRoot().configure(getString(R.string.list_control_page_local_playlist));
 
         headerBinding.playlistTitleView.setSelected(true);
+        progressControls = new PlaylistProgressControls(activity, headerBinding, itemListAdapter);
 
         return headerBinding;
     }
@@ -372,6 +375,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         isLoadingComplete.set(false);
         isModified.set(false);
 
+        disposables.add(NewPipeDatabase.getInstance(requireContext()).playlistStreamDAO()
+                .getPlaylistLastViews(playlistId)
+                .subscribeOn(Schedulers.io())
+                .distinctUntilChanged()
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(progressControls::onHistory, error ->
+                        Log.w(TAG, "Could not determine last played video", error)));
+
         playlistManager.getPlaylistStreams(playlistId)
                 .onBackpressureLatest()
                 .observeOn(AndroidSchedulers.mainThread())
@@ -381,6 +392,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     ///////////////////////////////////////////////////////////////////////////
     // Fragment Lifecycle - Destruction
     ///////////////////////////////////////////////////////////////////////////
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (progressControls != null) {
+            progressControls.refresh();
+        }
+    }
 
     @Override
     public void onPause() {
@@ -471,7 +490,16 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     @Override
+    public void onPrepareOptionsMenu(@NonNull final Menu menu) {
+        super.onPrepareOptionsMenu(menu);
+        if (progressControls != null) {
+            progressControls.prepare(menu);
+        }
+    }
+
+    @Override
     public void onDestroyView() {
+        progressControls = null;
         if (moves != null) {
             moves.detach();
             moves = null;
@@ -568,6 +596,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
 
     @Override
     public boolean onOptionsItemSelected(final MenuItem item) {
+        if (progressControls != null && progressControls.select(item.getItemId())) {
+            return true;
+        }
         if (item.getItemId() == R.id.action_multi_select) {
             selection.enter();
         } else if (item.getItemId() == R.id.menu_item_share_playlist) {
@@ -708,6 +739,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     moves.dismissUndo();
                     itemListAdapter.sortMode = modes[which];
                     itemListAdapter.sort(modes[which]);
+                    progressControls.refresh();
                     PreferenceManager.getDefaultSharedPreferences(requireContext()).edit()
                             .putString(getString(R.string.playlist_sort_mode_key),
                                     modes[which].name()).apply();
@@ -997,13 +1029,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         itemListAdapter.clearStreamItemList();
 
         if (result.isEmpty()) {
+            progressControls.refresh();
             showEmptyState();
             return;
         }
 
         queueMode.setPinned(MusicPlaylists.isLocalPinned(requireContext(), playlistId));
-        bindQueueMode();
         itemListAdapter.addItems(result);
+        bindQueueMode();
         if (itemsListState != null) {
             itemsList.getLayoutManager().onRestoreInstanceState(itemsListState);
             itemsListState = null;
@@ -1223,6 +1256,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         if (moves != null) {
             moves.dismissUndo();
         }
+        progressControls.refresh();
         editVersion++;
         isModified.set(true);
         debouncedSaveSignal.onNext(System.currentTimeMillis());
@@ -1407,7 +1441,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             }
 
 
-            if(itemListAdapter.isFilterEnabled) {
+            if (editText != null && editText.length() > 0) {
                 dialogBuilder.addEntry(StreamDialogDefaultEntry.NAVIGATE_TO);
             }
 
@@ -1430,6 +1464,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
                     .setAction(
                             StreamDialogDefaultEntry.NAVIGATE_TO,
                             (f, i) -> {
+                                progressControls.showAll();
                                 destroyCustomViewInActionBar();
                                 int targetIndex = utils.getIndexInQueue(item, getPlayQueue(), itemListAdapter.sortMode) + 1;
                                 if (targetIndex <= 100) {
