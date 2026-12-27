@@ -1,6 +1,5 @@
 package org.schabi.newpipe.local.holder;
 
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -120,7 +119,7 @@ public class LocalPlaylistStreamItemHolder extends LocalItemHolder {
             return true;
         });
 
-        itemHandleView.setOnTouchListener(getOnTouchListener(item));
+        itemHandleView.setOnTouchListener(getDragHandleListener(item));
     }
 
     @Override
@@ -145,21 +144,5 @@ public class LocalPlaylistStreamItemHolder extends LocalItemHolder {
         } else if (itemProgressView.getVisibility() == View.VISIBLE) {
             ViewUtils.animate(itemProgressView, false, 500);
         }
-    }
-
-    private View.OnTouchListener getOnTouchListener(final PlaylistStreamEntry item) {
-        return (view, motionEvent) -> {
-            final var listener = itemBuilder.getOnItemSelectedListener();
-            if (listener == null) {
-                return false;
-            }
-            if (motionEvent.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                listener.drag(item, this);
-            } else if (motionEvent.getActionMasked() == MotionEvent.ACTION_UP) {
-                view.performClick();
-            }
-            // Keep the row from also starting a click or long press before drag interception.
-            return true;
-        };
     }
 }

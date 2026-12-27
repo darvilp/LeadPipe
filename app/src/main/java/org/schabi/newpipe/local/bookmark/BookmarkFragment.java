@@ -1,7 +1,5 @@
 package org.schabi.newpipe.local.bookmark;
 
-import static org.schabi.newpipe.util.ThemeHelper.shouldUseGridLayout;
-
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Parcelable;
@@ -20,7 +18,6 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.PreferenceManager;
-import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.chip.ChipGroup;
@@ -42,8 +39,6 @@ import org.schabi.newpipe.fragments.AllMusicControls;
 import org.schabi.newpipe.fragments.BackPressable;
 import org.schabi.newpipe.local.BaseLocalListFragment;
 import org.schabi.newpipe.local.LocalItemListAdapter.PlaylistFilter;
-import org.schabi.newpipe.local.holder.LocalBookmarkPlaylistItemHolder;
-import org.schabi.newpipe.local.holder.RemoteBookmarkPlaylistItemHolder;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager;
 import org.schabi.newpipe.player.music.MusicPlaylists;
@@ -71,14 +66,13 @@ import io.reactivex.rxjava3.disposables.Disposable;
 public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistLocalItem>, Void>
         implements DebounceSavable, BackPressable {
 
-    private static final int MINIMUM_INITIAL_DRAG_VELOCITY = 12;
     protected Parcelable itemsListState;
 
     private Subscription databaseSubscription;
     private CompositeDisposable disposables = new CompositeDisposable();
     private LocalPlaylistManager localPlaylistManager;
     private RemotePlaylistManager remotePlaylistManager;
-    private ItemTouchHelper itemTouchHelper;
+    private BookmarkDrag drag;
 
     /* Have the bookmarked playlists been fully loaded from db */
     private AtomicBoolean isLoadingComplete;
@@ -167,6 +161,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
                 error -> showSnackBarError(new ErrorInfo(error,
                         UserAction.REQUESTED_BOOKMARK, "Playlist folders")), folderId);
         playlistFilters.setOnCheckedStateChangeListener((group, ids) -> {
+            cancelDrag();
             playlistFilterId = group.getCheckedChipId();
             playlistMode = playlistFilterId == R.id.playlist_filter_music
                     ? PlaylistFilter.MUSIC : playlistFilterId == R.id.playlist_filter_video
@@ -194,6 +189,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     public void onSharedPreferenceChanged(final SharedPreferences preferences, final String key) {
         super.onSharedPreferenceChanged(preferences, key);
         if (itemListAdapter != null && (key == null || MusicPlaylists.PINS_KEY.equals(key))) {
+            cancelDrag();
             itemListAdapter.refreshPlaylistModes();
             updateFilterEmptyState();
         }
@@ -217,7 +213,14 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         }
     }
 
+    private void cancelDrag() {
+        if (drag != null) {
+            drag.cancel();
+        }
+    }
+
     private void onFoldersChanged() {
+        cancelDrag();
         if (folderId != folders.getCurrentId()) {
             folderId = folders.getCurrentId();
             // A folder name found by search rarely matches the names of its playlists.
@@ -253,8 +256,8 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
     protected void initListeners() {
         super.initListeners();
 
-        itemTouchHelper = new ItemTouchHelper(getItemTouchCallback());
-        itemTouchHelper.attachToRecyclerView(itemsList);
+        drag = new BookmarkDrag((BookmarkList) itemsList, itemListAdapter, folders,
+                this::markEdited);
 
         itemListAdapter.setSelectedListener(new OnClickGesture<LocalItem>() {
             @Override
@@ -310,8 +313,9 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             @Override
             public void drag(final LocalItem selectedItem,
                              final RecyclerView.ViewHolder viewHolder) {
-                if (itemTouchHelper != null && canReorderPlaylists()) {
-                    itemTouchHelper.startDrag(viewHolder);
+                if (drag != null && !selection.isActive() && filterText.isEmpty()
+                        && selectedItem instanceof PlaylistLocalItem playlist) {
+                    drag.begin(playlist, viewHolder, isOriginMode());
                 }
             }
         });
@@ -352,6 +356,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
     @Override
     public void onPause() {
+        cancelDrag();
         super.onPause();
         itemsListState = itemsList.getLayoutManager().onSaveInstanceState();
 
@@ -377,6 +382,10 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
     @Override
     public void onDestroyView() {
+        if (drag != null) {
+            drag.detach();
+            drag = null;
+        }
         super.onDestroyView();
 
         if (filterHelper != null) {
@@ -392,7 +401,6 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
         }
 
         databaseSubscription = null;
-        itemTouchHelper = null;
         allMusic.cancel();
         allMusic = null;
         playlistFilters = null;
@@ -466,6 +474,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
     @Override
     public void handleResult(@NonNull final List<PlaylistLocalItem> result) {
+        cancelDrag();
         super.handleResult(result);
 
         itemListAdapter.clearStreamItemList();
@@ -552,10 +561,6 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
     private boolean isOriginMode() {
         return sortMode == SortMode.ORIGIN || sortMode == SortMode.ORIGIN_REVERSE;
-    }
-
-    private boolean canReorderPlaylists() {
-        return itemListAdapter != null && !selection.isActive() && filterText.isEmpty() && isOriginMode();
     }
 
     /** Sorts a copy of the items; the display index always holds the "original" position. */
@@ -678,6 +683,7 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
 
     @Override
     protected void resetFragment() {
+        cancelDrag();
         super.resetFragment();
         if (disposables != null) {
             disposables.clear();
@@ -743,6 +749,12 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
             return;
         }
 
+        if (drag != null && drag.isDragging()) {
+            // Even before the first swap, a previous edit's Room refresh can end this drag.
+            debounceSaver.saveChanges();
+            return;
+        }
+
         // The saved order is always the original one, whatever is displayed.
         final List<LocalItem> items = new ArrayList<>(isOriginMode()
                 ? itemListAdapter.getItemsList()
@@ -759,74 +771,6 @@ public final class BookmarkFragment extends BaseLocalListFragment<List<PlaylistL
                     }
                 }, error -> showSnackBarError(new ErrorInfo(error,
                         UserAction.REQUESTED_BOOKMARK, "Saving playlist"))));
-    }
-
-    private ItemTouchHelper.SimpleCallback getItemTouchCallback() {
-        int directions = ItemTouchHelper.UP | ItemTouchHelper.DOWN;
-        if (shouldUseGridLayout(requireContext())) {
-            directions |= ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT;
-        }
-        return new ItemTouchHelper.SimpleCallback(directions,
-                ItemTouchHelper.ACTION_STATE_IDLE) {
-            @Override
-            public int interpolateOutOfBoundsScroll(@NonNull final RecyclerView recyclerView,
-                                                    final int viewSize,
-                                                    final int viewSizeOutOfBounds,
-                                                    final int totalSize,
-                                                    final long msSinceStartScroll) {
-                final int standardSpeed = super.interpolateOutOfBoundsScroll(recyclerView,
-                        viewSize, viewSizeOutOfBounds, totalSize, msSinceStartScroll);
-                final int minimumAbsVelocity = Math.max(MINIMUM_INITIAL_DRAG_VELOCITY,
-                        Math.abs(standardSpeed));
-                return minimumAbsVelocity * (int) Math.signum(viewSizeOutOfBounds);
-            }
-
-            @Override
-            public boolean onMove(@NonNull final RecyclerView recyclerView,
-                                  @NonNull final RecyclerView.ViewHolder source,
-                                  @NonNull final RecyclerView.ViewHolder target) {
-
-                // Allow swap LocalBookmarkPlaylistItemHolder and RemoteBookmarkPlaylistItemHolder.
-                if (!canReorderPlaylists()
-                        || source.getItemViewType() != target.getItemViewType()
-                        && !(
-                        (
-                                (source instanceof LocalBookmarkPlaylistItemHolder)
-                                        || (source instanceof RemoteBookmarkPlaylistItemHolder)
-                        )
-                                && (
-                                (target instanceof LocalBookmarkPlaylistItemHolder)
-                                        || (target instanceof RemoteBookmarkPlaylistItemHolder)
-                        ))
-                ) {
-                    return false;
-                }
-
-                final int sourceIndex = source.getBindingAdapterPosition();
-                final int targetIndex = target.getBindingAdapterPosition();
-                final boolean isSwapped = itemListAdapter.swapItems(sourceIndex, targetIndex);
-                if (isSwapped) {
-                    markEdited();
-                }
-                return isSwapped;
-            }
-
-            @Override
-            public boolean isLongPressDragEnabled() {
-                return false;
-            }
-
-            @Override
-            public boolean isItemViewSwipeEnabled() {
-                return false;
-            }
-
-            @Override
-            public void onSwiped(@NonNull final RecyclerView.ViewHolder viewHolder,
-                                 final int swipeDir) {
-                // Do nothing.
-            }
-        };
     }
 
     ///////////////////////////////////////////////////////////////////////////

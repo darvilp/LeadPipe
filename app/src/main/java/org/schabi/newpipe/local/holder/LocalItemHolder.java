@@ -1,6 +1,7 @@
 package org.schabi.newpipe.local.holder;
 
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -51,4 +52,20 @@ public abstract class LocalItemHolder extends RecyclerView.ViewHolder {
 
     public void updateState(final LocalItem localItem,
                             final HistoryRecordManager historyRecordManager) { }
+
+    protected final View.OnTouchListener getDragHandleListener(final LocalItem item) {
+        return (view, motionEvent) -> {
+            final var listener = itemBuilder.getOnItemSelectedListener();
+            if (listener == null) {
+                return false;
+            }
+            if (motionEvent.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                listener.drag(item, this);
+            } else if (motionEvent.getActionMasked() == MotionEvent.ACTION_UP) {
+                view.performClick();
+            }
+            // Keep the row from also starting a click or long press before drag interception.
+            return true;
+        };
+    }
 }

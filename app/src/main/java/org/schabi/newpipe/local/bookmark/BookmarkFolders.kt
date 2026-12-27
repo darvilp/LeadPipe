@@ -1,5 +1,6 @@
 package org.schabi.newpipe.local.bookmark
 
+import android.graphics.Color
 import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
@@ -8,6 +9,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.view.children
 import androidx.core.view.isNotEmpty
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.snackbar.Snackbar
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.disposables.CompositeDisposable
@@ -52,6 +54,7 @@ internal class BookmarkFolders(
     private var remote = emptyMap<Long, Long>()
     private var folders = emptyList<PlaylistFolder>()
     private var ordered = emptyList<PlaylistFolder>()
+    private val targets = mutableListOf<Target>()
     private var selecting = false
     var currentId = restoredId
         private set
@@ -101,6 +104,7 @@ internal class BookmarkFolders(
         val filter = if (globalSearch || folders.isEmpty()) null else
             Predicate<PlaylistLocalItem> { parent(it) == currentId }
         adapter.setFolderFilter(filter)
+        targets.clear()
         header.removeAllViews()
         ordered = when (sort) {
             SortMode.SORT_NAME, SortMode.SORT_NAME_REVERSE ->
@@ -142,6 +146,21 @@ internal class BookmarkFolders(
         return header.isNotEmpty()
     }
 
+    class Target(val binding: ItemPlaylistFolderBinding, val id: Long, val name: String) {
+        val row get() = binding.root
+        private val label = binding.folderName.text
+
+        fun highlight(color: Int) {
+            row.setBackgroundColor(color)
+            if (id == 0L) binding.folderName.setText(R.string.playlist_folder_move_out)
+        }
+
+        fun clear() {
+            row.background = null
+            if (id == 0L) binding.folderName.text = label
+        }
+    }
+
     private fun addRow(folder: PlaylistFolder, label: String, up: Boolean) {
         val row = ItemPlaylistFolderBinding.inflate(inflater, header, true)
         row.folderName.apply {
@@ -150,8 +169,37 @@ internal class BookmarkFolders(
             setOnClickListener { open(if (up) 0 else folder.uid) }
             setOnLongClickListener { manage(folder); true }
         }
+        targets += if (up) Target(row, 0, context.getString(R.string.tab_bookmarks))
+            else Target(row, folder.uid, folder.name)
         row.folderMenu.contentDescription = context.getString(R.string.playlist_folder_options, folder.name)
         row.folderMenu.setOnClickListener { manage(folder) }
+    }
+
+    fun hasTargets() = targets.isNotEmpty()
+
+    // All folder rows share a single full-width RecyclerView header.
+    fun targetAt(x: Float, y: Float): Target? {
+        if (header.parent !== list || x < header.x || x >= header.x + header.width ||
+            y < 0 || y >= list.height
+        ) return null
+        val localY = y - header.y
+        return targets.firstOrNull { localY >= it.row.y && localY < it.row.y + it.row.height }
+    }
+
+    fun drop(item: PlaylistLocalItem, target: Target) {
+        val from = parent(item)
+        if (from != currentId || from == target.id) return
+        val localIds = listOfNotNull((item as? PlaylistMetadataEntry)?.uid)
+        val remoteIds = listOfNotNull((item as? PlaylistRemoteEntity)?.uid)
+        val destination = target.id.takeUnless { it == 0L }
+        write({
+            Snackbar.make(list, context.getString(R.string.playlist_folder_moved, target.name),
+                Snackbar.LENGTH_LONG).setActionTextColor(Color.YELLOW).setAction(R.string.undo) {
+                if (parent(item) == target.id && (from == 0L || folders.any { it.uid == from })) {
+                    write(null) { dao.move(from.takeUnless { it == 0L }, localIds, remoteIds) }
+                }
+            }.show()
+        }) { dao.move(destination, localIds, remoteIds) }
     }
 
     private fun manage(folder: PlaylistFolder) {
