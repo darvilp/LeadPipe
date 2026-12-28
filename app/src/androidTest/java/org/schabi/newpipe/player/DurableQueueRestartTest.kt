@@ -15,7 +15,14 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.inspector.WindowInspector
 import android.widget.Button
+import android.widget.EditText
+import android.widget.ListView
+import androidx.appcompat.widget.Toolbar
+import androidx.recyclerview.widget.RecyclerView
+import androidx.test.core.app.ActivityScenario
+import androidx.test.filters.SdkSuppress
 import androidx.car.app.connection.CarConnection
 import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
@@ -854,6 +861,61 @@ class DurableQueueRestartTest {
             assertSame(engine, player.simpleExoPlayer)
             assertFalse(player.playWhenReady)
             assertEquals(fullscreenPosition, player.currentPosition)
+        }
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
+    fun searchSavedQueuesWithoutChangingSelection() {
+        requireProbe()
+        val rows = (1..30).map { n ->
+            PlayerMediaItem.Builder().uuid("track$n").serviceId(0).url("$first&list=$n")
+                .title("Title $n").uploader("Channel $n").duration(60)
+                .streamType(StreamType.VIDEO_STREAM).build()
+        }
+        val saved = QueueSnapshot(rows, "track1", 3500, RepeatMode.OFF.ordinal, null, null)
+        val originalVideo = file.read()
+        val originalMusic = musicFile.read()
+        try {
+            assertTrue(file.write(saved))
+            assertTrue(musicFile.write(saved.copy(musicMode = true)))
+            ActivityScenario.launch(PlayQueueActivity::class.java).use { scenario ->
+                lateinit var screen: PlayQueueActivity
+                scenario.onActivity { screen = it }
+                val list = onMain { screen.findViewById<RecyclerView>(R.id.saved_items) }
+                for (tab in 0..1) {
+                    onMain { screen.findViewById<TabLayout>(R.id.queue_tabs).getTabAt(tab)!!.select() }
+                    await("Saved queue opens on the selected item") {
+                        list.isShown && list.findViewHolderForAdapterPosition(0) != null
+                    }
+                    onMain {
+                        val menu = screen.findViewById<Toolbar>(R.id.toolbar).menu
+                        screen.onPrepareOptionsMenu(menu)
+                        assertTrue(menu.findItem(R.id.action_search_queue).isVisible)
+                        assertTrue(menu.performIdentifierAction(R.id.action_search_queue, 0))
+                    }
+                    fun results() = WindowInspector.getGlobalWindowViews()
+                        .firstNotNullOfOrNull { it.findViewById<ListView>(R.id.destinations) }
+                    await("Search opens") { results()?.count == 30 }
+                    onMain {
+                        val matches = checkNotNull(results())
+                        val search = matches.rootView.findViewById<EditText>(R.id.destination_search)
+                        search.setText("no match")
+                        assertEquals(0, matches.count)
+                        search.setText(if (tab == 0) "TITLE 29" else "channel 29")
+                        assertEquals(1, matches.count)
+                        matches.performItemClick(null, 0, matches.getItemIdAtPosition(0))
+                    }
+                    await("Search jumps to track 29") { list.findViewHolderForAdapterPosition(28) != null }
+                    val after = checkNotNull((if (tab == 0) file else musicFile).read())
+                    assertEquals("track1", after.selectedId)
+                    assertEquals(3500L, after.positionMs)
+                    onMain { assertNull(screen.player?.playQueue) }
+                }
+            }
+        } finally {
+            file.write(originalVideo ?: QueueSnapshot.EMPTY)
+            musicFile.write(originalMusic ?: QueueSnapshot.EMPTY)
         }
     }
 

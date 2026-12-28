@@ -53,6 +53,21 @@ public class LocalPlaylistManager {
         ).subscribeOn(Schedulers.io());
     }
 
+    /** Create and file together so a deleted folder cannot leave a half-saved list. */
+    public Single<Long> createInFolder(
+            final String name, final List<StreamEntity> streams, final long folder) {
+        return Single.fromCallable(() -> database.runInTransaction(() -> {
+            final long id = playlistTable.insert(
+                    new PlaylistEntity(name, streams.get(0).getThumbnailUrl(), -1));
+            upsertStreams(id, streams, 0);
+            if (folder != 0) {
+                database.playlistFolderDao().move(folder, java.util.Collections.singletonList(id),
+                        java.util.Collections.emptyList());
+            }
+            return id;
+        })).subscribeOn(Schedulers.io());
+    }
+
     public Maybe<List<Long>> appendToPlaylist(final long playlistId,
                                               final List<StreamEntity> streams) {
         return playlistStreamTable.getMaximumIndexOf(playlistId)
@@ -156,7 +171,9 @@ public class LocalPlaylistManager {
     public Maybe<Boolean> hasPlaylists() {
         return playlistTable.getCount()
                 .firstElement()
-                .map(count -> count > 0)
+                .flatMap(count -> count > 0 ? Maybe.just(true)
+                        : database.playlistFolderDao().observe().firstElement()
+                                .map(rows -> !rows.isEmpty()))
                 .subscribeOn(Schedulers.io());
     }
 }

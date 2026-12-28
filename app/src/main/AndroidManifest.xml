@@ -199,6 +199,16 @@
             android:launchMode="singleTop" />
 
         <provider
+            android:name=".local.playlist.PlaylistShareProvider"
+            android:authorities="${applicationId}.playlistshares"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/playlist_share_paths" />
+        </provider>
+
+        <provider
             android:name=".UpdateFileProvider"
             android:authorities="${applicationId}.updates"
             android:exported="false"

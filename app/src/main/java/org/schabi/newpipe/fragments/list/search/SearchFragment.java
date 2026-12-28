@@ -1587,6 +1587,12 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     // Search Results
     //////////////////////////////////////////////////////////////////////////*/
 
+    private List<? extends InfoItem> visibleResults(final List<? extends InfoItem> items) {
+        return org.schabi.newpipe.util.AiDisclosures.searchResults(items,
+                PreferenceManager.getDefaultSharedPreferences(requireContext())
+                        .getBoolean(getString(R.string.exclude_ai_search_key), false));
+    }
+
     private void handleChannelSearchResult(@NonNull final ChannelTabInfo result) {
         if (!result.getErrors().isEmpty()) {
             final ErrorInfo error = new ErrorInfo(result.getErrors(), UserAction.SEARCHED,
@@ -1594,18 +1600,24 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             showSnackBarError(result.getRelatedItems().isEmpty() ? error : error.asWarning());
         }
 
+        final var visible = visibleResults(result.getRelatedItems());
+        final int hidden = result.getFilteredCount() + result.getRelatedItems().size() - visible.size();
         nextPage = result.getNextPage();
         hideLoading();
 
         if (infoListAdapter.getItemsList().isEmpty()) {
-            if (!result.getRelatedItems().isEmpty()) {
-                infoListAdapter.addInfoItemList(result.getRelatedItems());
+            if (!visible.isEmpty()) {
+                infoListAdapter.addInfoItemList(visible);
                 showListFooter(hasMoreItems());
             } else {
                 infoListAdapter.clearStreamItemList();
-                showEmptyState();
+                if (hidden == 0 && !hasMoreItems()) {
+                    showEmptyState();
+                    return;
+                }
             }
         }
+        updateFilterStatus(hidden, visible.isEmpty(), true);
     }
 
     @Override
@@ -1628,14 +1640,16 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         handleSearchSuggestion();
 
         lastSearchedString = searchString;
+        final var visible = visibleResults(result.getRelatedItems());
+        final int hidden = result.getFilteredCount() + result.getRelatedItems().size() - visible.size();
         nextPage = result.getNextPage();
 
         if (infoListAdapter.getItemsList().isEmpty()) {
-            if (!result.getRelatedItems().isEmpty()) {
-                infoListAdapter.addInfoItemList(result.getRelatedItems());
+            if (!visible.isEmpty()) {
+                infoListAdapter.addInfoItemList(visible);
             } else {
                 infoListAdapter.clearStreamItemList();
-                if (result.getFilteredCount() == 0 && !hasMoreItems()) {
+                if (hidden == 0 && !hasMoreItems()) {
                     showEmptyState();
                     return;
                 }
@@ -1643,7 +1657,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         }
 
         super.handleResult(result);
-        updateFilterStatus(result.getFilteredCount(), result.getRelatedItems().isEmpty(), true);
+        updateFilterStatus(hidden, visible.isEmpty(), true);
     }
 
     private void handleSearchSuggestion() {
@@ -1680,7 +1694,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     @Override
     public void handleNextItems(final ListExtractor.InfoItemsPage<?> result) {
         showListFooter(false);
-        infoListAdapter.addInfoItemList(result.getItems());
+        final var visible = visibleResults(result.getItems());
+        infoListAdapter.addInfoItemList(visible);
         nextPage = result.getNextPage();
 
         if (!result.getErrors().isEmpty()) {
@@ -1689,7 +1704,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             showSnackBarError(result.getItems().isEmpty() ? error : error.asWarning());
         }
         super.handleNextItems(result);
-        updateFilterStatus(result.getFilteredCount(), result.getItems().isEmpty(), false);
+        updateFilterStatus(result.getFilteredCount() + result.getItems().size() - visible.size(),
+                visible.isEmpty(), false);
     }
 
     @Override

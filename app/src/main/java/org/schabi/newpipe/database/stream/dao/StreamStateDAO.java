@@ -22,6 +22,10 @@ public interface StreamStateDAO extends BasicDAO<StreamStateEntity> {
     @Query("SELECT * FROM " + STREAM_STATE_TABLE)
     Flowable<List<StreamStateEntity>> getAll();
 
+    @androidx.annotation.Nullable
+    @Query("SELECT * FROM stream_state WHERE stream_id = :id")
+    StreamStateEntity current(long id);
+
     @Override
     @Query("DELETE FROM " + STREAM_STATE_TABLE)
     int deleteAll();

@@ -44,4 +44,8 @@
         android:id="@+id/action_selection_invert"
         android:title="@string/invert_selection"
         app:showAsAction="never" />
+    <item android:id="@+id/action_selection_watched"
+        android:title="@string/mark_as_watched" />
+    <item android:id="@+id/action_selection_unwatched"
+        android:title="@string/mark_as_unwatched" />
 </menu>

@@ -710,6 +710,21 @@ public class LocalItemListAdapter extends RecyclerView.Adapter<RecyclerView.View
                     }
                 });
                 break;
+            case CHANNEL:
+            case CHANNEL_REVERSE:
+                localItems.sort((first, second) -> {
+                    if (first instanceof PlaylistStreamEntry a
+                            && second instanceof PlaylistStreamEntry b) {
+                        final String left = a.getStreamEntity().getUploader();
+                        final String right = b.getStreamEntity().getUploader();
+                        final int byChannel = sortMode == SortMode.CHANNEL
+                                ? utils.compareNames(left, right) : utils.compareNames(right, left);
+                        return byChannel != 0 ? byChannel
+                                : Integer.compare(a.getJoinIndex(), b.getJoinIndex());
+                    }
+                    return 0;
+                });
+                break;
             case DURATION:
             case DURATION_REVERSE:
                 final boolean durAsc = sortMode == SortMode.DURATION;

@@ -2,24 +2,16 @@ package org.schabi.newpipe.local.playlist
 
 import android.graphics.Color
 import android.text.InputType
-import android.text.TextUtils
 import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
-import android.widget.BaseAdapter
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.core.view.doOnLayout
-import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.LocalItem
 import org.schabi.newpipe.database.playlist.PlaylistStreamEntry
 import org.schabi.newpipe.databinding.DialogEditTextBinding
-import org.schabi.newpipe.databinding.DialogPlaylistPlacementBinding
 import org.schabi.newpipe.local.LocalItemListAdapter
 import org.schabi.newpipe.util.SortMode
 
@@ -158,48 +150,13 @@ internal class PlaylistMoves(
         after: Boolean,
         place: (Int) -> Unit
     ) {
-        val binding = DialogPlaylistPlacementBinding.inflate(inflater)
-        // Keep the search field still as matches disappear, within the space above the keyboard.
-        binding.root.doOnLayout { it.minimumHeight = it.height }
-        // Filter offsets, not track IDs. The position in the filtered results is not a destination.
-        val results = object : BaseAdapter() {
-            var matches = plan.remaining.indices.toList()
-
-            override fun getCount() = matches.size
-            override fun getItem(position: Int) = matches[position]
-            override fun getItemId(position: Int) = getItem(position).toLong()
-            override fun getView(position: Int, recycled: View?, parent: ViewGroup): View {
-                val view = recycled ?: inflater.inflate(android.R.layout.simple_list_item_2, parent, false)
-                val index = plan.remaining[getItem(position)]
-                val track = rows[index].streamEntity
-                view.findViewById<TextView>(android.R.id.text1).apply {
-                    maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
-                    text = context.getString(R.string.playlist_move_result, index + 1, track.title)
-                }
-                view.findViewById<TextView>(android.R.id.text2).text = track.uploader
-                return view
-            }
+        val title = if (after) R.string.playlist_move_after else R.string.playlist_move_before
+        val choices = plan.remaining.map { index ->
+            val track = rows[index].streamEntity
+            TrackFinder.Row(index + 1, track.title, track.uploader)
         }
-        binding.destinations.adapter = results
-        binding.destinations.emptyView = binding.noDestinations
-        binding.destinationSearch.doAfterTextChanged { text ->
-            val query = text.toString().trim()
-            results.matches = plan.remaining.indices.filter {
-                val track = rows[plan.remaining[it]].streamEntity
-                track.title.contains(query, ignoreCase = true) || track.uploader.contains(query, ignoreCase = true)
-            }
-            results.notifyDataSetChanged()
-            binding.destinations.setSelection(0)
-        }
-        val picker = AlertDialog.Builder(context)
-            .setTitle(if (after) R.string.playlist_move_after else R.string.playlist_move_before)
-            .setView(binding.root)
-            .setNegativeButton(R.string.cancel, null)
-            .open()
-        binding.destinations.setOnItemClickListener { _, _, position, _ ->
-            picker.dismiss()
-            place(results.getItem(position) + if (after) 1 else 0)
+        TrackFinder.show(context, title, choices, { it.open() }) {
+            place(it + if (after) 1 else 0)
         }
     }
 }

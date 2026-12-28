@@ -27,6 +27,9 @@ abstract class StreamDAO : BasicDAO<StreamEntity> {
     @Query("SELECT * FROM streams WHERE service_id = :serviceId")
     abstract override fun listByService(serviceId: Int): Flowable<List<StreamEntity>>
 
+    @Query("SELECT * FROM streams WHERE url = :url AND service_id = :serviceId LIMIT 1")
+    abstract fun findStored(serviceId: Int, url: String): StreamEntity?
+
     @Query("SELECT * FROM streams WHERE url = :url AND service_id = :serviceId")
     abstract fun getStream(serviceId: Long, url: String): Flowable<List<StreamEntity>>
 

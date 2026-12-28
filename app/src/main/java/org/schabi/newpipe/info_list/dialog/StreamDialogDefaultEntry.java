@@ -29,7 +29,7 @@ import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.download.DownloadDialog;
 import org.schabi.newpipe.local.dialog.PlaylistAppendDialog;
 import org.schabi.newpipe.local.dialog.PlaylistDialog;
-import org.schabi.newpipe.local.history.HistoryRecordManager;
+import org.schabi.newpipe.local.history.WatchEdits;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
@@ -158,13 +158,10 @@ public enum StreamDialogDefaultEntry {
             ShareUtils.openUrlInBrowser(fragment.requireContext(), item.getUrl())),
 
 
-    MARK_AS_WATCHED(R.string.mark_as_watched, R.drawable.ic_done, (fragment, item) ->
-        new HistoryRecordManager(fragment.getContext())
-                .markAsWatched(item)
-                .onErrorComplete()
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe()
-    ),
+    MARK_AS_WATCHED(R.string.mark_as_watched, R.drawable.ic_done,
+            (fragment, item) -> WatchEdits.mark(fragment, item, true)),
+    MARK_AS_UNWATCHED(R.string.mark_as_unwatched, R.drawable.ic_history,
+            (fragment, item) -> WatchEdits.mark(fragment, item, false)),
 
     ADD_TO_FILTER_LIST(R.string.add_to_filter_list, R.drawable.ic_blocking, (fragment, item) -> {
         final android.content.Context appContext = fragment.requireContext()

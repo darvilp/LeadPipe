@@ -138,6 +138,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     public boolean onPrepareOptionsMenu(final Menu m) {
         final boolean ready = player != null && player.isModeSwitchReady()
                 && queueControlBinding.playQueue.getVisibility() == View.VISIBLE;
+        m.findItem(R.id.action_search_queue).setVisible(switcher.canSearch());
         m.findItem(R.id.action_cast_pipepipe).setVisible(!DeviceUtils.isTv(this));
         final PlayQueue queue = player == null ? null : player.getPlayQueue();
         m.findItem(R.id.action_append_playlist).setVisible(ready);
@@ -166,7 +167,10 @@ public final class PlayQueueActivity extends AppCompatActivity
 
     @Override
     public boolean onOptionsItemSelected(final MenuItem item) {
-        if (item.getItemId() == android.R.id.home) {
+        if (item.getItemId() == R.id.action_search_queue) {
+            switcher.search();
+            return true;
+        } else if (item.getItemId() == android.R.id.home) {
             finish();
             return true;
         } else if (item.getItemId() == R.id.action_settings) {

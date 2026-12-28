@@ -4,7 +4,19 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <EditText
+        android:id="@+id/playlist_search"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:layout_marginHorizontal="12dp"
+        android:hint="@string/search_playlist_folder"
+        android:imeOptions="actionDone"
+        android:inputType="text"
+        android:singleLine="true" />
+
     <RelativeLayout
+        android:layout_below="@id/playlist_search"
         android:id="@+id/newPlaylist"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -59,9 +71,19 @@
         android:layout_marginRight="@dimen/video_item_search_padding"
         android:background="?attr/separator_color" />
 
+    <TextView
+        android:id="@+id/no_destinations"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/separator"
+        android:gravity="center"
+        android:padding="16dp"
+        android:text="@string/search_no_results"
+        android:visibility="gone" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/playlist_list"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@+id/separator"
         android:scrollbars="vertical"

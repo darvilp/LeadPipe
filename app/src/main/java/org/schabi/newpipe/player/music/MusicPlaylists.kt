@@ -55,6 +55,11 @@ class MusicPlaylists private constructor(val all: List<PlaylistLocalItem>, pins:
         }
 
         @JvmStatic
+        fun pinLocal(context: Context, id: Long) {
+            savePins(context, read(context) + "local:$id")
+        }
+
+        @JvmStatic
         fun isLocalPinned(context: Context, id: Long) = "local:$id" in read(context)
 
         @JvmStatic

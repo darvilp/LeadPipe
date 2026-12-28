@@ -103,6 +103,17 @@ public interface PlaylistStreamDAO extends BasicDAO<PlaylistStreamEntity> {
             + " GROUP BY p.playlist_id")
     Flowable<List<PlaylistWatchCount>> getPlaylistWatchCounts();
 
+    // A zero position is an explicit reset. Older history can lack a position entirely.
+    @Query("SELECT DISTINCT p.stream_id FROM playlist_stream_join p"
+            + " JOIN stream_history h ON h.stream_id = p.stream_id"
+            + " LEFT JOIN stream_state s ON s.stream_id = p.stream_id"
+            + " JOIN streams v ON v.uid = p.stream_id"
+            + " WHERE p.playlist_id = :playlistId AND (s.stream_id IS NULL"
+            + " OR (s.progress_time > 0 AND (:includePartial OR"
+            + " (s.progress_time >= v.duration * 1000 - " + PLAYBACK_FINISHED_END_MILLISECONDS
+            + " AND s.progress_time >= v.duration * 750))))")
+    List<Long> watchedForRemoval(long playlistId, boolean includePartial);
+
     @Query("SELECT stream_id AS streamId, MAX(access_date) AS lastViewed"
             + " FROM stream_history WHERE stream_id IN"
             + " (SELECT stream_id FROM playlist_stream_join WHERE playlist_id = :playlistId)"

@@ -34,6 +34,17 @@ class AiDisclosuresTest {
 
     private fun video(id: String) = StreamInfoItem(0, "https://youtu.be/$id", id, StreamType.VIDEO_STREAM)
 
+    @Test fun searchUsesOnlyKnownDisclosuresAcrossPages() {
+        val labeled = video("aaaaAAAAaaa").apply { isAiDisclosed = true }
+        val unknown = video("bbbbBBBBbbb")
+        val other = StreamInfoItem(ServiceList.BiliBili.serviceId, labeled.url, "Other", StreamType.VIDEO_STREAM)
+        val page = listOf(labeled, unknown, other)
+        assertSame(page, AiDisclosures.searchResults(page, false))
+        assertEquals(listOf(unknown, other), AiDisclosures.searchResults(page, true))
+        assertTrue(AiDisclosures.searchResults(listOf(video(labeled.name)), true).isEmpty())
+        assertEquals(3, page.size)
+    }
+
     @After fun cleanUp() = AiDisclosures.clear()
 
     @Test fun descriptionSupportsLocalizedHelpLinksAndOlderLabels() {

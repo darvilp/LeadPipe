@@ -6,5 +6,7 @@ public enum SortMode {
     SORT_NAME,
     SORT_NAME_REVERSE,
     DURATION,
-    DURATION_REVERSE
+    DURATION_REVERSE,
+    CHANNEL,
+    CHANNEL_REVERSE
 }

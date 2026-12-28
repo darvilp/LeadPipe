@@ -54,6 +54,11 @@ object AiDisclosures {
         }
     }
 
+    /** Search can only use labels supplied on the row or already in the watch cache. */
+    @JvmStatic
+    fun searchResults(items: List<org.schabi.newpipe.extractor.InfoItem>, enabled: Boolean) =
+        if (!enabled) items else items.filterNot { it is StreamInfoItem && isDisclosed(it) }
+
     @JvmStatic
     fun isDisclosed(item: StreamInfoItem): Boolean {
         if (item.isAiDisclosed) {

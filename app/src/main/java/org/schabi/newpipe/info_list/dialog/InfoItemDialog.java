@@ -311,6 +311,7 @@ public final class InfoItemDialog {
                     && infoItem.getStreamType() != StreamType.LIVE_STREAM
                     && infoItem.getStreamType() != StreamType.AUDIO_LIVE_STREAM) {
                 addEntry(StreamDialogDefaultEntry.MARK_AS_WATCHED);
+                addEntry(StreamDialogDefaultEntry.MARK_AS_UNWATCHED);
             }
             return this;
         }

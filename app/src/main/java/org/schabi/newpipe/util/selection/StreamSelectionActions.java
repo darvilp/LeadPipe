@@ -33,6 +33,11 @@ public final class StreamSelectionActions {
                                  @NonNull final MenuItem item,
                                  @NonNull final List<StreamEntity> streams) {
         final int id = item.getItemId();
+        if (id == R.id.action_selection_watched || id == R.id.action_selection_unwatched) {
+            org.schabi.newpipe.local.history.WatchEdits.mark(fragment, streams,
+                    id == R.id.action_selection_watched);
+            return true;
+        }
         if (id != R.id.action_selection_add_to_playlist
                 && id != R.id.action_selection_enqueue
                 && id != R.id.action_selection_background

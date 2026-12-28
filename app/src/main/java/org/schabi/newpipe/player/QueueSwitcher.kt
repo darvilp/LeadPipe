@@ -14,6 +14,7 @@ import org.schabi.newpipe.App
 import org.schabi.newpipe.QueueItemMenuUtil
 import org.schabi.newpipe.R
 import org.schabi.newpipe.databinding.ActivityPlayerQueueControlBinding
+import org.schabi.newpipe.local.playlist.TrackFinder
 import org.schabi.newpipe.player.helper.PlayerHelper
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
 import org.schabi.newpipe.player.music.MusicMode
@@ -32,6 +33,7 @@ internal class QueueSwitcher(
     binding: ActivityPlayerQueueControlBinding,
     state: Bundle?,
 ) {
+    private val liveList = binding.playQueue
     private val tabs = binding.queueTabs
     private val panel = binding.queueEmptyState
     private var selected = (state ?: activity.intent.extras)?.let {
@@ -64,6 +66,28 @@ internal class QueueSwitcher(
         })
         panel.restoreSavedQueue.setOnClickListener { preview?.let { resume(it, null) } }
         panel.savedClear.setOnClickListener { preview?.let(::confirmClear) }
+    }
+
+    private fun displayed() = preview ?: live?.takeIf { it.isMusicMode == selected }
+
+    fun canSearch() = displayed()?.isEmpty == false
+
+    fun search() {
+        val queue = displayed() ?: return
+        val items = queue.streams.toList()
+        val choices = items.mapIndexed { index, item ->
+            TrackFinder.Row(index + 1, item.title, item.uploader)
+        }
+        TrackFinder.show(activity, R.string.search_queue, choices) { offset ->
+            // Playback can advance, shuffle or refill while the dialog is open.
+            val shown = displayed() ?: return@show
+            if (shown.isMusicMode != queue.isMusicMode) return@show
+            val index = shown.streams.indexOfFirst { it.uuid == items[offset].uuid }
+            if (index < 0) return@show
+            val list = if (shown === preview) panel.savedItems else liveList
+            (list.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)
+                ?.scrollToPositionWithOffset(index, 0) ?: list.scrollToPosition(index)
+        }
     }
 
     fun start() {
@@ -251,6 +275,7 @@ internal class QueueSwitcher(
         }
         val adapter = PlayQueueAdapter(activity, queue)
         panel.savedItems.adapter = adapter
+        activity.invalidateOptionsMenu()
         panel.savedItems.scrollToPosition(queue.index)
         touch = ItemTouchHelper(object : PlayQueueItemTouchCallback() {
             override fun onMove(sourceIndex: Int, targetIndex: Int) {

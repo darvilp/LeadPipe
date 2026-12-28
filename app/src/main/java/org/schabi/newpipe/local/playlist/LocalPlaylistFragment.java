@@ -37,10 +37,8 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.LocalItem;
 import org.schabi.newpipe.util.KeyboardUtil;
 import org.schabi.newpipe.util.PicassoHelper;
-import org.schabi.newpipe.database.history.model.StreamHistoryEntry;
 import org.schabi.newpipe.database.playlist.PlaylistStreamEntry;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
-import org.schabi.newpipe.database.stream.model.StreamStateEntity;
 import org.schabi.newpipe.databinding.DialogEditTextBinding;
 import org.schabi.newpipe.databinding.LocalPlaylistHeaderBinding;
 import org.schabi.newpipe.databinding.PlaylistControlBinding;
@@ -52,7 +50,6 @@ import org.schabi.newpipe.info_list.dialog.InfoItemDialog;
 import org.schabi.newpipe.info_list.dialog.StreamDialogDefaultEntry;
 import org.schabi.newpipe.local.BaseLocalListFragment;
 import org.schabi.newpipe.local.dialog.PlaylistDialog;
-import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.player.music.MusicMode;
 import org.schabi.newpipe.player.music.MusicPlaylists;
 import org.schabi.newpipe.player.music.PlaylistQueueMode;
@@ -725,13 +722,16 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private void showSortDialog() {
         final SortMode[] modes = {SortMode.ORIGIN, SortMode.ORIGIN_REVERSE,
                 SortMode.DURATION, SortMode.DURATION_REVERSE,
-                SortMode.SORT_NAME, SortMode.SORT_NAME_REVERSE};
+                SortMode.SORT_NAME, SortMode.SORT_NAME_REVERSE,
+                SortMode.CHANNEL, SortMode.CHANNEL_REVERSE};
         final String[] items = {getString(R.string.sort_origin),
                 getString(R.string.sort_origin_reverse),
                 getString(R.string.sort_duration_ascending),
                 getString(R.string.sort_duration_descending),
                 getString(R.string.sort_name_ascending),
-                getString(R.string.sort_name_descending)};
+                getString(R.string.sort_name_descending),
+                getString(R.string.sort_channel_ascending),
+                getString(R.string.sort_channel_descending)};
         new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.sort)
                 .setSingleChoiceItems(items, java.util.Arrays.asList(modes)
@@ -920,64 +920,23 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         isRemovingWatched = true;
         showLoading();
 
+        final var dao = NewPipeDatabase.getInstance(requireContext()).playlistStreamDAO();
         disposables.add(playlistManager.getPlaylistStreams(playlistId)
-                .subscribeOn(Schedulers.io())
-                .map((List<PlaylistStreamEntry> playlist) -> {
-                    // Playlist data
-                    final Iterator<PlaylistStreamEntry> playlistIter = playlist.iterator();
-
-                    // History data
-                    final HistoryRecordManager recordManager
-                            = new HistoryRecordManager(getContext());
-                    final Iterator<StreamHistoryEntry> historyIter = recordManager
-                            .getStreamHistorySortedById().blockingFirst().iterator();
-
-                    // Remove Watched, Functionality data
+                .take(1)
+                .observeOn(Schedulers.io())
+                .map(playlist -> {
+                    final Set<Long> watched = new HashSet<>(
+                            dao.watchedForRemoval(playlistId, removePartiallyWatched));
                     final List<PlaylistStreamEntry> notWatchedItems = new ArrayList<>();
+                    final String thumbnail = playlistManager.getPlaylistThumbnail(playlistId);
                     boolean thumbnailVideoRemoved = false;
-
-                    // already sorted by ^ getStreamHistorySortedById(), binary search can be used
-                    final ArrayList<Long> historyStreamIds = new ArrayList<>();
-                    while (historyIter.hasNext()) {
-                        historyStreamIds.add(historyIter.next().getStreamId());
-                    }
-
-                    if (removePartiallyWatched) {
-                        while (playlistIter.hasNext()) {
-                            final PlaylistStreamEntry playlistItem = playlistIter.next();
-                            final int indexInHistory = Collections.binarySearch(historyStreamIds,
-                                    playlistItem.getStreamId());
-
-                            if (indexInHistory < 0) {
-                                notWatchedItems.add(playlistItem);
-                            } else if (!thumbnailVideoRemoved
-                                    && playlistManager.getPlaylistThumbnail(playlistId)
-                                    .equals(playlistItem.getStreamEntity().getThumbnailUrl())) {
-                                thumbnailVideoRemoved = true;
-                            }
-                        }
-                    } else {
-                        final Iterator<StreamStateEntity> streamStatesIter = recordManager
-                                .loadLocalStreamStateBatch(playlist).blockingGet().iterator();
-
-                        while (playlistIter.hasNext()) {
-                            final PlaylistStreamEntry playlistItem = playlistIter.next();
-                            final int indexInHistory = Collections.binarySearch(historyStreamIds,
-                                    playlistItem.getStreamId());
-                            final StreamStateEntity streamStateEntity = streamStatesIter.next();
-                            final long duration = playlistItem.toStreamInfoItem().getDuration();
-
-                            if (indexInHistory < 0 || (streamStateEntity != null
-                                    && !streamStateEntity.isFinished(duration))) {
-                                notWatchedItems.add(playlistItem);
-                            } else if (!thumbnailVideoRemoved
-                                    && playlistManager.getPlaylistThumbnail(playlistId)
-                                    .equals(playlistItem.getStreamEntity().getThumbnailUrl())) {
-                                thumbnailVideoRemoved = true;
-                            }
+                    for (final PlaylistStreamEntry item : playlist) {
+                        if (!watched.contains(item.getStreamId())) {
+                            notWatchedItems.add(item);
+                        } else if (Objects.equals(thumbnail, item.getStreamEntity().getThumbnailUrl())) {
+                            thumbnailVideoRemoved = true;
                         }
                     }
-
                     return Flowable.just(notWatchedItems, thumbnailVideoRemoved);
                 })
                 .observeOn(AndroidSchedulers.mainThread())
@@ -1569,23 +1528,14 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private void sharePlaylist(final boolean shouldSharePlaylistDetails) {
         final Context context = requireContext();
 
+        final String title = name;
         disposables.add(playlistManager.getPlaylistStreams(playlistId)
-                .flatMapSingle(playlist -> Single.just(playlist.stream()
-                        .map(PlaylistStreamEntry::getStreamEntity)
-                        .map(streamEntity -> {
-                            if (shouldSharePlaylistDetails) {
-                                return context.getString(R.string.video_details_list_item,
-                                        streamEntity.getTitle(), streamEntity.getUrl());
-                            } else {
-                                return streamEntity.getUrl();
-                            }
-                        })
-                        .collect(Collectors.joining("\n"))))
+                .firstOrError()
+                .observeOn(Schedulers.io())
+                .map(rows -> PlaylistShare.prepare(context, title, rows, shouldSharePlaylistDetails))
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(urlsText -> ShareUtils.shareText(
-                                context, name, shouldSharePlaylistDetails
-                                        ? context.getString(R.string.share_playlist_content_details,
-                                        name, urlsText) : urlsText),
+                .doOnSuccess(intent -> ShareUtils.openAppChooser(context, intent, false))
+                .subscribe(ignored -> { },
                         throwable -> showUiErrorSnackbar(this, "Sharing playlist", throwable)));
     }
 

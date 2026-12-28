@@ -1853,4 +1853,21 @@ Only add repositories you trust.</string>
         <item quantity="one">Watch %d remaining video</item>
         <item quantity="other">Watch %d remaining videos</item>
     </plurals>
+    <string name="sort_channel_ascending">Channel (A–Z)</string>
+    <string name="sort_channel_descending">Channel (Z–A)</string>
+    <string name="search_playlist_folder">Search playlists or folders</string>
+    <string name="playlist_create_music">Pin for Music and Android Auto</string>
+    <string name="playlist_create_in">Create playlist in %s</string>
+    <string name="playlist_write_failed">Could not save playlist. Reopen the list and try again.</string>
+    <string name="playlist_return_root">%s · Back to all playlists</string>
+    <string name="exclude_ai_search_title">Hide disclosed AI content in search</string>
+    <string name="exclude_ai_search_summary">Hide YouTube results labeled as AI-generated or altered. Videos without a known disclosure stay visible.</string>
+    <string name="search_queue">Search queue</string>
+    <string name="mark_as_unwatched">Mark as unwatched</string>
+    <string name="watch_marked_count">Marked watched in all playlists · %d</string>
+    <string name="watch_reset_count">Progress reset in all playlists · %d</string>
+    <string name="watch_no_changes">No progress to change</string>
+    <string name="watch_edit_failed">Could not update viewing progress</string>
+    <string name="watch_edit_skipped">%1$s · Skipped %2$d live or unavailable</string>
+    <string name="watch_edit_updated">Newer playback progress was kept</string>
 </resources>

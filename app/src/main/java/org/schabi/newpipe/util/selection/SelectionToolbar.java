@@ -42,6 +42,11 @@ public final class SelectionToolbar {
         this.controller = controller;
         toolbar.getMenu().clear();
         toolbar.inflateMenu(menuRes);
+        if (!androidx.preference.PreferenceManager.getDefaultSharedPreferences(toolbar.getContext())
+                .getBoolean(toolbar.getContext().getString(R.string.enable_watch_history_key), true)) {
+            toolbar.getMenu().removeItem(R.id.action_selection_watched);
+            toolbar.getMenu().removeItem(R.id.action_selection_unwatched);
+        }
         toolbar.setNavigationOnClickListener(v -> controller.exit());
         toolbar.setOnMenuItemClickListener(actionListener::onSelectionAction);
     }

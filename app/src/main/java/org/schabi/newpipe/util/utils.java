@@ -38,6 +38,10 @@ public class utils {
                 return SortMode.SORT_NAME;
             case "SORT_NAME_REVERSE":
                 return SortMode.SORT_NAME_REVERSE;
+            case "CHANNEL":
+                return SortMode.CHANNEL;
+            case "CHANNEL_REVERSE":
+                return SortMode.CHANNEL_REVERSE;
             case "DURATION":
                 return SortMode.DURATION;
             case "DURATION_REVERSE":
@@ -55,6 +59,8 @@ public class utils {
             case SORT_NAME:
             case SORT_NAME_REVERSE:
             case DURATION:
+            case CHANNEL:
+            case CHANNEL_REVERSE:
             case DURATION_REVERSE:
                 int result = -1;
                 for(int i = 0; i < queue.getStreams().size(); i++){
