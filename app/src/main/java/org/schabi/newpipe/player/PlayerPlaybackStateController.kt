@@ -240,6 +240,7 @@ class PlayerPlaybackStateController(private val player: Player) {
             Log.d(Player.TAG, "onPlaying() called")
         }
         player.stopSabrBackoffCountdown()
+        player.sponsorBlockController.checkCurrentPosition()
         if (!player.progressController.isProgressLoopRunning()) {
             player.progressController.startProgressLoop()
         }

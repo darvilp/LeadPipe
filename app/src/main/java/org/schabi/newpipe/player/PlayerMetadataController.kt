@@ -82,6 +82,8 @@ class PlayerMetadataController(private val player: Player) {
                 if (previousInfo == null || previousInfo.url != info.url) {
                     // only update with the new stream info if it has actually changed
                     updateMetadataWith(info)
+                } else if (previousInfo !== info) {
+                    player.sponsorBlockController.onStreamChanged(info)
                 }
             }
         }
@@ -133,7 +135,7 @@ class PlayerMetadataController(private val player: Player) {
 
         player.queueController.onMetadataChanged(info)
 
-        player.onMarkSeekbarRequested(info)
+        player.sponsorBlockController.onStreamChanged(info)
     }
 
     //////////////////////////////////////////////////////////////////////////

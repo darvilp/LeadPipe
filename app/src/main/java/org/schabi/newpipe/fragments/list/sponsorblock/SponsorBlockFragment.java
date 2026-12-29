@@ -5,6 +5,8 @@ import static org.schabi.newpipe.util.TimeUtils.millisecondsToString;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputType;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -79,7 +81,13 @@ public class SponsorBlockFragment
         }
 
         segmentListAdapter = new SponsorBlockSegmentListAdapter(context, this);
-        segmentListAdapter.setItems(streamInfo.getSponsorBlockSegments());
+        final StreamInfo info = streamInfo;
+        final SponsorBlockSegmentListAdapter adapter = segmentListAdapter;
+        info.onSponsorBlockReady(() -> new Handler(Looper.getMainLooper()).post(() -> {
+            if (isAdded() && info == streamInfo && adapter == segmentListAdapter) {
+                adapter.setItems(info.getSponsorBlockSegments());
+            }
+        }));
     }
 
     @Override
