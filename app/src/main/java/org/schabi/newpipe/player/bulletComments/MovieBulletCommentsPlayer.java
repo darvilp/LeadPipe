@@ -1,185 +1,137 @@
 package org.schabi.newpipe.player.bulletComments;
 
-import android.annotation.SuppressLint;
 import android.util.Log;
+import android.util.Pair;
 
 import org.schabi.newpipe.extractor.bulletComments.BulletCommentsExtractor;
-import org.schabi.newpipe.extractor.bulletComments.BulletCommentsInfo;
 import org.schabi.newpipe.extractor.bulletComments.BulletCommentsInfoItem;
 import org.schabi.newpipe.extractor.exceptions.ParsingException;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.views.BulletCommentsView;
 
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 public class MovieBulletCommentsPlayer {
+    private static final String TAG = "MovieBCPlayer";
+    private static final Duration END = Duration.ofSeconds(Long.MAX_VALUE);
+    public final Duration INTERVAL = Duration.ofMillis(50);
+
+    private final BulletCommentsView bulletCommentsView;
+    private int serviceId;
+    private String url;
+    private Disposable load;
+    private BulletCommentsExtractor extractor;
+    private TimedComments timed;
+    private Duration lastPosition = Duration.ZERO;
+    private boolean active;
+
     public MovieBulletCommentsPlayer(final BulletCommentsView bulletCommentsView) {
-        super();
         this.bulletCommentsView = bulletCommentsView;
     }
 
-    private final String TAG = "MovieBCPlayer";
-    protected int serviceId;
-    protected String url;
-    protected final BulletCommentsView bulletCommentsView;
-    protected List<BulletCommentsInfoItem> commentsInfoItems;
-    private BulletCommentsExtractor extractor;
-    public boolean isRoundPlayStream = false;
-
-    /**
-     * Set data. Call before init().
-     *
-     * @param serviceId Service id.
-     * @param url       Url.
-     */
     public void setInitialData(final int serviceId, final String url) {
         this.serviceId = serviceId;
         this.url = url;
     }
 
-    public final Duration INTERVAL = Duration.ofMillis(50);
-    protected boolean isLoading = false;
-
-    /**
-     * Fetch comments and init. Call after setInitialData().
-     */
-    @SuppressLint("CheckResult")
     public void init() {
-        this.bulletCommentsView.clearComments();
-        isLoading = true;
-        //See also: BaseListInfoFragment.java line 142
-        try {
-            ExtractorHelper.getBulletCommentsInfo(this.serviceId, this.url, false)
-                    .filter(Objects::nonNull)
-                    .map((BulletCommentsInfo commentsInfo) -> {
-                                extractor = commentsInfo.getBulletCommentsExtractor();
-                                extractor.reconnect();
-                                return commentsInfo.getRelatedItems();
-                            }
-                    )
-                    .filter(Objects::nonNull)
-                    .map(s -> s.stream().toArray(BulletCommentsInfoItem[]::new))
-                    .subscribeOn(Schedulers.io())
-                    .observeOn(AndroidSchedulers.mainThread())
-                    .subscribe((BulletCommentsInfoItem[] newCommentsInfoItems) -> {
-                                this.commentsInfoItems = Arrays.asList(newCommentsInfoItems);
-                                Log.d(TAG, "Got "
-                                        + newCommentsInfoItems.length
-                                        + " comments."
-                                        + this.url);
-                                isLoading = false;
-                            },
-                            throwable -> Log.e(TAG, Log.getStackTraceString(throwable))
-                    );
-        } catch (final Exception e) {
-            Log.e(TAG, Log.getStackTraceString(e));
-        }
+        bulletCommentsView.clearComments();
+        load = ExtractorHelper.getBulletCommentsInfo(serviceId, url, false)
+                .map(info -> {
+                    final BulletCommentsExtractor source = info.getBulletCommentsExtractor();
+                    return Pair.create(source, source.isLive()
+                            ? null : new TimedComments(info.getRelatedItems()));
+                })
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(result -> {
+                    extractor = result.first;
+                    timed = result.second;
+                    bulletCommentsView.prepareQueues(timed == null);
+                    if (timed != null) {
+                        timed.seek(lastPosition);
+                    } else if (active && !extractor.isDisabled()) {
+                        extractor.reconnect();
+                    }
+                }, error -> Log.e(TAG, "Loading bullet comments failed", error));
     }
 
-    protected Duration lastPosition = Duration.ZERO;
-
-    /**
-     * Draw all comments which duration is between last
-     * drawUntilPosition and current drawUntilPosition.
-     *
-     * @param drawUntilPosition Duration to draw comments until.
-     */
     public void drawComments(final Duration drawUntilPosition) {
-        if (isLoading) {
+        if (extractor == null || extractor.isDisabled()) {
             return;
         }
-        BulletCommentsInfoItem[] nextCommentsInfoItems;
-        //Log.d(TAG, "Showing comments between "+ lastDuration + " and " + drawUntilPosition);
-        if(extractor.isDisabled()){
-            return ;
-        }
-        if(extractor!= null && extractor.isLive()){ // have to put all messages we get to the pool as they only appear once
+        final List<BulletCommentsInfoItem> incoming;
+        if (timed != null) {
+            incoming = timed.takeUntil(drawUntilPosition);
+        } else {
             try {
-                nextCommentsInfoItems = extractor.getLiveMessages()
-                        .stream().toArray(BulletCommentsInfoItem[]::new);
-                if(drawUntilPosition.compareTo(Duration.ofSeconds(Long.MAX_VALUE)) != 0){
+                if (!END.equals(drawUntilPosition)) {
                     extractor.setCurrentPlayPosition(drawUntilPosition.toMillis());
                 }
-            } catch (ParsingException e) {
-                throw new RuntimeException(e);
+                incoming = extractor.getLiveMessages();
+            } catch (final ParsingException error) {
+                throw new RuntimeException(error);
             }
-        }else {  // we can filter the messages because we have the full list
-            if(drawUntilPosition.toString().equals("PT0.049S")){
-                return;
-            }
-            nextCommentsInfoItems = commentsInfoItems
-                    .stream()
-                    .filter(item -> {
-                                final Duration d = item.getDuration();
-                                return d.compareTo(lastPosition) >= 0
-                                        && d.compareTo(drawUntilPosition) < 0;
-                            }
-                    )
-                    .toArray(BulletCommentsInfoItem[]::new);
         }
-        bulletCommentsView.drawComments(nextCommentsInfoItems, drawUntilPosition);
-        this.lastPosition = drawUntilPosition;
+        bulletCommentsView.drawComments(incoming, drawUntilPosition);
+        lastPosition = drawUntilPosition;
     }
 
-    /**
-     * Resume comments. (Avoids drawing massive comments after skipping.)
-     *
-     * @param currentPosition Current position.
-     */
+    public void seek(final Duration position) {
+        lastPosition = position;
+        if (timed != null) {
+            timed.seek(position);
+        }
+    }
+
     public void start(final Duration currentPosition) {
-        this.lastPosition = currentPosition;
+        active = true;
+        seek(currentPosition == null ? Duration.ZERO : currentPosition);
+        if (extractor != null && extractor.isLive() && !extractor.isDisabled()) {
+            extractor.reconnect();
+        }
         bulletCommentsView.resumeComments();
     }
 
-    /**
-     * Pause comments.
-     */
     public void pause() {
+        active = false;
         bulletCommentsView.pauseComments();
     }
 
-    /**
-     * Clear comments.
-     */
     public void clear() {
+        disconnect();
         bulletCommentsView.clearComments();
     }
 
-    public void disconnect(){
-        if(extractor!= null && extractor.isLive()){
+    public void disconnect() {
+        active = false;
+        if (extractor != null && extractor.isLive()) {
             extractor.disconnect();
         }
     }
 
-    /** Reconnects the live extraction connection after {@link #disconnect()}. */
-    public void reconnect(){
-        if(extractor!= null && extractor.isLive()){
-            extractor.reconnect();
+    public void release() {
+        if (load != null) {
+            load.dispose();
+        }
+        clear();
+        if (extractor != null) {
+            extractor.clearMappingState();
         }
     }
 
-    /**
-     * Draw all comments after max(movieDuration - INTERVAL, lastPosition).
-     *
-     * @param movieDuration The duration of the movie, used to avoid drawing too many comments.
-     */
+    /** Draw the remaining comments without replaying earlier portions of the movie. */
     public void complete(final Duration movieDuration) {
-        if (lastPosition == null) {
-            return; //is actually finished
+        final Duration minimum = movieDuration.minus(INTERVAL);
+        if (minimum.compareTo(lastPosition) > 0) {
+            seek(minimum);
         }
-        final Duration minimumLastPosition = movieDuration.minus(INTERVAL);
-        if (minimumLastPosition.compareTo(lastPosition) >= 0) {
-            lastPosition = minimumLastPosition;
-        }
-
-        //Show all comments.
-        drawComments(Duration.ofSeconds(Long.MAX_VALUE));
+        drawComments(END);
     }
 
     public String getUrl() {

@@ -28,7 +28,6 @@ import org.schabi.newpipe.extractor.bulletComments.BulletCommentsInfoItem;
 
 import java.time.Duration;
 import java.util.*;
-import java.util.stream.Collectors;
 
 public final class BulletCommentsView extends ConstraintLayout {
     private final String TAG = "BulletCommentsView";
@@ -124,8 +123,14 @@ public final class BulletCommentsView extends ConstraintLayout {
     List<Long> rows = Collections.synchronizedList(new ArrayList<Long>());
     List<Map.Entry<Long, Integer>> rowsRegular = Collections.synchronizedList(new ArrayList<>());
     private final double commentRelativeTextSize = 1 / 13.5;
-    PriorityQueue<BulletCommentsInfoItem> bulletCommentsInfoItemRegularPool = new PriorityQueue<>();
-    PriorityQueue<BulletCommentsInfoItem> bulletCommentsInfoItemFixedPool = new PriorityQueue<>();
+    private Queue<BulletCommentsInfoItem> bulletCommentsInfoItemRegularPool = new ArrayDeque<>();
+    private Queue<BulletCommentsInfoItem> bulletCommentsInfoItemFixedPool = new ArrayDeque<>();
+
+    /** Static comments already arrive in stable time order. Live packets can arrive out of order. */
+    public void prepareQueues(final boolean live) {
+        bulletCommentsInfoItemRegularPool = live ? new PriorityQueue<>() : new ArrayDeque<>();
+        bulletCommentsInfoItemFixedPool = live ? new PriorityQueue<>() : new ArrayDeque<>();
+    }
 
     /**
      * Duration of comments. get from preferences. key: "bullet_comments_key"
@@ -145,6 +150,8 @@ public final class BulletCommentsView extends ConstraintLayout {
      * Clear all child views.
      */
     public void clearComments() {
+        bulletCommentsInfoItemRegularPool.clear();
+        bulletCommentsInfoItemFixedPool.clear();
         animatedTextViews.clear();
         binding.bulletCommentsContainer.removeAllViews();
     }
@@ -182,22 +189,25 @@ public final class BulletCommentsView extends ConstraintLayout {
      * @param items             comments.
      * @param drawUntilPosition
      */
-    public void drawComments(@NonNull final BulletCommentsInfoItem[] items, Duration drawUntilPosition) {
+    public void drawComments(@NonNull final List<BulletCommentsInfoItem> items, Duration drawUntilPosition) {
+        if (items.isEmpty() && bulletCommentsInfoItemRegularPool.isEmpty()
+                && bulletCommentsInfoItemFixedPool.isEmpty()) {
+            return;
+        }
         if (!layoutSet) {
             setLayout();
             layoutSet = true;
         }
-//        if(bulletCommentsInfoItemPool.size() > 0
-//                && !(drawUntilPosition.compareTo(Duration.ofSeconds(Long.MAX_VALUE)) == 0)
-//                && bulletCommentsInfoItemPool.peek().getDuration().toMillis() - drawUntilPosition.toMillis() > 30000){
-//            // should only apply when the stream is a YouTube live replay
-//            bulletCommentsInfoItemPool.clear();
-//        }
-        bulletCommentsInfoItemRegularPool.addAll(Arrays.asList(items).stream().filter(x->x.getPosition() == BulletCommentsInfoItem.Position.REGULAR).collect(Collectors.toList()));
-        bulletCommentsInfoItemFixedPool.addAll(Arrays.asList(items).stream().filter(x->x.getPosition() != BulletCommentsInfoItem.Position.REGULAR).collect(Collectors.toList()));
-        //Log.v(TAG, "New comments count: " + items.length);
+        for (final BulletCommentsInfoItem item : items) {
+            if (item.getPosition() == BulletCommentsInfoItem.Position.REGULAR) {
+                bulletCommentsInfoItemRegularPool.add(item);
+            } else {
+                bulletCommentsInfoItemFixedPool.add(item);
+            }
+        }
         final int height = getHeight();
         final int width = getWidth();
+        if (height == 0 || width == 0) return;
         final int calculatedCommentRowsCount = height / Math.min(height, width) * commentsRowsCount;
         if(calculatedCommentRowsCount != lastCalculatedCommentsRowsCount){
             lastCalculatedCommentsRowsCount = calculatedCommentRowsCount;
@@ -265,7 +275,7 @@ public final class BulletCommentsView extends ConstraintLayout {
         return row;
     }
 
-    private void drawCommentsByPool(PriorityQueue<BulletCommentsInfoItem> pool, Duration drawUntilPosition, int height, int width, int calculatedCommentRowsCount) {
+    private void drawCommentsByPool(Queue<BulletCommentsInfoItem> pool, Duration drawUntilPosition, int height, int width, int calculatedCommentRowsCount) {
         final Context context = binding.bulletCommentsContainer.getContext();
         while(!pool.isEmpty()
                 && (drawUntilPosition.compareTo(Duration.ofSeconds(Long.MAX_VALUE)) == 0
