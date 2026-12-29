@@ -26,15 +26,22 @@ import java.util.concurrent.TimeUnit
 
 class FeedViewModel(
     private val applicationContext: Context,
-    groupId: Long = FeedGroupEntity.GROUP_ALL_ID,
+    private val groupId: Long = FeedGroupEntity.GROUP_ALL_ID,
     initialShowPlayedItems: Boolean = true
 ) : ViewModel() {
     private var feedDatabaseManager: FeedDatabaseManager = FeedDatabaseManager(applicationContext)
 
-    private val toggleShowPlayedItems = BehaviorProcessor.create<Boolean>()
-    private val toggleShowPlayedItemsFlowable = toggleShowPlayedItems
-        .startWithItem(initialShowPlayedItems)
-        .distinctUntilChanged()
+    private data class Options(val showPlayed: Boolean, val display: FeedDisplay)
+
+    private val options = BehaviorProcessor.createDefault(
+        Options(initialShowPlayedItems, FeedDisplay.read(applicationContext, groupId))
+    )
+    val display: FeedDisplay get() = options.value!!.display
+
+    fun updateDisplay(display: FeedDisplay) {
+        display.save(applicationContext, groupId)
+        options.onNext(options.value!!.copy(display = display))
+    }
 
     private val mutableStateLiveData = MutableLiveData<FeedState>()
     val stateLiveData: LiveData<FeedState> = mutableStateLiveData
@@ -54,11 +61,11 @@ class FeedViewModel(
     private var combineDisposable = Flowable
         .combineLatest(
             FeedEventManager.events(),
-            toggleShowPlayedItemsFlowable,
+            options.distinctUntilChanged(),
             feedDatabaseManager.notLoadedCount(groupId),
             feedDatabaseManager.oldestSubscriptionUpdate(groupId),
 
-            Function4 { t1: FeedEventManager.Event, t2: Boolean,
+            Function4 { t1: FeedEventManager.Event, t2: Options,
                 t3: Long, t4: List<OffsetDateTime> ->
                 return@Function4 CombineResultEventHolder(t1, t2, t3, t4.firstOrNull())
             }
@@ -66,20 +73,21 @@ class FeedViewModel(
         .throttleLatest(DEFAULT_THROTTLE_TIMEOUT, TimeUnit.MILLISECONDS)
         .subscribeOn(Schedulers.io())
         .observeOn(Schedulers.io())
-        .map { (event, showPlayedItems, notLoadedCount, oldestUpdate) ->
+        .map { (event, options, notLoadedCount, oldestUpdate) ->
+            val (showPlayedItems, display) = options
             val needsSnapshot = event is IdleEvent ||
                 event is SuccessResultEvent ||
-                stateCache.needsSnapshot(showPlayedItems)
+                stateCache.needsSnapshot(showPlayedItems, display)
             val loadedState = if (needsSnapshot) {
                 FeedState.LoadedState(
                     feedDatabaseManager
-                        .getStreams(groupId, showPlayedItems)
+                        .getStreams(groupId, showPlayedItems, display)
                         .blockingGet(arrayListOf())
                         .map(::StreamItem),
                     oldestUpdate,
                     notLoadedCount,
                     (event as? SuccessResultEvent)?.itemsErrors ?: emptyList()
-                ).let { stateCache.remember(it, showPlayedItems) }
+                ).let { stateCache.remember(it, showPlayedItems, display) }
             } else {
                 null
             }
@@ -112,7 +120,7 @@ class FeedViewModel(
 
     private data class CombineResultEventHolder(
         val t1: FeedEventManager.Event,
-        val t2: Boolean,
+        val t2: Options,
         val t3: Long,
         val t4: OffsetDateTime?
     )
@@ -123,7 +131,7 @@ class FeedViewModel(
     )
 
     fun togglePlayedItems(showPlayedItems: Boolean) {
-        toggleShowPlayedItems.onNext(showPlayedItems)
+        options.onNext(options.value!!.copy(showPlayed = showPlayedItems))
     }
 
     fun saveShowPlayedItemsToPreferences(showPlayedItems: Boolean) =

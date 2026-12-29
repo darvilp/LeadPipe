@@ -15,7 +15,9 @@ import org.junit.runner.RunWith
 import org.schabi.newpipe.extractor.localization.DateWrapper
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
+import org.schabi.newpipe.database.feed.dao.FeedOrder
 import org.schabi.newpipe.local.feed.FeedDatabaseManager
+import org.schabi.newpipe.local.feed.FeedDisplay
 import org.schabi.newpipe.local.feed.service.FeedContentClassifier
 import org.schabi.newpipe.local.feed.service.FeedStreamItem
 import org.schabi.newpipe.local.feed.service.LiveStartLookup
@@ -51,6 +53,46 @@ class LiveFeedOrderTest {
     ) = StreamInfoItem(0, name, name, type).apply {
         uploaderName = "Channel"
         if (date != null) uploadDate = DateWrapper(date)
+    }
+
+    @Test
+    fun repeatedHistoryDoesNotDuplicateRowsAndResetMakesAnItemVisibleAgain() {
+        manager.upsertAll(1, listOf(item("watched", StreamType.VIDEO_STREAM, now).apply { duration = 300 }))
+        val sql = db.openHelper.writableDatabase
+        sql.execSQL("INSERT INTO stream_history(stream_id,access_date,repeat_count) SELECT uid,1,1 FROM streams")
+        sql.execSQL("INSERT INTO stream_history(stream_id,access_date,repeat_count) SELECT uid,2,1 FROM streams")
+        sql.execSQL("INSERT INTO stream_state SELECT uid,300000 FROM streams")
+        assertEquals(1, manager.getStreams().blockingGet(emptyList()).size)
+        assertTrue(manager.getStreams(1, false).blockingGet(emptyList()).isEmpty())
+        sql.execSQL("DELETE FROM stream_state")
+        assertEquals(1, manager.getStreams(1, false).blockingGet(emptyList()).size)
+    }
+
+    @Test
+    fun orderingAndPerChannelLimitPrecedeTheDisplayCutoff() {
+        db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO subscriptions(uid, service_id, url, notification_mode) VALUES(2,0,'other',1)"
+        )
+        fun video(name: String, minutes: Long, seconds: Long, channel: String) =
+            item(name, StreamType.VIDEO_STREAM, now.minusMinutes(minutes)).apply {
+                uploaderName = channel
+                duration = seconds
+            }
+        manager.upsertAll(1, listOf(
+            video("fresh", 1, 300, "alpha"), video("short", 2, 30, "alpha"),
+            video("unknown", 3, -1, "alpha")
+        ))
+        manager.upsertAll(2, listOf(video("old", 4, 600, "Beta")))
+        fun urls(order: FeedOrder, cap: Int = 0, limit: Int = 4) = manager.getStreams(
+            display = FeedDisplay(order, cap), limit = limit
+        ).blockingGet(emptyList()).map { it.stream.url }
+        assertEquals(listOf("fresh", "old"), urls(FeedOrder.NEWEST, 1, 2))
+        assertEquals(listOf("old", "unknown"), urls(FeedOrder.OLDEST, 1, 2))
+        assertEquals(listOf("short", "fresh", "old", "unknown"), urls(FeedOrder.SHORTEST))
+        assertEquals(listOf("old", "fresh", "short", "unknown"), urls(FeedOrder.LONGEST))
+        assertEquals(listOf("fresh", "short", "unknown", "old"), urls(FeedOrder.CHANNEL))
+        assertEquals(listOf("fresh", "short", "unknown"), manager.getStreams(1)
+            .blockingGet(emptyList()).map { it.stream.url })
     }
 
     @Test

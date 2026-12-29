@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.ResultReceiver
 import android.support.v4.media.session.PlaybackStateCompat
 import android.util.Log
+import androidx.core.content.ContextCompat
 import com.google.android.exoplayer2.Player
 import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector.PlaybackPreparer
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
@@ -108,6 +109,18 @@ class MediaBrowserPlaybackPreparer @JvmOverloads constructor(
             return
         }
         dispose()
+        if (mediaId.startsWith("$ID_SUBSCRIPTIONS/")) {
+            disposable = Single.fromCallable { CarSubscriptions(context, database).prepare(mediaId) }
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ intent ->
+                    if (DeviceUtils.isUsingFromAndroidAuto()) {
+                        clearMediaSessionError.run()
+                        ContextCompat.startForegroundService(context, intent)
+                    }
+                }, { onPrepareError() })
+            return
+        }
         play(extractPlayQueueFromMediaId(mediaId), resumePlayback = true)
     }
 

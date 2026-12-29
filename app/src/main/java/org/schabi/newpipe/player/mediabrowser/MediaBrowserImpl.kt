@@ -2,6 +2,7 @@ package org.schabi.newpipe.player.mediabrowser
 
 import android.content.ContentResolver
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
 import android.support.v4.media.MediaBrowserCompat
@@ -11,8 +12,10 @@ import androidx.annotation.DrawableRes
 import androidx.media.MediaBrowserServiceCompat
 import androidx.media.MediaBrowserServiceCompat.Result
 import androidx.media.utils.MediaConstants
+import androidx.preference.PreferenceManager
 import androidx.room.rxjava3.createFlowable
 import io.reactivex.rxjava3.core.Single
+import io.reactivex.rxjava3.schedulers.Schedulers
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import org.schabi.newpipe.MainActivity.DEBUG
 import org.schabi.newpipe.NewPipeDatabase
@@ -29,6 +32,7 @@ import org.schabi.newpipe.database.playlist.model.PlaylistStreamEntity.PLAYLIST_
 import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.local.feed.FeedDisplay
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager
 import org.schabi.newpipe.player.playqueue.DurableQueueStore
@@ -38,6 +42,7 @@ import org.schabi.newpipe.player.music.MusicRecommendations
 import org.schabi.newpipe.util.ExtractorHelper
 import org.schabi.newpipe.util.Localization
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import java.util.function.Consumer
 
 /**
@@ -55,6 +60,13 @@ class MediaBrowserImpl @JvmOverloads constructor(
     private val playlists = MusicPlaylists.observe(context, database).replay(1).refCount()
     private val artists = database.artistDao().shortcuts().distinctUntilChanged().replay(1).refCount()
     private val disposables = CompositeDisposable()
+    private val subscriptionFolders = ConcurrentHashMap.newKeySet<String>()
+    private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+    private val feedPreferences = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == null || key == context.getString(R.string.feed_show_played_items_key) ||
+            FeedDisplay.isDisplayKey(key)
+        ) subscriptionFolders.forEach(notifyChildrenChanged::accept)
+    }
     private val localFolders = ConcurrentHashMap.newKeySet<String>()
     private val remoteFolders = ConcurrentHashMap.newKeySet<String>()
 
@@ -84,6 +96,12 @@ class MediaBrowserImpl @JvmOverloads constructor(
         
         // Listen for invalidations without materializing the entire library at service startup.
         // Refresh previously opened folders even when their last track has been removed.
+        prefs.registerOnSharedPreferenceChangeListener(feedPreferences)
+        disposables.add(createFlowable(database, "feed", "feed_group", "feed_group_subscription_join",
+            "subscriptions", "subscription_hidden", "subscription_memberships", "subscription_mirror",
+            "stream_state", STREAM_HISTORY_TABLE, StreamEntity.STREAM_TABLE)
+            .skip(1).debounce(1, TimeUnit.SECONDS)
+            .subscribe { subscriptionFolders.forEach(notifyChildrenChanged::accept) })
         disposables.add(createFlowable(database, STREAM_HISTORY_TABLE, StreamEntity.STREAM_TABLE)
             .skip(1).subscribe { notifyChildrenChanged.accept(ID_HISTORY) })
         disposables.add(createFlowable(database, PLAYLIST_STREAM_JOIN_TABLE)
@@ -94,6 +112,7 @@ class MediaBrowserImpl @JvmOverloads constructor(
 
     //region Cleanup
     fun dispose() {
+        prefs.unregisterOnSharedPreferenceChangeListener(feedPreferences)
         disposables.dispose()
     }
     //endregion
@@ -148,11 +167,20 @@ class MediaBrowserImpl @JvmOverloads constructor(
                             R.drawable.ic_bookmark_white))
                         add(createMenuItem(ID_HISTORY, context.getString(R.string.action_history),
                             R.drawable.ic_history_white))
+                        if (parentId != ID_SUGGESTED) {
+                            add(createMenuItem(ID_SUBSCRIPTIONS, context.getString(R.string.tab_subscriptions),
+                                R.drawable.ic_subscriptions))
+                        }
                     }
                 }
             }
 
             when (/*val uriType = */path.removeAt(0)) {
+                ID_SUBSCRIPTIONS -> return Single.fromCallable {
+                    CarSubscriptions(context, database).browse(parentId, ::createMenuItem).also {
+                        subscriptionFolders.add(parentId)
+                    }
+                }.subscribeOn(Schedulers.io())
                 ID_MUSIC -> {
                     if (path.isNotEmpty()) throw parseError(parentId)
                     return Single.zip(playlists.firstOrError(), savedMusic, artists.firstOrError()) { lists, saved, groups ->
@@ -226,6 +254,7 @@ class MediaBrowserImpl @JvmOverloads constructor(
         extras.putString(
             MediaConstants.DESCRIPTION_EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE,
             context.getString(when {
+                mediaId.startsWith("$ID_SUBSCRIPTIONS/") -> R.string.tab_subscriptions
                 mediaId.startsWith(ID_ARTISTS) -> R.string.my_artists
                 playable -> R.string.music_pinned_playlists
                 else -> R.string.app_name

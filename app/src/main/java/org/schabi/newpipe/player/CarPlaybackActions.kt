@@ -10,6 +10,7 @@ import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector.Cust
 import org.schabi.newpipe.R
 import org.schabi.newpipe.player.helper.PlayerHelper
 import org.schabi.newpipe.player.mediasession.MediaSessionCallback
+import org.schabi.newpipe.player.playback.PlayerMediaSession
 
 /** Android Auto can render the first custom action beside transport controls when space permits. */
 internal object CarPlaybackActions {
@@ -66,6 +67,36 @@ internal object CarPlaybackActions {
 
         override fun onCustomAction(player: ExoPlayer, action: String, extras: Bundle?) {
             if (action == PlayerService.ACTION_PLAY_PREVIOUS) callback.playPrevious()
+        }
+    }
+
+    const val SPEED = "org.schabi.newpipe.action.CAR_SPEED"
+    private val speeds = listOf(1f, 1.25f, 1.5f, 1.75f, 2f)
+
+    internal fun nextSpeed(speed: Float) = speeds.firstOrNull { it > speed } ?: speeds.first()
+
+    @JvmStatic
+    fun speed(context: Context, callback: MediaSessionCallback) = object : CustomActionProvider {
+        private fun musicPlayer() = (callback as? PlayerMediaSession)?.player
+            ?.takeIf { it.playQueue?.isMusicMode == true }
+
+        override fun getCustomAction(player: ExoPlayer): CustomAction? {
+            val speed = musicPlayer()?.playbackSpeed ?: return null
+            val icon = when (speed) {
+                1f -> R.drawable.ic_car_speed_100
+                1.25f -> R.drawable.ic_car_speed_125
+                1.5f -> R.drawable.ic_car_speed_150
+                1.75f -> R.drawable.ic_car_speed_175
+                2f -> R.drawable.ic_car_speed_200
+                else -> R.drawable.ic_timer
+            }
+            val label = context.getString(R.string.car_speed, speed.toString().removeSuffix(".0"))
+            return CustomAction.Builder(SPEED, label, icon).build()
+        }
+
+        override fun onCustomAction(player: ExoPlayer, action: String, extras: Bundle?) {
+            if (action != SPEED) return
+            musicPlayer()?.let { it.playbackSpeed = nextSpeed(it.playbackSpeed) }
         }
     }
 

@@ -1,5 +1,6 @@
 package org.schabi.newpipe.database.feed.dao
 
+import android.database.Cursor
 import org.schabi.newpipe.database.subscription.VISIBLE_SUBSCRIPTIONS
 import androidx.room.Dao
 import androidx.room.Embedded
@@ -10,6 +11,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.core.Maybe
+import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.database.feed.model.FeedEntity
 import org.schabi.newpipe.database.feed.model.FeedLastUpdatedEntity
 import org.schabi.newpipe.database.stream.StreamWithState
@@ -25,144 +27,116 @@ private const val FEED_DATE = """
         THEN COALESCE(f.live_started_at, f.live_first_seen, s.upload_date)
         ELSE s.upload_date END AS feed_date"""
 
+enum class FeedOrder { NEWEST, OLDEST, CHANNEL, SHORTEST, LONGEST }
+
 @Dao
 abstract class FeedDAO {
     @Query("DELETE FROM feed")
     abstract fun deleteAll(): Int
 
+    data class Channel(val uid: Long, val name: String)
+
     @Query(
         """
-        SELECT s.*, sst.progress_time, $FEED_DATE
-        FROM streams s
-
-        LEFT JOIN stream_state sst
-        ON s.uid = sst.stream_id
-
-        LEFT JOIN stream_history sh
-        ON s.uid = sh.stream_id
-
-        INNER JOIN feed f
-        ON s.uid = f.stream_id AND f.subscription_id IN (SELECT uid FROM $VISIBLE_SUBSCRIPTIONS)
-
-        ORDER BY feed_date DESC, s.uploader ASC, s.uid DESC
-        LIMIT 500
+        SELECT c.uid, COALESCE(NULLIF(c.name, ''), c.url) AS name
+        FROM $VISIBLE_SUBSCRIPTIONS c
+        WHERE EXISTS (SELECT 1 FROM feed f WHERE f.subscription_id = c.uid)
+        ORDER BY name COLLATE NOCASE, c.uid LIMIT :limit OFFSET :offset
         """
     )
-    abstract fun getAllStreams(): Maybe<List<StreamWithState>>
+    abstract fun cachedChannels(limit: Int, offset: Int): List<Channel>
 
+    data class FeedRow(@Embedded val item: StreamWithState, val subscriptionId: Long)
+
+    // Use the same visibility, group overrides and finished-item test for the phone and car.
+    // A stream can have multiple history entries. Joining them would duplicate its feed row.
     @Query(
         """
-        SELECT s.*, sst.progress_time, $FEED_DATE
+        SELECT f.stream_id, f.subscription_id, $FEED_DATE
         FROM streams s
-
-        LEFT JOIN stream_state sst
-        ON s.uid = sst.stream_id
-
-        LEFT JOIN stream_history sh
-        ON s.uid = sh.stream_id
-
-        INNER JOIN feed f
-        ON s.uid = f.stream_id AND f.subscription_id IN (SELECT uid FROM $VISIBLE_SUBSCRIPTIONS)
-
-        INNER JOIN feed_group_subscription_join fgs
-        ON fgs.subscription_id = f.subscription_id
-
-        INNER JOIN feed_group fg
-        ON fg.uid = fgs.group_id
-
-        WHERE fgs.group_id = :groupId
-        AND (f.content_selection & COALESCE(
-            fgs.content_selection_override,
-            fg.content_selection
-        )) != 0
-
-        ORDER BY feed_date DESC, s.uploader ASC, s.uid DESC
-        LIMIT 500
-        """
-    )
-    abstract fun getAllStreamsForGroup(groupId: Long): Maybe<List<StreamWithState>>
-
-    /**
-     * @see StreamStateEntity.isFinished()
-     * @see StreamStateEntity.PLAYBACK_FINISHED_END_MILLISECONDS
-     * @return all of the non-live, never-played and non-finished streams in the feed
-     *         (all of the cited conditions must hold for a stream to be in the returned list)
-     */
-    @Query(
-        """
-        SELECT s.*, sst.progress_time, $FEED_DATE
-        FROM streams s
-
-        LEFT JOIN stream_state sst
-        ON s.uid = sst.stream_id
-
-        LEFT JOIN stream_history sh
-        ON s.uid = sh.stream_id    
-            
-        INNER JOIN feed f
-        ON s.uid = f.stream_id AND f.subscription_id IN (SELECT uid FROM $VISIBLE_SUBSCRIPTIONS)
-
-        WHERE (
-            sh.stream_id IS NULL
-            OR sst.stream_id IS NULL
+        JOIN feed f ON s.uid = f.stream_id
+        LEFT JOIN stream_state sst ON s.uid = sst.stream_id
+        WHERE f.subscription_id IN (SELECT uid FROM $VISIBLE_SUBSCRIPTIONS)
+        AND (:channel IS NULL OR f.subscription_id = :channel)
+        AND (:groupId = ${FeedGroupEntity.GROUP_ALL_ID} OR EXISTS (
+            SELECT 1 FROM feed_group_subscription_join fgs
+            JOIN feed_group fg ON fg.uid = fgs.group_id
+            WHERE fgs.subscription_id = f.subscription_id AND fgs.group_id = :groupId
+            AND (f.content_selection & COALESCE(fgs.content_selection_override, fg.content_selection)) != 0
+        ))
+        AND (:showPlayed OR sst.stream_id IS NULL
+            OR NOT EXISTS (SELECT 1 FROM stream_history sh WHERE sh.stream_id = s.uid)
             OR sst.progress_time < s.duration * 1000 - ${StreamStateEntity.PLAYBACK_FINISHED_END_MILLISECONDS}
             OR sst.progress_time < s.duration * 1000 * 3 / 4
-            OR s.stream_type = 'LIVE_STREAM'
-            OR s.stream_type = 'AUDIO_LIVE_STREAM'
-        )
-
-        ORDER BY feed_date DESC, s.uploader ASC, s.uid DESC
-        LIMIT 500
+            OR s.stream_type IN ('LIVE_STREAM', 'AUDIO_LIVE_STREAM'))
+        ORDER BY
+            CASE WHEN :ordering = 'OLDEST' THEN feed_date IS NULL END,
+            CASE WHEN :ordering = 'OLDEST' THEN feed_date END ASC,
+            CASE WHEN :ordering = 'CHANNEL' THEN s.uploader END COLLATE NOCASE ASC,
+            CASE WHEN :ordering IN ('SHORTEST', 'LONGEST') THEN s.duration <= 0 END,
+            CASE WHEN :ordering = 'SHORTEST' AND s.duration > 0 THEN s.duration END ASC,
+            CASE WHEN :ordering = 'LONGEST' AND s.duration > 0 THEN s.duration END DESC,
+            feed_date DESC, s.uploader ASC, s.uid DESC, f.subscription_id ASC
         """
     )
-    abstract fun getLiveOrNotPlayedStreams(): Maybe<List<StreamWithState>>
+    protected abstract fun orderedLinks(
+        groupId: Long, showPlayed: Boolean, ordering: String, channel: Long?
+    ): Cursor
 
-    /**
-     * @see StreamStateEntity.isFinished()
-     * @see StreamStateEntity.PLAYBACK_FINISHED_END_MILLISECONDS
-     * @param groupId the group id to get streams of
-     * @return all of the non-live, never-played and non-finished streams for the given feed group
-     *         (all of the cited conditions must hold for a stream to be in the returned list)
-     */
     @Query(
         """
-        SELECT s.*, sst.progress_time, $FEED_DATE
+        SELECT s.*, sst.progress_time, $FEED_DATE, f.subscription_id AS subscriptionId
         FROM streams s
-
-        LEFT JOIN stream_state sst
-        ON s.uid = sst.stream_id
-        
-        LEFT JOIN stream_history sh
-        ON s.uid = sh.stream_id
-        
-        INNER JOIN feed f
-        ON s.uid = f.stream_id AND f.subscription_id IN (SELECT uid FROM $VISIBLE_SUBSCRIPTIONS)
-
-        INNER JOIN feed_group_subscription_join fgs
-        ON fgs.subscription_id = f.subscription_id
-
-        INNER JOIN feed_group fg
-        ON fg.uid = fgs.group_id
-
-        WHERE fgs.group_id = :groupId
-        AND (f.content_selection & COALESCE(
-            fgs.content_selection_override,
-            fg.content_selection
-        )) != 0
-        AND (
-            sh.stream_id IS NULL
-            OR sst.stream_id IS NULL
-            OR sst.progress_time < s.duration * 1000 - ${StreamStateEntity.PLAYBACK_FINISHED_END_MILLISECONDS}
-            OR sst.progress_time < s.duration * 1000 * 3 / 4
-            OR s.stream_type = 'LIVE_STREAM'
-            OR s.stream_type = 'AUDIO_LIVE_STREAM'
-        )
-
-        ORDER BY feed_date DESC, s.uploader ASC, s.uid DESC
-        LIMIT 500
+        JOIN feed f ON s.uid = f.stream_id
+        LEFT JOIN stream_state sst ON s.uid = sst.stream_id
+        WHERE s.uid IN (:ids)
         """
     )
-    abstract fun getLiveOrNotPlayedStreamsForGroup(groupId: Long): Maybe<List<StreamWithState>>
+    protected abstract fun loadRows(ids: Set<Long>): List<FeedRow>
+
+    // Older Android versions lack SQLite window functions. Walk only the ordered keys once,
+    // then materialize at most the requested number of streams, even for a very uneven feed.
+    @Transaction
+    open fun snapshot(
+        groupId: Long, showPlayed: Boolean, ordering: FeedOrder, perChannel: Int,
+        channel: Long? = null, limit: Int = 500
+    ): List<StreamWithState> {
+        require(limit in 1..500 && perChannel >= 0)
+        val selected = linkedMapOf<Long, Long>()
+        val counts = mutableMapOf<Long, Int>()
+        orderedLinks(groupId, showPlayed, ordering.name, channel).use { cursor ->
+            val streamColumn = cursor.getColumnIndexOrThrow("stream_id")
+            val subscriptionColumn = cursor.getColumnIndexOrThrow("subscription_id")
+            while (selected.size < limit && cursor.moveToNext()) {
+                val stream = cursor.getLong(streamColumn)
+                if (stream in selected) continue
+                val subscription = cursor.getLong(subscriptionColumn)
+                if (perChannel > 0) {
+                    val count = counts[subscription] ?: 0
+                    if (count >= perChannel) continue
+                    counts[subscription] = count + 1
+                }
+                selected[stream] = subscription
+            }
+        }
+        if (selected.isEmpty()) return emptyList()
+        // A shared upload may have different live timestamps for each subscription.
+        val rows = loadRows(selected.keys).filter { selected[it.item.stream.uid] == it.subscriptionId }
+            .associateBy({ it.item.stream.uid }, { it.item })
+        return selected.keys.map { rows.getValue(it) }
+    }
+
+    fun getAllStreams(): Maybe<List<StreamWithState>> =
+        getAllStreamsForGroup(FeedGroupEntity.GROUP_ALL_ID)
+
+    fun getLiveOrNotPlayedStreams(): Maybe<List<StreamWithState>> =
+        getLiveOrNotPlayedStreamsForGroup(FeedGroupEntity.GROUP_ALL_ID)
+
+    fun getLiveOrNotPlayedStreamsForGroup(groupId: Long): Maybe<List<StreamWithState>> =
+        Maybe.fromCallable { snapshot(groupId, false, FeedOrder.NEWEST, 0) }
+
+    fun getAllStreamsForGroup(groupId: Long): Maybe<List<StreamWithState>> =
+        Maybe.fromCallable { snapshot(groupId, true, FeedOrder.NEWEST, 0) }
 
     @Query(
         """

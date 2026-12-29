@@ -1870,4 +1870,15 @@ Only add repositories you trust.</string>
     <string name="watch_edit_failed">Could not update viewing progress</string>
     <string name="watch_edit_skipped">%1$s · Skipped %2$d live or unavailable</string>
     <string name="watch_edit_updated">Newer playback progress was kept</string>
+    <string name="feed_sort_limit">Sort and limit</string>
+    <string name="feed_per_channel">Items per channel</string>
+    <string name="feed_limit_off">No limit</string>
+    <string name="feed_order_channel">Channel (A–Z)</string>
+    <string name="feed_order_shortest">Shortest first</string>
+    <string name="feed_order_longest">Longest first</string>
+    <string name="car_more_channels">More channels</string>
+    <string name="car_more_groups">More groups</string>
+    <string name="car_play_group">Play all (%1$d)</string>
+    <string name="car_enqueue_group">Enqueue all (%1$d)</string>
+    <string name="car_speed">Playback speed %1$s×</string>
 </resources>

@@ -17,6 +17,9 @@ import org.schabi.newpipe.database.feed.model.FeedGroupSubscriptionEntity
 @Dao
 abstract class FeedGroupDAO {
 
+    @Query("SELECT * FROM feed_group ORDER BY sort_order, uid LIMIT :limit OFFSET :offset")
+    abstract fun page(limit: Int, offset: Int): List<FeedGroupEntity>
+
     @Query("SELECT * FROM feed_group WHERE uid = :groupId")
     abstract fun observeGroup(groupId: Long): LiveData<FeedGroupEntity?>
 

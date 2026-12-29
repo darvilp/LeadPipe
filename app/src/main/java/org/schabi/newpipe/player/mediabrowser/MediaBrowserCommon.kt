@@ -8,6 +8,7 @@ internal val ID_ROOT: String get() = "//$ID_AUTHORITY"
 internal const val ID_BOOKMARKS = "playlists"
 internal const val ID_MUSIC = "music"
 internal const val ID_SUGGESTED = "suggested"
+internal const val ID_SUBSCRIPTIONS = "subscriptions"
 internal const val ID_HISTORY = "history"
 internal const val ID_INFO_ITEM = "item"
 

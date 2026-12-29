@@ -34,6 +34,7 @@ import android.text.TextWatcher
 import android.util.Log
 import android.view.*
 import android.view.inputmethod.InputMethodManager
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import android.widget.Button
 import android.widget.EditText
@@ -63,6 +64,8 @@ import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
+import org.schabi.newpipe.database.feed.dao.FeedOrder
+import org.schabi.newpipe.databinding.DialogFeedDisplayBinding
 import org.schabi.newpipe.databinding.FragmentFeedBinding
 import org.schabi.newpipe.databinding.PlaylistControlBinding
 import org.schabi.newpipe.fragments.BackPressable
@@ -236,14 +239,11 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
 
         feedBinding.itemsList.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                // Check if we scrolled to the top
                 if (newState == RecyclerView.SCROLL_STATE_IDLE &&
-                    !recyclerView.canScrollVertically(-1)
+                    tryGetNewItemsLoadedButton()?.isVisible == true &&
+                    recyclerView.findViewHolderForAdapterPosition(firstNewItemPosition()) != null
                 ) {
-
-                    if (tryGetNewItemsLoadedButton()?.isVisible == true) {
-                        hideNewItemsLoaded(true)
-                    }
+                    hideNewItemsLoaded(true)
                 }
             }
         })
@@ -306,7 +306,8 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         feedBinding.swipeRefreshLayout.setOnRefreshListener { reloadContent() }
         feedBinding.newItemsLoadedButton.setOnClickListener {
             hideNewItemsLoaded(true)
-            feedBinding.itemsList.scrollToPosition(0)
+            val position = firstNewItemPosition()
+            if (position >= 0) feedBinding.itemsList.scrollToPosition(position)
         }
         setupPlaylistControlListeners()
         updateSwipeRefreshListener()
@@ -449,6 +450,9 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         if (item.itemId == R.id.action_multi_select) {
             selection.enter()
             return true
+        } else if (item.itemId == R.id.menu_item_feed_display) {
+            showDisplayOptions()
+            return true
         } else if (item.itemId == R.id.menu_item_feed_toggle_played_items) {
             showPlayedItems = !item.isChecked
             updateTogglePlayedItemsButton(item)
@@ -531,6 +535,40 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         listState = savedInstanceState.getParcelable("listState")
         showPlayedItems = savedInstanceState.getBoolean("showPlayedItems", true)
         selection.restoreState(savedInstanceState.getBundle("selection"))
+    }
+
+    internal fun showDisplayOptions(): AlertDialog {
+        val binding = DialogFeedDisplayBinding.inflate(layoutInflater)
+        val current = viewModel.display
+        val orders = FeedOrder.entries.map {
+            getString(when (it) {
+                FeedOrder.NEWEST -> R.string.newest_first
+                FeedOrder.OLDEST -> R.string.oldest_first
+                FeedOrder.CHANNEL -> R.string.feed_order_channel
+                FeedOrder.SHORTEST -> R.string.feed_order_shortest
+                FeedOrder.LONGEST -> R.string.feed_order_longest
+            })
+        }
+        val limits = FeedDisplay.limits.map { if (it == 0) getString(R.string.feed_limit_off) else it.toString() }
+        fun adapter(labels: List<String>) =
+            ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item, labels).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+        binding.order.adapter = adapter(orders)
+        binding.order.setSelection(current.order.ordinal)
+        binding.limit.adapter = adapter(limits)
+        binding.limit.setSelection(FeedDisplay.limits.indexOf(current.perChannel))
+        return AlertDialog.Builder(requireContext())
+            .setTitle(R.string.feed_sort_limit)
+            .setView(binding.root)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                viewModel.updateDisplay(FeedDisplay(
+                    FeedOrder.entries[binding.order.selectedItemPosition],
+                    FeedDisplay.limits[binding.limit.selectedItemPosition]
+                ))
+            }
+            .show()
     }
 
     private fun updateTogglePlayedItemsButton(menuItem: MenuItem) {
@@ -1154,10 +1192,15 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
     /**
      * Highlights all items that are after the specified time
      */
+    internal fun firstNewItemPosition(): Int {
+        val since = highlightSince ?: return -1
+        return (0 until groupAdapter.itemCount).firstOrNull {
+            (groupAdapter.getItem(it) as StreamItem).streamWithState.feedDate?.isAfter(since) == true
+        } ?: -1
+    }
+
     private fun highlightNewItemsAfter(updateTime: OffsetDateTime, announce: Boolean) {
         var highlightCount = 0
-
-        var doCheck = true
 
         for (i in 0 until groupAdapter.itemCount) {
             val item = groupAdapter.getItem(i) as StreamItem
@@ -1166,24 +1209,18 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
             var backgroundSupplier = { ctx: Context ->
                 resolveDrawable(ctx, android.R.attr.selectableItemBackground)
             }
-            if (doCheck) {
-                if (item.streamWithState.feedDate?.isAfter(updateTime) == true) {
-                    highlightCount++
+            if (item.streamWithState.feedDate?.isAfter(updateTime) == true) {
+                highlightCount++
 
-                    typeface = Typeface.DEFAULT_BOLD
-                    backgroundSupplier = { ctx: Context ->
-                        // Merge the drawables together. Otherwise we would lose the "select" effect
-                        LayerDrawable(
-                            arrayOf(
-                                resolveDrawable(ctx, R.attr.dashed_border),
-                                resolveDrawable(ctx, android.R.attr.selectableItemBackground)
-                            )
+                typeface = Typeface.DEFAULT_BOLD
+                backgroundSupplier = { ctx: Context ->
+                    // Merge the drawables together. Otherwise we would lose the "select" effect
+                    LayerDrawable(
+                        arrayOf(
+                            resolveDrawable(ctx, R.attr.dashed_border),
+                            resolveDrawable(ctx, android.R.attr.selectableItemBackground)
                         )
-                    }
-                } else {
-                    // Decreases execution time due to the order of the items (newest always on top)
-                    // Once a item is is before the updateTime we can skip all following items
-                    doCheck = false
+                    )
                 }
             }
 
@@ -1197,19 +1234,15 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
             }
         }
 
-        // Force updates all items so that the highlighting is correct
-        // If this isn't done visible items that are already highlighted will stay in a highlighted
-        // state until the user scrolls them out of the visible area which causes a update/bind-call
-        groupAdapter.notifyItemRangeChanged(
-            0,
-            minOf(groupAdapter.itemCount, maxOf(highlightCount, lastNewItemsCount))
-        )
+        // A channel or duration sort can put fresh items anywhere in the list.
+        if (highlightCount != 0 || lastNewItemsCount != 0) {
+            groupAdapter.notifyItemRangeChanged(0, groupAdapter.itemCount)
+        }
+        lastNewItemsCount = highlightCount
 
         if (announce && highlightCount > 0) {
             showNewItemsLoaded()
         }
-
-        lastNewItemsCount = highlightCount
     }
 
     private fun showNewItemsLoaded() {

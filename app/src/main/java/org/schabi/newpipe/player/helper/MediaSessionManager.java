@@ -204,7 +204,8 @@ public class MediaSessionManager {
                     sessionConnector::invalidateMediaSessionPlaybackState);
             // Rewind/forward return null unless the user explicitly chose seeking.
             sessionConnector.setCustomActionProviders(rewind, forward, CarPlaybackActions.shuffle(context),
-                    CarPlaybackActions.previous(context, callback), CarPlaybackActions.repeat(context), close);
+                    CarPlaybackActions.previous(context, callback), CarPlaybackActions.speed(context, callback),
+                    CarPlaybackActions.repeat(context), close);
         } else {
             removeCarActionListener = null;
             // Android 13+ uses these first two actions in the phone's optional seek slots.

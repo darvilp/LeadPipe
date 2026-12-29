@@ -43,6 +43,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import androidx.room.Room
+import org.schabi.newpipe.database.AppDatabase
+import org.schabi.newpipe.extractor.localization.DateWrapper
+import org.schabi.newpipe.local.feed.FeedDatabaseManager
+import org.schabi.newpipe.player.mediabrowser.MediaBrowserImpl
+import org.schabi.newpipe.player.mediabrowser.MediaBrowserPlaybackPreparer
+import org.schabi.newpipe.player.mediabrowser.ID_SUBSCRIPTIONS
+import java.time.OffsetDateTime
 import org.schabi.newpipe.App
 import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.MainActivity
@@ -365,6 +373,7 @@ class DurableQueueRestartTest {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val key = context.getString(R.string.android_auto_prioritize_shuffle_key)
         val seekKey = context.getString(R.string.seek_on_media_button_events_key)
+        val speedKey = context.getString(R.string.playback_speed_key)
         val original = prefs.all
         try {
             onMain { prefs.edit().putBoolean(key, false).putBoolean(seekKey, false).apply() }
@@ -373,6 +382,7 @@ class DurableQueueRestartTest {
                 assertEquals(PlayerService.ACTION_SHUFFLE, state.customActions.first().action)
                 assertEquals(R.drawable.exo_controls_shuffle_on, state.customActions.first().icon)
                 assertTrue(state.customActions.any { it.action == PlayerService.ACTION_REPEAT })
+                assertTrue(state.customActions.any { it.action == CarPlaybackActions.SPEED })
                 assertTrue(state.actions and PlaybackStateCompat.ACTION_SKIP_TO_NEXT != 0L)
                 assertTrue(state.actions and PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS != 0L)
                 controller.transportControls.sendCustomAction(PlayerService.ACTION_REPEAT, null)
@@ -380,6 +390,22 @@ class DurableQueueRestartTest {
             await("Changing repeat keeps shuffle on") {
                 val player = connection.activePlayer
                 player?.repeatMode == RepeatMode.ONE && player.playQueue?.isShuffled == true
+            }
+            val cycle = listOf(
+                1.25f to R.drawable.ic_car_speed_125, 1.5f to R.drawable.ic_car_speed_150,
+                1.75f to R.drawable.ic_car_speed_175, 2f to R.drawable.ic_car_speed_200,
+                1f to R.drawable.ic_car_speed_100
+            )
+            onMain { connection.activePlayer!!.playbackSpeed = 1f }
+            for ((speed, icon) in cycle) {
+                onMain { controller.transportControls.sendCustomAction(CarPlaybackActions.SPEED, null) }
+                await("Speed $speed changes only Music and keeps the shuffle shortcut") {
+                    connection.activePlayer?.playbackSpeed == speed &&
+                        prefs.getFloat(speedKey + "_music", -1f) == speed &&
+                        controller.playbackState.customActions.first().action == PlayerService.ACTION_SHUFFLE &&
+                        controller.playbackState.customActions.any { it.action == CarPlaybackActions.SPEED && it.icon == icon }
+                }
+                assertEquals(original[speedKey], prefs.all[speedKey])
             }
             onMain { controller.transportControls.sendCustomAction(PlayerService.ACTION_SHUFFLE, null) }
             await("Turning off shuffle preserves repeat and the selected track") {
@@ -404,11 +430,85 @@ class DurableQueueRestartTest {
             }
         } finally {
             val restore = prefs.edit()
+            val musicSpeed = original[speedKey + "_music"] as? Float
+            if (musicSpeed == null) restore.remove(speedKey + "_music")
+            else restore.putFloat(speedKey + "_music", musicSpeed)
             for (setting in listOf(key, seekKey)) {
                 val value = original[setting] as? Boolean
                 if (value == null) restore.remove(setting) else restore.putBoolean(setting, value)
             }
             onMain { restore.apply() }
+        }
+    }
+
+    @Test
+    fun subscriptionPickKeepsSavedMusicAndGroupEnqueueStaysPaused() = withAndroidAuto {
+        val connection = App.getApp().carConnectionState
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        val browser = MediaBrowserImpl(context, {}, db)
+        val preparer = MediaBrowserPlaybackPreparer(context, { message, _ -> error(message) }, {}, {}, database = db)
+        val before = musicFile.read()
+        val video = file.read()
+        try {
+            val sql = db.openHelper.writableDatabase
+            sql.execSQL("INSERT INTO subscriptions(uid,service_id,url,name,notification_mode) VALUES(1,0,'s','Sub',1)")
+            sql.execSQL("INSERT INTO feed_group VALUES(1,'Drive',0,0,7)")
+            sql.execSQL("INSERT INTO feed_group_subscription_join VALUES(1,1,NULL)")
+            fun episode(url: String) = StreamInfoItem(0, url, "Episode", StreamType.VIDEO_STREAM).apply {
+                uploaderName = "Fixture"
+                duration = 30
+                uploadDate = DateWrapper(OffsetDateTime.now())
+            }
+            val manager = FeedDatabaseManager(db)
+            manager.upsertAll(1, listOf(episode(second)))
+            sql.execSQL("INSERT INTO stream_state SELECT uid, 6500 FROM streams")
+            val group = "$ID_SUBSCRIPTIONS/group/1"
+            launchMain(launcher = false)
+            val fixtures = cacheMedia()
+            fun choose(index: Int) {
+                val id = browser.onLoadChildren(group).blockingGet()[index].mediaId!!
+                // Keep this a local playback probe even after a long cold start expires a fixture.
+                fixtures.forEach { (url, info) -> InfoCache.getInstance().putInfo(0, url, info, InfoType.STREAM) }
+                onMain { preparer.onPrepareFromMediaId(id, true, null) }
+            }
+            assertTrue(musicFile.write(QueueSnapshot(
+                listOf(item("saved", first)), "saved", 1000, RepeatMode.OFF.ordinal,
+                null, null, musicMode = true
+            )))
+            onMain { connection.onChanged(CarConnection.CONNECTION_TYPE_PROJECTION) }
+            choose(2)
+            await("Single subscription pick starts after saved Music at the shared position") {
+                val player = connection.activePlayer
+                val queue = player?.playQueue
+                queue?.isMusicMode == true && queue.streams.first().uuid == "saved" &&
+                    queue.item?.url == second && player.isPlaying && player.currentPosition >= 6500
+            }
+            onMain { connection.activePlayer!!.pause() }
+            await("Paused before enqueue") { connection.activePlayer?.playWhenReady == false }
+            choose(0)
+            await("Play all replaces only the Music queue") {
+                val player = connection.activePlayer
+                player?.playQueue?.size() == 1 && player.playQueue?.item?.url == second && player.isPlaying
+            }
+            onMain { connection.activePlayer!!.pause() }
+            manager.upsertAll(1, listOf(episode(first)))
+            choose(1)
+            await("Enqueue appends in place without starting playback") {
+                val player = connection.activePlayer
+                val queue = player?.playQueue
+                queue?.isMusicMode == true && queue.streams.map { it.url } == listOf(second, first) &&
+                    queue.item?.url == second && !player.playWhenReady
+            }
+            awaitQueueWrites()
+            assertEquals(video, file.read())
+        } finally {
+            onMain {
+                preparer.dispose()
+                connection.onChanged(CarConnection.CONNECTION_TYPE_NOT_CONNECTED)
+                DurableQueueStore.write(context, true, before ?: QueueSnapshot.EMPTY, true) {}
+            }
+            browser.dispose()
+            db.close()
         }
     }
 

@@ -50,18 +50,12 @@ class FeedDatabaseManager internal constructor(private val database: AppDatabase
 
     fun getStreams(
         groupId: Long = FeedGroupEntity.GROUP_ALL_ID,
-        getPlayedStreams: Boolean = true
-    ): Maybe<List<StreamWithState>> {
-        return when (groupId) {
-            FeedGroupEntity.GROUP_ALL_ID -> {
-                if (getPlayedStreams) feedTable.getAllStreams()
-                else feedTable.getLiveOrNotPlayedStreams()
-            }
-            else -> {
-                if (getPlayedStreams) feedTable.getAllStreamsForGroup(groupId)
-                else feedTable.getLiveOrNotPlayedStreamsForGroup(groupId)
-            }
-        }
+        getPlayedStreams: Boolean = true,
+        display: FeedDisplay = FeedDisplay(),
+        channel: Long? = null,
+        limit: Int = 500
+    ): Maybe<List<StreamWithState>> = Maybe.fromCallable {
+        feedTable.snapshot(groupId, getPlayedStreams, display.order, display.perChannel, channel, limit)
     }
 
     fun outdatedSubscriptions(outdatedThreshold: OffsetDateTime) = feedTable.getAllOutdated(outdatedThreshold)

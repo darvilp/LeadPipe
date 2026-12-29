@@ -65,13 +65,17 @@ internal class FeedRefreshStateCache {
     private var latestLoadedState: FeedState.LoadedState? = null
     private var latestShowPlayedItems: Boolean? = null
 
-    fun needsSnapshot(showPlayedItems: Boolean): Boolean =
-        latestLoadedState == null || latestShowPlayedItems != showPlayedItems
+    private var latestDisplay: FeedDisplay? = null
+
+    fun needsSnapshot(showPlayedItems: Boolean, display: FeedDisplay = FeedDisplay()): Boolean =
+        latestLoadedState == null || latestShowPlayedItems != showPlayedItems || latestDisplay != display
 
     fun remember(
         loadedState: FeedState.LoadedState,
-        showPlayedItems: Boolean
+        showPlayedItems: Boolean,
+        display: FeedDisplay = FeedDisplay()
     ): FeedState.LoadedState {
+        latestDisplay = display
         latestLoadedState = loadedState
         latestShowPlayedItems = showPlayedItems
         return loadedState

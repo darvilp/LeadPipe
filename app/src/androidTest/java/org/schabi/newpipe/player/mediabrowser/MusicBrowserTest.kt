@@ -22,7 +22,12 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.database.AppDatabase
 import org.schabi.newpipe.database.artist.Artist
 import org.schabi.newpipe.database.artist.ArtistGroup
+import org.schabi.newpipe.database.feed.dao.FeedOrder
 import org.schabi.newpipe.database.history.model.StreamHistoryEntity
+import org.schabi.newpipe.extractor.localization.DateWrapper
+import org.schabi.newpipe.local.feed.FeedDatabaseManager
+import org.schabi.newpipe.local.feed.FeedDisplay
+import org.schabi.newpipe.player.PlayerService
 import org.schabi.newpipe.database.playlist.model.PlaylistEntity
 import org.schabi.newpipe.database.playlist.model.PlaylistRemoteEntity
 import org.schabi.newpipe.database.playlist.model.PlaylistStreamEntity
@@ -77,6 +82,92 @@ class MusicBrowserTest {
         context, { error, _ -> errors.add(error) }, {}, {},
         { query -> if (query == "slow") slowSearch else Single.just(listOf(track)) }, db,
     )
+
+    @Test
+    fun subscriptionChannelPagesAreBoundedAndUseCurrentMembership() {
+        val sql = db.openHelper.writableDatabase
+        db.runInTransaction {
+            sql.execSQL("INSERT INTO streams(uid,service_id,url,title,stream_type,duration,uploader,is_paid) " +
+                "VALUES(1,0,'test','Shared','VIDEO_STREAM',120,'Source',0)")
+            for (id in 1..31) {
+                sql.execSQL("INSERT INTO subscriptions(uid,service_id,url,name,notification_mode) " +
+                    "VALUES($id,0,'url$id','Channel $id',1)")
+                sql.execSQL("INSERT INTO feed(stream_id,subscription_id) VALUES(1,$id)")
+            }
+        }
+        val (recent, _, channels) = children(ID_SUBSCRIPTIONS)
+        assertEquals(1, children(recent.mediaId!!).size)
+        val page = children(channels.mediaId!!)
+        assertEquals(31, page.size)
+        val last = children(page.last().mediaId!!).single()
+        assertTrue(page.none { it.mediaId == last.mediaId })
+        assertEquals("Shared", children(last.mediaId!!).single().description.title)
+        sql.execSQL("INSERT INTO subscription_mirror VALUES('other-device')")
+        assertTrue(children(channels.mediaId!!).isEmpty())
+        assertTrue(children(last.mediaId!!).isEmpty())
+        assertTrue(children(recent.mediaId!!).isEmpty())
+    }
+
+    @Test
+    fun cachedSubscriptionsFollowGroupRulesAndKeepSinglePicksInMusic() {
+        val sql = db.openHelper.writableDatabase
+        sql.execSQL("INSERT INTO subscriptions(uid, service_id, url, name, notification_mode) " +
+            "VALUES(1,0,'sub','Episodes',1),(2,0,'hidden','Hidden',1)")
+        sql.execSQL("INSERT INTO subscription_hidden VALUES(0,'hidden','Hidden')")
+        sql.execSQL("INSERT INTO feed_group VALUES(1,'Commute',0,0,2)")
+        sql.execSQL("INSERT INTO feed_group_subscription_join VALUES(1,1,1)")
+        val manager = FeedDatabaseManager(db)
+        fun episode(id: Int) = StreamInfoItem(0, "url$id", "Episode $id", StreamType.VIDEO_STREAM).apply {
+            duration = 300
+            uploaderName = "Episodes"
+            uploadDate = DateWrapper(OffsetDateTime.now().minusHours(id.toLong()))
+        }
+        manager.upsertAll(1, listOf(episode(1), episode(2)))
+        manager.upsertAll(2, listOf(episode(3)))
+        sql.execSQL("INSERT INTO stream_state SELECT uid, 42000 FROM streams WHERE url='url2'")
+        val prefs = context.getSharedPreferences("music-browser-test", 0)
+        try {
+            FeedDisplay(FeedOrder.OLDEST, 1).save(context, -1)
+            FeedDisplay(FeedOrder.NEWEST, 0).save(context, 1)
+            hasMusic = true
+            assertEquals(listOf(ID_MUSIC, ID_BOOKMARKS, ID_HISTORY, ID_SUBSCRIPTIONS),
+                children(ID_ROOT).map { it.mediaId })
+            val (recent, groups, channels) = children(ID_SUBSCRIPTIONS)
+            assertEquals("Episode 2", children(recent.mediaId!!).single().description.title)
+            val channel = children(channels.mediaId!!).single()
+            assertEquals(2, children(channel.mediaId!!).size)
+            val group = children(groups.mediaId!!).single()
+            val entries = children(group.mediaId!!)
+            assertEquals(listOf("Episode 1", "Episode 2"), entries.drop(2).map { it.description.title })
+            assertTrue(starts.isEmpty())
+            val subscriptions = CarSubscriptions(context, db)
+            val play = subscriptions.prepare(entries[0].mediaId!!)
+            val append = subscriptions.prepare(entries[1].mediaId!!)
+            val pick = subscriptions.prepare(entries.last().mediaId!!)
+            assertTrue(append.getBooleanExtra(PlayerIntentConstants.ENQUEUE, false))
+            assertTrue(!append.getBooleanExtra(PlayerIntentConstants.PLAY_WHEN_READY, true))
+            assertTrue(pick.getBooleanExtra(PlayerIntentConstants.ENQUEUE_NEXT_AND_PLAY, false))
+            for (intent in listOf(play, append, pick)) {
+                assertEquals(PlayerService.PlayerType.AUDIO.ordinal,
+                    intent.getIntExtra(PlayerIntentConstants.PLAYER_TYPE, -1))
+                starts.add(intent)
+                val queue = startedQueue()
+                assertTrue(queue.isMusicMode)
+                assertEquals(if (intent === pick) 1 else 2, queue.size())
+                assertEquals(42000L, queue.getRecoveryPosition(queue.size() - 1))
+                queue.dispose()
+            }
+            sql.execSQL("UPDATE feed_group_subscription_join SET content_selection_override=NULL")
+            assertTrue(children(group.mediaId!!).isEmpty())
+            val stale = entries.last().mediaId!!
+            instrumentation.runOnMainSync { preparer.onPrepareFromMediaId(stale, true, null) }
+            await { errors.isNotEmpty() }
+            errors.remove()
+            assertTrue(starts.isEmpty())
+        } finally {
+            prefs.edit().clear().commit()
+        }
+    }
 
     @Test
     fun savedMusicIsFirstEvenWithoutPinsAndBrowsingNeverStartsPlayback() {
@@ -175,7 +266,7 @@ class MusicBrowserTest {
         ))
         db.playlistStreamDAO().insert(PlaylistStreamEntity(local, stream, 0))
         val lists = MusicPlaylists.observe(context, db).blockingFirst().all
-        assertEquals(listOf(ID_BOOKMARKS, ID_HISTORY), children(ID_ROOT).map { it.mediaId })
+        assertEquals(listOf(ID_BOOKMARKS, ID_HISTORY, ID_SUBSCRIPTIONS), children(ID_ROOT).map { it.mediaId })
         instrumentation.runOnMainSync { MusicPlaylists.save(context, lists.filterNot { it is PlaylistRemoteEntity }) }
         await { children(ID_ROOT).first().mediaId == ID_MUSIC }
         val hints = Bundle().apply { putBoolean(BrowserRoot.EXTRA_SUGGESTED, true) }

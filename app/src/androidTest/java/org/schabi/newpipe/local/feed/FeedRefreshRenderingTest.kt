@@ -1,6 +1,7 @@
 package org.schabi.newpipe.local.feed
 
 import android.os.SystemClock
+import android.widget.Spinner
 import android.widget.Button
 import android.widget.TextView
 import androidx.annotation.StringRes
@@ -20,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.R
+import org.schabi.newpipe.database.feed.dao.FeedOrder
 import org.schabi.newpipe.database.stream.StreamWithState
 import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.extractor.exceptions.ParsingException
@@ -31,6 +33,32 @@ import java.time.OffsetDateTime
 
 @RunWith(AndroidJUnit4::class)
 class FeedRefreshRenderingTest {
+    @Test
+    fun sortDialogRemembersTheFeedWithoutChangingAnotherGroup() = withFeed { scenario, fragment ->
+        val model = field(fragment, "viewModel") as FeedViewModel
+        val previous = model.display
+        val other = FeedDisplay.read(fragment.requireContext(), 42)
+        try {
+            scenario.onActivity {
+                val dialog = fragment.showDisplayOptions()
+                dialog.findViewById<Spinner>(R.id.order)!!.setSelection(FeedOrder.OLDEST.ordinal)
+                dialog.findViewById<Spinner>(R.id.limit)!!.setSelection(FeedDisplay.limits.indexOf(3))
+                dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+            }
+            scenario.onActivity { activity ->
+                assertEquals(FeedDisplay(FeedOrder.OLDEST, 3), model.display)
+                assertEquals(model.display, FeedDisplay.read(activity, -1))
+                assertEquals(other, FeedDisplay.read(activity, 42))
+                val reopened = fragment.showDisplayOptions()
+                assertEquals(FeedOrder.OLDEST.ordinal, reopened.findViewById<Spinner>(R.id.order)!!.selectedItemPosition)
+                assertEquals("3", reopened.findViewById<Spinner>(R.id.limit)!!.selectedItem)
+                reopened.cancel()
+            }
+        } finally {
+            scenario.onActivity { model.updateDisplay(previous) }
+        }
+    }
+
     @Test
     fun dnsFailureOffersRetryWithCachedRowsAndUnchangedTimestamp() = withFeed { scenario, fragment ->
         val cached = loaded(item(1, null)).copy(oldestUpdate = OffsetDateTime.now().minusHours(1))
@@ -150,7 +178,18 @@ class FeedRefreshRenderingTest {
             fragment.handleResult(loaded(upload, corrected).copy(oldestUpdate = now))
         }
         awaitRows(scenario, fragment, listOf(1L, 2L))
-        scenario.onActivity { assertEquals(1, field(fragment, "lastNewItemsCount")) }
+        scenario.onActivity {
+            assertEquals(1, field(fragment, "lastNewItemsCount"))
+            assertEquals(0, fragment.firstNewItemPosition())
+            // Oldest first can put a fresh upload below an old live broadcast.
+            val old = StreamItem(live.copy(feedDate = now.minusMonths(1)))
+            fragment.handleResult(loaded(old, upload).copy(oldestUpdate = now))
+        }
+        awaitRows(scenario, fragment, listOf(2L, 1L))
+        scenario.onActivity {
+            assertEquals(1, field(fragment, "lastNewItemsCount"))
+            assertEquals(1, fragment.firstNewItemPosition())
+        }
     }
 
     @Test
