@@ -11,10 +11,9 @@ import us.shandian.giga.hls.manifest.HlsByteRange
 import us.shandian.giga.hls.manifest.HlsEncryptionKey
 import us.shandian.giga.hls.manifest.UnsupportedHlsPlaylistException
 import us.shandian.giga.hls.state.HlsResourceCheckpoint
-import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 import java.io.RandomAccessFile
 import java.net.URI
 import java.util.concurrent.Callable
@@ -97,38 +96,19 @@ class HlsSegmentFileTransferEngine(
             output.setLength(outputPosition)
 
             if (!canResume && playlist.initSegment != null) {
+                val init = playlist.initSegment
+                val url = withManifestCookie(init.url, resolved.rawMediaPlaylistUrl)
                 val result = retryPolicy.withRetries {
-                    if (playlist.initSegment.encryptionKey == null) {
-                        downloadPart(
-                            url = withManifestCookie(playlist.initSegment.url, resolved.rawMediaPlaylistUrl),
-                            byteRange = playlist.initSegment.byteRange,
-                            defaultByteRangeStart = 0L,
-                            output = output,
-                            outputPosition = outputPosition,
-                            listener = listener,
-                        )
-                    } else {
-                        val memory = downloadPartToMemory(
-                            url = withManifestCookie(playlist.initSegment.url, resolved.rawMediaPlaylistUrl),
-                            byteRange = playlist.initSegment.byteRange,
-                            defaultByteRangeStart = 0L,
-                        )
-                        val decrypted = decryptHlsBytes(
-                            encrypted = memory.bytes,
-                            encryptionKey = playlist.initSegment.encryptionKey,
-                            sequenceNumber = playlist.mediaSequence,
-                            rawMediaPlaylistUrl = resolved.rawMediaPlaylistUrl,
-                            keyCache = keyCache,
-                        )
-                        appendBytesToOutput(
-                            bytes = decrypted,
-                            output = output,
-                            outputPosition = outputPosition,
-                            expectedOutputBytes = outputPosition + decrypted.size,
-                            listener = listener,
-                            resourceUrl = memory.finalUrl,
-                        )
-                        TransferResult(decrypted.size.toLong(), decrypted.size.toLong(), memory.statusCode, memory.finalUrl)
+                    output.seek(outputPosition)
+                    output.setLength(outputPosition)
+                    val cipher = decryptionCipher(
+                        init.encryptionKey, playlist.mediaSequence, resolved.rawMediaPlaylistUrl, keyCache
+                    )
+                    downloadPart(url, init.byteRange, 0L, cipher) { bytes, count, total, expected ->
+                        output.write(bytes, 0, count)
+                        listener?.onProgress(TransferProgress(
+                            outputPosition + total, if (expected > 0) outputPosition + expected else -1, url
+                        ))
                     }
                 }
                 outputPosition += result.bytesWritten
@@ -202,18 +182,25 @@ class HlsSegmentFileTransferEngine(
         }
 
         val byteRangeStarts = byteRangeStarts(playlist.segments)
-        val expectedSegmentBytes = LongArray(playlist.segments.size) { -1L }
-        playlist.segments.forEachIndexed { index, segment ->
-            expectedSegmentBytes[index] = segment.byteRange?.length ?: -1L
+        var knownBytes = 0L
+        var knownCount = 0
+        for (index in startSegmentIndex until playlist.segments.size) {
+            val length = playlist.segments[index].byteRange?.length ?: continue
+            if (length > 0) {
+                knownBytes += length
+                knownCount++
+            }
         }
         val parallelism = config.parallelism.coerceIn(1, remainingSegments)
+        val buffers = List(parallelism) {
+            HlsSegmentBuffer(target.parentFile!!, SEGMENT_MEMORY_BUDGET / parallelism)
+        }
+        val scratch = ByteArray(config.bufferSize)
         val executor = Executors.newFixedThreadPool(parallelism)
         val completion = ExecutorCompletionService<DownloadedSegment>(executor)
         val downloadedSegments = mutableMapOf<Int, DownloadedSegment>()
         var nextToSubmit = startSegmentIndex
         var nextToAppend = startSegmentIndex
-        var submitted = 0
-        var completed = 0
         var currentOutputPosition = outputPosition
         var lastStatusCode = 0
         var lastFinalUrl = rawMediaPlaylistUrl
@@ -222,41 +209,33 @@ class HlsSegmentFileTransferEngine(
             val segmentIndex = nextToSubmit++
             val segment = playlist.segments[segmentIndex]
             completion.submit(Callable {
-                downloadSegmentToMemory(
-                    segmentIndex = segmentIndex,
-                    segment = segment,
-                    rawMediaPlaylistUrl = rawMediaPlaylistUrl,
-                    mediaSequence = playlist.mediaSequence,
-                    keyCache = keyCache,
-                    defaultByteRangeStart = byteRangeStarts[segmentIndex],
-                )
+                val buffer = buffers[segmentIndex % parallelism]
+                val result = retryPolicy.withRetries {
+                    ensureRunning()
+                    buffer.reset()
+                    val cipher = decryptionCipher(
+                        segment.encryptionKey, playlist.mediaSequence + segmentIndex, rawMediaPlaylistUrl, keyCache
+                    )
+                    downloadPart(
+                        withManifestCookie(segment.url, rawMediaPlaylistUrl),
+                        segment.byteRange,
+                        byteRangeStarts[segmentIndex],
+                        cipher,
+                    ) { bytes, count, _, _ -> buffer.write(bytes, count) }
+                }
+                DownloadedSegment(segmentIndex, result)
             })
-            submitted++
         }
 
         fun estimatedOutputBytes(): Long {
-            var knownBytes = 0L
-            var knownCount = 0
-            var unknownCount = 0
-            for (index in startSegmentIndex until playlist.segments.size) {
-                val expectedBytes = expectedSegmentBytes[index]
-                if (expectedBytes > 0) {
-                    knownBytes += expectedBytes
-                    knownCount++
-                } else {
-                    unknownCount++
-                }
-            }
-            if (knownCount == 0) {
-                return -1
-            }
-            return outputPosition + knownBytes + (knownBytes / knownCount) * unknownCount
+            if (knownCount == 0) return -1
+            return outputPosition + knownBytes + (knownBytes / knownCount) * (remainingSegments - knownCount)
         }
 
         try {
             repeat(parallelism) { submitNextSegment() }
 
-            while (completed < remainingSegments) {
+            while (nextToAppend < playlist.segments.size) {
                 ensureRunning()
                 val future = try {
                     completion.poll(250, TimeUnit.MILLISECONDS)
@@ -274,20 +253,24 @@ class HlsSegmentFileTransferEngine(
                     throw unwrapExecutionException(error)
                 }
 
-                completed++
-                expectedSegmentBytes[downloaded.segmentIndex] = downloaded.expectedBytes
+                val previous = playlist.segments[downloaded.segmentIndex].byteRange?.length ?: 0L
+                if (previous > 0) {
+                    knownBytes -= previous
+                    knownCount--
+                }
+                val size = downloaded.result.run { expectedBytes.takeIf { it > 0 } ?: bytesWritten }
+                if (size > 0) {
+                    knownBytes += size
+                    knownCount++
+                }
                 downloadedSegments[downloaded.segmentIndex] = downloaded
 
                 while (true) {
-                    val next = downloadedSegments.remove(nextToAppend) ?: break
-                    val expectedOutputBytes = estimatedOutputBytes()
-                    currentOutputPosition += appendDownloadedSegment(
-                        downloaded = next,
-                        output = output,
-                        outputPosition = currentOutputPosition,
-                        expectedOutputBytes = expectedOutputBytes,
-                        listener = listener,
-                    )
+                    val next = downloadedSegments.remove(nextToAppend)?.result ?: break
+                    output.seek(currentOutputPosition)
+                    buffers[nextToAppend % parallelism].appendTo(output, scratch, ::ensureRunning)
+                    currentOutputPosition += next.bytesWritten
+                    listener?.onProgress(TransferProgress(currentOutputPosition, estimatedOutputBytes(), next.finalUrl))
                     lastStatusCode = next.statusCode
                     lastFinalUrl = next.finalUrl
                     nextToAppend++
@@ -305,12 +288,14 @@ class HlsSegmentFileTransferEngine(
                     )
                 }
 
-                while (nextToSubmit < playlist.segments.size && submitted - completed < parallelism) {
+                // A completed segment still owns its slot until it has been appended in order.
+                while (nextToSubmit < playlist.segments.size && nextToSubmit - nextToAppend < parallelism) {
                     submitNextSegment()
                 }
             }
         } finally {
             executor.shutdownNow()
+            buffers.forEach { it.close() }
         }
 
         return TransferResult(
@@ -318,39 +303,6 @@ class HlsSegmentFileTransferEngine(
             expectedBytes = -1,
             statusCode = lastStatusCode,
             finalUrl = lastFinalUrl,
-        )
-    }
-
-    @Throws(IOException::class)
-    private fun downloadSegmentToMemory(
-        segmentIndex: Int,
-        segment: HlsSegment,
-        rawMediaPlaylistUrl: String,
-        mediaSequence: Long,
-        keyCache: MutableMap<String, ByteArray>,
-        defaultByteRangeStart: Long,
-    ): DownloadedSegment {
-        ensureRunning()
-        val result = retryPolicy.withRetries {
-            downloadPartToMemory(
-                url = withManifestCookie(segment.url, rawMediaPlaylistUrl),
-                byteRange = segment.byteRange,
-                defaultByteRangeStart = defaultByteRangeStart,
-            )
-        }
-        val bytes = decryptHlsBytes(
-            encrypted = result.bytes,
-            encryptionKey = segment.encryptionKey,
-            sequenceNumber = mediaSequence + segmentIndex,
-            rawMediaPlaylistUrl = rawMediaPlaylistUrl,
-            keyCache = keyCache,
-        )
-        return DownloadedSegment(
-            segmentIndex = segmentIndex,
-            bytes = bytes,
-            expectedBytes = result.expectedBytes.takeIf { it > 0 } ?: bytes.size.toLong(),
-            statusCode = result.statusCode,
-            finalUrl = result.finalUrl,
         )
     }
 
@@ -409,9 +361,8 @@ class HlsSegmentFileTransferEngine(
         url: String,
         byteRange: HlsByteRange?,
         defaultByteRangeStart: Long,
-        output: RandomAccessFile,
-        outputPosition: Long,
-        listener: TransferProgressListener?,
+        cipher: Cipher?,
+        write: (ByteArray, Int, Long, Long) -> Unit,
     ): TransferResult {
         val rangeStart = byteRange?.offset ?: if (byteRange == null) null else defaultByteRangeStart
         val rangeEnd = byteRange?.let { rangeStart!! + it.length - 1 }
@@ -427,144 +378,34 @@ class HlsSegmentFileTransferEngine(
                 }
 
                 val expectedBytes = expectedBytes(byteRange, connection.contentLengthLong)
-                val bytesWritten = connection.inputStream.use { input ->
-                    copyPart(
-                        input = input,
-                        output = output,
-                        outputPosition = outputPosition,
-                        expectedOutputBytes = expectedBytes.takeIf { it > 0 }?.let { outputPosition + it } ?: -1,
-                        listener = listener,
-                        resourceUrl = url,
-                    )
+                var total = 0L
+                fun emit(bytes: ByteArray, count: Int) {
+                    total += count
+                    write(bytes, count, total, expectedBytes)
                 }
-
-                return TransferResult(
-                    bytesWritten = bytesWritten,
-                    expectedBytes = expectedBytes,
-                    statusCode = statusCode,
-                    finalUrl = connection.url.toString(),
-                )
-            }
-    }
-
-    @Throws(IOException::class)
-    private fun downloadPartToMemory(
-        url: String,
-        byteRange: HlsByteRange?,
-        defaultByteRangeStart: Long,
-    ): MemoryTransferResult {
-        val rangeStart = byteRange?.offset ?: if (byteRange == null) null else defaultByteRangeStart
-        val rangeEnd = byteRange?.let { rangeStart!! + it.length - 1 }
-        connectionFactory.open(url, "GET", rangeStart, rangeEnd)
-            .useTransferConnection { connection ->
-                val statusCode = connection.responseCode
-                if (statusCode < 200 || statusCode > 299) {
-                    throw TransferHttpException(statusCode)
+                connection.inputStream.use { input ->
+                    val buffer = ByteArray(config.bufferSize)
+                    while (true) {
+                        ensureRunning()
+                        val count = input.read(buffer)
+                        if (count == -1) break
+                        if (cipher == null) {
+                            emit(buffer, count)
+                        } else {
+                            cipher.update(buffer, 0, count)?.let { emit(it, it.size) }
+                        }
+                    }
+                    if (cipher != null) {
+                        val tail = try {
+                            cipher.doFinal()
+                        } catch (error: java.security.GeneralSecurityException) {
+                            throw IOException("HLS AES-128 decrypt failed", error)
+                        }
+                        emit(tail, tail.size)
+                    }
                 }
-                if (byteRange != null && statusCode != java.net.HttpURLConnection.HTTP_PARTIAL) {
-                    throw TransferHttpException(statusCode)
-                }
-
-                val bytes = connection.inputStream.use { input ->
-                    copyPartToMemory(input, initialMemoryBufferCapacity(connection.contentLengthLong))
-                }
-
-                return MemoryTransferResult(
-                    bytes = bytes,
-                    expectedBytes = expectedBytes(byteRange, connection.contentLengthLong),
-                    statusCode = statusCode,
-                    finalUrl = connection.url.toString(),
-                )
+                return TransferResult(total, expectedBytes, statusCode, connection.url.toString())
             }
-    }
-
-    @Throws(IOException::class)
-    private fun copyPart(
-        input: InputStream,
-        output: RandomAccessFile,
-        outputPosition: Long,
-        expectedOutputBytes: Long,
-        listener: TransferProgressListener?,
-        resourceUrl: String,
-    ): Long {
-        val buffer = ByteArray(config.bufferSize)
-        var total = 0L
-
-        while (true) {
-            ensureRunning()
-            val read = input.read(buffer)
-            if (read == -1) {
-                return total
-            }
-
-            output.seek(outputPosition + total)
-            output.write(buffer, 0, read)
-            total += read
-            listener?.onProgress(
-                    TransferProgress(
-                        bytesWritten = outputPosition + total,
-                        expectedBytes = expectedOutputBytes,
-                        resourceUrl = resourceUrl,
-                    )
-                )
-        }
-    }
-
-    @Throws(IOException::class)
-    private fun copyPartToMemory(input: InputStream, initialCapacity: Int = config.bufferSize): ByteArray {
-        val buffer = ByteArray(config.bufferSize)
-        val output = ByteArrayOutputStream(initialCapacity)
-
-        while (true) {
-            ensureRunning()
-            val read = input.read(buffer)
-            if (read == -1) {
-                return output.toByteArray()
-            }
-
-            output.write(buffer, 0, read)
-        }
-    }
-
-    private fun initialMemoryBufferCapacity(contentLength: Long): Int {
-        return if (contentLength in 1..MAX_INITIAL_MEMORY_BUFFER_BYTES) {
-            contentLength.toInt().coerceAtLeast(config.bufferSize)
-        } else {
-            config.bufferSize
-        }
-    }
-
-    @Throws(IOException::class)
-    private fun appendDownloadedSegment(
-        downloaded: DownloadedSegment,
-        output: RandomAccessFile,
-        outputPosition: Long,
-        expectedOutputBytes: Long,
-        listener: TransferProgressListener?,
-    ): Long {
-        ensureRunning()
-        appendBytesToOutput(downloaded.bytes, output, outputPosition, expectedOutputBytes, listener, downloaded.finalUrl)
-        return downloaded.bytes.size.toLong()
-    }
-
-    @Throws(IOException::class)
-    private fun appendBytesToOutput(
-        bytes: ByteArray,
-        output: RandomAccessFile,
-        outputPosition: Long,
-        expectedOutputBytes: Long,
-        listener: TransferProgressListener?,
-        resourceUrl: String,
-    ) {
-        output.seek(outputPosition)
-        output.write(bytes)
-        listener?.onProgress(
-            TransferProgress(
-                bytesWritten = outputPosition + bytes.size,
-                expectedBytes = expectedOutputBytes,
-                resourceUrl = resourceUrl,
-            )
-        )
     }
 
     private fun expectedBytes(byteRange: HlsByteRange?, contentLength: Long): Long {
@@ -572,16 +413,13 @@ class HlsSegmentFileTransferEngine(
     }
 
     @Throws(IOException::class)
-    private fun decryptHlsBytes(
-        encrypted: ByteArray,
+    private fun decryptionCipher(
         encryptionKey: HlsEncryptionKey?,
         sequenceNumber: Long,
         rawMediaPlaylistUrl: String,
         keyCache: MutableMap<String, ByteArray>,
-    ): ByteArray {
-        if (encryptionKey == null) {
-            return encrypted
-        }
+    ): Cipher? {
+        if (encryptionKey == null) return null
         if (!encryptionKey.method.equals("AES-128", ignoreCase = true)) {
             throw UnsupportedHlsPlaylistException("Unsupported HLS encryption: ${encryptionKey.method}")
         }
@@ -596,7 +434,7 @@ class HlsSegmentFileTransferEngine(
         return try {
             val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
             cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(iv))
-            cipher.doFinal(encrypted)
+            cipher
         } catch (error: Exception) {
             throw IOException("HLS AES-128 decrypt failed", error)
         }
@@ -610,9 +448,10 @@ class HlsSegmentFileTransferEngine(
                 if (statusCode < 200 || statusCode > 299) {
                     throw TransferHttpException(statusCode)
                 }
-                val key = connection.inputStream.use { input -> copyPartToMemory(input, AES_128_KEY_BYTES) }
-                if (key.size != AES_128_KEY_BYTES) {
-                    throw IOException("Invalid HLS AES-128 key size: ${key.size}")
+                val key = ByteArray(AES_128_KEY_BYTES)
+                DataInputStream(connection.inputStream).use { input ->
+                    input.readFully(key)
+                    if (input.read() != -1) throw IOException("Invalid HLS AES-128 key size")
                 }
                 key
             }
@@ -643,34 +482,6 @@ class HlsSegmentFileTransferEngine(
             value = value ushr 8
         }
         return iv
-    }
-
-    private data class MemoryTransferResult(
-        val bytes: ByteArray,
-        val expectedBytes: Long,
-        val statusCode: Int,
-        val finalUrl: String,
-    ) {
-        override fun equals(other: Any?): Boolean {
-            if (this === other) {
-                return true
-            }
-            if (other !is MemoryTransferResult) {
-                return false
-            }
-            return bytes.contentEquals(other.bytes) &&
-                expectedBytes == other.expectedBytes &&
-                statusCode == other.statusCode &&
-                finalUrl == other.finalUrl
-        }
-
-        override fun hashCode(): Int {
-            var result = bytes.contentHashCode()
-            result = 31 * result + expectedBytes.hashCode()
-            result = 31 * result + statusCode
-            result = 31 * result + finalUrl.hashCode()
-            return result
-        }
     }
 
     private fun unwrapExecutionException(error: ExecutionException): IOException {
@@ -795,40 +606,11 @@ class HlsSegmentFileTransferEngine(
         val rawMediaPlaylistUrl: String,
     )
 
-    private data class DownloadedSegment(
-        val segmentIndex: Int,
-        val bytes: ByteArray,
-        val expectedBytes: Long,
-        val statusCode: Int,
-        val finalUrl: String,
-    ) {
-        override fun equals(other: Any?): Boolean {
-            if (this === other) {
-                return true
-            }
-            if (other !is DownloadedSegment) {
-                return false
-            }
-            return segmentIndex == other.segmentIndex &&
-                bytes.contentEquals(other.bytes) &&
-                expectedBytes == other.expectedBytes &&
-                statusCode == other.statusCode &&
-                finalUrl == other.finalUrl
-        }
-
-        override fun hashCode(): Int {
-            var result = segmentIndex
-            result = 31 * result + bytes.contentHashCode()
-            result = 31 * result + expectedBytes.hashCode()
-            result = 31 * result + statusCode
-            result = 31 * result + finalUrl.hashCode()
-            return result
-        }
-    }
+    private data class DownloadedSegment(val segmentIndex: Int, val result: TransferResult)
 
     private companion object {
         const val TAG = "HlsSegmentTransfer"
-        const val MAX_INITIAL_MEMORY_BUFFER_BYTES = 16L * 1024L * 1024L
+        const val SEGMENT_MEMORY_BUDGET = 16 * 1024 * 1024
         const val AES_128_KEY_BYTES = 16
         const val AES_128_IV_BYTES = 16
         const val LONG_BYTES = 8
