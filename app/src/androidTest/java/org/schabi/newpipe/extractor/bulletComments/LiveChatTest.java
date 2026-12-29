@@ -179,7 +179,7 @@ public class LiveChatTest {
 
                     @Override
                     protected void fetchMessages(final long request) throws java.io.IOException,
-                            org.schabi.newpipe.extractor.exceptions.ReCaptchaException {
+                            org.schabi.newpipe.extractor.exceptions.AntiBotException {
                         super.fetchMessages(request);
                         done.countDown();
                     }
