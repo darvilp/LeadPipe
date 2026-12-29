@@ -218,7 +218,7 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
         if (h.item.mission instanceof DownloadMission) {
             DownloadMission mission = (DownloadMission) item.mission;
             String length = Utility.formatBytes(mission.getLength());
-            if (mission.running && !mission.isPsRunning()) length += " --.- kB/s";
+            if (mission.isRunningOrPending() && !mission.isPsRunning()) length += " --.- kB/s";
 
             h.size.setText(length);
             h.pause.setTitle(mission.unknownLength ? R.string.stop : R.string.pause);
@@ -288,7 +288,7 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
         if (mission.isPsFailed() || mission.errCode == ERROR_POSTPROCESSING_HOLD) {
             h.size.setText(sizeStr);
             return;
-        } else if (!mission.running) {
+        } else if (!mission.isRunningOrPending()) {
             state = mission.enqueued ? R.string.queued : R.string.paused;
         } else if (mission.isPsRunning()) {
             state = R.string.post_processing;
@@ -832,7 +832,7 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
 
     public void refreshMissionItems() {
         for (ViewHolderItem h : mPendingDownloadsItems) {
-            if (((DownloadMission) h.item.mission).running) continue;
+            if (((DownloadMission) h.item.mission).isRunningOrPending()) continue;
             updateProgress(h);
             h.resetSpeedMeasure();
         }
@@ -871,7 +871,7 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
     private void updater() {
         for (ViewHolderItem h : mPendingDownloadsItems) {
             // check if the mission is running first
-            if (!((DownloadMission) h.item.mission).running) continue;
+            if (!((DownloadMission) h.item.mission).isRunningOrPending()) continue;
 
             updateProgress(h);
         }
@@ -989,7 +989,7 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
                             break;
                     }
                 } else {
-                    if (mission.running) {
+                    if (mission.isRunningOrPending()) {
                         pause.setVisible(true);
                     } else {
                         if (mission.errCode != ERROR_NOTHING) {

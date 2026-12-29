@@ -127,8 +127,7 @@ public class DownloadMissionRecover extends Thread {
 
         if (!mMission.running || super.isInterrupted()) return;
 
-        mMission.running = false;
-        mMission.start();
+        mMission.continueDownload();
     }
 
     private void resolveStream() throws IOException, ExtractionException, HttpError {
@@ -276,8 +275,7 @@ public class DownloadMissionRecover extends Thread {
 
         if (!mMission.running || super.isInterrupted()) return;
 
-        mMission.running = false;
-        mMission.start();
+        mMission.continueDownload();
     }
 
     /**
