@@ -38,7 +38,7 @@ class ComposeInfoItemHolder(
     }
     private val progressBinding = StreamProgressBinding(itemView)
 
-    override fun updateFromItem(infoItem: InfoItem, historyRecordManager: HistoryRecordManager) {
+    override fun updateFromItem(infoItem: InfoItem, historyRecordManager: HistoryRecordManager?) {
         val stream = infoItem as? StreamInfoItem
         val progress = mutableStateOf<Float?>(null)
         progressBinding.bind(stream, historyRecordManager) { seconds ->

@@ -40,11 +40,13 @@ public class DownloadConnectionFailureTest {
                 Uri.fromFile(temporaryFolder.newFile()), null);
         final IOException failure = new IOException("Could not open connection");
         final AtomicInteger attempts = new AtomicInteger();
+        final AtomicReference<Thread> worker = new AtomicReference<>();
         final AtomicReference<Throwable> uncaught = new AtomicReference<>();
         final DownloadMission mission = new DownloadMission(
                 new String[]{"https://example.org/video.mp4"}, file, 'v', null, context) {
             @Override
             HttpURLConnection openConnection(boolean head, long start, long end) throws IOException {
+                worker.set(Thread.currentThread());
                 Thread.currentThread().setUncaughtExceptionHandler((thread, error) -> uncaught.set(error));
                 attempts.incrementAndGet();
                 throw failure;
@@ -60,11 +62,13 @@ public class DownloadConnectionFailureTest {
         mission.blocks = new int[0];
         mission.maxRetry = 2;
         mission.start();
-        mission.threads[0].join(5000);
+        // Handoff is asynchronous and the mission releases its workers after the error.
+        assertTrue("Missing download error notification", notified.await(10, TimeUnit.SECONDS));
+        assertEquals(3, attempts.get());
+        worker.get().join(5000);
+        assertFalse("Fallback worker did not exit", worker.get().isAlive());
 
         assertNull("Uncaught worker failure", uncaught.get());
-        assertEquals(3, attempts.get());
-        assertTrue("Missing download error notification", notified.await(5, TimeUnit.SECONDS));
         assertSame(failure, mission.errObject);
         assertFalse(mission.running);
     }

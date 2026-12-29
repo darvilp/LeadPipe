@@ -15,7 +15,7 @@ internal class StreamProgressBinding(private val view: View) : View.OnAttachStat
         view.addOnAttachStateChangeListener(this)
     }
 
-    fun bind(item: StreamInfoItem, history: HistoryRecordManager, bar: AnimatedProgressBar) {
+    fun bind(item: StreamInfoItem, history: HistoryRecordManager?, bar: AnimatedProgressBar) {
         bind(item, history) { seconds ->
             bar.visibility = if (seconds == null) View.GONE else View.VISIBLE
             if (seconds != null) {
@@ -25,12 +25,12 @@ internal class StreamProgressBinding(private val view: View) : View.OnAttachStat
         }
     }
 
-    fun bind(item: StreamInfoItem?, history: HistoryRecordManager, render: (Long?) -> Unit) {
+    fun bind(item: StreamInfoItem?, history: HistoryRecordManager?, render: (Long?) -> Unit) {
         updates?.dispose()
         updates = null
         subscribe = null
         render(null)
-        if (item == null || item.duration <= 0 || item.url.isNullOrEmpty()) return
+        if (history == null || item == null || item.duration <= 0 || item.url.isNullOrEmpty()) return
         subscribe = {
             history.streamProgress.observe(item.serviceId, item.url) { millis ->
                 render(millis?.let { TimeUnit.MILLISECONDS.toSeconds(it) })
