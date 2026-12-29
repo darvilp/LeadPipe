@@ -63,7 +63,7 @@ class HlsTransferTest {
                 pool.execute {
                     socket.use {
                         val input = it.getInputStream().bufferedReader()
-                        val request = input.readLine().split(' ')
+                        val request = input.readLine()?.split(' ') ?: return@use
                         val path = request[1].removePrefix("/")
                         var range = false
                         while (true) {
@@ -77,10 +77,16 @@ class HlsTransferTest {
                             range && !path.endsWith(".bin") -> "206 Partial Content"
                             else -> "200 OK"
                         }
-                        val output = it.getOutputStream()
-                        output.write(("HTTP/1.1 $status\r\nConnection: close\r\n" +
-                            "Content-Length: ${body?.size ?: 0}\r\n\r\n").toByteArray())
-                        if (body != null && request[0] != "HEAD") output.write(body)
+                        try {
+                            val output = it.getOutputStream()
+                            output.write(("HTTP/1.1 $status\r\nConnection: close\r\n" +
+                                "Content-Length: ${body?.size ?: 0}\r\n\r\n").toByteArray())
+                            if (body != null && request[0] != "HEAD") output.write(body)
+                        } catch (_: SocketException) {
+                            // The initializer may close its range probe after reading the headers.
+                            // The transfer still has to produce the exact expected file.
+                            return@use
+                        }
                     }
                 }
             }
