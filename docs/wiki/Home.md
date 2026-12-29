@@ -6,7 +6,21 @@ LeadPipe is an Android streaming app based on PipePipe and NewPipe. It adds sepa
 
 **Moving to PipePipe?** A regular LeadPipe backup can overwrite PipePipe’s library and leave the app unable to open. [Choose a safe transfer file](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe).
 
-## Phone and Android TV in **[Experimental 5.7.1.84](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.84)**
+## Feeds and Android Auto in [Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)
+
+Give each channel a turn on the drive home. In **What’s New** or a group, choose [**⋮ → Sort and limit**](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#sort-and-limit-a-feed). Try **Shortest first** and **1** item per channel. Leave another feed on **Newest first** with **No limit**.
+
+In [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-to-subscriptions), open **Subscriptions → Channel groups**. **Play all** starts a new Music queue. **Enqueue all** adds the group to Music. Your Video queue keeps its place. [Change playback speed](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#change-playback-speed) from the car player.
+
+[<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/feed-after.png" alt="Road trip on a phone after limiting each channel to one upload." width="156">](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#sort-and-limit-a-feed) [<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/auto-list.png" alt="Preview of the same four uploads under Road trip in the Android Auto menu." width="570">](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-to-subscriptions)
+
+*The same four uploads on the phone and in a preview of LeadPipe’s Android Auto menu. The car determines the layout.*
+
+[Watch the three short demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#feeds-and-android-auto) · [Organize playlists in folders](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#organize-playlists-in-folders) · [Continue a video playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#continue-a-video-playlist)
+
+**Switching to Experimental from 5.7.1.84 or earlier?** Save a ZIP with **Settings → Backup → Export database** first. Those versions can’t open the upgraded library. [Choose your update channel](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#update-without-losing-your-library) on each device.
+
+## Phone and Android TV on Experimental
 
 [Pair your phone and TV](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network) to use the phone as a remote. [Move a Video or Music queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#move-a-queue-between-a-phone-and-an-android-tv) to the TV and bring it back at the same spot. You can leave both sync options off.
 

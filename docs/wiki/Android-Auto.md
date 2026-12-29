@@ -1,5 +1,7 @@
 Android Auto uses LeadPipe’s [Music queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues). You can use it without adding the Music tab on your phone.
 
+**[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)** adds [subscriptions and group playback](#listen-to-subscriptions) and [playback speed](#change-playback-speed).
+
 ## Connect and play
 
 ### Allow LeadPipe in Android Auto
@@ -31,6 +33,64 @@ Disconnecting Android Auto stops the car session and saves your place. Playback 
 - **LeadPipe is missing from the car display.** Check [Unknown sources in Android Auto](#allow-leadpipe-in-android-auto) and [Disable Android Auto in LeadPipe](#start-listening). On the phone, open **Android Auto → Customize launcher**. If LeadPipe is listed, select it and reconnect.
 - **LeadPipe opens but Music is missing.** Start a song, [pin a playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) or [follow an artist](https://github.com/darvilp/LeadPipe/wiki/My-Artists). The Music menu appears when you have a saved Music queue, a playable pin or a followed artist.
 - **Music is there but Resume Music is missing.** Start a track first. Resume appears once there’s a saved Music queue.
+
+## Listen to subscriptions
+
+**[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)** · While parked, refresh **What’s New** or a [channel group](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#set-up-a-group-feed) on your phone. LeadPipe reads that saved feed in the car. Browsing doesn’t refresh channels or download videos for offline playback.
+
+Open **LeadPipe → Subscriptions** on the car display. If you see only suggestions, open the full LeadPipe library.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/auto-home.png" alt="Menu preview with What’s New, Channel groups and Channels under Subscriptions." width="640">
+
+*The previews here use LeadPipe’s Android Auto menus with a sample library. Your car controls the layout.*
+
+| Choose | What opens |
+| --- | --- |
+| **What’s New** | The phone’s main feed, with its saved order and per-channel limit. |
+| **Channel groups** | Your groups. Each keeps its own content rules, order and limit. |
+| **Channels** | Channels with saved feed items, listed alphabetically. Open one for its newest items, even if you’ve limited a group to one per channel. |
+
+Each feed, group or channel shows up to **30** items. Use **More groups** or **More channels** for longer directories. **Show watched items** on the phone affects all three views.
+
+### Play a group or add it to Music
+
+1. On the phone, pick a group and [show one short upload per channel](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#sort-and-limit-a-feed).
+2. On the car display, open **Subscriptions → Channel groups** and choose your group. Here we use **Road trip**.
+3. Pick a single upload or use one of the two group actions. The number in parentheses counts the items shown. Queue rules can skip duplicates.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/auto-list.png" alt="Road trip menu preview. Play all (4) and Enqueue all (4) appear above the four shortest uploads." width="640">
+
+| Choose | What happens to Music |
+| --- | --- |
+| A single upload | Plays it now and keeps the rest of your Music queue. |
+| **Play all (4)** | Replaces Music with these four items and starts playback. |
+| **Enqueue all (4)** | Adds the selection to the end in feed order. Current playback continues. A paused queue stays paused. |
+
+Even a video from **Subscriptions** plays as audio in **Music**. Your **Video** queue keeps its place. If you’re partway through an upload, leave watch history and playback resume enabled to continue from that point.
+
+<details>
+<summary>Watch · Play a group or add it to Music (16 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/group-in-the-car.gif" alt="Menu preview from Subscriptions through Channel groups to the four uploads in Road trip, with Play all and Enqueue all." width="640">
+
+</details>
+
+**Missing an upload?** Refresh on the phone, then reopen the list in the car. Check **Show watched items**, the group’s [content settings](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#if-an-item-is-missing) and **Sort and limit**. Use **Channels** to look beyond a group’s limit. **Play all** and **Enqueue all** appear only inside a group with items.
+
+## Change playback speed
+
+On **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)**, open the car player’s actions while using **Music**. Select **Playback speed**. Each press advances through **1× → 1.25× → 1.5× → 1.75× → 2× → 1×**.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/auto-speed.png" alt="Playback speed preview showing the 1.25× icon and the five available steps." width="622">
+
+<details>
+<summary>Watch · Cycle through the car playback speeds (12 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/speed.gif" alt="Preview of the Playback speed action stepping from 1× to 2× and back to 1×." width="622">
+
+</details>
+
+Look in the extra controls if the button is missing on a compact card. The car decides which actions it displays. The speed change applies to Music. Video has its own speed setting.
 
 ## Audio focus and media buttons
 
@@ -78,6 +138,7 @@ If you tapped the video count inside a playlist, the [queue choice](https://gith
 | In the car | What to expect |
 | --- | --- |
 | **Music** | Appears first when you have a saved Music queue, a playable pin or a followed artist. Tap a playlist to start at its first track. |
+| **Subscriptions** on Experimental | [Play a group or a single upload](#listen-to-subscriptions) from your saved feed. |
 | **Playlists** | Browse individual tracks. Pinned lists come first and other saved lists remain available. |
 | **Search** | Browse YouTube Music song results while playback continues. A direct request to play a search starts the first matching song. |
 

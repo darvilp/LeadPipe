@@ -175,6 +175,8 @@ Turn on **Settings → Player → Exclude AI content from auto-enqueue** to skip
 
 If a suggestion has no label, LeadPipe can check the video details in the background. This can use extra data. LeadPipe skips suggestions it can’t check. If none qualifies, the queue ends after the current track.
 
+**Want to filter search too?** On **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)**, turn on **Settings → Player → Hide disclosed AI content in search**. This separate switch starts off. Results without a known disclosure stay visible.
+
 ## Add a batch of suggestions
 
 Open **Play queue** and select the tab that’s playing. If you see **Resume Video** or **Resume Music**, you’re looking at a saved queue. Resume it first to see the two plus buttons.
@@ -193,6 +195,8 @@ Open **Play queue** and select the tab that’s playing. If you see **Resume Vid
 In a [Music queue](https://github.com/darvilp/LeadPipe/wiki/Music-Mode), the same button gets songs from YouTube Music instead of from the regular related videos list.
 
 ## Edit or resume the queue
+
+On **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)**, choose **Search queue** from the Video or Music queue menu and type a title or uploader. Tap a match to scroll to it without changing playback. This works in a saved queue too. For a saved playlist, see [Continue a video playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#continue-a-video-playlist).
 
 | Control | What it does |
 | --- | --- |
@@ -222,7 +226,7 @@ Open **Play queue** from the navigation drawer or choose **Open full queue** in 
 
 ### Move a queue between a phone and an Android TV
 
-With **[Experimental 5.7.1.84](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.84)** on both devices, [pair the phone and TV](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network) and allow the phone to control playback on the TV. Keep both apps open on the same network. You can leave subscription and settings sync off.
+With **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)** on both devices, [pair the phone and TV](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network) and allow the phone to control playback on the TV. Keep both apps open on the same network. You can leave subscription and settings sync off.
 
 1. On the phone, open **LeadPipe remote control** from the home screen menu or play queue. Select the TV. For play, pause or seeking, you can stay on this screen.
 2. Tap **Move queue**. Check the queue type and number of items. **Send** replaces the matching queue on the TV. **Bring** replaces the matching queue on the phone. You can bring the TV queue back even if there’s no player open on the phone.

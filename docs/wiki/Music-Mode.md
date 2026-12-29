@@ -89,6 +89,29 @@ Open **Bookmarked Playlists** from the menu at the top left or tap the bookmark 
 
 Use **Play All**, **Shuffle** or quick enqueue on a pinned list to send its tracks to Music. In a pinned local playlist, tapping a track starts there even if **Music Player Mode** is off. [Android Auto shortcuts](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#music-shortcuts-and-search) let you start a list or browse individual tracks.
 
+### Organize playlists in folders
+
+On **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)**, open **Bookmarked Playlists**. Hold a playlist and choose **Move to folder → New folder**. You can also select several playlists and move them together.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/folders.png" alt="Bookmarked Playlists with a Walking guides folder, local video progress and pinned Music lists." width="276">
+
+- **Move into a folder.** Drag the playlist by its handle. Pause over a folder and release when it lights up. Drop between playlists to reorder them instead.
+- **Move out.** Open the folder, drag a playlist onto its header and release when **Move out of folder** appears. Tap **Undo** to reverse a move.
+- **Find a playlist.** Search from the main list to look across folders, or from inside a folder to narrow the results. **Add to playlist** also lets you search by playlist or folder name. Choose **New Playlist** inside a folder to create one there.
+- **Remove a folder.** Use the folder menu. The playlists return to the main list and keep their tracks.
+
+Folders can hold both local and online playlists. Moving a playlist keeps its Music pin. [All Music](#all-music) still includes it.
+
+### Continue a video playlist
+
+On **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)**, local Video playlists use your watch history on this device. An upload you finished in search or in another playlist counts here too. Music playlists hide the progress controls.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/progress.png" alt="A local video playlist showing watched and unfinished uploads." width="266"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/remaining.png" alt="Playlist menu with actions for unfinished videos." width="266">
+
+- **Play remaining** starts at the first unfinished video and skips finished ones farther down. **Enqueue remaining** adds the unfinished videos without interrupting playback.
+- **Show unfinished only** hides completed videos. Choose **Show all videos** to bring them back. **Play All** still plays the full list.
+- Hold a video or select several and choose **Mark as watched** or **Mark as unwatched**. Marking it unwatched resets progress across playlists and keeps its History entry. Tap **Undo** to reverse it.
+
 ### Reorder bookmarked playlists
 
 In **Bookmarked Playlists**, choose **Music & Auto** or **Video**. Drag the **two-line grip** on the far right past another playlist, then let go. The plus beside the grip adds the playlist to a queue.
@@ -127,6 +150,8 @@ In a local playlist, drag the track past its neighbor. Release when the tracks c
 If the track goes into the queue instead, you touched Quick Enqueue. Tapping that button appends the song and holding it puts the song next. Both leave the saved order alone.
 
 To change the order for this listening session only, drag tracks in [Play queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#edit-or-resume-the-queue).
+
+**Moving tracks a long way?** On Experimental, hold a track or select several and choose **Move to…**. Pick the top, bottom, a position, or a place before or after another track. Search for the destination by title or uploader. The selection stays in order. Tap **Undo** to put it back. You can also sort a local playlist by **Channel (A–Z)** or **Channel (Z–A)**.
 
 ## Play an artist’s albums
 

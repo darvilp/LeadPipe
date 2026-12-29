@@ -41,13 +41,15 @@ If an import fails validation, your existing LeadPipe library stays in place. Ch
 
 Keep the full backup from **Settings → Backup → Export database** somewhere you can still access if you uninstall LeadPipe. For an ordinary update, [install the new APK over the existing app](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#update-without-losing-your-library). There’s no need to import anything.
 
-**Trying [Experimental 5.7.1.84](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.84)?** Keep a separate backup from Stable for each device before you update. A backup made after the upgrade won’t open in 5.7.1.82. [Switching to Stable](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#update-without-losing-your-library) waits for a compatible release and keeps your library in place.
+**Trying [Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)?** Save a separate backup on each device before updating from 5.7.1.84 or earlier. Those versions can’t open the upgraded library or restore a backup made after the upgrade. [Switching to Stable](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#update-without-losing-your-library) waits for a compatible release and keeps your library in place.
 
 Full LeadPipe backups now start with `LeadPipeData-` or `LeadPipeData-auto-`. Older LeadPipe backups may say `PipePipeData-` even though they are for LeadPipe. Renaming a file doesn’t convert it.
 
 ## Move from LeadPipe to PipePipe
 
 **To add channels and keep what’s already in PipePipe**, choose **Settings → Backup → Export subscriptions** in LeadPipe. In PipePipe, choose **Settings → Backup → Import subscriptions** and select the JSON file. This also works with older LeadPipe versions.
+
+**Use [playlist folders](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#organize-playlists-in-folders) on Experimental?** Full LeadPipe backups keep folders. **Export for PipePipe** includes the playlists without their folders.
 
 **To replace your PipePipe library** with your LeadPipe subscriptions, playlists and history, use **Export for PipePipe** in LeadPipe 5.7.1.82 or later. The transfer file targets PipePipe 5.7.1.
 
@@ -77,7 +79,7 @@ Full LeadPipe backups now start with `LeadPipeData-` or `LeadPipeData-auto-`. Ol
 | Moves to PipePipe | Stays in LeadPipe |
 | --- | --- |
 | Subscriptions, bell choices, channel groups and membership | Refresh pauses, group content filters, channel exceptions and device sync information |
-| Local playlists, track order and bookmarked playlists | Music pins, artist collections and saved play queues |
+| Local playlists, track order and bookmarked playlists | Playlist folders, Music pins, artist collections and saved play queues |
 | Watch and search history, playback positions and cached feed entries | App preferences, plugin files and the record of previously sent alerts |
 
 Paused channels can refresh in PipePipe. A channel added through subscription sync becomes an ordinary subscription there. Your original LeadPipe library is unchanged.

@@ -1,5 +1,7 @@
 [Create a group](#set-up-a-group-feed) to choose which uploads appear together. **Manage** changes which channels refresh and send alerts across all your feeds. **Configure content** changes the types of uploads shown in one group.
 
+On **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)**, [sort each feed and limit items per channel](#sort-and-limit-a-feed). The same choices carry over to [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-to-subscriptions).
+
 ## Choose which channels refresh
 
 The icon **beside a channel** pauses or resumes that channel. The refresh icon **at the top of a feed** checks for new uploads. Pausing a channel keeps its subscription, page and cached items.
@@ -115,13 +117,47 @@ LeadPipe checks full channel pages by default. This gives the feed more informat
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/rss.png" alt="Fetch from dedicated feed when available is off in Advanced settings." width="320">
 
+## Sort and limit a feed
+
+**[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)** · Want one short upload from every channel? Open **What’s New** or tap a group under **Subscriptions**. Each feed remembers its own settings.
+
+1. Tap **⋮ → Sort and limit**.
+2. Choose **Shortest first**. Set **Items per channel** to **1**.
+3. Tap **OK**. The feed updates using the items already on the phone.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/feed-menu.png" alt="Road trip feed with Sort and limit in the overflow menu." width="262"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/feed-choice.png" alt="Sort and limit set to Shortest first and one item per channel." width="262">
+
+**Order matters.** LeadPipe sorts the eligible uploads first, then takes up to the number you chose from each channel. Below, **Valley Sessions** has several uploads. Only **Golden Hour** remains because it’s the shortest. Choose **Newest first** with the same limit to see **Above the Clouds** instead.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/feed-before.png" alt="Before the limit, the newest uploads in Road trip include multiple videos from Valley Sessions." width="262"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/feed-after.png" alt="After sorting, four channels each have one upload, starting with Golden Hour." width="262">
+
+<details>
+<summary>Watch · Show the shortest upload from each channel (16 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/sort-and-limit.gif" alt="Open Sort and limit in Road trip, select Shortest first and one item per channel, then see four uploads." width="306">
+
+</details>
+
+| To see… | Choose | Items per channel |
+| --- | --- | --- |
+| The latest upload from each channel | Newest first | 1 |
+| Earlier uploads first | Oldest first | No limit |
+| Two recent uploads together for each channel | Channel (A–Z) | 2 |
+| Longer episodes for a trip | Longest first | 3 |
+
+You can choose **1**, **2**, **3**, **5**, **10** or **No limit**. Both duration sorts put items with unknown lengths last. **Newest first** and **No limit** restore the default view.
+
+Changing this view leaves channel membership, refresh and notifications alone. Group content rules and **Show watched items** still apply. The watched-items switch is shared across feeds. Sorting channels in **Subscriptions** changes the channel list separately.
+
+[Listen to this group in Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-to-subscriptions)
+
 ## Browse while the feed refreshes
 
 Tap the refresh icon and keep scrolling or opening videos. When you open a feed during a refresh, LeadPipe can show its saved items while it loads new ones. The header shows refresh progress. If a refresh fails and the feed has saved items, those items stay visible.
 
 ## Where live streams appear
 
-**What’s New** puts an ongoing broadcast among uploads using the time it started. For example, a stream that began on Monday appears below a Wednesday upload even if it’s still live on Thursday.
+With **Newest first**, **What’s New** puts an ongoing broadcast among uploads using the time it started. For example, a stream that began on Monday appears below a Wednesday upload even if it’s still live on Thursday.
 
 If the start time is missing, LeadPipe uses the first time it saw that broadcast. Refreshing the feed won’t send the same stream back to the top. To leave live streams out of a group entirely, [change the group default](#2-set-the-group-default).
 
@@ -131,6 +167,7 @@ If the start time is missing, LeadPipe uses the first time it saw that broadcast
 - Check that the channel belongs to the group and that the group default or the channel’s exception includes the item’s type.
 - For full channel updates, check **Settings → Feed → Fetch channel tabs** and enable the tabs you need. This setting has no effect when a channel uses a fast feed.
 - If Shorts or livestreams are missing or show up as regular videos, turn off **Settings → Advanced → Fetch from dedicated feed when available** and refresh the group. Fast feeds can omit items or leave out the details LeadPipe uses to classify them.
+- In Experimental, choose **⋮ → Sort and limit** and set **Items per channel** to **No limit** to see more from the same channel.
 - Clear any feed search and turn on **Show watched items** if you are looking for something you already played.
 
 ## Feed alerts and retry

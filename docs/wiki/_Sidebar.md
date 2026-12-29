@@ -5,7 +5,14 @@
 - [Watch short demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos)
 - [Troubleshooting and bug reports](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#find-help-or-report-a-problem)
 
-**[Phone and Android TV · .84](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#phone-and-android-tv)**
+**[Experimental .89](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#feeds-and-android-auto)**
+
+- [Sort and limit a feed](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#sort-and-limit-a-feed)
+- [Subscriptions in the car](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-to-subscriptions)
+- [Car playback speed](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#change-playback-speed)
+- [Playlist folders](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#organize-playlists-in-folders) · [Progress](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#continue-a-video-playlist)
+
+**[Phone and Android TV](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#phone-and-android-tv)**
 
 - [Pair and manage access](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network)
 - [Move a queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#move-a-queue-between-a-phone-and-an-android-tv)

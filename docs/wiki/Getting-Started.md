@@ -28,7 +28,7 @@ If Android says the package is incompatible, check your device’s supported pro
 **Before updating**, choose **Settings → Backup → Export database** and keep that ZIP somewhere safe. Install over the existing app. You don’t need to uninstall or import anything.
 
 - **Stable** is the [regular download](https://github.com/darvilp/LeadPipe/releases/latest) for everyday use. If you’re on 5.7.1.82, you can stay there and use **About → Check for updates**.
-- **Experimental** includes regular releases and early builds that may have bugs. To join from 5.7.1.82, download the matching APK from **[Experimental 5.7.1.84](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.84)** once. Open it and choose **Update**. Older versions can’t open the upgraded library.
+- **Experimental** includes regular releases and early builds that may have bugs. To join from 5.7.1.82, download the matching APK from **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)** once. Open it and choose **Update**. If you’re updating from 5.7.1.84 or earlier, keep your backup. Those versions can’t open the upgraded library.
 
 ### Choose a channel on a phone or TV
 

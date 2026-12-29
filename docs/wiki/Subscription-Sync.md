@@ -1,6 +1,6 @@
 **Want to watch on the TV and control it from the couch?** [Pair once](#pair-two-devices-on-a-local-network) and [move a queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#move-a-queue-between-a-phone-and-an-android-tv). You can leave subscription and settings sync off.
 
-These steps use **[Experimental 5.7.1.84](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.84)** on both devices. [Back up each library](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#before-updating-or-changing-apps) before updating or combining lists. If you’re on Stable 5.7.1.82, [manual subscription sync](#sync-on-stable-57182) is still available.
+These steps are for **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)** on both devices. [Back up each library](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#before-updating-or-changing-apps) before updating or combining lists. If you’re on Stable 5.7.1.82, [manual subscription sync](#sync-on-stable-57182) is still available.
 
 ## Pair two devices on a local network
 

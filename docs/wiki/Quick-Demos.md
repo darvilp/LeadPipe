@@ -1,8 +1,39 @@
-Choose a walkthrough to expand it. The clips use a sample library. In the touch demonstrations, blue circles mark taps and drags.
+Choose a walkthrough to expand it. The clips use a sample library. Some clips mark taps and drags with blue circles.
+
+## Feeds and Android Auto
+
+**[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)** · Follow **Road trip** from the phone to the car. The first clip shows the phone app. The car previews use the menus and speed controls LeadPipe supplies to Android Auto. Layout and available buttons vary by car.
+
+<details>
+<summary>Watch · Show the shortest upload from each channel (16 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/sort-and-limit.gif" alt="Open Sort and limit in Road trip, select Shortest first and one item per channel, then see four uploads." width="306">
+
+[Follow the steps](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#sort-and-limit-a-feed)
+
+</details>
+
+<details>
+<summary>Watch · Play a group or add it to Music (16 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/group-in-the-car.gif" alt="Menu preview from Subscriptions through Channel groups to the four uploads in Road trip, with Play all and Enqueue all." width="640">
+
+[Follow the steps](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-to-subscriptions)
+
+</details>
+
+<details>
+<summary>Watch · Cycle through the car playback speeds (12 seconds)</summary>
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/speed.gif" alt="Preview of the Playback speed action stepping from 1× to 2× and back to 1×." width="640">
+
+[Follow the steps](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#change-playback-speed)
+
+</details>
 
 ## Phone and Android TV
 
-**[Experimental 5.7.1.84](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.84)** · Follow the phone on the left and the TV on the right. Open the written steps below each demo for larger screenshots.
+**[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)** · Follow the phone on the left and the TV on the right. Open the written steps below each demo for larger screenshots.
 
 <details>
 <summary>Watch · Pair a phone and TV (14 seconds)</summary>
