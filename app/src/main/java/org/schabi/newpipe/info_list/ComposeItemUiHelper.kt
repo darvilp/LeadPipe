@@ -72,7 +72,6 @@ import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.local.history.HistoryRecordManager
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.PicassoHelper
 import org.schabi.newpipe.util.ThemeHelper
@@ -217,13 +216,11 @@ data class ComposeItemState(
 
 fun buildInfoItemState(
     context: Context,
-    item: InfoItem,
-    historyRecordManager: HistoryRecordManager?
+    item: InfoItem
 ): ComposeItemState? {
     return when (item.infoType) {
         InfoType.STREAM -> {
             item as StreamInfoItem
-            val state = historyRecordManager?.loadStreamState(item)?.blockingGet()?.firstOrNull()
             val details = buildString {
                 if (item.viewCount >= 0) {
                     append(
@@ -259,11 +256,7 @@ fun buildInfoItemState(
                 showLiveBadge = item.streamType == StreamType.LIVE_STREAM
                         || item.streamType == StreamType.AUDIO_LIVE_STREAM,
                 showPaidBadge = item.requiresMembership(),
-                progress = if (state != null && item.duration > 0) {
-                    TimeUnit.MILLISECONDS.toSeconds(state.progressMillis).toFloat() / item.duration.toFloat()
-                } else {
-                    null
-                },
+                progress = null,
                 playlistCount = null,
                 isChannel = false
             )

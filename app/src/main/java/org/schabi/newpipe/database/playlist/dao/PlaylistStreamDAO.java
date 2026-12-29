@@ -14,6 +14,7 @@ import org.schabi.newpipe.database.playlist.model.PlaylistStreamEntity;
 import java.util.List;
 
 import io.reactivex.rxjava3.core.Flowable;
+import io.reactivex.rxjava3.core.Single;
 
 import static org.schabi.newpipe.database.playlist.PlaylistDuplicatesEntry.PLAYLIST_TIMES_STREAM_IS_CONTAINED;
 import static org.schabi.newpipe.database.playlist.PlaylistMetadataEntry.PLAYLIST_STREAM_COUNT;
@@ -77,6 +78,19 @@ public interface PlaylistStreamDAO extends BasicDAO<PlaylistStreamEntity> {
 
             + " ORDER BY " + JOIN_INDEX + " ASC")
     Flowable<List<PlaylistStreamEntry>> getOrderedStreamsOf(long playlistId);
+
+    final class WatchedStream {
+        public long streamId;
+        public long duration;
+        public Long progressMillis;
+    }
+
+    @Query("SELECT DISTINCT p.stream_id AS streamId, s.duration, st.progress_time AS progressMillis "
+            + "FROM playlist_stream_join AS p JOIN streams AS s ON s.uid = p.stream_id "
+            + "LEFT JOIN stream_state AS st ON st.stream_id = p.stream_id "
+            + "WHERE p.playlist_id = :playlistId AND EXISTS "
+            + "(SELECT 1 FROM stream_history AS h WHERE h.stream_id = p.stream_id)")
+    Single<List<WatchedStream>> getWatchedStreams(long playlistId);
 
     @Transaction
     @Query("SELECT " + PLAYLIST_ID + ", " + PLAYLIST_NAME + ", " + PLAYLIST_THUMBNAIL_URL + ", "
