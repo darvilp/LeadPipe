@@ -36,7 +36,7 @@ class ContentSettingsManager(private val fileLocator: NewPipeFileLocator) {
 
                 try {
                     ObjectOutputStream(FileOutputStream(fileLocator.settings)).use { output ->
-                        output.writeObject(preferences.all)
+                        output.writeObject(preferences.all - NewPipeSettings.DEFAULTS_VERSION_KEY)
                         output.flush()
                     }
                 } catch (e: IOException) {
@@ -118,7 +118,7 @@ class ContentSettingsManager(private val fileLocator: NewPipeFileLocator) {
 
     private fun writePreferencesJson(preferences: SharedPreferences, out: OutputStream) {
         out.buffered().use {
-            JsonWriter.indent("").on(it).`object`(preferences.all).done()
+            JsonWriter.indent("").on(it).`object`(preferences.all - NewPipeSettings.DEFAULTS_VERSION_KEY).done()
         }
     }
 
@@ -127,6 +127,7 @@ class ContentSettingsManager(private val fileLocator: NewPipeFileLocator) {
         val editor = preferences.edit()
         editor.clear()
         for ((key, value) in json) {
+            if (key == NewPipeSettings.DEFAULTS_VERSION_KEY) continue
             when (value) {
                 is Boolean -> editor.putBoolean(key, value)
                 is Int -> editor.putInt(key, value)
@@ -153,6 +154,7 @@ class ContentSettingsManager(private val fileLocator: NewPipeFileLocator) {
             val editor = preferences.edit()
             editor.clear()
             for ((key, value) in entries) {
+                if (key == NewPipeSettings.DEFAULTS_VERSION_KEY) continue
                 when (value) {
                     is Boolean -> editor.putBoolean(key, value)
                     is Float -> editor.putFloat(key, value)

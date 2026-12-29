@@ -43,35 +43,39 @@ import static org.schabi.newpipe.extractor.utils.Utils.isNullOrEmpty;
 public final class NewPipeSettings {
     private NewPipeSettings() { }
 
+    static final String DEFAULTS_VERSION_KEY = "preference_defaults_version";
+    // Increment when adding XML defaults that existing installations should receive.
+    static final int DEFAULTS_VERSION = 1;
+
     public static void initSettings(final Context context) {
-        // check if there are entries in the prefs to determine whether this is the first app run
-        Boolean isFirstRun = null;
-        final Set<String> prefsKeys = PreferenceManager.getDefaultSharedPreferences(context)
-                .getAll().keySet();
-        for (final String key: prefsKeys) {
-            // ACRA stores some info in the prefs during app initialization
-            // which happens before this method is called. Therefore ignore ACRA-related keys.
-            if (!key.toLowerCase().startsWith("acra")) {
-                isFirstRun = false;
-                break;
-            }
-        }
-        if (isFirstRun == null) {
-            isFirstRun = true;
-        }
+        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        final boolean needsDefaults = prefs.getInt(DEFAULTS_VERSION_KEY, 0) != DEFAULTS_VERSION;
+        // ACRA can write preferences before application startup. Avoid copying the entire
+        // preference map on subsequent starts when the marker already proves it isn't fresh.
+        final boolean isFirstRun = needsDefaults && prefs.getAll().keySet().stream()
+                .allMatch(key -> key.regionMatches(true, 0, "acra", 0, 4));
 
         // first run migrations, then setDefaultValues, since the latter requires the correct types
         SettingMigrations.initMigrations(context, isFirstRun);
         PipePipeMigrations.initMigrations(context, isFirstRun);
 
-        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         final String rotationFullscreenKey = context.getString(
                 R.string.rotation_controls_fullscreen_key);
         if (!prefs.contains(rotationFullscreenKey)) {
             prefs.edit().putBoolean(rotationFullscreenKey, !DeviceUtils.isTablet(context)).apply();
         }
 
-        // readAgain is true so that if new settings are added their default value is set
+        if (needsDefaults) {
+            loadXmlDefaults(context);
+            prefs.edit().putInt(DEFAULTS_VERSION_KEY, DEFAULTS_VERSION).apply();
+        }
+
+        saveDefaultVideoDownloadDirectory(context);
+        saveDefaultAudioDownloadDirectory(context);
+    }
+
+    private static void loadXmlDefaults(final Context context) {
+        // AndroidX shares one marker across all screens. Force each screen in this pass.
         PreferenceManager.setDefaultValues(context, R.xml.main_settings, true);
         PreferenceManager.setDefaultValues(context, R.xml.video_audio_settings, true);
         PreferenceManager.setDefaultValues(context, R.xml.download_settings, true);
@@ -84,9 +88,6 @@ public final class NewPipeSettings {
         PreferenceManager.setDefaultValues(context, R.xml.sponsor_block_category_settings, true);
         PreferenceManager.setDefaultValues(context, R.xml.sponsor_block_settings, true);
         PreferenceManager.setDefaultValues(context, R.xml.advanced_settings, true);
-
-        saveDefaultVideoDownloadDirectory(context);
-        saveDefaultAudioDownloadDirectory(context);
     }
 
     static void saveDefaultVideoDownloadDirectory(final Context context) {
