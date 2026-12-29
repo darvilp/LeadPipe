@@ -89,12 +89,12 @@ object DeArrowImages {
 
     /** A community-submitted frame, if the server actually holds one. */
     suspend fun loadCommunityImage(url: String, targetWidth: Int): Bitmap? =
-        load(url, "$url#$targetWidth") { scaleToWidth(it, targetWidth) }
+        load(url, "$url#$targetWidth", targetWidth)
 
     /** A stored frame, de-letterboxed, or null if the video has none. */
-    suspend fun loadStoredFrame(videoId: String): Bitmap? {
+    suspend fun loadStoredFrame(videoId: String, targetWidth: Int): Bitmap? {
         val url = storedFrameUrl(videoId)
-        return load(url, url) { stripLetterbox(it) }
+        return load(url, "stored:$url#$targetWidth", targetWidth, cropBars = true)
     }
 
     /**
@@ -103,9 +103,7 @@ object DeArrowImages {
      * render.
      */
     suspend fun loadRenderedFrame(videoId: String, targetWidth: Int): Bitmap? =
-        load(DeArrowApi.renderedThumbnailUrl(videoId), "$videoId#$targetWidth", RENDERED_TTL_MS) {
-            scaleToWidth(it, targetWidth)
-        }
+        load(DeArrowApi.renderedThumbnailUrl(videoId), "$videoId#$targetWidth", targetWidth, RENDERED_TTL_MS)
 
     /** Forget everything, including remembered failures. */
     fun clear() {
@@ -132,8 +130,9 @@ object DeArrowImages {
     private suspend fun load(
         fetchUrl: String,
         cacheKey: String,
+        targetWidth: Int,
         ttlMs: Long = 0,
-        transform: (Bitmap) -> Bitmap,
+        cropBars: Boolean = false,
     ): Bitmap? {
         cache.get(cacheKey)?.let { entry ->
             if (entry.expiresAt == 0L || System.currentTimeMillis() < entry.expiresAt) {
@@ -147,7 +146,9 @@ object DeArrowImages {
         val deferred = inFlight.computeIfAbsent(cacheKey) {
             scope.async {
                 try {
-                    val image = fetch(fetchUrl)?.let(transform)
+                    val image = fetch(fetchUrl, targetWidth)?.let {
+                        scaleToWidth(if (cropBars) stripLetterbox(it) else it, targetWidth)
+                    }
                     if (image != null) {
                         val expiresAt = if (ttlMs > 0) System.currentTimeMillis() + ttlMs else 0L
                         cache.put(cacheKey, Entry(image, expiresAt))
@@ -163,19 +164,30 @@ object DeArrowImages {
         return deferred.await()
     }
 
-    private fun fetch(url: String): Bitmap? {
+    private fun fetch(url: String, targetWidth: Int): Bitmap? {
         return try {
             val response = NewPipe.getDownloader().get(url)
             if (response.responseCode() != 200) return null
             val body = response.rawResponseBody()
             if (body == null || body.size < MIN_IMAGE_BYTES) return null
-            BitmapFactory.decodeByteArray(body, 0, body.size)
+            decodeSampled(body, targetWidth)
         } catch (e: Exception) {
             Log.d(TAG, "no image at $url", e)
             null
         } catch (e: OutOfMemoryError) {
             null
         }
+    }
+
+    internal fun decodeSampled(bytes: ByteArray, targetWidth: Int): Bitmap? {
+        if (targetWidth <= 0) return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        if (options.outWidth <= 0 || options.outHeight <= 0) return null
+        // Keep enough pixels for the final exact resize without decoding the entire source.
+        options.inSampleSize = Integer.highestOneBit((options.outWidth / targetWidth).coerceAtLeast(1))
+        options.inJustDecodeBounds = false
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
     }
 
     private fun isMiss(url: String): Boolean {

@@ -29,7 +29,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.UnknownHostException;
-import java.nio.charset.StandardCharsets;
 import java.security.KeyManagementException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
@@ -381,25 +380,10 @@ public final class DownloaderImpl extends Downloader {
             throw new ReCaptchaException("reCaptcha Challenge requested", url);
         }
 
-        final ResponseBody body = response.body();
-        String responseBodyToReturn = null;
-        byte[] rawBodyBytes = null;
-
-        try {
-            if (body != null) {
-                rawBodyBytes = body.bytes(); // Read the raw bytes from the response body
-                responseBodyToReturn = new String(rawBodyBytes, StandardCharsets.UTF_8); // Convert bytes to string
-                // The body is closed after body.bytes() is called.
-            }
-        } finally {
-            if (body != null) {
-                body.close(); // Ensure the body is closed even if bytes() throws an IOException
-            }
+        try (ResponseBody body = response.body()) {
+            return new Response(response.code(), response.message(), response.headers().toMultimap(),
+                    body == null ? null : body.bytes(), response.request().url().toString());
         }
-
-        final String latestUrl = response.request().url().toString();
-        return new Response(response.code(), response.message(), response.headers().toMultimap(),
-                responseBodyToReturn, rawBodyBytes, latestUrl);
     }
 
     /**
@@ -559,7 +543,7 @@ public final class DownloaderImpl extends Downloader {
             if (cachedBody != null) {
                 try {
                     callback.onSuccess(new Response(200, "OK", Collections.emptyMap(),
-                            new String(cachedBody, StandardCharsets.UTF_8), cachedBody, url));
+                            cachedBody, url));
                 } catch (final Exception e) {
                     callback.onError(e);
                 } finally {
@@ -586,14 +570,8 @@ public final class DownloaderImpl extends Downloader {
                         return;
                     }
 
-                    ResponseBody body = response.body();
-                    String responseBodyToReturn = null;
-                    byte[] rawBodyBytes = null;
-
-                    if (body != null) {
-                        rawBodyBytes = body.bytes();
-                        responseBodyToReturn = new String(rawBodyBytes, StandardCharsets.UTF_8);
-                    }
+                    final ResponseBody body = response.body();
+                    final byte[] rawBodyBytes = body == null ? null : body.bytes();
 
                     if (responseCache != null && responseCache.handles(url)
                             && response.isSuccessful() && rawBodyBytes != null) {
@@ -602,7 +580,7 @@ public final class DownloaderImpl extends Downloader {
 
                     String latestUrl = response.request().url().toString();
                     Response newPipeResponse = new Response(response.code(), response.message(),
-                            response.headers().toMultimap(), responseBodyToReturn, rawBodyBytes, latestUrl);
+                            response.headers().toMultimap(), rawBodyBytes, latestUrl);
 
                     callback.onSuccess(newPipeResponse);
                 } catch (Exception e) {
