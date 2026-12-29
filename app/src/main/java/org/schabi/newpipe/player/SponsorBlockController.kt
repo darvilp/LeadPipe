@@ -2,6 +2,8 @@ package org.schabi.newpipe.player
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.widget.Toast
@@ -13,6 +15,7 @@ import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockSegment
 import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockCategory
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.local.sponsorblock.SponsorBlockChannel
+import org.schabi.newpipe.player.mediaitem.ExoMediaItems
 import org.schabi.newpipe.util.SponsorBlockHelper
 import org.schabi.newpipe.util.SponsorBlockMode
 import org.schabi.newpipe.util.SponsorBlockSecondaryMode
@@ -186,11 +189,47 @@ class SponsorBlockController(private val player: Player) {
         }
     }
 
+    private var activeStream: StreamInfo? = null
+
+    fun onStreamChanged(info: StreamInfo) {
+        if (activeStream === info) return
+        activeStream = info
+        lastSegment = null
+        autoSkipGracePeriod = false
+        hideUnskipButtons()
+        if (!info.isFetchSponsorBlockFinished) player.binding.playbackSeekBar.clearMarkers()
+        val update = Runnable {
+            if (activeStream === info && player.currentStreamInfo.orElse(null) === info) {
+                markSeekbarSegments(info)
+                checkCurrentPosition()
+            }
+        }
+        info.onSponsorBlockReady {
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                update.run()
+            } else {
+                Handler(Looper.getMainLooper()).post(update)
+            }
+        }
+    }
+
+    // Cover both orderings: a cached intro at position zero and segments arriving mid-playback.
+    fun checkCurrentPosition() {
+        val exo = player.simpleExoPlayer ?: return
+        if (player.isPrepared && exo.playWhenReady && activeStream != null &&
+            activeStream === player.currentStreamInfo.orElse(null) &&
+            ExoMediaItems.fromMediaItem(exo.currentMediaItem).orElse(null) === player.currentMetadata
+        ) {
+            onProgress(exo.currentPosition.toInt().coerceAtLeast(0), false, false, false, false)
+        }
+    }
+
     fun markSeekbarSegments(streamInfo: StreamInfo) {
         SponsorBlockHelper.markSegments(context, player.binding.playbackSeekBar, streamInfo)
     }
 
     fun destroy() {
+        activeStream = null
         prefs.unregisterOnSharedPreferenceChangeListener(preferenceChangeListener)
     }
 

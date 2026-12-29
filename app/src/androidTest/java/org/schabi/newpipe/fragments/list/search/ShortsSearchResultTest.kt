@@ -36,7 +36,7 @@ class ShortsSearchResultTest {
                     val item = collector.extract(YoutubeShortsInfoItemExtractor(card))
                     holder.updateFromItem(item, null)
                     assertEquals(expected, holder.itemAdditionalDetails.text.toString())
-                    assertEquals(expected, buildInfoItemState(activity, item, null)?.details.orEmpty())
+                    assertEquals(expected, buildInfoItemState(activity, item)?.details.orEmpty())
                 }
                 checkRow("1.2M views · 2 days ago", Localization.shortViewCount(activity, 1_200_000))
                 checkRow("12K ukubukwa", Localization.shortViewCount(activity, 12_000))

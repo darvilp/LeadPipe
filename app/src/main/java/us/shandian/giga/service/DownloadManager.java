@@ -263,7 +263,7 @@ public class DownloadManager {
 
     public void resumeMission(DownloadMission mission) {
         synchronized (this) {
-            if (mission.running) return;
+            if (mission.isRunningOrPending()) return;
 
             if (getRunningMissionsCount() > 0) {
                 mission.setEnqueued(true);
@@ -275,7 +275,7 @@ public class DownloadManager {
     }
 
     public void pauseMission(DownloadMission mission) {
-        if (mission.running) {
+        if (mission.isRunningOrPending()) {
             mission.setEnqueued(false);
             mission.pause();
         }
@@ -392,7 +392,7 @@ public class DownloadManager {
         int count = 0;
         synchronized (this) {
             for (DownloadMission mission : mMissionsPending) {
-                if (mission.running && !mission.isPsFailed() && !mission.isFinished())
+                if (mission.isRunningOrPending() && !mission.isPsFailed() && !mission.isFinished())
                     count++;
             }
         }
@@ -400,16 +400,10 @@ public class DownloadManager {
         return count;
     }
 
-    public void pauseAllMissions(boolean force) {
+    public void pauseAllMissions() {
         synchronized (this) {
             for (DownloadMission mission : mMissionsPending) {
-                if (!mission.running || mission.isPsRunning() || mission.isFinished()) continue;
-
-                if (force) {
-                    // avoid waiting for threads
-                    mission.init = null;
-                    mission.threads = new Thread[0];
-                }
+                if (!mission.isRunningOrPending() || mission.isPsRunning() || mission.isFinished()) continue;
 
                 mission.pause();
             }
@@ -419,7 +413,7 @@ public class DownloadManager {
     public void startAllMissions() {
         synchronized (this) {
             for (DownloadMission mission : mMissionsPending) {
-                if (!mission.running && !mission.isCorrupt() && !mission.hasInvalidStorage()) {
+                if (!mission.isRunningOrPending() && !mission.isCorrupt() && !mission.hasInvalidStorage()) {
                     mission.setEnqueued(true);
                 }
             }
@@ -466,12 +460,12 @@ public class DownloadManager {
 
             if (QUEUE_LIMIT_ENABLED) {
                 for (DownloadMission mission : mMissionsPending)
-                    if (!mission.isFinished() && mission.running) return true;
+                    if (!mission.isFinished() && mission.isRunningOrPending()) return true;
             }
 
             boolean flag = false;
             for (DownloadMission mission : mMissionsPending) {
-                if (mission.running || !mission.enqueued || mission.isFinished())
+                if (mission.isRunningOrPending() || !mission.enqueued || mission.isFinished())
                     continue;
 
                 resumeMission(mission);
@@ -523,9 +517,9 @@ public class DownloadManager {
             for (DownloadMission mission : mMissionsPending) {
                 if (mission.isCorrupt() || mission.isPsRunning()) continue;
 
-                if (mission.running && isMetered) {
+                if (mission.isRunningOrPending() && isMetered) {
                     mission.pause();
-                } else if (!mission.running && !isMetered && mission.enqueued) {
+                } else if (!mission.isRunningOrPending() && !isMetered && mission.enqueued) {
                     mission.start();
                     if (QUEUE_LIMIT_ENABLED) break;
                 }
@@ -558,7 +552,7 @@ public class DownloadManager {
                 if (pending.isFinished()) {
                     return MissionState.Finished;// this never should happen (race-condition)
                 } else {
-                    return pending.running ? MissionState.PendingRunning : MissionState.Pending;
+                    return pending.isRunningOrPending() ? MissionState.PendingRunning : MissionState.Pending;
                 }
             }
         }
@@ -709,7 +703,7 @@ public class DownloadManager {
                     if (hidden.contains(mission) || mission.isCorrupt())
                         continue;
 
-                    if (mission.running)
+                    if (mission.isRunningOrPending())
                         running = true;
                     else
                         paused = true;

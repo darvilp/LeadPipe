@@ -43,7 +43,7 @@ class ContentSettingsManager(private val fileLocator: NewPipeFileLocator) {
 
                 try {
                     ObjectOutputStream(FileOutputStream(fileLocator.settings)).use { output ->
-                        output.writeObject(preferences.all)
+                        output.writeObject(preferences.all - NewPipeSettings.DEFAULTS_VERSION_KEY)
                         output.flush()
                     }
                 } catch (e: IOException) {
@@ -187,7 +187,7 @@ class ContentSettingsManager(private val fileLocator: NewPipeFileLocator) {
 
     private fun writePreferencesJson(preferences: SharedPreferences, out: OutputStream) {
         out.buffered().use {
-            JsonWriter.indent("").on(it).`object`(preferences.all).done()
+            JsonWriter.indent("").on(it).`object`(preferences.all - NewPipeSettings.DEFAULTS_VERSION_KEY).done()
         }
     }
 
@@ -217,7 +217,7 @@ class ContentSettingsManager(private val fileLocator: NewPipeFileLocator) {
             }
             if (!valid) throw IOException("Invalid preference type for $key")
         }
-        return replacementEditor(preferences, entries)
+        return replacementEditor(preferences, entries.filterKeys { it != NewPipeSettings.DEFAULTS_VERSION_KEY })
     }
 
     private fun replacementEditor(

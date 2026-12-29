@@ -76,18 +76,20 @@ class ChatController(private val player: Player) {
         fetchDisposable = ExtractorHelper.getBulletCommentsInfo(serviceId, metadata.url, false)
             .map { info ->
                 val ex = info.bulletCommentsExtractor
-                ex.reconnect()
-                Pair(ex, info.relatedItems ?: emptyList<BulletCommentsInfoItem>())
+                val items = info.relatedItems ?: emptyList<BulletCommentsInfoItem>()
+                Pair(ex, if (ex.isLive) null else items.sortedBy { it.duration })
             }
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ (ex, items) ->
                 extractor = ex
-                staticItems = if (ex.isLive) null else items.sortedBy { it.duration }
+                // Only connect after this load has reached the current, active player.
+                if (pollDisposable != null) ex.reconnect()
+                staticItems = items
                 staticItems?.forEach { addEntry(it, it.duration.toMillis()) }
                 loading = false
                 ChatStore.available.value =
-                    !ex.isDisabled && (ex.isLive || items.isNotEmpty())
+                    !ex.isDisabled && (ex.isLive || !items.isNullOrEmpty())
                 Log.d(TAG, "Chat ready for $url, live=${ex.isLive}")
             }, { e ->
                 loading = false
@@ -125,6 +127,7 @@ class ChatController(private val player: Player) {
         fetchDisposable?.dispose()
         fetchDisposable = null
         disconnect()
+        extractor?.clearMappingState()
         extractor = null
         staticItems = null
         buffer.clear()
@@ -156,6 +159,7 @@ class ChatController(private val player: Player) {
                 ) {
                     // chat replay: the extractor refetches from the new position
                     buffer.clear()
+                    scEntries.clear()
                     ChatStore.items.value = emptyList()
                 }
                 if (position >= 0) {
@@ -168,11 +172,11 @@ class ChatController(private val player: Player) {
                         val at = it.duration?.toMillis() ?: 0L
                         addEntry(it, if (at > 0) at else position)
                     }
-                    while (buffer.size > MAX_ITEMS) {
-                        buffer.removeAt(0)
-                    }
+                    if (buffer.size > MAX_ITEMS) buffer.subList(0, buffer.size - MAX_ITEMS).clear()
                     ChatStore.items.value = buffer.toList()
                 }
+                scEntries.removeAll { position >= it.start + it.total }
+                if (scEntries.size > MAX_ITEMS) scEntries.subList(0, scEntries.size - MAX_ITEMS).clear()
                 publishPinned(position)
             } else {
                 val list = staticItems ?: return

@@ -58,6 +58,9 @@ class FeedGroupContentDatabaseTest {
         }
 
         assertEquals(listOf(5, 6), selections())
+        // A replacement snapshot may drop a tab even when the stream ID is unchanged.
+        feed.replaceSubscriptionStreams(1, listOf(FeedEntity(1, 1, FeedContentSelection.VIDEOS)))
+        assertEquals(listOf(1, 6), selections())
         feed.unlinkOldLivestreams(1)
         assertEquals(listOf(6), selections())
     }

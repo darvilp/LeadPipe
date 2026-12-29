@@ -136,6 +136,11 @@ class SubscriptionManager(context: Context) {
     /** Return the current subscription, or null if removed while the feed was updating. */
     fun updateFromInfo(info: FeedUpdateInfo): SubscriptionEntity? {
         val subscriptionEntity = subscriptionTable.getSubscription(info.uid) ?: return null
+        if (subscriptionEntity.name == info.name &&
+            (info.avatarUrl == null || info.avatarUrl == subscriptionEntity.avatarUrl) &&
+            (info.description == null || info.description == subscriptionEntity.description) &&
+            (info.subscriberCount == null || info.subscriberCount == subscriptionEntity.subscriberCount)
+        ) return subscriptionEntity
 
         subscriptionEntity.name = info.name
 

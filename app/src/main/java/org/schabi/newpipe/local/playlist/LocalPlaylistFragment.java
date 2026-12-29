@@ -24,7 +24,6 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
-import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
@@ -108,10 +107,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private AtomicBoolean isModified;
     /* Has a save renumbered the join indexes since the last handled db emission */
     private boolean joinIndexesRenumbered = false;
-    /* Is the playlist currently being processed to remove watched videos */
-    private boolean isRemovingWatched = false;
-    /* Is the playlist currently being processed to remove duplicate streams */
-    private boolean isRemovingDuplicateStreams = false;
+    private boolean cleanupInProgress;
     private boolean autoBackgroundPlaying = false;
     private final PlaylistQueueMode queueMode = new PlaylistQueueMode();
 
@@ -601,7 +597,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         } else if (item.getItemId() == R.id.menu_item_share_playlist) {
             createShareConfirmationDialog();
         } else if (item.getItemId() == R.id.menu_item_remove_watched) {
-            if (!isRemovingWatched) {
+            if (!cleanupInProgress) {
                 new AlertDialog.Builder(requireContext())
                         .setMessage(R.string.remove_watched_popup_warning)
                         .setTitle(R.string.remove_watched_popup_title)
@@ -618,7 +614,7 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         } else if (item.getItemId() == R.id.menu_item_rename_playlist) {
             createRenameDialog();
         } else if (item.getItemId() == R.id.menu_item_remove_duplicates) {
-            if (!isRemovingDuplicateStreams) {
+            if (!cleanupInProgress) {
                 new AlertDialog.Builder(requireContext())
                         .setMessage(R.string.remove_duplicates_popup_warning)
                         .setTitle(R.string.remove_duplicates_popup_title)
@@ -855,118 +851,46 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     }
 
     public void removeDuplicateStreams() {
-        if (isRemovingDuplicateStreams) {
-            return;
-        }
-        isRemovingDuplicateStreams = true;
-        showLoading();
-
-        disposables.add(playlistManager.getPlaylistStreams(playlistId)
-                .subscribeOn(Schedulers.io())
-                .map((List<PlaylistStreamEntry> playlist) -> {
-                    // Playlist data
-                    final Iterator<PlaylistStreamEntry> playlistIter = playlist.iterator();
-
-                    // Remove duplicates, Functionality data
-                    final List<PlaylistStreamEntry> uniquePlaylistItems = new ArrayList<>();
-                    final Set<Long> uniquePlaylistItemStreamIds = new HashSet<>();
-                    boolean thumbnailVideoRemoved = false;
-
-                    while (playlistIter.hasNext()) {
-                        final PlaylistStreamEntry playlistItem = playlistIter.next();
-                        final Long playlistItemStreamId = playlistItem.getStreamId();
-
-                        if (!uniquePlaylistItemStreamIds.contains(playlistItemStreamId)) {
-                            uniquePlaylistItems.add(playlistItem);
-                            uniquePlaylistItemStreamIds.add(playlistItemStreamId);
-                        } else if (!thumbnailVideoRemoved
-                                && playlistManager.getPlaylistThumbnail(playlistId)
-                                .equals(playlistItem.getStreamEntity().getThumbnailUrl())) {
-                            thumbnailVideoRemoved = true;
-                        }
-                    }
-
-                    return Flowable.just(uniquePlaylistItems, thumbnailVideoRemoved);
-                })
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(flow -> {
-                    final List<PlaylistStreamEntry> uniquePlaylistItems =
-                            (List<PlaylistStreamEntry>) flow.blockingFirst();
-                    final boolean thumbnailVideoRemoved = (Boolean) flow.blockingLast();
-
-                    itemListAdapter.clearStreamItemList();
-                    itemListAdapter.addItems(uniquePlaylistItems);
-                    saveChanges();
-
-                    if (thumbnailVideoRemoved) {
-                        updateThumbnailUrl();
-                    }
-
-                    final long videoCount = itemListAdapter.getItemsList().size();
-                    setStreamCountAndOverallDuration(itemListAdapter.getItemsList());
-                    if (videoCount == 0) {
-                        showEmptyState();
-                    }
-
-                    hideLoading();
-                    isRemovingDuplicateStreams = false;
-                }));
+        cleanupPlaylist(Single.just(new PlaylistCleanup(true, Collections.emptySet(), null)),
+                "Removing duplicate videos");
     }
 
     public void removeWatchedStreams(final boolean removePartiallyWatched) {
-        if (isRemovingWatched) {
+        cleanupPlaylist(playlistManager.watchedCleanup(playlistId, removePartiallyWatched),
+                "Removing watched videos");
+    }
+
+    private void cleanupPlaylist(final Single<PlaylistCleanup> operation, final String action) {
+        if (cleanupInProgress || !isLoadingComplete.get()) {
             return;
         }
-        isRemovingWatched = true;
+        cleanupInProgress = true;
         showLoading();
 
-        final var dao = NewPipeDatabase.getInstance(requireContext()).playlistStreamDAO();
-        disposables.add(playlistManager.getPlaylistStreams(playlistId)
-                .take(1)
-                .observeOn(Schedulers.io())
-                .map(playlist -> {
-                    final Set<Long> watched = new HashSet<>(
-                            dao.watchedForRemoval(playlistId, removePartiallyWatched));
-                    final List<PlaylistStreamEntry> notWatchedItems = new ArrayList<>();
-                    final String thumbnail = playlistManager.getPlaylistThumbnail(playlistId);
-                    boolean thumbnailVideoRemoved = false;
-                    for (final PlaylistStreamEntry item : playlist) {
-                        if (!watched.contains(item.getStreamId())) {
-                            notWatchedItems.add(item);
-                        } else if (Objects.equals(thumbnail, item.getStreamEntity().getThumbnailUrl())) {
-                            thumbnailVideoRemoved = true;
-                        }
-                    }
-                    return Flowable.just(notWatchedItems, thumbnailVideoRemoved);
-                })
+        disposables.add(operation
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(flow -> {
-                    final List<PlaylistStreamEntry> notWatchedItems =
-                            (List<PlaylistStreamEntry>) flow.blockingFirst();
-                    final boolean thumbnailVideoRemoved = (Boolean) flow.blockingLast();
-
-                    itemListAdapter.clearStreamItemList();
-                    itemListAdapter.addItems(notWatchedItems);
+                .doFinally(() -> cleanupInProgress = false)
+                .subscribe(cleanup -> {
+                    // Use the current unfiltered list, including edits waiting for the debounced save.
+                    final List<PlaylistStreamEntry> removed =
+                            cleanup.removals(itemListAdapter.getItemsList());
+                    hideLoading();
+                    if (removed.isEmpty()) {
+                        return;
+                    }
+                    itemListAdapter.removeItems(removed);
+                    retainExistingSelection();
                     saveChanges();
-
-
-                    if (thumbnailVideoRemoved) {
+                    if (cleanup.removesThumbnail(removed)) {
                         updateThumbnailUrl();
                     }
-
-                    final long videoCount = itemListAdapter.getItemsList().size();
                     setStreamCountAndOverallDuration(itemListAdapter.getItemsList());
-                    if (videoCount == 0) {
+                    if (itemListAdapter.getItemsList().isEmpty()) {
                         showEmptyState();
                     }
-
-                    hideLoading();
-                    isRemovingWatched = false;
                 }, throwable -> {
-                    isRemovingWatched = false;
                     hideLoading();
-                    showSnackBarError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK,
-                            "Removing watched videos, partially watched=" + removePartiallyWatched));
+                    showSnackBarError(new ErrorInfo(throwable, UserAction.REQUESTED_BOOKMARK, action));
                 }));
     }
 

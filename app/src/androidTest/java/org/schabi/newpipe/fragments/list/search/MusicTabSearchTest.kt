@@ -126,7 +126,7 @@ class MusicTabSearchTest {
                 fun checkRow(item: StreamInfoItem, expected: String) {
                     holder.updateFromItem(item, null)
                     assertEquals(expected, holder.itemAdditionalDetails.text.toString())
-                    assertEquals(expected, buildInfoItemState(activity, item, null)?.details.orEmpty())
+                    assertEquals(expected, buildInfoItemState(activity, item)?.details.orEmpty())
                 }
                 val song = StreamInfoItem(
                     ServiceList.YouTube.serviceId, "https://music.youtube.com/watch?v=bbbbBBBBbbb",

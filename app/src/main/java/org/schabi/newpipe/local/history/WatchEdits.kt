@@ -61,6 +61,22 @@ object WatchEdits {
         })
     }
 
+    // A metadata request must never hold Room's writer while playback updates progress.
+    internal fun resolveAndApply(
+        db: AppDatabase,
+        items: List<StreamEntity>,
+        watched: Boolean,
+        enabled: () -> Boolean,
+        resolve: (StreamEntity) -> StreamEntity
+    ): Batch {
+        val item = items.singleOrNull()
+        val resolved = if (watched && item != null && item.duration < 0 &&
+            !StreamTypeUtil.isLiveStream(item.streamType) &&
+            (db.streamDAO().findStored(item.serviceId, item.url)?.duration ?: 0) <= 0
+        ) listOf(resolve(item)) else items
+        return if (enabled()) apply(db, resolved, watched) else Batch(emptyList(), 0)
+    }
+
     internal fun undo(db: AppDatabase, batch: Batch): Int = db.runInTransaction(Callable {
         val states = db.streamStateDAO()
         val history = db.streamHistoryDAO()
@@ -93,16 +109,10 @@ object WatchEdits {
         }
         fun failed() = message(context.getString(R.string.watch_edit_failed))?.show()
 
-        // Resolve unknown durations only for a single request. Never fetch a whole feed.
         Single.fromCallable {
-            val item = items.singleOrNull()
-            val resolved = if (watched && item != null && item.duration < 0 &&
-                !StreamTypeUtil.isLiveStream(item.streamType) &&
-                (db.streamDAO().findStored(item.serviceId, item.url)?.duration ?: 0) <= 0
-            ) {
-                listOf(StreamEntity(ExtractorHelper.getStreamInfo(item.serviceId, item.url, false).blockingGet()))
-            } else items
-            if (prefs.getBoolean(key, true)) apply(db, resolved, watched) else Batch(emptyList(), 0)
+            resolveAndApply(db, items, watched, { prefs.getBoolean(key, true) }) { item ->
+                StreamEntity(ExtractorHelper.getStreamInfo(item.serviceId, item.url, false).blockingGet())
+            }
         }.subscribeOn(Schedulers.io()).observeOn(AndroidSchedulers.mainThread()).subscribe({ batch ->
             val label = if (watched) R.string.watch_marked_count else R.string.watch_reset_count
             val changed = batch.edits.size

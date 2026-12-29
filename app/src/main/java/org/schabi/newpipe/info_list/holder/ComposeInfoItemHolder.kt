@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import org.schabi.newpipe.extractor.InfoItem
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.info_list.CommonItem
 import org.schabi.newpipe.info_list.InfoItemBuilder
 import org.schabi.newpipe.info_list.ItemViewMode
@@ -35,13 +36,19 @@ class ComposeInfoItemHolder(
     fun setQuickEnqueueAction(action: QuickEnqueue?) {
         quickEnqueueAction.value = action
     }
+    private val progressBinding = StreamProgressBinding(itemView)
 
     override fun updateFromItem(infoItem: InfoItem, historyRecordManager: HistoryRecordManager) {
-        val state = buildInfoItemState(composeView.context, infoItem, historyRecordManager) ?: return
+        val stream = infoItem as? StreamInfoItem
+        val progress = mutableStateOf<Float?>(null)
+        progressBinding.bind(stream, historyRecordManager) { seconds ->
+            progress.value = if (seconds != null && stream != null) seconds.toFloat() / stream.duration else null
+        }
+        val state = buildInfoItemState(composeView.context, infoItem) ?: return
         composeView.setContent {
             PipePipeComposeTheme(composeView.context) {
                 CommonItem(
-                    state = state,
+                    state = state.copy(progress = progress.value),
                     isGridLayout = ThemeHelper.isGrid(itemViewMode),
                     isCardLayout = itemViewMode == ItemViewMode.CARD,
                     showDragHandle = false,

@@ -5,257 +5,167 @@ import static org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHe
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Matrix;
+import android.graphics.drawable.BitmapDrawable;
 import android.util.Log;
+import android.util.LruCache;
+import android.widget.ImageView;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.collection.SparseArrayCompat;
+import androidx.annotation.MainThread;
 
-import com.google.common.base.Stopwatch;
+import com.squareup.picasso.MemoryPolicy;
 
 import org.schabi.newpipe.extractor.stream.Frameset;
 import org.schabi.newpipe.util.PicassoHelper;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.function.Supplier;
 
-public class SeekbarPreviewThumbnailHolder {
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Single;
+import io.reactivex.rxjava3.disposables.Disposable;
+import io.reactivex.rxjava3.schedulers.Schedulers;
 
-    // This has to be <= 23 chars on devices running Android 7 or lower (API <= 25)
-    // or it fails with an IllegalArgumentException
-    // https://stackoverflow.com/a/54744028
-    public static final String TAG = "SeekbarPrevThumbHolder";
+/** Loads at most one storyboard page at a time. All cache and view state lives on the UI thread. */
+@MainThread
+public final class SeekbarPreviewThumbnailHolder {
+    private static final String TAG = "SeekbarPrevThumbHolder";
 
-    private static final int MAX_STORYBOARD_BITMAP_PAGES = 48;
-
-    // Key = Position of the picture in milliseconds
-    // Supplier = Supplies the bitmap for that position
-    private final SparseArrayCompat<Supplier<Bitmap>> seekbarPreviewData =
-            new SparseArrayCompat<>();
-
-    // This ensures that if the reset is still undergoing
-    // and another reset starts, only the last reset is processed
-    private volatile UUID currentUpdateRequestIdentifier = UUID.randomUUID();
-
-    public void clear() {
-        synchronized (seekbarPreviewData) {
-            currentUpdateRequestIdentifier = UUID.randomUUID();
-            seekbarPreviewData.clear();
-        }
+    interface PageLoader {
+        Bitmap load(String url) throws Exception;
     }
 
-    public void resetFrom(@NonNull final Context context, final List<Frameset> framesets) {
-        final int seekbarPreviewType = getSeekbarPreviewThumbnailType(context);
+    private final PageLoader loader;
+    private final LruCache<Integer, Bitmap> pages;
+    private Frameset frames;
+    private int framesPerPage;
+    private Disposable loading;
+    private ImageView target;
+    private int wantedFrame;
+    private int wantedWidth;
+    private int renderedFrame = -1;
+    private int renderedWidth;
+    private Bitmap rendered;
 
-        clear();
-        final UUID updateRequestIdentifier = currentUpdateRequestIdentifier;
-
-        final ExecutorService executorService = Executors.newSingleThreadExecutor();
-        executorService.submit(() -> {
-            try {
-                resetFromAsync(seekbarPreviewType, framesets, updateRequestIdentifier);
-            } catch (final Exception ex) {
-                Log.e(TAG, "Failed to execute async", ex);
-            }
-        });
-        // ensure that the executorService stops/destroys it's threads
-        // after the task is finished
-        executorService.shutdown();
+    public SeekbarPreviewThumbnailHolder() {
+        this((int) Math.min(16L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 16),
+                url -> PicassoHelper.loadSeekbarThumbnailPreview(url)
+                        .memoryPolicy(MemoryPolicy.NO_STORE).get());
     }
 
-    private void resetFromAsync(final int seekbarPreviewType, final List<Frameset> framesets,
-                                final UUID updateRequestIdentifier) {
-        if (seekbarPreviewType == SeekbarPreviewThumbnailType.NONE) {
-            Log.d(TAG, "Not processing seekbarPreviewData due to settings");
-            return;
-        }
-
-        final Frameset frameset = getFrameSetForType(framesets, seekbarPreviewType);
-        if (frameset == null) {
-            Log.d(TAG, "No frameset was found to fill seekbarPreviewData");
-            return;
-        }
-
-        Log.d(TAG, "Frameset quality info: "
-                + "[width=" + frameset.getFrameWidth()
-                + ", heigh=" + frameset.getFrameHeight() + "]");
-
-        // Abort method execution if we are not the latest request
-        if (!isRequestIdentifierCurrent(updateRequestIdentifier)) {
-            return;
-        }
-
-        generateDataFrom(frameset, updateRequestIdentifier);
-    }
-
-    private Frameset getFrameSetForType(final List<Frameset> framesets,
-                                        final int seekbarPreviewType) {
-        if (seekbarPreviewType == SeekbarPreviewThumbnailType.HIGH_QUALITY) {
-            Log.d(TAG, "Strategy for seekbarPreviewData: high quality");
-            return framesets.stream()
-                    .max(Comparator.comparingInt(fs -> fs.getFrameHeight() * fs.getFrameWidth()))
-                    .orElse(null);
-        } else {
-            Log.d(TAG, "Strategy for seekbarPreviewData: low quality");
-            return framesets.stream()
-                    .min(Comparator.comparingInt(fs -> fs.getFrameHeight() * fs.getFrameWidth()))
-                    .orElse(null);
-        }
-    }
-
-    private void generateDataFrom(final Frameset frameset, final UUID updateRequestIdentifier) {
-        Log.d(TAG, "Starting generation of seekbarPreviewData");
-        final Stopwatch sw = Log.isLoggable(TAG, Log.DEBUG) ? Stopwatch.createStarted() : null;
-
-        final int urlFrameCount = frameset.getFramesPerPageX() * frameset.getFramesPerPageY();
-        final List<String> urls = frameset.getUrls();
-        final int pageStep = Math.max(1,
-                (int) Math.ceil((double) urls.size() / MAX_STORYBOARD_BITMAP_PAGES));
-        if (pageStep > 1) {
-            Log.d(TAG, "Sampling seekbarPreviewData storyboards: pages=" + urls.size()
-                    + ", step=" + pageStep);
-        }
-
-        // Process each url in the frameset
-        for (int pageIndex = 0; pageIndex < urls.size(); pageIndex += pageStep) {
-            if (!isRequestIdentifierCurrent(updateRequestIdentifier)) {
-                break;
+    SeekbarPreviewThumbnailHolder(final int maxBytes, final PageLoader loader) {
+        this.loader = loader;
+        pages = new LruCache<Integer, Bitmap>(maxBytes) {
+            @Override
+            protected int sizeOf(final Integer page, final Bitmap value) {
+                return value.getAllocationByteCount();
             }
-            final String url = urls.get(pageIndex);
-            // get the bitmap
-            final Bitmap srcBitMap = getBitMapFrom(url);
-
-            // The data is not added directly to "seekbarPreviewData" due to
-            // concurrency and checks for "updateRequestIdentifier"
-            final var generatedDataForUrl = new SparseArrayCompat<Supplier<Bitmap>>(urlFrameCount);
-
-            long currentPosMs = (long) pageIndex * urlFrameCount * frameset.getDurationPerFrame();
-            int pos = pageIndex * urlFrameCount + 1;
-
-            // The bitmap consists of several images, which we process here
-            // foreach frame in the returned bitmap
-            for (int i = 0; i < urlFrameCount; i++) {
-                // Frames outside the video length are skipped
-                if (pos > frameset.getTotalCount() || currentPosMs > Integer.MAX_VALUE) {
-                    break;
-                }
-
-                // Get the bounds where the frame is found
-                final int[] bounds = frameset.getFrameBoundsAt(currentPosMs);
-                generatedDataForUrl.put((int) currentPosMs,
-                                        createBitmapSupplier(srcBitMap, bounds, frameset));
-
-                currentPosMs += frameset.getDurationPerFrame();
-                pos++;
-            }
-
-            // Check if we are still the latest request
-            // If not abort method execution
-            synchronized (seekbarPreviewData) {
-                if (isRequestIdentifierCurrent(updateRequestIdentifier)) {
-                    seekbarPreviewData.putAll(generatedDataForUrl);
-                } else {
-                    Log.d(TAG, "Aborted of generation of seekbarPreviewData");
-                    break;
-                }
-            }
-        }
-
-        if (sw != null) {
-            Log.d(TAG, "Generation of seekbarPreviewData took " + sw.stop());
-        }
-    }
-
-    private Supplier<Bitmap> createBitmapSupplier(final Bitmap srcBitMap,
-                                                  final int[] bounds,
-                                                  final Frameset frameset) {
-        return () -> {
-            // It can happen, that the original bitmap could not be downloaded
-            // (or it was recycled though that should not happen)
-            // In such a case - we don't want a NullPointer/
-            // "cannot use a recycled source in createBitmap" Exception -> simply return null
-            if (srcBitMap == null || srcBitMap.isRecycled()) {
-                return null;
-            }
-
-            // Under some rare circumstances the YouTube API returns slightly too small storyboards,
-            // (or not the matching frame width/height)
-            // This would lead to createBitmap cutting out a bitmap that is out of bounds,
-            // so we need to adjust the bounds accordingly
-            if (srcBitMap.getWidth() < bounds[1] + frameset.getFrameWidth()) {
-                bounds[1] = srcBitMap.getWidth() - frameset.getFrameWidth();
-            }
-
-            if (srcBitMap.getHeight() < bounds[2] + frameset.getFrameHeight()) {
-                bounds[2] = srcBitMap.getHeight() - frameset.getFrameHeight();
-            }
-
-            // Cut out the corresponding bitmap form the "srcBitMap"
-            final Bitmap cutOutBitmap = Bitmap.createBitmap(srcBitMap, bounds[1], bounds[2],
-                    frameset.getFrameWidth(), frameset.getFrameHeight());
-
-            // If the cut out bitmap is identical to its source,
-            // we need to copy the bitmap to create a new instance.
-            // createBitmap allows itself to return the original object that is was created with
-            // this leads to recycled bitmaps being returned (if they are identical)
-            // Reference: https://stackoverflow.com/a/23683075 + first comment
-            // Fixes: https://github.com/TeamNewPipe/NewPipe/issues/11461
-            return cutOutBitmap == srcBitMap
-                    ? cutOutBitmap.copy(cutOutBitmap.getConfig(), true) : cutOutBitmap;
         };
     }
 
-    @Nullable
-    private Bitmap getBitMapFrom(final String url) {
-        if (url == null) {
-            Log.w(TAG, "url is null; This should never happen");
-            return null;
+    public void resetFrom(final Context context, final List<Frameset> framesets) {
+        final int quality = getSeekbarPreviewThumbnailType(context);
+        final Comparator<Frameset> byArea = Comparator.comparingLong(
+                fs -> (long) fs.getFrameHeight() * fs.getFrameWidth());
+        reset(quality == SeekbarPreviewThumbnailType.NONE || framesets == null ? null
+                : framesets.stream().max(quality == SeekbarPreviewThumbnailType.HIGH_QUALITY
+                        ? byArea : byArea.reversed()).orElse(null));
+    }
+
+    public void reset(final Frameset next) {
+        stop();
+        pages.evictAll();
+        rendered = null;
+        frames = null;
+        if (next == null || next.getUrls().isEmpty() || next.getDurationPerFrame() <= 0
+                || next.getTotalCount() <= 0 || next.getFrameWidth() <= 0 || next.getFrameHeight() <= 0
+                || next.getFramesPerPageX() <= 0 || next.getFramesPerPageY() <= 0) {
+            return;
         }
-
-        final Stopwatch sw = Log.isLoggable(TAG, Log.DEBUG) ? Stopwatch.createStarted() : null;
-        try {
-            Log.d(TAG, "Downloading bitmap for seekbarPreview from '" + url + "'");
-
-            // Gets the bitmap within the timeout of 15 seconds imposed by default by OkHttpClient
-            // Ensure that your are not running on the main-Thread this will otherwise hang
-            final Bitmap bitmap = PicassoHelper.loadSeekbarThumbnailPreview(url).get();
-
-            if (sw != null) {
-                Log.d(TAG, "Download of bitmap for seekbarPreview from '" + url + "' took "
-                        + sw.stop());
-            }
-
-            return bitmap;
-        } catch (final Exception ex) {
-            Log.w(TAG, "Failed to get bitmap for seekbarPreview from url='" + url
-                    + "' in time", ex);
-            return null;
+        final long count = (long) next.getFramesPerPageX() * next.getFramesPerPageY();
+        if (count <= Integer.MAX_VALUE) {
+            framesPerPage = (int) count;
+            frames = next;
         }
     }
 
-    private boolean isRequestIdentifierCurrent(final UUID requestIdentifier) {
-        return this.currentUpdateRequestIdentifier.equals(requestIdentifier);
+    public void stop() {
+        target = null;
+        if (loading != null) {
+            loading.dispose();
+            loading = null;
+        }
     }
 
-    public Optional<Bitmap> getBitmapAt(final int positionInMs) {
-        // Get the frame supplier closest to the requested position
-        Supplier<Bitmap> closestFrame = () -> null;
-        synchronized (seekbarPreviewData) {
-            int min = Integer.MAX_VALUE;
-            for (int i = 0; i < seekbarPreviewData.size(); i++) {
-                final int pos = Math.abs(seekbarPreviewData.keyAt(i) - positionInMs);
-                if (pos < min) {
-                    closestFrame = seekbarPreviewData.valueAt(i);
-                    min = pos;
-                }
-            }
-        }
+    public void showAt(final int positionMs, final int baseWidth, final ImageView view) {
+        if (frames == null) return;
+        target = view;
+        // Uniform timestamps allow direct lookup. An exact tie selects the earlier frame.
+        final int interval = frames.getDurationPerFrame();
+        final long nearest = (Math.max(0L, positionMs) + (interval - 1L) / 2) / interval;
+        final long available = (long) framesPerPage * frames.getUrls().size();
+        wantedFrame = (int) Math.min(nearest, Math.min(available, frames.getTotalCount()) - 1);
+        wantedWidth = SeekbarPreviewThumbnailHelper.previewWidth(
+                view.getContext(), baseWidth, frames.getFrameWidth());
+        showLatest();
+    }
 
-        return Optional.ofNullable(closestFrame.get());
+    private void showLatest() {
+        if (rendered != null && renderedFrame == wantedFrame && renderedWidth == wantedWidth) {
+            if (!(target.getDrawable() instanceof BitmapDrawable)
+                    || ((BitmapDrawable) target.getDrawable()).getBitmap() != rendered) {
+                target.setImageBitmap(rendered);
+            }
+            return;
+        }
+        final int page = wantedFrame / framesPerPage;
+        final Bitmap cached = pages.get(page);
+        if (cached != null) {
+            render(cached);
+        } else {
+            target.setImageDrawable(null);
+            if (loading != null) return;
+            final String url = frames.getUrls().get(page);
+            loading = Single.fromCallable(() -> loader.load(url))
+                    .subscribeOn(Schedulers.io())
+                    .observeOn(AndroidSchedulers.mainThread())
+                    .subscribe(bitmap -> {
+                        pages.put(page, bitmap);
+                        loaded(page, bitmap);
+                    }, error -> {
+                        Log.w(TAG, "Could not load storyboard page " + page, error);
+                        loaded(page, null);
+                    });
+        }
+    }
+
+    private void loaded(final int page, final Bitmap bitmap) {
+        loading = null;
+        if (page != wantedFrame / framesPerPage) {
+            // The user scrubbed past this page while it was loading. Skip intervening pages.
+            showLatest();
+        } else if (bitmap != null) {
+            render(bitmap);
+        }
+    }
+
+    private void render(final Bitmap page) {
+        final int width = frames.getFrameWidth();
+        final int height = frames.getFrameHeight();
+        if (page.getWidth() < width || page.getHeight() < height) return;
+
+        final int index = wantedFrame % framesPerPage;
+        final int columns = frames.getFramesPerPageX();
+        // Some final pages are a few pixels smaller than the advertised grid.
+        final int left = (int) Math.min((long) (index % columns) * width, page.getWidth() - width);
+        final int top = (int) Math.min((long) (index / columns) * height, page.getHeight() - height);
+        final Matrix scale = new Matrix();
+        final float factor = (float) wantedWidth / width;
+        scale.setScale(factor, Math.max(1f / height, factor));
+        // createBitmap may return the original page. A displayed bitmap must never be recycled.
+        rendered = Bitmap.createBitmap(page, left, top, width, height, scale, true);
+        renderedFrame = wantedFrame;
+        renderedWidth = wantedWidth;
+        target.setImageBitmap(rendered);
     }
 }

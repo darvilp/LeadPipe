@@ -86,6 +86,7 @@ class PlayerMetadataController(private val player: Player) {
                     // only update with the new stream info if it has actually changed
                     updateMetadataWith(info)
                 } else {
+                    if (previousInfo !== info) player.sponsorBlockController.onStreamChanged(info)
                     // Source quality can change without changing the stream URL.
                     player.updateStreamRelatedViews()
                 }
@@ -138,7 +139,7 @@ class PlayerMetadataController(private val player: Player) {
 
         player.queueController.onMetadataChanged(info)
 
-        player.onMarkSeekbarRequested(info)
+        player.sponsorBlockController.onStreamChanged(info)
     }
 
     //////////////////////////////////////////////////////////////////////////

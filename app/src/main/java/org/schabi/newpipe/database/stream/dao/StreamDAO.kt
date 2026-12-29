@@ -1,20 +1,14 @@
 package org.schabi.newpipe.database.stream.dao
 
-import androidx.room.ColumnInfo
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Flowable
 import org.schabi.newpipe.database.BasicDAO
 import org.schabi.newpipe.database.stream.model.StreamEntity
-import org.schabi.newpipe.database.stream.model.StreamEntity.Companion.STREAM_ID
-import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.extractor.stream.StreamType.AUDIO_LIVE_STREAM
 import org.schabi.newpipe.extractor.stream.StreamType.LIVE_STREAM
-import java.time.OffsetDateTime
 
 @Dao
 abstract class StreamDAO : BasicDAO<StreamEntity> {
@@ -36,67 +30,69 @@ abstract class StreamDAO : BasicDAO<StreamEntity> {
     @Query("UPDATE streams SET uploader_url = :uploaderUrl WHERE url = :url AND service_id = :serviceId")
     abstract fun setUploaderUrl(serviceId: Long, url: String, uploaderUrl: String): Completable
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    internal abstract fun silentInsertInternal(stream: StreamEntity): Long
+    @Query("SELECT * FROM streams WHERE service_id = :serviceId AND url IN (:urls)")
+    internal abstract fun getByUrls(serviceId: Int, urls: List<String>): List<StreamEntity>
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    internal abstract fun silentInsertAllInternal(streams: List<StreamEntity>): List<Long>
-
-    @Query("SELECT COUNT(*) != 0 FROM streams WHERE url = :url AND service_id = :serviceId")
-    internal abstract fun exists(serviceId: Int, url: String): Boolean
-
-    @Query(
-        """
-        SELECT uid, stream_type, textual_upload_date, upload_date, is_upload_date_approximation, duration 
-        FROM streams WHERE url = :url AND service_id = :serviceId
-        """
-    )
-    internal abstract fun getMinimalStreamForCompare(serviceId: Int, url: String): StreamCompareFeed?
+    @Query("SELECT url FROM streams WHERE service_id = :serviceId AND url IN (:urls)")
+    internal abstract fun existingUrls(serviceId: Int, urls: List<String>): List<String>
 
     @Transaction
     open fun upsert(newerStream: StreamEntity): Long {
-        val uid = silentInsertInternal(newerStream)
-
-        if (uid != -1L) {
-            newerStream.uid = uid
-            return uid
+        val previous = getByUrls(newerStream.serviceId, listOf(newerStream.url)).singleOrNull()
+        if (previous == null) {
+            newerStream.uid = insert(newerStream)
+        } else {
+            mergeMetadata(newerStream, previous)
+            if (newerStream != previous) update(newerStream)
         }
-
-        compareAndUpdateStream(newerStream)
-
-        update(newerStream)
         return newerStream.uid
     }
 
     @Transaction
     open fun upsertAll(streams: List<StreamEntity>): List<Long> {
-        val insertUidList = silentInsertAllInternal(streams)
+        val inserts = ArrayList<StreamEntity>()
+        val updates = ArrayList<StreamEntity>()
+        val duplicates = ArrayList<List<StreamEntity>>()
 
-        val streamIds = ArrayList<Long>(streams.size)
-        val streamsToUpdate = ArrayList<StreamEntity>(streams.size)
-        for ((index, uid) in insertUidList.withIndex()) {
-            val newerStream = streams[index]
-            if (uid != -1L) {
-                streamIds.add(uid)
-                newerStream.uid = uid
-                continue
+        for ((serviceId, group) in streams.groupBy { it.serviceId }) {
+            val byUrl = group.groupBy { it.url }
+            for (urls in byUrl.keys.chunked(500)) {
+                val stored = getByUrls(serviceId, urls).associateBy { it.url }
+                for (url in urls) {
+                    val matches = byUrl.getValue(url)
+                    val previous = stored[url]
+                    if (matches.size > 1) duplicates.add(matches)
+                    // Duplicate entries share an ID. Preserve their order and let the final
+                    // entry supply the metadata, just as sequential upserts would.
+                    var current = previous
+                    for (stream in matches) {
+                        if (current != null) mergeMetadata(stream, current)
+                        current = stream
+                    }
+                    val latest = matches.last()
+                    if (previous == null) inserts.add(latest)
+                    else if (previous != latest) updates.add(latest)
+                }
             }
-
-            compareAndUpdateStream(newerStream)
-            streamsToUpdate.add(newerStream)
-            streamIds.add(newerStream.uid)
         }
 
-        if (streamsToUpdate.isNotEmpty()) {
-            update(streamsToUpdate)
+        val insertedIds = if (inserts.isEmpty()) emptyList() else insertAll(inserts)
+        insertedIds.forEachIndexed { index, id -> inserts[index].uid = id }
+        if (updates.isNotEmpty()) update(updates)
+
+        for (matches in duplicates) {
+            val id = matches.last().uid
+            matches.forEach { it.uid = id }
         }
-        return streamIds
+        return streams.map { it.uid }
     }
 
-    private fun compareAndUpdateStream(newerStream: StreamEntity) {
-        val existentMinimalStream = getMinimalStreamForCompare(newerStream.serviceId, newerStream.url)
-            ?: throw IllegalStateException("Stream cannot be null just after insertion.")
-        newerStream.uid = existentMinimalStream.uid
+    private fun mergeMetadata(newerStream: StreamEntity, existing: StreamEntity) {
+        newerStream.uid = existing.uid
+        // Room stores dates as UTC epoch milliseconds. Equivalent instants need no write.
+        if (newerStream.uploadDate?.toInstant()?.toEpochMilli() == existing.uploadDate?.toInstant()?.toEpochMilli()) {
+            newerStream.uploadDate = existing.uploadDate
+        }
 
         val isNewerStreamLive = newerStream.streamType == AUDIO_LIVE_STREAM || newerStream.streamType == LIVE_STREAM
         if (!isNewerStreamLive) {
@@ -106,18 +102,18 @@ abstract class StreamDAO : BasicDAO<StreamEntity> {
             val hasBetterPrecision =
                 newerStream.uploadDate != null && newerStream.isUploadDateApproximation != true
             // An archive's publication time may differ from the start of the live broadcast.
-            val wasLive = existentMinimalStream.streamType == LIVE_STREAM ||
-                existentMinimalStream.streamType == AUDIO_LIVE_STREAM
-            if (existentMinimalStream.uploadDate != null && !hasBetterPrecision &&
+            val wasLive = existing.streamType == LIVE_STREAM ||
+                existing.streamType == AUDIO_LIVE_STREAM
+            if (existing.uploadDate != null && !hasBetterPrecision &&
                 (!wasLive || newerStream.uploadDate == null)
             ) {
-                newerStream.uploadDate = existentMinimalStream.uploadDate
-                newerStream.textualUploadDate = existentMinimalStream.textualUploadDate
-                newerStream.isUploadDateApproximation = existentMinimalStream.isUploadDateApproximation
+                newerStream.uploadDate = existing.uploadDate
+                newerStream.textualUploadDate = existing.textualUploadDate
+                newerStream.isUploadDateApproximation = existing.isUploadDateApproximation
             }
 
-            if (existentMinimalStream.duration > 0 && newerStream.duration < 0) {
-                newerStream.duration = existentMinimalStream.duration
+            if (existing.duration > 0 && newerStream.duration < 0) {
+                newerStream.duration = existing.duration
             }
         }
     }
@@ -137,27 +133,4 @@ abstract class StreamDAO : BasicDAO<StreamEntity> {
         """
     )
     abstract fun deleteOrphans(): Int
-
-    /**
-     * Minimal entry class used when comparing/updating an existent stream.
-     */
-    internal data class StreamCompareFeed(
-        @ColumnInfo(name = STREAM_ID)
-        var uid: Long = 0,
-
-        @ColumnInfo(name = StreamEntity.STREAM_TYPE)
-        var streamType: StreamType,
-
-        @ColumnInfo(name = StreamEntity.STREAM_TEXTUAL_UPLOAD_DATE)
-        var textualUploadDate: String? = null,
-
-        @ColumnInfo(name = StreamEntity.STREAM_UPLOAD_DATE)
-        var uploadDate: OffsetDateTime? = null,
-
-        @ColumnInfo(name = StreamEntity.STREAM_IS_UPLOAD_DATE_APPROXIMATION)
-        var isUploadDateApproximation: Boolean? = null,
-
-        @ColumnInfo(name = StreamEntity.STREAM_DURATION)
-        var duration: Long
-    )
 }

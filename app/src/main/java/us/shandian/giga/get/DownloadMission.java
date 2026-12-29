@@ -7,6 +7,7 @@ import android.system.OsConstants;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import io.reactivex.rxjava3.schedulers.Schedulers;
 import org.schabi.newpipe.DownloaderImpl;
 import org.schabi.newpipe.extractor.services.bilibili.BilibiliService;
 import org.schabi.newpipe.streams.io.StoredFileHelper;
@@ -172,6 +173,11 @@ public class DownloadMission extends Mission {
 
     private transient int finishCount;
     public transient volatile boolean running;
+    // Reserve a queue slot without making the previous workers see running=true again.
+    private transient volatile boolean startPending;
+    private transient boolean changingWorkers;
+    private transient boolean saveAfterStop;
+    private transient Integer recoveryRequested;
     public boolean enqueued;
 
     public int errCode = ERROR_NOTHING;
@@ -426,6 +432,7 @@ public class DownloadMission extends Mission {
     }
 
     synchronized void notifyFinished() {
+        if (!running) return;
         if (current < urls.length) {
             if (++finishCount < threads.length) return;
 
@@ -502,32 +509,89 @@ public class DownloadMission extends Mission {
     }
 
 
-    /**
-     * Start downloading with multiple threads.
-     */
-    public void start() {
-        if (running || isFinished() || urls.length < 1) return;
+    public boolean isRunningOrPending() {
+        return running || startPending;
+    }
 
-        // ensure that the previous state is completely paused.
-        joinForThreads(10000);
-
-        running = true;
+    public synchronized void start() {
+        if (deleted || isRunningOrPending() || isFinished() || urls.length < 1) return;
+        startPending = true;
         errCode = ERROR_NOTHING;
+        notify(DownloadManagerService.MESSAGE_RUNNING);
+        scheduleWorkerChange();
+    }
 
-        if (hasInvalidStorage()) {
-            notifyError(ERROR_FILE_CREATION, null);
-            return;
+    // Initializers and recovery workers hand off only if a pause hasn't superseded them.
+    synchronized void continueDownload() {
+        if (!running) return;
+        startPending = true;
+        running = false;
+        scheduleWorkerChange();
+    }
+
+    private void scheduleWorkerChange() {
+        if (changingWorkers) return;
+        changingWorkers = true;
+        Schedulers.io().scheduleDirect(this::changeWorkers);
+    }
+
+    private void changeWorkers() {
+        try {
+            // Neither the manager nor the mission monitor is held during disconnect, join or I/O.
+            stopWorkers();
+            if (saveAfterStop) {
+                if (init instanceof DownloadInitializer && errCode == ERROR_NOTHING) {
+                    resetState(false, false, ERROR_NOTHING);
+                }
+                writeThisToFile();
+                saveAfterStop = false;
+            }
+            synchronized (this) {
+                init = null;
+                threads = new Thread[0];
+                if (!startPending) {
+                    changingWorkers = false;
+                    return;
+                }
+            }
+
+            final boolean invalidStorage = hasInvalidStorage();
+            synchronized (this) {
+                changingWorkers = false;
+                if (!startPending || deleted) return;
+                running = true;
+                startPending = false;
+                errCode = ERROR_NOTHING;
+                if (invalidStorage) {
+                    notifyError(ERROR_FILE_CREATION, null);
+                } else if (recoveryRequested != null) {
+                    startRecovery(recoveryRequested);
+                } else {
+                    startWorkers();
+                }
+            }
+        } catch (Exception error) {
+            synchronized (this) {
+                changingWorkers = false;
+                if (startPending || running) {
+                    startPending = false;
+                    enqueued = false;
+                    notifyError(error);
+                } else {
+                    Log.w(TAG, "Could not finish pausing the download", error);
+                }
+            }
         }
+    }
 
+    private void startWorkers() {
         if (current >= urls.length) {
             notifyFinished();
             return;
         }
 
-        notify(DownloadManagerService.MESSAGE_RUNNING);
-
         if (urls[current] == null) {
-            doRecover(ERROR_RESOURCE_GONE);
+            startRecovery(ERROR_RESOURCE_GONE);
             return;
         }
 
@@ -572,40 +636,18 @@ public class DownloadMission extends Mission {
     /**
      * Pause the mission
      */
-    public void pause() {
-        if (!running) return;
-
-        if (isPsRunning()) {
-            if (DEBUG) {
-                Log.w(TAG, "pause during post-processing is not applicable.");
-            }
-            return;
-        }
-
-        running = false;
+    public synchronized void pause() {
+        if (!isRunningOrPending() || isPsRunning()) return;
+        startPending = false;
+        recoveryRequested = null;
+        if (running) pauseThreads();
         notify(DownloadManagerService.MESSAGE_PAUSED);
-
-        if (init != null && init.isAlive()) {
-            // NOTE: if start() method is running ¡will no have effect!
-            init.interrupt();
-            synchronized (LOCK) {
-                resetState(false, true, ERROR_NOTHING);
-            }
-            return;
-        }
-
-        if (DEBUG && unknownLength) {
-            Log.w(TAG, "pausing a download that can not be resumed (range requests not allowed by the server).");
-        }
-
-        init = null;
-        pauseThreads();
     }
 
     private void pauseThreads() {
         running = false;
-        joinForThreads(-1);
-        writeThisToFile();
+        saveAfterStop = true;
+        scheduleWorkerChange();
     }
 
     /**
@@ -613,6 +655,10 @@ public class DownloadMission extends Mission {
      */
     @Override
     public boolean delete() {
+        synchronized (this) {
+            deleted = true;
+            pause();
+        }
         if (psAlgorithm != null) psAlgorithm.cleanupTemporalDir();
         HlsDownloader.cleanup(this);
         SabrDownloader.cleanup(this);
@@ -639,7 +685,6 @@ public class DownloadMission extends Mission {
         errCode = errorCode;
         errObject = null;
         unknownLength = false;
-        threads = new Thread[0];
         fallbackResumeOffset = 0;
         blocks = null;
         blockAcquired = null;
@@ -845,7 +890,14 @@ public class DownloadMission extends Mission {
      *
      * @param errorCode error code which trigger the recovery procedure
      */
-    void doRecover(int errorCode) {
+    synchronized void doRecover(int errorCode) {
+        if (!running) return;
+        recoveryRequested = errorCode;
+        continueDownload();
+    }
+
+    private void startRecovery(int errorCode) {
+        recoveryRequested = null;
         Log.i(TAG, "Attempting to recover the mission: " + storage.getName());
 
         if (recoveryInfo == null) {
@@ -853,8 +905,6 @@ public class DownloadMission extends Mission {
             urls = new String[0];// mark this mission as dead
             return;
         }
-
-        joinForThreads(0);
 
         threads = new Thread[]{
                 runAsync(DownloadMissionRecover.mID, new DownloadMissionRecover(this, errorCode))
@@ -902,50 +952,26 @@ public class DownloadMission extends Mission {
         return who;
     }
 
-    /**
-     * Waits at most {@code millis} milliseconds for the thread to die
-     *
-     * @param millis the time to wait in milliseconds
-     */
-    private void joinForThreads(int millis) {
-        final Thread currentThread = Thread.currentThread();
-
-        if (init != null && init != currentThread && init.isAlive()) {
-            init.interrupt();
-
-            if (millis > 0) {
-                try {
-                    init.join(millis);
-                } catch (InterruptedException e) {
-                    Log.w(TAG, "Initializer thread is still running", e);
-                    return;
-                }
-            }
-        }
-
-        // if a thread is still alive, possible reasons:
-        //      slow device
-        //      the user is spamming start/pause buttons
-        //      start() method called quickly after pause()
-
+    private void stopWorkers() throws InterruptedException, SocketTimeoutException {
+        if (init != null && init.isAlive()) init.interrupt();
         for (Thread thread : threads) {
-            if (!thread.isAlive() || thread == Thread.currentThread()) continue;
-            thread.interrupt();
+            if (thread != null && thread.isAlive()) thread.interrupt();
         }
-
-        try {
-            for (Thread thread : threads) {
-                if (!thread.isAlive()) continue;
-                if (DEBUG) {
-                    Log.w(TAG, "thread alive: " + thread.getName());
-                }
-                if (millis > 0) thread.join(millis);
-            }
-        } catch (InterruptedException e) {
-            throw new RuntimeException("A download thread is still running", e);
-        }
+        // One shared deadline. Never replace a writer that has not stopped.
+        final long deadline = android.os.SystemClock.elapsedRealtime() + 10_000;
+        awaitStopped(init, deadline);
+        for (Thread thread : threads) awaitStopped(thread, deadline);
     }
 
+    private static void awaitStopped(Thread thread, long deadline)
+            throws InterruptedException, SocketTimeoutException {
+        if (thread == null || !thread.isAlive()) return;
+        final long remaining = deadline - android.os.SystemClock.elapsedRealtime();
+        if (remaining > 0) thread.join(remaining);
+        if (thread.isAlive()) {
+            throw new SocketTimeoutException("Previous download worker is still running");
+        }
+    }
 
     static class HttpError extends Exception {
         final int statusCode;

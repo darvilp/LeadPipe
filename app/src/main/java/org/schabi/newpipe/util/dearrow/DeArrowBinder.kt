@@ -156,7 +156,7 @@ object DeArrowBinder {
                     ?.let { return it }
             }
             if (!config.frameFallback) return null
-            DeArrowImages.loadStoredFrame(videoId)?.let { return it }
+            DeArrowImages.loadStoredFrame(videoId, targetWidth)?.let { return it }
             return DeArrowImages.loadRenderedFrame(videoId, targetWidth)
         }
 

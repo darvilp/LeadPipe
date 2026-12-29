@@ -3,6 +3,8 @@ package org.schabi.newpipe.fragments.list.sponsorblock;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -66,6 +68,19 @@ public class SponsorBlockFragment extends StateSaverFragment
 
     public SponsorBlockFragment(@NonNull final StreamInfo info) {
         streamInfo = info;
+        observeSegments();
+    }
+
+    private void observeSegments() {
+        final StreamInfo info = streamInfo;
+        final SponsorBlockSegmentListAdapter adapter = segmentListAdapter;
+        if (info != null && adapter != null) {
+            info.onSponsorBlockReady(() -> new Handler(Looper.getMainLooper()).post(() -> {
+                if (info == streamInfo && adapter == segmentListAdapter) {
+                    refreshSponsorBlockSegments();
+                }
+            }));
+        }
     }
 
     @Override
@@ -90,6 +105,7 @@ public class SponsorBlockFragment extends StateSaverFragment
         binding = FragmentSponsorBlockBinding.inflate(inflater, container, false);
         segmentListAdapter = new SponsorBlockSegmentListAdapter(requireContext(), this);
         binding.segmentList.setAdapter(segmentListAdapter);
+        observeSegments();
         binding.sponsorBlockControlsMarkSegmentStart.setOnClickListener(v -> mark(true));
         binding.sponsorBlockControlsMarkSegmentEnd.setOnClickListener(v -> mark(false));
         binding.sponsorBlockControlsSegmentStart.setOnClickListener(v -> edit(true, null));

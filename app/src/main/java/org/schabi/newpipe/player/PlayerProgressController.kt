@@ -14,11 +14,9 @@ import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.ktx.AnimationType
 import org.schabi.newpipe.ktx.animate
 import org.schabi.newpipe.player.helper.PlayerHelper
-import org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHelper
 import org.schabi.newpipe.player.seekbarpreview.SeekbarPreviewThumbnailHolder
 import org.schabi.newpipe.util.StreamTypeUtil
 import java.util.concurrent.TimeUnit.MILLISECONDS
-import java.util.function.IntSupplier
 
 /**
  * Owns the progress loop of a [Player] and the seekbar interaction.
@@ -34,7 +32,6 @@ class PlayerProgressController(private val player: Player) : SeekBar.OnSeekBarCh
     private val progressUpdateDisposable = SerialDisposable()
 
     private val seekbarPreviewThumbnailHolder = SeekbarPreviewThumbnailHolder()
-    private var pendingPreviewFrames: List<Frameset>? = null
 
     /** Whether playback was running before the user started dragging the seekbar. */
     var wasPlaying = false
@@ -42,9 +39,12 @@ class PlayerProgressController(private val player: Player) : SeekBar.OnSeekBarCh
     private var wasAtLiveEdge = false
 
     fun resetPreviewThumbnails(frames: List<Frameset>) {
-        seekbarPreviewThumbnailHolder.clear()
         player.binding.currentSeekbarPreviewThumbnail.setImageDrawable(null)
-        pendingPreviewFrames = frames.takeIf { it.isNotEmpty() }
+        seekbarPreviewThumbnailHolder.resetFrom(player.context, frames)
+    }
+
+    fun releasePreviewThumbnails() {
+        seekbarPreviewThumbnailHolder.reset(null)
     }
 
     fun startProgressLoop() {
@@ -203,15 +203,9 @@ class PlayerProgressController(private val player: Player) : SeekBar.OnSeekBarCh
         binding.currentDisplaySeek.text = PlayerHelper.getTimeString(progress)
 
         // Seekbar Preview Thumbnail
-        val previewThumbnail = seekbarPreviewThumbnailHolder.getBitmapAt(progress)
-        if (previewThumbnail.isPresent) {
-            SeekbarPreviewThumbnailHelper.tryResizeAndSetSeekbarPreviewThumbnail(
-                player.context,
-                previewThumbnail.get(),
-                binding.currentSeekbarPreviewThumbnail,
-                IntSupplier { binding.subtitleView.width }
-            )
-        }
+        seekbarPreviewThumbnailHolder.showAt(
+            progress, binding.subtitleView.width, binding.currentSeekbarPreviewThumbnail
+        )
 
         adjustSeekbarPreviewContainer()
     }
@@ -260,11 +254,6 @@ class PlayerProgressController(private val player: Player) : SeekBar.OnSeekBarCh
         if (Player.DEBUG) {
             Log.d(Player.TAG, "onStartTrackingTouch() called with: seekBar = [$seekBar]")
         }
-        // Load previews once per video, when the user first starts seeking.
-        pendingPreviewFrames?.let { frames ->
-            pendingPreviewFrames = null
-            seekbarPreviewThumbnailHolder.resetFrom(player.context, frames)
-        }
 
         if (!player.currentState.isPausedSeek) {
             player.changeState(PlayerPlaybackState.PAUSED_SEEK)
@@ -282,6 +271,9 @@ class PlayerProgressController(private val player: Player) : SeekBar.OnSeekBarCh
         player.binding.currentSeekbarPreviewThumbnail.animate(
             true, Player.DEFAULT_CONTROLS_DURATION.toLong(), AnimationType.SCALE_AND_ALPHA
         )
+        seekbarPreviewThumbnailHolder.showAt(
+            seekBar.progress, player.binding.subtitleView.width, player.binding.currentSeekbarPreviewThumbnail
+        )
     }
 
     override fun onStopTrackingTouch(seekBar: SeekBar) {
@@ -289,6 +281,7 @@ class PlayerProgressController(private val player: Player) : SeekBar.OnSeekBarCh
             Log.d(Player.TAG, "onStopTrackingTouch() called with: seekBar = [$seekBar]")
         }
 
+        seekbarPreviewThumbnailHolder.stop()
         player.seekTo(seekBar.progress.toLong())
         if (wasPlaying || player.simpleExoPlayer.duration == seekBar.progress.toLong()) {
             player.playWhenReady = true

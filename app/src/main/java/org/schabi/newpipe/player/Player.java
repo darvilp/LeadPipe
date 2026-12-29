@@ -460,6 +460,7 @@ public final class Player {
         }
 
         queueController.disposeAdapters();
+        progressController.releasePreviewThumbnails();
         bulletCommentsController.destroy();
         autoQueueController.cancelEnqueueTimer();
         autoQueueController.clearMusicSearch();
@@ -1036,6 +1037,10 @@ public final class Player {
 
         // Refresh the playback if there is a transition to the next video
         final int newIndex = newPosition.mediaItemIndex;
+        if (discontinuityReason == DISCONTINUITY_REASON_SEEK
+                || discontinuityReason == DISCONTINUITY_REASON_SEEK_ADJUSTMENT) {
+            bulletCommentsController.seek(newPosition.positionMs);
+        }
         switch (discontinuityReason) {
             case DISCONTINUITY_REASON_AUTO_TRANSITION:
             case DISCONTINUITY_REASON_REMOVE:

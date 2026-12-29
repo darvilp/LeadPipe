@@ -256,7 +256,7 @@ public class DownloadManagerService extends Service {
         if (icLauncher != null) icLauncher.recycle();
 
         mHandler = null;
-        mManager.pauseAllMissions(true);
+        mManager.pauseAllMissions();
     }
 
     @Override

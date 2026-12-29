@@ -65,12 +65,7 @@ class BulletCommentsController(private val player: Player) {
      */
     fun init() {
         if (isChatMode) {
-            bcPlayer?.let {
-                it.disconnect()
-                it.clear()
-            }
-            bcPlayer = null
-            disposeDrawComments()
+            releaseOverlay()
             chat.init()
             chatPanel.update()
             return
@@ -89,15 +84,15 @@ class BulletCommentsController(private val player: Player) {
                     if (utils.DetimestampedEqual(existing.url, metadata.url)) {
                         return
                     }
-                    existing.disconnect()
                 }
-                clear()
+                releaseOverlay()
                 bcPlayer = MovieBulletCommentsPlayer(player.binding.bulletCommentsView).apply {
                     setInitialData(metadata.serviceId, metadata.url)
                     init()
                 }
                 Log.d(TAG, "BulletCommentsView initialized.")
             } else {
+                releaseOverlay()
                 Log.i(
                     TAG,
                     "Current service does not have MediaCapability of BULLET_COMMENTS" +
@@ -105,6 +100,7 @@ class BulletCommentsController(private val player: Player) {
                 )
             }
         } catch (e: ExtractionException) {
+            releaseOverlay()
             Log.e(TAG, Log.getStackTraceString(e))
         }
 
@@ -136,9 +132,6 @@ class BulletCommentsController(private val player: Player) {
         if (bulletCommentsPlayer == null || drawCommentsObservable != null || !isVisible) {
             return
         }
-        // Reconnect the live extractor in case the connection was dropped while the player was
-        // idle (see disconnect()). This is a no-op while the connection is still alive.
-        bulletCommentsPlayer.reconnect()
         bulletCommentsPlayer.start(currentPositionDuration())
         drawCommentsObservable = Observable.interval(
             bulletCommentsPlayer.INTERVAL.toMillis(),
@@ -156,13 +149,17 @@ class BulletCommentsController(private val player: Player) {
                 position ?: Duration.ofMillis(-1)
             }
             .subscribe({ position: Duration ->
-                if (player.isPlaying && !player.audioPlayerSelected()) {
+                if (!position.isNegative && player.isPlaying && !player.audioPlayerSelected()) {
                     bulletCommentsPlayer.drawComments(position.plus(bulletCommentsPlayer.INTERVAL))
                 }
             }, { e: Throwable ->
                 Log.e(TAG, Log.getStackTraceString(e))
             })
         Log.d(TAG, "BulletCommentsView started.")
+    }
+
+    fun seek(positionMs: Long) {
+        bcPlayer?.seek(Duration.ofMillis(positionMs))
     }
 
     /** Pauses comment drawing, keeping the current comments on screen. */
@@ -235,11 +232,13 @@ class BulletCommentsController(private val player: Player) {
     fun destroy() {
         chat.release()
         chatPanel.release()
-        val bulletCommentsPlayer = bcPlayer
-        if (bulletCommentsPlayer != null) {
-            bulletCommentsPlayer.disconnect()
-            clear()
-        }
+        releaseOverlay()
+    }
+
+    private fun releaseOverlay() {
+        disposeDrawComments()
+        bcPlayer?.release()
+        bcPlayer = null
     }
 
     private fun currentPositionDuration(): Duration? {

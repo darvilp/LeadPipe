@@ -12,9 +12,12 @@ import org.schabi.newpipe.database.playlist.model.PlaylistEntity;
 import org.schabi.newpipe.database.playlist.model.PlaylistStreamEntity;
 import org.schabi.newpipe.database.stream.dao.StreamDAO;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
+import org.schabi.newpipe.database.stream.model.StreamStateEntity;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Flowable;
@@ -121,6 +124,19 @@ public class LocalPlaylistManager {
 
     public Flowable<List<PlaylistStreamEntry>> getPlaylistStreams(final long playlistId) {
         return playlistStreamTable.getOrderedStreamsOf(playlistId).subscribeOn(Schedulers.io());
+    }
+
+    Single<Set<Long>> getWatchedIds(final long playlistId, final boolean includePartial) {
+        return Single.<Set<Long>>fromCallable(() -> new HashSet<>(
+                playlistStreamTable.watchedForRemoval(playlistId, includePartial)))
+                .subscribeOn(Schedulers.io());
+    }
+
+    Single<PlaylistCleanup> watchedCleanup(final long playlistId, final boolean includePartial) {
+        return Single.zip(playlistTable.getPlaylist(playlistId).firstOrError(),
+                getWatchedIds(playlistId, includePartial),
+                (playlists, ids) -> new PlaylistCleanup(false, ids,
+                        playlists.get(0).getThumbnailUrl())).subscribeOn(Schedulers.io());
     }
 
     public Single<Integer> deletePlaylist(final long playlistId) {

@@ -173,7 +173,6 @@ public class DownloadInitializer extends Thread {
                     }
                 }
 
-                mMission.running = false;
                 break;
             } catch (ClosedByInterruptException e) {
                 return;
@@ -204,7 +203,7 @@ public class DownloadInitializer extends Thread {
             }
         }
 
-        mMission.start();
+        mMission.continueDownload();
     }
 
     @Override

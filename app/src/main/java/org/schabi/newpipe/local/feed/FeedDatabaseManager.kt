@@ -84,16 +84,20 @@ class FeedDatabaseManager internal constructor(private val database: AppDatabase
     fun newStreamsForNotification(
         subscriptionId: Long,
         items: List<StreamInfoItem>,
-        complete: Boolean
+        complete: Boolean,
+        cutoff: OffsetDateTime = FEED_OLDEST_ALLOWED_DATE
     ): List<StreamInfoItem> {
-        val cutoff = FEED_OLDEST_ALLOWED_DATE
         val eligible = items.filter { it.uploadDate?.offsetDateTime()?.isAfter(cutoff) == true }
             .distinctBy { it.url }
         val fresh = database.streamNotificationHistoryDao().record(
             subscriptionId, eligible.map { it.url }, complete, System.currentTimeMillis()
         )
         // Preserve suppression for streams already in history, a playlist or another feed.
-        return eligible.filter { it.url in fresh && !streamTable.exists(it.serviceId, it.url) }
+        val candidates = eligible.filter { it.url in fresh }
+        val known = candidates.groupBy { it.serviceId }.mapValues { (service, group) ->
+            group.map { it.url }.chunked(500).flatMap { streamTable.existingUrls(service, it) }.toSet()
+        }
+        return candidates.filterNot { it.url in known.getValue(it.serviceId) }
     }
 
     fun upsertAll(
@@ -131,7 +135,6 @@ class FeedDatabaseManager internal constructor(private val database: AppDatabase
                 emptyMap()
             }
             val now = OffsetDateTime.now(ZoneOffset.UTC)
-            feedTable.unlinkOldLivestreams(subscriptionId)
             val ids = streamTable.upsertAll(streams)
             val links = ids.mapIndexed { index, id ->
                 val link = FeedEntity(id, subscriptionId, itemsToInsert[index].contentSelection)
@@ -154,14 +157,13 @@ class FeedDatabaseManager internal constructor(private val database: AppDatabase
                     liveStartedAt = start ?: cached?.liveStartedAt ?: datedLive
                 )
             }
-            feedTable.upsertAll(links)
-            if (!complete && previous.isNotEmpty()) {
+            val retained = if (!complete && previous.isNotEmpty()) {
                 // An archive can be too old or undated to insert. Only preserve broadcasts
                 // that were absent from the original partial page.
                 val seen = items.mapTo(hashSetOf()) { it.stream.serviceId to it.stream.url }
-                feedTable.upsertAll(previous.values.filter { (it.serviceId to it.url) !in seen }
-                    .map { it.link })
-            }
+                previous.values.filter { (it.serviceId to it.url) !in seen }.map { it.link }
+            } else emptyList()
+            feedTable.replaceSubscriptionStreams(subscriptionId, links + retained)
             feedTable.setLastUpdatedForSubscription(FeedLastUpdatedEntity(subscriptionId, now))
         }
     }

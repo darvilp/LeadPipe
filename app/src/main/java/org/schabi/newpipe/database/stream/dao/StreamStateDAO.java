@@ -38,6 +38,16 @@ public interface StreamStateDAO extends BasicDAO<StreamStateEntity> {
     @Query("SELECT * FROM " + STREAM_STATE_TABLE + " WHERE " + JOIN_STREAM_ID + " = :streamId")
     Flowable<List<StreamStateEntity>> getState(long streamId);
 
+    final class Progress {
+        public String url;
+        public long progressMillis;
+    }
+
+    @Query("SELECT s.url, st.progress_time AS progressMillis FROM streams AS s "
+            + "INNER JOIN stream_state AS st ON st.stream_id = s.uid "
+            + "WHERE s.service_id = :serviceId AND s.url IN (:urls)")
+    Flowable<List<Progress>> observeProgress(int serviceId, List<String> urls);
+
     @Query("DELETE FROM " + STREAM_STATE_TABLE + " WHERE " + JOIN_STREAM_ID + " = :streamId")
     int deleteState(long streamId);
 
