@@ -112,6 +112,11 @@ class SubscriptionManager(context: Context) {
 
     fun updateFromInfo(info: FeedUpdateInfo) {
         val subscriptionEntity = subscriptionTable.getSubscription(info.uid)
+        if (subscriptionEntity.name == info.name &&
+            (info.avatarUrl == null || info.avatarUrl == subscriptionEntity.avatarUrl) &&
+            (info.description == null || info.description == subscriptionEntity.description) &&
+            (info.subscriberCount == null || info.subscriberCount == subscriptionEntity.subscriberCount)
+        ) return
 
         subscriptionEntity.name = info.name
 

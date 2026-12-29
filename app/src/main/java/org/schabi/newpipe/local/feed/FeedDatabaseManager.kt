@@ -9,10 +9,11 @@ import io.reactivex.rxjava3.core.Maybe
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.MainActivity.DEBUG
 import org.schabi.newpipe.NewPipeDatabase
-import org.schabi.newpipe.database.feed.model.FeedEntity
+import org.schabi.newpipe.database.AppDatabase
 import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.database.feed.model.FeedLastUpdatedEntity
 import org.schabi.newpipe.database.stream.StreamWithState
+import org.schabi.newpipe.database.stream.dao.StreamDAO
 import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
@@ -22,8 +23,9 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
-class FeedDatabaseManager(context: Context) {
-    private val database = NewPipeDatabase.getInstance(context)
+class FeedDatabaseManager internal constructor(private val database: AppDatabase) {
+    constructor(context: Context) : this(NewPipeDatabase.getInstance(context))
+
     private val feedTable = database.feedDAO()
     private val feedGroupTable = database.feedGroupDAO()
     private val streamTable = database.streamDAO()
@@ -78,44 +80,39 @@ class FeedDatabaseManager(context: Context) {
     fun markAsOutdated(subscriptionId: Long) = feedTable
         .setLastUpdatedForSubscription(FeedLastUpdatedEntity(subscriptionId, null))
 
-    fun doesStreamExist(stream: StreamInfoItem): Boolean {
-        return streamTable.exists(stream.serviceId, stream.url)
-    }
-
     fun upsertAll(
         subscriptionId: Long,
         items: List<StreamInfoItem>,
-        oldestAllowedDate: OffsetDateTime = FEED_OLDEST_ALLOWED_DATE
-    ) {
-        val itemsToInsert = ArrayList<StreamInfoItem>()
-        loop@ for (streamItem in items) {
-            val uploadDate = streamItem.uploadDate
-
-            itemsToInsert += when {
-                uploadDate == null && streamItem.streamType == StreamType.LIVE_STREAM -> streamItem
-                uploadDate != null && uploadDate.offsetDateTime() >= oldestAllowedDate -> streamItem
-                else -> continue@loop
-            }
+        oldestAllowedDate: OffsetDateTime = FEED_OLDEST_ALLOWED_DATE,
+        collectNewStreams: Boolean = false
+    ): List<StreamInfoItem> {
+        val eligible = items.filter { item ->
+            val date = item.uploadDate
+            if (date == null) item.streamType == StreamType.LIVE_STREAM
+            else date.offsetDateTime() >= oldestAllowedDate
+        }
+        val entities = eligible.map { item ->
+            if (item.uploaderName == null) item.uploaderName = "Unknown"
+            StreamEntity(item)
         }
 
-        feedTable.unlinkOldLivestreams(subscriptionId)
-
-        if (itemsToInsert.isNotEmpty()) {
-                // if item.uploaderName is null, write it as "Unknown"
-                for (item in itemsToInsert) {
-                    if (item.uploaderName == null) {
-                        item.uploaderName = "Unknown"
-                    }
-                }
-                val streamEntities = itemsToInsert.map { StreamEntity(it) }
-                val streamIds = streamTable.upsertAll(streamEntities)
-                val feedEntities = streamIds.map { FeedEntity(it, subscriptionId) }
-                feedTable.insertAll(feedEntities)
+        val batch = database.runInTransaction<StreamDAO.Batch> {
+            val result = streamTable.upsertBatch(entities)
+            feedTable.replaceSubscriptionStreams(subscriptionId, result.streamIds)
+            feedTable.setLastUpdatedForSubscription(
+                FeedLastUpdatedEntity(subscriptionId, OffsetDateTime.now(ZoneOffset.UTC))
+            )
+            result
         }
 
-        feedTable.setLastUpdatedForSubscription(
-            FeedLastUpdatedEntity(subscriptionId, OffsetDateTime.now(ZoneOffset.UTC))
-        )
+        // Keep first-seen detection in the same transaction as insertion. A missing date
+        // or a date exactly on the retention boundary is eligible for storage only.
+        if (!collectNewStreams || batch.insertedIds.isEmpty()) return emptyList()
+        val inserted = batch.insertedIds.toHashSet()
+        return eligible.filterIndexed { index, item ->
+            item.uploadDate?.offsetDateTime()?.isAfter(oldestAllowedDate) == true &&
+                batch.streamIds[index] in inserted
+        }
     }
 
     fun removeOrphansOrOlderStreams(oldestAllowedDate: OffsetDateTime = FEED_OLDEST_ALLOWED_DATE) {

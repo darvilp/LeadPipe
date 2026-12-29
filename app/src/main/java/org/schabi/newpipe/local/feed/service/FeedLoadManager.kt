@@ -260,7 +260,7 @@ class FeedLoadManager(private val context: Context) {
             .doOnNext(NotificationConsumer())
             .observeOn(Schedulers.io())
             .buffer(BUFFER_COUNT_BEFORE_INSERT)
-            .doOnNext(DatabaseConsumer())
+            .doOnNext(DatabaseConsumer(groupId == GROUP_NOTIFICATION_ENABLED))
             .subscribeOn(Schedulers.io())
             .toList()
             .flatMap { x -> postProcessFeed().toSingleDefault(x.flatten()) }
@@ -308,7 +308,9 @@ class FeedLoadManager(private val context: Context) {
         }
     }
 
-    private inner class DatabaseConsumer : Consumer<List<Notification<FeedUpdateInfo>>> {
+    private inner class DatabaseConsumer(
+        private val collectNewStreams: Boolean
+    ) : Consumer<List<Notification<FeedUpdateInfo>>> {
 
         override fun accept(list: List<Notification<FeedUpdateInfo>>) {
             feedDatabaseManager.database().runInTransaction {
@@ -320,9 +322,9 @@ class FeedLoadManager(private val context: Context) {
                                 it is ContentNotSupportedException
                             }
 
-                            notification.value!!.newStreams = filterNewStreams(info.streams)
-
-                            feedDatabaseManager.upsertAll(info.uid, info.streams)
+                            info.newStreams = feedDatabaseManager.upsertAll(
+                                info.uid, info.streams, collectNewStreams = collectNewStreams
+                            )
                             subscriptionManager.updateFromInfo(info)
 
                             if (reportableErrors.isNotEmpty()) {
@@ -359,19 +361,6 @@ class FeedLoadManager(private val context: Context) {
                         }
                     }
                 }
-            }
-        }
-
-        private fun filterNewStreams(list: List<StreamInfoItem>): List<StreamInfoItem> {
-            return list.filter {
-                !feedDatabaseManager.doesStreamExist(it) &&
-                        it.uploadDate != null &&
-                        // Streams older than this date are automatically removed from the feed.
-                        // Therefore, streams which are not in the database,
-                        // but older than this date, are considered old.
-                        it.uploadDate!!.offsetDateTime().isAfter(
-                            FeedDatabaseManager.FEED_OLDEST_ALLOWED_DATE
-                        )
             }
         }
     }

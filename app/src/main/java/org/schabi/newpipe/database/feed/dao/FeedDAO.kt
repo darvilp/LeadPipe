@@ -5,7 +5,6 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
-import androidx.room.Update
 import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.core.Maybe
 import org.schabi.newpipe.database.feed.model.FeedEntity
@@ -157,21 +156,32 @@ abstract class FeedDAO {
     )
     abstract fun unlinkStreamsOlderThan(offsetDateTime: OffsetDateTime)
 
-    @Query(
-        """
-        DELETE FROM feed
-        
-        WHERE feed.subscription_id = :subscriptionId
+    @Query("DELETE FROM feed WHERE subscription_id = :subscriptionId")
+    abstract fun unlinkSubscription(subscriptionId: Long)
 
-        AND feed.stream_id IN (
-            SELECT s.uid FROM streams s
+    @Query("SELECT stream_id FROM feed WHERE subscription_id = :subscriptionId")
+    internal abstract fun linkedStreams(subscriptionId: Long): List<Long>
 
-            INNER JOIN feed f
-            ON s.uid = f.stream_id
-        )
-        """
-    )
-    abstract fun unlinkOldLivestreams(subscriptionId: Long)
+    @Query("DELETE FROM feed WHERE subscription_id = :subscriptionId AND stream_id IN (:ids)")
+    internal abstract fun unlinkStreams(subscriptionId: Long, ids: List<Long>)
+
+    @Transaction
+    open fun replaceSubscriptionStreams(subscriptionId: Long, ids: List<Long>) {
+        if (ids.isEmpty()) {
+            unlinkSubscription(subscriptionId)
+            return
+        }
+
+        val pending = ids.toMutableSet()
+        val previous = linkedStreams(subscriptionId)
+        val removed = previous.filterNot { pending.remove(it) }
+        if (removed.isNotEmpty() && removed.size == previous.size) {
+            unlinkSubscription(subscriptionId)
+        } else {
+            removed.chunked(500).forEach { unlinkStreams(subscriptionId, it) }
+        }
+        if (pending.isNotEmpty()) insertAll(pending.map { FeedEntity(it, subscriptionId) })
+    }
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract fun insert(feedEntity: FeedEntity)
@@ -179,20 +189,8 @@ abstract class FeedDAO {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract fun insertAll(entities: List<FeedEntity>): List<Long>
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    internal abstract fun insertLastUpdated(lastUpdatedEntity: FeedLastUpdatedEntity): Long
-
-    @Update(onConflict = OnConflictStrategy.IGNORE)
-    internal abstract fun updateLastUpdated(lastUpdatedEntity: FeedLastUpdatedEntity)
-
-    @Transaction
-    open fun setLastUpdatedForSubscription(lastUpdatedEntity: FeedLastUpdatedEntity) {
-        val id = insertLastUpdated(lastUpdatedEntity)
-
-        if (id == -1L) {
-            updateLastUpdated(lastUpdatedEntity)
-        }
-    }
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract fun setLastUpdatedForSubscription(lastUpdatedEntity: FeedLastUpdatedEntity)
 
     @Query(
         """

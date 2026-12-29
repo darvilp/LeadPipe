@@ -70,7 +70,11 @@ public class HistoryRecordManager {
     private final String streamHistoryKey;
 
     public HistoryRecordManager(final Context context) {
-        database = NewPipeDatabase.getInstance(context);
+        this(context, NewPipeDatabase.getInstance(context));
+    }
+
+    HistoryRecordManager(final Context context, final AppDatabase db) {
+        database = db;
         streamTable = database.streamDAO();
         streamHistoryTable = database.streamHistoryDAO();
         searchHistoryTable = database.searchHistoryDAO();
@@ -95,34 +99,31 @@ public class HistoryRecordManager {
      * @return a Maybe containing the ID of the item if successful
      */
     public Maybe<Long> markAsWatched(final StreamInfoItem info) {
+        return markAsWatched(Single.defer(() -> info.getDuration() < 0
+                ? ExtractorHelper.getStreamInfo(info.getServiceId(), info.getUrl(), false)
+                        .map(StreamEntity::new)
+                : Single.just(new StreamEntity(info))));
+    }
+
+    Maybe<Long> markAsWatched(final Single<StreamEntity> stream) {
         if (!isStreamHistoryEnabled()) {
             return Maybe.empty();
         }
+        // Fast feeds omit the duration. Finish extraction before reserving Room's writer.
+        return stream.filter(ignored -> isStreamHistoryEnabled())
+                .map(this::saveWatched)
+                .subscribeOn(Schedulers.io());
+    }
 
+    private long saveWatched(final StreamEntity stream) {
         final OffsetDateTime currentTime = OffsetDateTime.now(ZoneOffset.UTC);
-        return Maybe.fromCallable(() -> database.runInTransaction(() -> {
-            final long streamId;
-            final long duration;
-            // Duration will not exist if the item was loaded with fast mode, so fetch it if empty
-            if (info.getDuration() < 0) {
-                final StreamInfo completeInfo = ExtractorHelper.getStreamInfo(
-                        info.getServiceId(),
-                        info.getUrl(),
-                        false
-                )
-                        .subscribeOn(Schedulers.io())
-                        .blockingGet();
-                duration = completeInfo.getDuration();
-                streamId = streamTable.upsert(new StreamEntity(completeInfo));
-            } else {
-                duration = info.getDuration();
-                streamId = streamTable.upsert(new StreamEntity(info));
-            }
+        return database.runInTransaction(() -> {
+            final long streamId = streamTable.upsert(stream);
 
             // Update the stream progress to the full duration of the video
             final StreamStateEntity entity = new StreamStateEntity(
                     streamId,
-                    duration * 1000
+                    stream.getDuration() * 1000
             );
             streamStateTable.upsert(entity);
 
@@ -134,7 +135,7 @@ public class HistoryRecordManager {
             } else {
                 return 0L;
             }
-        })).subscribeOn(Schedulers.io());
+        });
     }
 
     public Maybe<Long> onViewed(final StreamInfo info) {
