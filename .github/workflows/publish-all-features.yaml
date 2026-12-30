@@ -84,7 +84,7 @@ jobs:
 
   build:
     name: Build and verify LeadPipe APKs
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       ORG_GRADLE_PROJECT_bufferAheadPrototype: >-
         ${{ (github.ref == 'refs/heads/candidate/leadpipe-5.6.2.52' ||
@@ -313,7 +313,7 @@ jobs:
     name: Create draft LeadPipe release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     needs: [build, playback]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     steps:
