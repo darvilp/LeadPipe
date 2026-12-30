@@ -86,6 +86,7 @@ import org.schabi.newpipe.local.feed.FeedRefreshUiPolicy.FailureAction
 import org.schabi.newpipe.local.feed.item.StreamItem
 import org.schabi.newpipe.local.feed.service.FeedLoadService
 import org.schabi.newpipe.local.subscription.SubscriptionManager
+import org.schabi.newpipe.local.subscription.SubscriptionsExportHelper
 import org.schabi.newpipe.player.helper.PlayerHolder
 import org.schabi.newpipe.player.playqueue.PlayQueue
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
@@ -112,6 +113,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
     private lateinit var viewModel: FeedViewModel
     @JvmField var listState: Parcelable? = null
 
+    private var groupExporter: SubscriptionsExportHelper? = null
     private var groupId = FeedGroupEntity.GROUP_ALL_ID
     private var groupName = ""
     private var oldestSubscriptionUpdate: OffsetDateTime? = null
@@ -167,6 +169,9 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         groupId = arguments?.getLong(KEY_GROUP_ID, FeedGroupEntity.GROUP_ALL_ID)
             ?: FeedGroupEntity.GROUP_ALL_ID
         groupName = arguments?.getString(KEY_GROUP_NAME) ?: ""
+        if (groupId != FeedGroupEntity.GROUP_ALL_ID) {
+            groupExporter = SubscriptionsExportHelper(this, groupId)
+        }
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
         autoBackgroundPlaying = false
@@ -391,6 +396,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
             .map { it.streamWithState.stream.uid }
         when (item.itemId) {
             R.id.action_selection_select_all -> selection.selectAll(shownKeys)
+            R.id.action_selection_range -> selection.selectRange(shownKeys)
             R.id.action_selection_invert -> selection.invert(shownKeys)
             else -> {
                 // in the order they are shown, including ones hidden by the search filter
@@ -442,6 +448,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         updateGroupTitle()
 
         inflater.inflate(R.menu.menu_feed_fragment, menu)
+        menu.findItem(R.id.menu_item_feed_export_group).isVisible = groupExporter != null
         inflater.inflate(R.menu.menu_multi_select, menu)
         updateTogglePlayedItemsButton(menu.findItem(R.id.menu_item_feed_toggle_played_items))
     }
@@ -449,6 +456,9 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == R.id.action_multi_select) {
             selection.enter()
+            return true
+        } else if (item.itemId == R.id.menu_item_feed_export_group) {
+            groupExporter?.exportSubscriptions()
             return true
         } else if (item.itemId == R.id.menu_item_feed_display) {
             showDisplayOptions()

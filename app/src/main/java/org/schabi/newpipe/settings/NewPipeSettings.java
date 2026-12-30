@@ -59,6 +59,18 @@ public final class NewPipeSettings {
         SettingMigrations.initMigrations(context, isFirstRun);
         PipePipeMigrations.initMigrations(context, isFirstRun);
 
+        // Older installs persisted VisionOS even when the user never opened Settings.
+        // Keep this separate from PipePipe's migration numbers and later manual choices.
+        final String migrated = "leadpipe_mweb_default_applied";
+        if (!prefs.getBoolean(migrated, false)) {
+            final String endpoint = context.getString(R.string.youtube_player_client_key);
+            final SharedPreferences.Editor editor = prefs.edit().putBoolean(migrated, true);
+            if ("visionos".equals(prefs.getString(endpoint, null))) {
+                editor.putString(endpoint, "mweb");
+            }
+            editor.apply();
+        }
+
         final String rotationFullscreenKey = context.getString(
                 R.string.rotation_controls_fullscreen_key);
         if (!prefs.contains(rotationFullscreenKey)) {

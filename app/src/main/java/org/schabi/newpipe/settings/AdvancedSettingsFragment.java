@@ -186,7 +186,7 @@ public class AdvancedSettingsFragment extends BasePreferenceFragment implements 
         App.reconcileYoutubePlayerClient(requireContext());
         preference.setValue(defaultPreferences.getString(
                 getString(R.string.youtube_player_client_key),
-                loggedIn ? "mweb" : "visionos"));
+                "mweb"));
     }
 
     @Override

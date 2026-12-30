@@ -1,24 +1,30 @@
-# LeadPipe 5.7.1.89
+# LeadPipe 5.7.1.90
 
-## Listen to subscriptions in Android Auto
+## Send a link straight to a queue
 
-Open **Subscriptions** for **What’s New**, **Channel groups** or **Channels**. These lists use the feed already on your phone. Refresh it there before you drive.
+Share a video link with LeadPipe and choose **Add to Music queue** or **Add to Video queue**. You can keep listening to your current queue while adding to the other one.
 
-Pick one video to play it now and keep your Music queue. In a group, **Play all** starts a new Music queue and **Enqueue all** adds the displayed items to your current one. The count shows how many will be added, up to 30. Your Video queue stays separate.
+## Select a range
 
-Use **Playback speed** in the car player’s actions to cycle from 1× to 2× in quarter steps.
+Select the first and last items you want, then choose **Select range**. LeadPipe selects the visible items between them and keeps your other selections.
 
-## Tune each feed
+## Manage subscriptions
 
-In **What’s New** or a channel group, open **Sort and limit**. Choose the order and how many items to show per channel. Each feed remembers its own choices. Changing the view leaves refresh and notifications alone.
+- Open a channel group and choose **Export channel group** to save its subscriptions as a JSON file. The file contains the channels only.
+- Sort subscriptions from Z to A or by **Fewest subscribers**.
+- If a few channels fail to refresh, you can still read the updates that came through. You’ll still see an error if the whole refresh fails.
 
-## Performance
+## Playback and downloads
 
-Playback can start while SponsorBlock looks up segments. Seek previews load as you scrub. Feed refreshes skip unchanged database writes, and playlist rows load progress in batches. Downloads and live chat also use less memory during long sessions.
+YouTube playback now defaults to **MWEB (SABR)**. If you used VisionOS, this update switches you to MWEB once. When signed out, you can switch back under **Settings → Advanced → YouTube extraction endpoint**. Your choice will stick. **TV (Samsung)** stays as selected.
+
+In **Settings → Downloads**, turn off **Embed metadata** if you prefer files without the added title, uploader and thumbnail. It’s on by default.
+
+This update also fixes a crash that could occur if an image failed to load after you left a screen.
 
 ## Updating
 
-This build uses the same library format as 5.7.1.85 through 5.7.1.88. If you’re updating from 5.7.1.84 or earlier, save a backup first with **Settings → Backup → Export database**. Those versions can’t open the upgraded library.
+This build uses the same library format as 5.7.1.85 through 5.7.1.89. If you’re updating from 5.7.1.84 or earlier, save a backup first with **Settings → Backup → Export database**. Those versions can’t open the upgraded library.
 
 Choose **Settings → Updates → Release channel → Experimental** on each phone or TV. For a manual install, most recent phones use **arm64-v8a**. Many Android TVs use **armeabi-v7a**.
 

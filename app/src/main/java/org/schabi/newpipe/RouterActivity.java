@@ -19,6 +19,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.ScrollView;
 import android.widget.Toast;
 
 import androidx.annotation.DrawableRes;
@@ -289,6 +290,9 @@ public class RouterActivity extends AppCompatActivity {
                 serviceSupportsChoice = capabilities.contains(VIDEO);
             } else if (selectedChoiceKey.equals(backgroundPlayerKey)) {
                 serviceSupportsChoice = capabilities.contains(AUDIO);
+            } else if (selectedChoiceKey.equals(getString(R.string.enqueue_video_key))
+                    || selectedChoiceKey.equals(getString(R.string.enqueue_music_key))) {
+                serviceSupportsChoice = capabilities.contains(VIDEO) || capabilities.contains(AUDIO);
             }
 
             if (serviceSupportsChoice) {
@@ -322,9 +326,12 @@ public class RouterActivity extends AppCompatActivity {
             }
         };
 
+        // Keep the last choices reachable in landscape and with large text.
+        final ScrollView choicesView = new ScrollView(themeWrapperContext);
+        choicesView.addView(radioGroup);
         alertDialogChoice = new AlertDialog.Builder(themeWrapperContext)
                 .setTitle(R.string.preferred_open_action_share_menu_title)
-                .setView(radioGroup)
+                .setView(choicesView)
                 .setCancelable(true)
                 .setNegativeButton(R.string.just_once, dialogButtonsClickListener)
                 .setPositiveButton(R.string.always, dialogButtonsClickListener)
@@ -480,6 +487,13 @@ public class RouterActivity extends AppCompatActivity {
             if (capabilities.contains(AUDIO) && !isExtAudioEnabled) {
                 returnList.add(backgroundPlayer);
             }
+        }
+
+        if (capabilities.contains(VIDEO) || capabilities.contains(AUDIO)) {
+            returnList.add(new AdapterChoiceItem(getString(R.string.enqueue_video_key),
+                    getString(R.string.queue_add_video), R.drawable.ic_tv));
+            returnList.add(new AdapterChoiceItem(getString(R.string.enqueue_music_key),
+                    getString(R.string.queue_add_music), R.drawable.ic_music_note));
         }
 
         return returnList;
@@ -776,6 +790,10 @@ public class RouterActivity extends AppCompatActivity {
                     NavigationHelper.playOnBackgroundPlayer(this, playQueue, true);
                 } else if (choice.playerChoice.equals(popupPlayerKey)) {
                     NavigationHelper.playOnPopupPlayer(this, playQueue, true);
+                } else if (choice.playerChoice.equals(getString(R.string.enqueue_video_key))) {
+                    NavigationHelper.addToOtherQueue(this, playQueue);
+                } else if (choice.playerChoice.equals(getString(R.string.enqueue_music_key))) {
+                    NavigationHelper.addToOtherQueue(this, playQueue.withMusicMode());
                 }
             };
         }

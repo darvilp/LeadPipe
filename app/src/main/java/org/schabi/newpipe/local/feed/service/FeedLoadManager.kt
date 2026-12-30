@@ -28,6 +28,8 @@ import org.schabi.newpipe.util.ChannelTabHelper
 import org.schabi.newpipe.util.ExtractorHelper.getChannelInfo
 import org.schabi.newpipe.util.ExtractorHelper.getChannelTab
 import org.schabi.newpipe.util.ExtractorHelper.getMoreChannelTabItems
+import org.schabi.newpipe.error.ErrorDisplayPolicy
+import org.schabi.newpipe.error.ErrorImpact
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.util.concurrent.ConcurrentHashMap
@@ -44,7 +46,6 @@ class FeedLoadManager(private val context: Context) {
     private val currentProgress = AtomicInteger(-1)
     private val maxProgress = AtomicInteger(-1)
     private val cancelSignal = AtomicBoolean()
-    private val feedResultsHolder = FeedResultsHolder()
     private val liveSubscriptions = mutableListOf<Long>()
 
     private val lastFetchTimePerService = ConcurrentHashMap<Int, Long>()
@@ -74,6 +75,7 @@ class FeedLoadManager(private val context: Context) {
         groupId: Long = FeedGroupEntity.GROUP_ALL_ID,
         ignoreOutdatedThreshold: Boolean = false,
     ): Single<List<FeedUpdateInfo>> {
+        val results = FeedResultsHolder(ErrorDisplayPolicy.shouldDisplay(context, ErrorImpact.WARNING))
         val defaultSharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
         val useFeedExtractor = defaultSharedPreferences.getBoolean(
             context.getString(R.string.feed_use_dedicated_fetch_method_key),
@@ -289,7 +291,7 @@ class FeedLoadManager(private val context: Context) {
             .doOnNext(NotificationConsumer())
             .observeOn(Schedulers.io())
             .buffer(BUFFER_COUNT_BEFORE_INSERT)
-            .doOnNext(DatabaseConsumer())
+            .doOnNext(DatabaseConsumer(results))
             // the full results are in the database now, only keep what the new streams
             // notifications need, so that memory doesn't grow with the number of subscriptions
             .map { list ->
@@ -299,7 +301,7 @@ class FeedLoadManager(private val context: Context) {
             }
             .subscribeOn(Schedulers.io())
             .toList()
-            .flatMap { x -> postProcessFeed().toSingleDefault(x.flatten()) }
+            .flatMap { x -> postProcessFeed(results).toSingleDefault(x.flatten()) }
     }
 
     fun cancel() {
@@ -322,11 +324,12 @@ class FeedLoadManager(private val context: Context) {
      * Remove streams from the feed which are older than [FeedDatabaseManager.FEED_OLDEST_ALLOWED_DATE].
      * Remove streams from the database which are not linked / used by any table.
      */
-    private fun postProcessFeed() = Completable.fromRunnable {
+    private fun postProcessFeed(results: FeedResultsHolder) = Completable.fromRunnable {
         FeedEventManager.postEvent(FeedEventManager.Event.ProgressEvent(R.string.feed_processing_message))
         feedDatabaseManager.removeOrphansOrOlderStreams()
 
-        FeedEventManager.postEvent(FeedEventManager.Event.SuccessResultEvent(feedResultsHolder.itemsErrors))
+        val errors = if (cancelSignal.get()) emptyList() else results.itemsErrors
+        FeedEventManager.postEvent(FeedEventManager.Event.SuccessResultEvent(errors))
         if (liveSubscriptions.isNotEmpty() && !cancelSignal.get()) {
             LiveStartLookup.schedule(feedDatabaseManager.database(), liveSubscriptions.toList())
         }
@@ -347,7 +350,8 @@ class FeedLoadManager(private val context: Context) {
         }
     }
 
-    private inner class DatabaseConsumer : Consumer<List<Notification<FeedUpdateInfo>>> {
+    private inner class DatabaseConsumer(private val results: FeedResultsHolder) :
+        Consumer<List<Notification<FeedUpdateInfo>>> {
 
         override fun accept(list: List<Notification<FeedUpdateInfo>>) {
             feedDatabaseManager.database().runInTransaction {
@@ -375,6 +379,8 @@ class FeedLoadManager(private val context: Context) {
                                 liveSubscriptions.add(info.uid)
                             }
 
+                            // Empty channels count as successful unless extraction itself failed.
+                            if (info.errors.isEmpty() || info.streams.isNotEmpty()) results.recordSuccess()
                             if (info.errors.isNotEmpty()) {
                                 // Log errors for this specific channel
                                 Log.w(TAG, "Channel '${info.name}' (${info.serviceId}:${info.url}) had ${info.errors.size} error(s):")
@@ -382,15 +388,13 @@ class FeedLoadManager(private val context: Context) {
                                     Log.w(TAG, "  Error ${index + 1}: ${error.javaClass.simpleName}: ${error.message}", error)
                                 }
 
-                                feedResultsHolder.addErrors(
-                                    info.errors.map {
-                                        FeedLoadService.RequestException(
-                                            info.uid,
-                                            "${info.serviceId}:${info.url}",
-                                            it, isWarning = info.streams.isNotEmpty()
-                                        )
-                                    }
-                                )
+                                val warning = info.streams.isNotEmpty()
+                                info.errors.forEach {
+                                    val error = FeedLoadService.RequestException(
+                                        info.uid, "${info.serviceId}:${info.url}", it, isWarning = warning
+                                    )
+                                    if (warning) results.recordWarning(error) else results.recordFailure(error)
+                                }
                                 feedDatabaseManager.markAsOutdated(info.uid)
                             }
                         }
@@ -405,7 +409,7 @@ class FeedLoadManager(private val context: Context) {
                                 Log.e(TAG, "Unexpected error during feed loading: ${error.javaClass.simpleName}: ${error.message}", error)
                             }
 
-                            feedResultsHolder.addError(error)
+                            results.recordFailure(error)
                         }
                     }
                 }

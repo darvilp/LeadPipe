@@ -205,14 +205,15 @@ class SubscriptionListFragment : BaseStateFragment<FeedState>() {
         listQuery.set(
             subscriptionManager.subscriptionTable().observeSettings(groupId, currentQuery)
                 .subscribeOn(Schedulers.io())
+                .observeOn(Schedulers.computation())
+                .map { order.sort(it.map(::ChannelItem)) }
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
-                    { subscriptions ->
-                        val channelItems = subscriptions.map(::ChannelItem)
+                    { channelItems ->
                         manageChannels.update(channelItems, currentQuery)
                         hasChannels = channelItems.isNotEmpty()
                         binding.recyclerView.visibility = View.VISIBLE
-                        updateSubscriptions(order.sort(channelItems))
+                        updateSubscriptions(channelItems)
                     },
                     { error ->
                         val info = ErrorInfo(error, UserAction.SUBSCRIPTION_GET, "Loading subscriptions")

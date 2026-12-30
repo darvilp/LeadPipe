@@ -97,7 +97,7 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
         val currentQuery = viewModel.getCurrentSearchQuery() // Add this getter to your ViewModel
         importExportItem.updateSearchQuery(currentQuery)
 
-        // Make sure the filter is applied correctly
+        viewModel.refreshSortOrder()
         viewModel.updateSearchQuery(currentQuery)
     }
 
@@ -145,9 +145,7 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId != R.id.action_sort_subscriptions) return super.onOptionsItemSelected(item)
-        SubscriptionSortOrder.showDialog(requireContext()) {
-            viewModel.updateSearchQuery(viewModel.getCurrentSearchQuery())
-        }
+        SubscriptionSortOrder.showDialog(requireContext(), viewModel::refreshSortOrder)
         return true
     }
 

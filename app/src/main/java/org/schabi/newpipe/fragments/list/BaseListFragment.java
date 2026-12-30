@@ -778,14 +778,14 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
     }
 
     @NonNull
-    private List<StreamInfoItem> getStreamItems(final boolean onlySelected) {
+    private List<StreamInfoItem> getSelectedStreamItems() {
         final List<StreamInfoItem> result = new ArrayList<>();
         if (infoListAdapter == null) {
             return result;
         }
         for (final InfoItem item : infoListAdapter.getItemsList()) {
             if (item instanceof StreamInfoItem
-                    && (!onlySelected || selection.isSelected(getSelectionKey(item)))) {
+                    && selection.isSelected(getSelectionKey(item))) {
                 result.add((StreamInfoItem) item);
             }
         }
@@ -793,10 +793,15 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
     }
 
     @NonNull
-    private List<String> getStreamKeys() {
+    private List<String> getShownStreamKeys() {
         final List<String> keys = new ArrayList<>();
-        for (final StreamInfoItem item : getStreamItems(false)) {
-            keys.add(getSelectionKey(item));
+        if (infoListAdapter != null) {
+            for (final InfoItem item : infoListAdapter.getShownItems()) {
+                final String key = getSelectionKey(item);
+                if (key != null) {
+                    keys.add(key);
+                }
+            }
         }
         return keys;
     }
@@ -804,14 +809,17 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
     private boolean onSelectionAction(@NonNull final MenuItem item) {
         final int id = item.getItemId();
         if (id == R.id.action_selection_select_all) {
-            selection.selectAll(getStreamKeys());
+            selection.selectAll(getShownStreamKeys());
+            return true;
+        } else if (id == R.id.action_selection_range) {
+            selection.selectRange(getShownStreamKeys());
             return true;
         } else if (id == R.id.action_selection_invert) {
-            selection.invert(getStreamKeys());
+            selection.invert(getShownStreamKeys());
             return true;
         }
         final boolean handled = StreamSelectionActions.handle(this, selectionDisposables, item,
-                StreamSelectionActions.toEntities(getStreamItems(true)));
+                StreamSelectionActions.toEntities(getSelectedStreamItems()));
         if (handled) {
             selection.exit();
         }

@@ -1881,4 +1881,9 @@ Only add repositories you trust.</string>
     <string name="car_play_group">Play all (%1$d)</string>
     <string name="car_enqueue_group">Enqueue all (%1$d)</string>
     <string name="car_speed">Playback speed %1$s×</string>
+<string name="downloads_embed_metadata_title">Embed metadata</string>
+<string name="downloads_embed_metadata_summary">Save the video title, uploader name, and thumbnail in downloaded audio and video files</string>
+    <string name="export_channel_group">Export channel group</string>
+    <string name="subscription_sort_fewest">Fewest subscribers</string>
+    <string name="selection_range">Select range</string>
 </resources>

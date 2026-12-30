@@ -371,6 +371,11 @@ public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         return shownList().size();
     }
 
+    /** Rows in display order, excluding items hidden by the current filter. */
+    public List<InfoItem> getShownItems() {
+        return java.util.Collections.unmodifiableList(shownList());
+    }
+
     public List<InfoItem> getItemsList() {
         return isSorted() ? sortedItemList : infoItemList;
     }

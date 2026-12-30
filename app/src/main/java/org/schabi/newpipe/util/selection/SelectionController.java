@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -90,6 +91,26 @@ public final class SelectionController<K extends Serializable> {
         }
         selectedKeys.addAll(keys);
         notifyChanged();
+    }
+
+    /** Use the outermost selected rows in display order, ignoring hidden selections. */
+    public void selectRange(@NonNull final List<K> visibleKeys) {
+        if (!active || selectedKeys.size() < 2) {
+            return;
+        }
+        int first = -1;
+        int last = -1;
+        for (int i = 0; i < visibleKeys.size(); i++) {
+            if (selectedKeys.contains(visibleKeys.get(i))) {
+                if (first < 0) {
+                    first = i;
+                }
+                last = i;
+            }
+        }
+        if (last > first && selectedKeys.addAll(visibleKeys.subList(first, last + 1))) {
+            notifyChanged();
+        }
     }
 
     /** Inverts the selection within {@code keys}; keys outside it are left untouched. */

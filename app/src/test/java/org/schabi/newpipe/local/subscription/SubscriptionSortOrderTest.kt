@@ -25,6 +25,15 @@ class SubscriptionSortOrderTest {
             SubscriptionSortOrder.RECENTLY_ADDED.sort(channels).map { it.infoItem.name })
     }
 
+    @Test
+    fun fewestFirstKeepsTiesInNameOrderAndMissingCountsLast() {
+        assertEquals(listOf("Alpha", "Delta", "Charlie", "Bravo"),
+            SubscriptionSortOrder.FEWEST.sort(channels).map { it.infoItem.name })
+        assertEquals(listOf(0L, 4L, null, -1L),
+            SubscriptionSortOrder.FEWEST.sort(listOf(null, 4L, -1L, 0L), { it }, { 0L }))
+        assertEquals(channels.reversed(), SubscriptionSortOrder.NAME_DESC.sort(channels))
+    }
+
     private fun channel(name: String, id: Long, subscribers: Long): ChannelItem {
         val info = ChannelInfoItem(0, "https://example.com/$name", name)
         info.subscriberCount = subscribers

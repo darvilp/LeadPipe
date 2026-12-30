@@ -1275,4 +1275,6 @@
 <string name="player_surface_failure">視訊輸出畫面已無法使用。</string>
 <string name="player_renderer_failure">無法解碼或轉譯媒體。</string>
 <string name="player_live_window_failure">無法跟上直播串流。</string>
+<string name="downloads_embed_metadata_title">嵌入中繼資料</string>
+<string name="downloads_embed_metadata_summary">將影片標題、上傳者名稱和縮圖寫入下載的音訊和影片檔案</string>
 </resources>

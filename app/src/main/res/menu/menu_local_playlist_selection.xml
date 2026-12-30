@@ -41,6 +41,11 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_selection_range"
+        android:title="@string/selection_range"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_selection_invert"
         android:title="@string/invert_selection"
         app:showAsAction="never" />

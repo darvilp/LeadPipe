@@ -6,6 +6,8 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
 import com.xwray.groupie.Group
+import io.reactivex.rxjava3.core.Flowable
+import io.reactivex.rxjava3.processors.BehaviorProcessor
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.local.feed.FeedDatabaseManager
@@ -23,6 +25,7 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
     val stateLiveData: LiveData<SubscriptionState> = mutableStateLiveData
     val feedGroupsLiveData: LiveData<List<Group>> = mutableFeedGroupsLiveData
 
+    private val order = BehaviorProcessor.createDefault(SubscriptionSortOrder.current(application))
     private val searchQuery = MutableLiveData<String?>()
     val filteredSubscriptionsLiveData = MediatorLiveData<List<Group>>()
 
@@ -42,6 +45,11 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    fun refreshSortOrder() {
+        val current = SubscriptionSortOrder.current(getApplication())
+        if (current != order.value) order.onNext(current)
+    }
+
     fun updateSearchQuery(query: String?) {
         searchQuery.value = query.orEmpty()
     }
@@ -55,8 +63,7 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
         val filtered = if (lowercaseQuery.isBlank()) subscriptions else subscriptions.filter {
             it.infoItem.name.lowercase().contains(lowercaseQuery)
         }
-        filteredSubscriptionsLiveData.value = SubscriptionSortOrder.current(getApplication())
-            .sort(filtered)
+        filteredSubscriptionsLiveData.value = filtered
     }
 
 
@@ -69,10 +76,13 @@ class SubscriptionViewModel(application: Application) : AndroidViewModel(applica
             { mutableStateLiveData.postValue(SubscriptionState.ErrorState(it)) }
         )
 
-    private var stateItemsDisposable = subscriptionManager.subscriptionTable()
-        .observeSettings(FeedGroupEntity.GROUP_ALL_ID, "")
-        .throttleLatest(DEFAULT_THROTTLE_TIMEOUT, TimeUnit.MILLISECONDS)
-        .map { it.map(::ChannelItem) }
+    private val stateItemsDisposable = Flowable.combineLatest(
+        subscriptionManager.subscriptionTable().observeSettings(FeedGroupEntity.GROUP_ALL_ID, "")
+            .throttleLatest(DEFAULT_THROTTLE_TIMEOUT, TimeUnit.MILLISECONDS),
+        order
+    ) { rows, mode -> rows to mode }
+        .observeOn(Schedulers.computation())
+        .map { (rows, mode) -> mode.sort(rows.map(::ChannelItem)) }
         .subscribeOn(Schedulers.io())
         .subscribe(
             { mutableStateLiveData.postValue(SubscriptionState.LoadedState(it)) },

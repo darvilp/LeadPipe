@@ -29,6 +29,7 @@ import org.reactivestreams.Subscriber;
 import org.reactivestreams.Subscription;
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.database.feed.model.FeedGroupEntity;
 import org.schabi.newpipe.database.subscription.SubscriptionEntity;
 import org.schabi.newpipe.extractor.subscription.SubscriptionItem;
 
@@ -41,6 +42,7 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
 import static org.schabi.newpipe.MainActivity.DEBUG;
 
 public class SubscriptionsExportService extends BaseImportExportService {
+    public static final String KEY_GROUP_ID = "key_group_id";
     public static final String KEY_FILE_PATH = "key_file_path";
 
     /**
@@ -66,7 +68,7 @@ public class SubscriptionsExportService extends BaseImportExportService {
             return START_NOT_STICKY;
         }
 
-        startExport(path);
+        startExport(path, intent.getLongExtra(KEY_GROUP_ID, FeedGroupEntity.GROUP_ALL_ID));
 
         return START_NOT_STICKY;
     }
@@ -89,10 +91,10 @@ public class SubscriptionsExportService extends BaseImportExportService {
         }
     }
 
-    private void startExport(final Uri path) {
+    private void startExport(final Uri path, final long groupId) {
         showToast(R.string.export_ongoing);
 
-        subscriptionManager.subscriptionTable().getAll().take(1)
+        subscriptionManager.getSubscriptionsForGroup(groupId, "").take(1)
                 .map(subscriptionEntities -> {
                     final List<SubscriptionItem> result
                             = new ArrayList<>(subscriptionEntities.size());

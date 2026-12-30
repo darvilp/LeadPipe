@@ -1,19 +1,26 @@
 package org.schabi.newpipe.local.feed.service
 
-class FeedResultsHolder {
-    /**
-     * List of errors that may have happen during loading.
-     */
+import org.schabi.newpipe.error.ErrorInfo
+
+/** A partial refresh keeps its usable results. Failed channels remain due for retry. */
+internal class FeedResultsHolder(private val collectWarnings: Boolean) {
+    private var hasSuccess = false
+    private val failures = mutableListOf<Throwable>()
+    private val warnings = mutableListOf<Throwable>()
+
     val itemsErrors: List<Throwable>
-        get() = itemsErrorsHolder
+        get() = if (hasSuccess) warnings else failures
 
-    private val itemsErrorsHolder: MutableList<Throwable> = ArrayList()
-
-    fun addError(error: Throwable) {
-        itemsErrorsHolder.add(error)
+    fun recordSuccess() {
+        hasSuccess = true
+        failures.clear()
     }
 
-    fun addErrors(errors: List<Throwable>) {
-        itemsErrorsHolder.addAll(errors)
+    fun recordFailure(error: Throwable) {
+        if (!hasSuccess && failures.size < ErrorInfo.MAX_STACK_TRACES) failures.add(error)
+    }
+
+    fun recordWarning(error: Throwable) {
+        if (collectWarnings && warnings.size < ErrorInfo.MAX_STACK_TRACES) warnings.add(error)
     }
 }

@@ -91,13 +91,8 @@ internal class ChannelSettingsViewModel(application: Application) : AndroidViewM
         val order = SubscriptionSortOrder.current(getApplication())
         selection.set(db.subscriptionDAO().observeSettings(id, "")
             .subscribeOn(Schedulers.io())
-            .map { rows ->
-                when (order) {
-                    SubscriptionSortOrder.NAME -> rows
-                    SubscriptionSortOrder.SUBSCRIBERS -> rows.sortedByDescending { it.channel.subscriberCount ?: -1L }
-                    SubscriptionSortOrder.RECENTLY_ADDED -> rows.sortedByDescending { it.channel.uid }
-                }
-            }
+            .observeOn(Schedulers.computation())
+            .map { rows -> order.sort(rows, { it.channel.subscriberCount }, { it.channel.uid }) }
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ channels = it }, { loadFailed = true }))
     }

@@ -22,6 +22,7 @@ class SettingsDefaultsTest {
             override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences =
                 if (name == packageName + "_preferences") prefs else super.getSharedPreferences(name, mode)
         }
+        val endpoint = context.getString(R.string.youtube_player_client_key)
         val history = context.getString(R.string.enable_watch_history_key)
         val audio = context.getString(R.string.require_audio_focus_key)
         val rotation = context.getString(R.string.rotation_controls_fullscreen_key)
@@ -33,6 +34,19 @@ class SettingsDefaultsTest {
             prefs.edit().clear().putBoolean("acra.test", true).commit()
             start()
             assertEquals(NewPipeSettings.DEFAULTS_VERSION, prefs.getInt(marker, 0))
+            assertEquals("mweb", prefs.getString(endpoint, null))
+            val metadata = context.getString(R.string.downloads_embed_metadata_key)
+            assertTrue(prefs.getBoolean(metadata, false))
+            prefs.edit().putBoolean(metadata, false).commit()
+            for (selected in listOf("tv_samsung", "visionos")) {
+                prefs.edit().remove("leadpipe_mweb_default_applied").putString(endpoint, selected).commit()
+                start()
+                assertEquals(if (selected == "visionos") "mweb" else selected, prefs.getString(endpoint, null))
+            }
+            prefs.edit().putString(endpoint, "visionos").commit()
+            start()
+            assertEquals("visionos", prefs.getString(endpoint, null))
+            assertFalse(prefs.getBoolean(metadata, true))
             assertEquals(!DeviceUtils.isTablet(context), prefs.getBoolean(rotation, false))
             assertTrue(prefs.getBoolean(history, false))
             assertTrue(prefs.getBoolean(audio, false))
