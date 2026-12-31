@@ -1,6 +1,6 @@
 Android Auto uses LeadPipe’s [Music queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#video-and-music-queues). You can use it without adding the Music tab on your phone.
 
-**[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)** adds [subscriptions and group playback](#listen-to-subscriptions) and [playback speed](#change-playback-speed).
+[Listen to subscriptions and groups](#listen-to-subscriptions) or [change playback speed](#change-playback-speed) from the car.
 
 ## Connect and play
 
@@ -36,7 +36,7 @@ Disconnecting Android Auto stops the car session and saves your place. Playback 
 
 ## Listen to subscriptions
 
-**[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)** · While parked, refresh **What’s New** or a [channel group](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#set-up-a-group-feed) on your phone. LeadPipe reads that saved feed in the car. Browsing doesn’t refresh channels or download videos for offline playback.
+While parked, refresh **What’s New** or a [channel group](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#set-up-a-group-feed) on your phone. LeadPipe reads that saved feed in the car. Browsing doesn’t refresh channels or download videos for offline playback.
 
 Open **LeadPipe → Subscriptions** on the car display. If you see only suggestions, open the full LeadPipe library.
 
@@ -79,7 +79,7 @@ Even a video from **Subscriptions** plays as audio in **Music**. Your **Video** 
 
 ## Change playback speed
 
-On **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)**, open the car player’s actions while using **Music**. Select **Playback speed**. Each press advances through **1× → 1.25× → 1.5× → 1.75× → 2× → 1×**.
+Open the car player’s actions while using **Music**. Select **Playback speed**. Each press advances through **1× → 1.25× → 1.5× → 1.75× → 2× → 1×**.
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/auto-speed.png" alt="Playback speed preview showing the 1.25× icon and the five available steps." width="622">
 
@@ -138,7 +138,7 @@ If you tapped the video count inside a playlist, the [queue choice](https://gith
 | In the car | What to expect |
 | --- | --- |
 | **Music** | Appears first when you have a saved Music queue, a playable pin or a followed artist. Tap a playlist to start at its first track. |
-| **Subscriptions** on Experimental | [Play a group or a single upload](#listen-to-subscriptions) from your saved feed. |
+| **Subscriptions** | [Play a group or a single upload](#listen-to-subscriptions) from your saved feed. |
 | **Playlists** | Browse individual tracks. Pinned lists come first and other saved lists remain available. |
 | **Search** | Browse YouTube Music song results while playback continues. A direct request to play a search starts the first matching song. |
 

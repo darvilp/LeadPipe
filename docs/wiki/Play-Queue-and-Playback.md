@@ -114,6 +114,8 @@ Use **Quick Enqueue** on the item you want to add. Look for the **list with a pl
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/search-menu.png" alt="Long-press menu on a regular search result. Add to Music queue is the third option." width="275">
 
+**Selecting several items?** Select the first and last entries, then choose **Select range**. LeadPipe includes the items between the outermost selections in the current list. Items hidden by a filter stay as they were.
+
 ### Add a whole album or playlist
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/f58f00dac2f929289494e26fcc131ccf0eef83a6/docs/wiki/images/controls/enqueue-playlist.png" alt="Bookmarked Playlists showing the plus on the Morning mix and Acoustic sessions rows." width="355">
@@ -175,7 +177,7 @@ Turn on **Settings → Player → Exclude AI content from auto-enqueue** to skip
 
 If a suggestion has no label, LeadPipe can check the video details in the background. This can use extra data. LeadPipe skips suggestions it can’t check. If none qualifies, the queue ends after the current track.
 
-**Want to filter search too?** On **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)**, turn on **Settings → Player → Hide disclosed AI content in search**. This separate switch starts off. Results without a known disclosure stay visible.
+**Want to filter search too?** Turn on **Settings → Player → Hide disclosed AI content in search**. This separate switch starts off. Results without a known disclosure stay visible.
 
 ## Add a batch of suggestions
 
@@ -196,7 +198,7 @@ In a [Music queue](https://github.com/darvilp/LeadPipe/wiki/Music-Mode), the sam
 
 ## Edit or resume the queue
 
-On **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)**, choose **Search queue** from the Video or Music queue menu and type a title or uploader. Tap a match to scroll to it without changing playback. This works in a saved queue too. For a saved playlist, see [Continue a video playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#continue-a-video-playlist).
+Choose **Search queue** from the Video or Music queue menu and type a title or uploader. Tap a match to scroll to it without changing playback. This works in a saved queue too. For a saved playlist, see [Continue a video playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#continue-a-video-playlist).
 
 | Control | What it does |
 | --- | --- |
@@ -226,7 +228,7 @@ Open **Play queue** from the navigation drawer or choose **Open full queue** in 
 
 ### Move a queue between a phone and an Android TV
 
-With **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)** on both devices, [pair the phone and TV](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network) and allow the phone to control playback on the TV. Keep both apps open on the same network. You can leave subscription and settings sync off.
+[Pair the phone and TV](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network) and allow the phone to control playback on the TV. Keep both apps open on the same network. You can leave subscription and settings sync off.
 
 1. On the phone, open **LeadPipe remote control** from the home screen menu or play queue. Select the TV. For play, pause or seeking, you can stay on this screen.
 2. Tap **Move queue**. Check the queue type and number of items. **Send** replaces the matching queue on the TV. **Bring** replaces the matching queue on the phone. You can bring the TV queue back even if there’s no player open on the phone.
@@ -285,6 +287,14 @@ LeadPipe chooses YouTube’s processed audio when available for your language. O
 Downloads have their own choice. For audio, choose a format marked **Stable volume**. For video, tick **Stable volume** when a compatible alternate track is available. Automatic downloads prefer regular audio.
 
 ## Playlist and video controls
+
+### Add a shared link to a queue
+
+In **Settings → Player**, set **Preferred 'open' action** to **Always ask**. Share a video link from another app to **LeadPipe**. Choose **Add to Video queue** or **Add to Music queue**, then tap **Just once**. The current track keeps playing.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/42373a2fbb46c9106ca495f0f907bf9ec0f1454c/docs/wiki/images/queues/share-link.png" alt="LeadPipe lists both queue destinations below Add to playlist." width="235"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/42373a2fbb46c9106ca495f0f907bf9ec0f1454c/docs/wiki/images/queues/share-link-music.png" alt="Add to Music queue selected with Just once and Always available." width="395">
+
+**Always** saves that action for future links. Change it back to **Always ask** in Player settings to see the choices again.
 
 ### Play a shared video now or next
 

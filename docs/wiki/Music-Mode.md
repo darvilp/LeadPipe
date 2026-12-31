@@ -91,7 +91,7 @@ Use **Play All**, **Shuffle** or quick enqueue on a pinned list to send its trac
 
 ### Organize playlists in folders
 
-On **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)**, open **Bookmarked Playlists**. Hold a playlist and choose **Move to folder → New folder**. You can also select several playlists and move them together.
+Open **Bookmarked Playlists**. Hold a playlist and choose **Move to folder → New folder**. You can also select several playlists and move them together.
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/folders.png" alt="Bookmarked Playlists with a Walking guides folder, local video progress and pinned Music lists." width="276">
 
@@ -104,7 +104,7 @@ Folders can hold both local and online playlists. Moving a playlist keeps its Mu
 
 ### Continue a video playlist
 
-On **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)**, local Video playlists use your watch history on this device. An upload you finished in search or in another playlist counts here too. Music playlists hide the progress controls.
+Local Video playlists use your watch history on this device. An upload you finished in search or in another playlist counts here too. Music playlists hide the progress controls.
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/progress.png" alt="A local video playlist showing watched and unfinished uploads." width="266"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/d1cfabcd66d7004ca6845646ee1f02515485e793/docs/wiki/images/feed-and-auto/remaining.png" alt="Playlist menu with actions for unfinished videos." width="266">
 
@@ -128,8 +128,6 @@ In **Bookmarked Playlists**, choose **Music & Auto** or **Video**. Drag the **tw
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/video.png" alt="Video before the move, with Weekend walks first." width="277"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/video-after.png" alt="Video after moving Kitchen ideas to the top." width="277">
 
-> **Reordering several playlists in 5.7.1.82?** After LeadPipe saves one change, a later move on the same screen can look correct but disappear when you come back. Leave **Bookmarked Playlists** and reopen it between batches of changes.
-
 **If the list scrolls instead**, clear the name search, exit selection mode and choose **Sort → Original** or **Original (reverse)**. Sorting by name locks the order. Start your drag on the grip.
 
 ### Reorder a saved playlist
@@ -151,15 +149,17 @@ If the track goes into the queue instead, you touched Quick Enqueue. Tapping tha
 
 To change the order for this listening session only, drag tracks in [Play queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#edit-or-resume-the-queue).
 
-**Moving tracks a long way?** On Experimental, hold a track or select several and choose **Move to…**. Pick the top, bottom, a position, or a place before or after another track. Search for the destination by title or uploader. The selection stays in order. Tap **Undo** to put it back. You can also sort a local playlist by **Channel (A–Z)** or **Channel (Z–A)**.
+**Moving tracks a long way?** Hold a track or select several and choose **Move to…**. Pick the top, bottom, a position, or a place before or after another track. Search for the destination by title or uploader. The selection stays in order. Tap **Undo** to put it back. You can also sort a local playlist by **Channel (A–Z)** or **Channel (Z–A)**.
 
 ## Play an artist’s albums
 
 Search **Music → Artists** for **Cartoons** and tap the Danish group’s result. LeadPipe opens **Cartoons - Topic**. Back returns to the artist results.
 
-1. Tap **Play All** on the artist page to open the **Play** menu. To keep the current track playing, tap **Enqueue** to append or hold it to put the selection next.
+1. Tap **Play All** on the artist page to open **Playback order**. To keep the current track playing, tap **Enqueue** to append or hold it to put the selection next.
 2. Choose **Album order** to follow the listed albums or **Shuffle albums** to mix whole albums. Both preserve the track order within each album. **Shuffle songs** mixes individual tracks. **Page order** follows the artist page and expands releases where they appear.
-3. When enqueuing albums, select **1 album**, **3 albums** or **Everything**. To open just one specific album, tap its cover.
+3. Tap **Play** to start. When adding albums to the queue, tap **Next**, select **1 album**, **3 albums** or **Everything**, then tap **Enqueue** or **Enqueue next**. To open a particular album, tap its cover.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/42373a2fbb46c9106ca495f0f907bf9ec0f1454c/docs/wiki/images/queues/artist-play-order.png" alt="Playback order with Shuffle songs selected and Play ready to confirm." width="242"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/42373a2fbb46c9106ca495f0f907bf9ec0f1454c/docs/wiki/images/queues/artist-enqueue-amount.png" alt="How many albums with one album selected and Enqueue next ready to confirm." width="242">
 
 See [My Artists](https://github.com/darvilp/LeadPipe/wiki/My-Artists) to follow artists, create groups or start radio.
 

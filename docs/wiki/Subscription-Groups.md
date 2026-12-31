@@ -1,6 +1,6 @@
 [Create a group](#set-up-a-group-feed) to choose which uploads appear together. **Manage** changes which channels refresh and send alerts across all your feeds. **Configure content** changes the types of uploads shown in one group.
 
-On **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)**, [sort each feed and limit items per channel](#sort-and-limit-a-feed). The same choices carry over to [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-to-subscriptions).
+[Sort each feed and limit items per channel](#sort-and-limit-a-feed). The same choices carry over to [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-to-subscriptions).
 
 ## Choose which channels refresh
 
@@ -64,8 +64,8 @@ Open **Subscriptions** or a group’s channel list. Tap the sort icon or open **
 
 | Order | How it works |
 | --- | --- |
-| **Name (ascending)** | Lists channels alphabetically. |
-| **Most subscribers** | Uses saved subscriber counts, with unknown counts last. |
+| **Name (ascending)** or **Name (descending)** | Lists channels A to Z or Z to A. |
+| **Most subscribers** or **Fewest subscribers** | Uses saved subscriber counts, with unknown counts last. |
 | **Recently added** | Shows the most recent additions to this installation first. Imported channels follow their import order. |
 
 Sorting changes the channel list. To control which uploads appear in a feed, use **Configure content**.
@@ -107,6 +107,10 @@ Tap the **Tech** card to open the feed. In this example it shows regular videos 
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/88af3d387fa3b0a424b81f59f55853faa2b2d954/docs/wiki/images/subscription-groups/06-filtered-feed.png" alt="Tech feed showing a Studio Live livestream and regular videos from the group" width="400">
 
+### Export one group
+
+Open the group’s feed and choose **⋮ → Export channel group**. Save the JSON file to share those channels. Importing the file adds the subscriptions. Group membership, filters and alerts stay on the original device.
+
 ## Change or remove an exception
 
 Press and hold the group card and reopen **Configure content**. Tap the exception to change which channels it applies to. Deselecting a channel restores its group default. Use the delete button next to the exception to restore the default for every channel on that rule. Tap **OK** on each screen to save.
@@ -119,7 +123,7 @@ LeadPipe checks full channel pages by default. This gives the feed more informat
 
 ## Sort and limit a feed
 
-**[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)** · Want one short upload from every channel? Open **What’s New** or tap a group under **Subscriptions**. Each feed remembers its own settings.
+Want one short upload from every channel? Open **What’s New** or tap a group under **Subscriptions**. Each feed remembers its own settings.
 
 1. Tap **⋮ → Sort and limit**.
 2. Choose **Shortest first**. Set **Items per channel** to **1**.
@@ -167,7 +171,7 @@ If the start time is missing, LeadPipe uses the first time it saw that broadcast
 - Check that the channel belongs to the group and that the group default or the channel’s exception includes the item’s type.
 - For full channel updates, check **Settings → Feed → Fetch channel tabs** and enable the tabs you need. This setting has no effect when a channel uses a fast feed.
 - If Shorts or livestreams are missing or show up as regular videos, turn off **Settings → Advanced → Fetch from dedicated feed when available** and refresh the group. Fast feeds can omit items or leave out the details LeadPipe uses to classify them.
-- In Experimental, choose **⋮ → Sort and limit** and set **Items per channel** to **No limit** to see more from the same channel.
+- Choose **⋮ → Sort and limit** and set **Items per channel** to **No limit** to see more from the same channel.
 - Clear any feed search and turn on **Show watched items** if you are looking for something you already played.
 
 ## Feed alerts and retry
@@ -183,6 +187,6 @@ A video that briefly disappears and comes back usually won’t trigger a second 
 
 ### Refresh failed
 
-If a connection problem or temporary YouTube error interrupts a refresh, check your connection and tap **Retry** to refresh the same feed. You can keep browsing saved items. Rotating the phone during fullscreen playback won’t bring back an old feed error.
+If only a few channels fail to refresh, you can still read the updates that came through. If the whole refresh fails, check your connection and tap **Retry** to refresh the same feed. You can keep browsing saved items. Rotating the phone during fullscreen playback won’t bring back an old feed error.
 
 [Subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) shares supported channel subscriptions. Set up groups, content filters, refresh choices and alerts separately on each device.

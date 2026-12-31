@@ -2,7 +2,7 @@ Choose a walkthrough to expand it. The clips use a sample library. Some clips ma
 
 ## Feeds and Android Auto
 
-**[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)** · Follow **Road trip** from the phone to the car. The first clip shows the phone app. The car previews use the menus and speed controls LeadPipe supplies to Android Auto. Layout and available buttons vary by car.
+Follow **Road trip** from the phone to the car. The first clip shows the phone app. The car previews use the menus and speed controls LeadPipe supplies to Android Auto. Layout and available buttons vary by car.
 
 <details>
 <summary>Watch · Show the shortest upload from each channel (16 seconds)</summary>
@@ -33,7 +33,7 @@ Choose a walkthrough to expand it. The clips use a sample library. Some clips ma
 
 ## Phone and Android TV
 
-**[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)** · Follow the phone on the left and the TV on the right. Open the written steps below each demo for larger screenshots.
+Follow the phone on the left and the TV on the right. Open the written steps below each demo for larger screenshots.
 
 <details>
 <summary>Watch · Pair a phone and TV (14 seconds)</summary>
@@ -179,13 +179,13 @@ See the screenshots for [switching queues in search](https://github.com/darvilp/
 [Pause refresh for a group](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh) · In Manage, select the Music group, pause all three channels and save.
 
 <details>
-<summary>Watch · Find subscription sync (9 seconds)</summary>
+<summary>Watch · Find subscription sync in 5.7.1.82 (9 seconds)</summary>
 
 <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/ff5cc3824ffb9619b46f43e7265602b95de88361/docs/wiki/images/walkthroughs/find-sync.gif" alt="Open Backup and scroll to Experimental subscription sync to find the enable button." width="274">
 
 </details>
 
-[Find subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#enable-sync) · Open Backup and scroll to Experimental subscription sync to find the enable button.
+[Find subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#enable-sync) under **Settings → Paired devices**. The clip shows its old location under **Backup** in 5.7.1.82.
 
 ## SponsorBlock
 

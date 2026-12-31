@@ -1,11 +1,11 @@
-**[LeadPipe guides](https://github.com/darvilp/LeadPipe/wiki)** · [Stable 5.7.1.82](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.82)
+**[LeadPipe guides](https://github.com/darvilp/LeadPipe/wiki)** · [Stable 5.7.1.91](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.91)
 
 - [Install or update](https://github.com/darvilp/LeadPipe/wiki/Getting-Started)
 - [Download a video or song](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#download-a-video-or-song)
 - [Watch short demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos)
 - [Troubleshooting and bug reports](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#find-help-or-report-a-problem)
 
-**[Experimental .89](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#feeds-and-android-auto)**
+**[Feeds, car and playlists](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#feeds-and-android-auto)**
 
 - [Sort and limit a feed](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#sort-and-limit-a-feed)
 - [Subscriptions in the car](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-to-subscriptions)

@@ -27,8 +27,10 @@ If Android says the package is incompatible, check your device’s supported pro
 
 **Before updating**, choose **Settings → Backup → Export database** and keep that ZIP somewhere safe. Install over the existing app. You don’t need to uninstall or import anything.
 
-- **Stable** is the [regular download](https://github.com/darvilp/LeadPipe/releases/latest) for everyday use. If you’re on 5.7.1.82, you can stay there and use **About → Check for updates**.
-- **Experimental** includes regular releases and early builds that may have bugs. To join from 5.7.1.82, download the matching APK from **[Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)** once. Open it and choose **Update**. If you’re updating from 5.7.1.84 or earlier, keep your backup. Those versions can’t open the upgraded library.
+**On 5.7.1.84 or earlier?** Keep that backup. Your current version can’t open the upgraded library. From Stable 5.7.1.82, use **About → Check for updates** or [download the latest Stable APK](https://github.com/darvilp/LeadPipe/releases/latest) and choose **Update**.
+
+- **Stable** includes regular releases for everyday use.
+- **Experimental** includes Stable releases and early builds that may have bugs.
 
 ### Choose a channel on a phone or TV
 
@@ -102,12 +104,15 @@ When several searches or channel pages are open, **hold the back arrow at the to
 
 *If downloads stop when you switch to mobile data, check **Interrupt on metered networks**.*
 
+To save files without the added title, uploader and thumbnail, switch off **Settings → Download → Embed metadata** before your next download.
+
 If a saved download points to an unavailable folder, reconnect the drive or restore folder access, then restart LeadPipe. Check the file before retrying the download.
 
 You can also [add SponsorBlock chapters](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#add-chapters-to-downloaded-videos) to new YouTube video downloads or choose [Stable volume](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#stable-volume) when a matching audio track is available.
 
 ## Find help or report a problem
 
+- **YouTube playback changed after updating** — LeadPipe switches VisionOS to **MWEB (SABR)** once. If you’re signed out, you can change it under **Settings → Advanced → YouTube extraction endpoint**. An existing **TV (Samsung)** choice stays in place.
 - **Playback stopped after a connection problem** — Reconnect and press **Play** to retry the current item. You can do this from the app, phone media controls or Android Auto.
 - **LeadPipe is missing on the car display** — Check [Android Auto developer mode and Unknown sources](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#allow-leadpipe-in-android-auto).
 - **The car shows playback but stays silent** — Check [audio focus and source selection](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#if-the-timer-moves-but-you-hear-nothing).

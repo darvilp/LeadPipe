@@ -2,11 +2,19 @@ LeadPipe is an Android streaming app based on PipePipe and NewPipe. It adds sepa
 
 [Download Stable](https://github.com/darvilp/LeadPipe/releases/latest) · [Install or update](https://github.com/darvilp/LeadPipe/wiki/Getting-Started) · [Watch short demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos) · [Compare with PipePipe](https://github.com/darvilp/LeadPipe/wiki/LeadPipe-vs-PipePipe) · [Get help](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#find-help-or-report-a-problem)
 
+**Updating from 5.7.1.84 or earlier?** First save a ZIP on each device with **Settings → Backup → Export database**. Those versions can’t open the upgraded library. Install the update over your existing app.
+
 **Coming from PipePipe or NewPipe?** [Copy channels or restore your library](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-pipepipe-or-newpipe-to-leadpipe). You can keep both apps installed.
 
 **Moving to PipePipe?** A regular LeadPipe backup can overwrite PipePipe’s library and leave the app unable to open. [Choose a safe transfer file](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe).
 
-## Feeds and Android Auto in [Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)
+## New in [Stable 5.7.1.91](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.91)
+
+- [Share a link to the Video or Music queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-shared-link-to-a-queue) without interrupting playback.
+- [Choose the order for an artist’s songs or albums](https://github.com/darvilp/LeadPipe/wiki/My-Artists#choose-what-plays), then tap **Play**. To add music for later, choose how much to enqueue.
+- [Organize playlists in folders](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#organize-playlists-in-folders), [move tracks by title or position](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#reorder-a-saved-playlist) and [continue a video playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#continue-a-video-playlist) from where you stopped.
+
+## Feeds and Android Auto
 
 Give each channel a turn on the drive home. In **What’s New** or a group, choose [**⋮ → Sort and limit**](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#sort-and-limit-a-feed). Try **Shortest first** and **1** item per channel. Leave another feed on **Newest first** with **No limit**.
 
@@ -16,11 +24,9 @@ In [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-t
 
 *The same four uploads on the phone and in a preview of LeadPipe’s Android Auto menu. The car determines the layout.*
 
-[Watch the three short demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#feeds-and-android-auto) · [Organize playlists in folders](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#organize-playlists-in-folders) · [Continue a video playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#continue-a-video-playlist)
+[Watch the three short demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#feeds-and-android-auto)
 
-**Switching to Experimental from 5.7.1.84 or earlier?** Save a ZIP with **Settings → Backup → Export database** first. Those versions can’t open the upgraded library. [Choose your update channel](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#update-without-losing-your-library) on each device.
-
-## Phone and Android TV on Experimental
+## Phone and Android TV
 
 [Pair your phone and TV](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network) to use the phone as a remote. [Move a Video or Music queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#move-a-queue-between-a-phone-and-an-android-tv) to the TV and bring it back at the same spot. You can leave both sync options off.
 
@@ -32,7 +38,7 @@ In [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-t
 
 [Watch five short phone and TV demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#phone-and-android-tv)
 
-## What’s new in [Stable LeadPipe 5.7.1.82](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.82)
+## More ways to use LeadPipe
 
 - **Found a song in video search?** [Tap the TV to send Quick Enqueue to Music](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#choose-a-queue-in-search). From [video details](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-video-to-music), tap **Music** to add it to the end or hold to put it next.
 - [Reorder playlists in **Music & Auto** or **Video**](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#reorder-bookmarked-playlists). The playlists hidden by the filter keep their places in **All**.
@@ -41,10 +47,6 @@ In [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-t
 - [Export a library for PipePipe 5.7.1](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe) with a separate transfer ZIP.
 
 [<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/search-music.png" alt="Choose Music for the plus buttons in search" width="204">](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#choose-a-queue-in-search) [<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/details.png" alt="Add a video to Music from video details" width="204">](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-video-to-music) [<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/574c6c0310a47e168e03faa2f8fb5b146fecc5f2/docs/wiki/images/queue-and-playlists/music-after.png" alt="Reorder playlists in Music & Auto" width="204">](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#reorder-bookmarked-playlists)
-
-## Upgrading to 5.7.1.82
-
-Before updating, save a copy with **Settings → Backup → Export database**. Keep that ZIP if you may go back. Earlier versions of LeadPipe can’t open a library upgraded by 5.7.1.82. [Install the update](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#update-without-losing-your-library) over your existing app.
 
 ## What would you like to do?
 
@@ -79,6 +81,8 @@ Before updating, save a copy with **Settings → Backup → Export database**. K
 If a network outage interrupts playback, reconnect and press **Play** to retry the same item in LeadPipe, from your phone’s media controls or in Android Auto.
 
 ## Earlier releases
+
+[5.7.1.82](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.82) added the Music button on video details, filtered playlist reordering and a separate transfer file for PipePipe.
 
 [5.7.1.80](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.80) added [selective refresh and notification controls](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh) ([request #13](https://github.com/darvilp/LeadPipe/issues/13)), [import checks](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-pipepipe-or-newpipe-to-leadpipe) and smoother fullscreen playback.
 

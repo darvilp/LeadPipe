@@ -14,7 +14,7 @@ Following an artist adds them to your music library. To see uploads in the regul
 
 ## Choose what plays
 
-Tap **Play All** on the artist page or **Play** in My Artists, then choose an order. If the Music queue already has tracks, you may be asked whether to **Add to end of queue** or **Replace queue and play**. The choices depend on the selection and the releases available.
+Tap **Play All** on the artist page or **Play** in My Artists, then choose a **Playback order** and tap **Play**. If the Music queue already has tracks, you may be asked whether to **Add to end of queue** or **Replace queue and play**. The choices depend on the selection and the releases available.
 
 | Choose | What you’ll hear |
 | --- | --- |
@@ -25,7 +25,9 @@ Tap **Play All** on the artist page or **Play** in My Artists, then choose an or
 | **Shuffle albums** | Albums in random order, with each album’s tracks still in order. |
 | **Artist radio** | One random song from each available artist per round. |
 
-To keep listening to the current track, tap **Enqueue** to append or hold it to insert next. Choose the order, then the amount. Song choices include **10 songs** and **25 songs**. Album choices include **1 album** and **3 albums**. Choose **Everything** to keep loading the selection as you listen.
+To keep listening to the current track, tap **Enqueue** to append or hold it to insert next. Choose the order, tap **Next**, then choose the amount. Song choices include **10 songs** and **25 songs**. Album choices include **1 album** and **3 albums**. Choose **Everything** to keep loading the selection as you listen. Tap **Enqueue** or **Enqueue next** to confirm. **Cancel** leaves your previous choices in place.
+
+<img src="https://raw.githubusercontent.com/darvilp/LeadPipe/42373a2fbb46c9106ca495f0f907bf9ec0f1454c/docs/wiki/images/queues/artist-play-order.png" alt="Playback order with Shuffle songs selected and Play ready to confirm." width="242"> <img src="https://raw.githubusercontent.com/darvilp/LeadPipe/42373a2fbb46c9106ca495f0f907bf9ec0f1454c/docs/wiki/images/queues/artist-enqueue-amount.png" alt="How many albums with one album selected and Enqueue next ready to confirm." width="242">
 
 Playback starts with the first playable batch. LeadPipe can skip unavailable releases and remembers the remaining selection when you switch queues or restart the app.
 
