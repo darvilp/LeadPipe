@@ -69,27 +69,29 @@ internal class ArtistActions(private val context: Context, private val channel: 
             if (source?.canShuffleAlbums != false) put(ArtistOrder.SHUFFLE_ALBUMS, R.string.artist_shuffle_albums)
             if (group) put(ArtistOrder.RADIO, R.string.artist_radio)
         }
-        val title = when (next) {
-            null -> R.string.artist_play
-            false -> R.string.enqueue
-            true -> R.string.enqueue_next_stream
-        }
         val key = if (group) "artist_group_order" else "artist_play_order"
         val default = if (group) ArtistOrder.RADIO else ArtistOrder.PAGE
-        val checked = modes.keys.indexOfFirst { it.name == prefs.getString(key, default.name) }
-        pick(title, modes.values, checked) { index ->
+        val saved = prefs.getString(key, default.name)
+        val checked = modes.keys.indexOfFirst { it.name == saved }
+        val confirm = if (next == null) R.string.artist_play else R.string.artist_next_step
+        pick(R.string.artist_playback_order, confirm, modes.values, checked) { index ->
             val mode = modes.keys.elementAt(index)
-            prefs.edit { putString(key, mode.name) }
             if (next == null) {
+                prefs.edit { putString(key, mode.name) }
                 play(artists, mode, info)
             } else {
                 val countKey = if (mode.albums) "artist_album_count" else "artist_track_count"
                 val counts = if (mode.albums) listOf(1, 3, null) else listOf(10, 25, null)
                 val labels = if (mode.albums) listOf(R.string.artist_one_album, R.string.artist_three_albums)
                     else listOf(R.string.artist_10_songs, R.string.artist_25_songs)
-                pick(title, labels + R.string.artist_all_tracks, prefs.getInt(countKey, 0)) {
-                    prefs.edit { putInt(countKey, it) }
-                    load(artists, mode, counts[it], next, info)
+                val title = if (mode.albums) R.string.artist_album_quantity else R.string.artist_song_quantity
+                val action = if (next) R.string.enqueue_next_stream else R.string.enqueue
+                pick(title, action, labels + R.string.artist_all_tracks, prefs.getInt(countKey, 0)) { count ->
+                    prefs.edit {
+                        putString(key, mode.name)
+                        putInt(countKey, count)
+                    }
+                    load(artists, mode, counts[count], next, info)
                 }
             }
         }
@@ -100,12 +102,16 @@ internal class ArtistActions(private val context: Context, private val channel: 
             { load(artists, mode, null, null, info) })
     }
 
-    private fun pick(title: Int, labels: Collection<Int>, checked: Int, chosen: (Int) -> Unit) {
+    private fun pick(title: Int, confirm: Int, labels: Collection<Int>, checked: Int, chosen: (Int) -> Unit) {
+        val items = labels.map { context.getString(it) }.toTypedArray()
         dialog = AlertDialog.Builder(context).setTitle(title)
-            .setSingleChoiceItems(labels.map { context.getString(it) }.toTypedArray(), checked.coerceAtLeast(0)) { d, i ->
-                d.dismiss()
-                chosen(i)
-            }.setNegativeButton(R.string.cancel, null).show()
+            .setSingleChoiceItems(items, checked.takeIf { it in items.indices } ?: 0, null)
+            .setPositiveButton(confirm) { picker, _ ->
+                val selected = (picker as AlertDialog).listView.checkedItemPosition
+                if (!closed && selected in items.indices) chosen(selected)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun load(artists: List<Artist>, order: ArtistOrder, limit: Int?, next: Boolean?, info: ChannelInfo?) {

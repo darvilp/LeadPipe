@@ -1000,6 +1000,10 @@
 <string name="artist_library_empty">Follow artists from Music search or import your Topic subscriptions.</string>
 <string name="artist_group_empty">Use Edit members to add artists to this group.</string>
 <string name="artist_play">Play</string>
+<string name="artist_playback_order">Playback order</string>
+<string name="artist_next_step">Next</string>
+<string name="artist_album_quantity">How many albums?</string>
+<string name="artist_song_quantity">How many songs?</string>
 <string name="artist_page_order">Page order</string>
 <string name="artist_group_order">Artist order</string>
 <string name="artist_album_sequence">Album order</string>
