@@ -8,13 +8,19 @@ LeadPipe is an independently maintained Android streaming app based on PipePipe.
 
 Open the [latest release](https://github.com/darvilp/LeadPipe/releases/latest) and expand **Assets**. Most recent Android phones use the file ending in **`-arm64-v8a.apk`**. Open it from Downloads and tap **Install** or **Update**. [Choose an APK for another device](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#install-leadpipe).
 
-Before updating, save a copy with **Settings → Backup → Export database**. Keep that ZIP if you may go back. Earlier versions of LeadPipe can’t open a library upgraded by 5.7.1.82.
+**Updating from 5.7.1.84 or earlier?** First save a ZIP on each device with **Settings → Backup → Export database**. Those versions can’t open the upgraded library. Install the update over your existing app.
 
 **Coming from PipePipe or NewPipe?** Keep both apps installed while you [copy channels or restore your library](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-pipepipe-or-newpipe-to-leadpipe).
 
 **Moving to PipePipe?** A regular LeadPipe backup can overwrite PipePipe’s library and leave it unable to open. [Choose a safe transfer file](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe).
 
-## Feeds and Android Auto in [Experimental 5.7.1.89](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.89)
+## New in [Stable 5.7.1.91](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.91)
+
+- [Share a link to the Video or Music queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-shared-link-to-a-queue) without interrupting playback.
+- [Choose the order for an artist’s songs or albums](https://github.com/darvilp/LeadPipe/wiki/My-Artists#choose-what-plays), then tap **Play**. To add music for later, choose how much to enqueue.
+- [Organize playlists in folders](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#organize-playlists-in-folders), [move tracks by title or position](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#reorder-a-saved-playlist) and [continue a video playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#continue-a-video-playlist) from where you stopped.
+
+## Feeds and Android Auto
 
 Give each channel a turn on the drive home. In **What’s New** or a group, choose [**⋮ → Sort and limit**](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#sort-and-limit-a-feed). Try **Shortest first** and **1** item per channel. Leave another feed on **Newest first** with **No limit**.
 
@@ -24,11 +30,9 @@ In [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-t
 
 *The same four uploads on the phone and in a preview of LeadPipe’s Android Auto menu. The car determines the layout.*
 
-[Watch the three short demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#feeds-and-android-auto) · [Organize playlists in folders](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#organize-playlists-in-folders) · [Continue a video playlist](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#continue-a-video-playlist)
+[Watch the three short demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#feeds-and-android-auto)
 
-**Switching to Experimental from 5.7.1.84 or earlier?** Save a ZIP with **Settings → Backup → Export database** first. Those versions can’t open the upgraded library. [Choose your update channel](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#update-without-losing-your-library) on each device.
-
-## Phone and Android TV on Experimental
+## Phone and Android TV
 
 [Pair your phone and TV](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync#pair-two-devices-on-a-local-network) to use the phone as a remote. [Move a Video or Music queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#move-a-queue-between-a-phone-and-an-android-tv) to the TV and bring it back at the same spot. You can leave both sync options off.
 
@@ -40,7 +44,7 @@ In [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-t
 
 [Watch five short phone and TV demos](https://github.com/darvilp/LeadPipe/wiki/Quick-Demos#phone-and-android-tv)
 
-## What’s new in [Stable LeadPipe 5.7.1.82](https://github.com/darvilp/LeadPipe/releases/tag/leadpipe/v5.7.1.82)
+## More ways to use LeadPipe
 
 - **Found a song in video search?** [Tap the TV to send Quick Enqueue to Music](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#choose-a-queue-in-search). From [video details](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-video-to-music), tap **Music** to add it to the end or hold to put it next.
 - [Reorder playlists in **Music & Auto** or **Video**](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#reorder-bookmarked-playlists). The playlists hidden by the filter keep their places in **All**.
@@ -76,23 +80,26 @@ In [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-t
 | [Music playlists](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#pin-playlists-for-music-and-android-auto) | Tap the TV or note on a saved playlist to switch modes. [Reorder playlists](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#reorder-bookmarked-playlists) in **All**, **Music & Auto** or **Video**. | Browse saved playlists without a Music filter. |
 | [All Music](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#how-the-queue-fills) | Combine pinned playlists and play them in order or on shuffle. Enqueue and Enqueue next also load tracks in batches and skip repeats across pins. | Play playlists individually. |
 | [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#music-shortcuts-and-search) | Resume the saved track from the playback screen, [prioritize Shuffle](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#shuffle-on-the-compact-card), start pinned playlists or search YouTube Music. | Browse playlists and history. Search uses the service’s default filter. |
-| [Feed order and limits](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#sort-and-limit-a-feed) · Experimental | Sort What’s New and each group separately. Limit uploads per channel after sorting. | No per-channel display limit. |
-| [Subscriptions in Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-to-subscriptions) · Experimental | Browse saved feed items, play or enqueue a group in Music and [change speed](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#change-playback-speed). | No subscription browser in the car. |
-| [Playlist folders](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#organize-playlists-in-folders) · Experimental | Group local and online playlists. Drag playlists into or out of folders. | One list of bookmarks. |
-| [Playlist progress](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#continue-a-video-playlist) · Experimental | Play or enqueue unfinished videos using shared watch history. Reset progress without removing the history entry. | No Play remaining action. |
-| [Search queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#edit-or-resume-the-queue) · Experimental | Jump to a title or uploader in either queue without starting playback. | No separate saved Music queue. |
+| [Feed order and limits](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#sort-and-limit-a-feed) | Sort What’s New and each group separately. Limit uploads per channel after sorting. | No per-channel display limit. |
+| [Subscriptions in Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-to-subscriptions) | Browse saved feed items, play or enqueue a group in Music and [change speed](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#change-playback-speed). | No subscription browser in the car. |
+| [Playlist folders](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#organize-playlists-in-folders) | Group local and online playlists. Drag playlists into or out of folders. | One list of bookmarks. |
+| [Playlist progress](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#continue-a-video-playlist) | Play or enqueue unfinished videos using shared watch history. Reset progress without removing the history entry. | No Play remaining action. |
+| [Search queue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#edit-or-resume-the-queue) | Jump to a title or uploader in either queue without starting playback. | No separate saved Music queue. |
 | [Audio focus in Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#audio-focus-and-media-buttons) | Request media focus in the car while leaving phone audio focus off. | General audio focus applies to both phone and car. |
 | [Artist albums](https://github.com/darvilp/LeadPipe/wiki/Music-Mode#play-an-artists-albums) | Open the selected artist’s channel. Play or enqueue the albums in order or shuffle whole albums. Topic channels can show a Featured tab. | Search for artists and open albums individually. |
 | [My Artists](https://github.com/darvilp/LeadPipe/wiki/My-Artists) | Follow artists separately from channel subscriptions. Play groups or start Artist radio on the phone or in Android Auto. | Use channel subscriptions and playlists. |
 | [Stable volume](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#stable-volume) | Choose separate defaults for Music and Video. Both start off. | One YouTube playback preference. |
 | [Export for PipePipe](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#move-from-leadpipe-to-pipepipe) | Make a transfer ZIP with playlists, subscriptions and history for PipePipe 5.7.1. | Restore the transfer ZIP using **Import database**. |
 | [Import settings](https://github.com/darvilp/LeadPipe/wiki/Backup-and-Restore#copy-settings-only) | Read a settings JSON file or take just the settings from a full ZIP. | Import a standalone settings JSON file, or restore settings with the database. |
-| [Subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) | Exchange supported channel lists manually over a local network or through a shared folder. Off by default. | Import or export subscriptions. |
+| [Phone and Android TV](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#move-a-queue-between-a-phone-and-an-android-tv) | Control playback from the phone or transfer a queue in either direction at the current position. | No paired queue transfer. |
+| [Settings sync](https://github.com/darvilp/LeadPipe/wiki/Settings-Sync) | Share selected preferences and keep local overrides on each device. | Export and import settings files. |
+| [Subscription sync](https://github.com/darvilp/LeadPipe/wiki/Subscription-Sync) | Mirror another device, combine separate subscriptions or share one library. In a shared library, unsubscribing removes the channel on both devices. | Import or export subscriptions. |
 | [Return to a home tab](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#return-to-your-last-tab) | Hold the toolbar back arrow to go back to your last main tab. | Tap Back to retrace your steps. |
 | [Browsing while playing](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#playlist-and-video-controls) | Browse other videos while the active queue keeps playing. Play now and keep the queue, enqueue next, add to the end or replace the queue. | Opening or playing another video can replace the active queue. |
 | [Video details](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-video-to-music) | Tap **Music** to add the video to Music, or hold to put it next. Hold **Background** or **Popup** to append using the usual destination. | Use the queue actions in item menus or the detail view. |
+| [Shared links](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-shared-link-to-a-queue) | Choose **Add to Music queue** or **Add to Video queue** when opening a link. | No separate Music queue. |
 | [Quick Enqueue](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#choose-a-queue-in-search) | Tap to append or hold to put a selection next. Switch the destination in search and correct a single addition from the confirmation message. | Enqueue and Enqueue next are available in item menus. |
-| [YouTube AI disclosures](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue) | See available disclosures in Description and search results. Optionally exclude labeled items from automatic suggestions in both queues. | No disclosure filter for auto-enqueue. |
+| [YouTube AI disclosures](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#keep-disclosed-ai-content-out-of-auto-enqueue) | See available disclosures in Description and search results. Hide labeled results from search or exclude them from automatic suggestions with separate switches. | No disclosure filter for auto-enqueue. |
 | [SponsorBlock channel exceptions](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#turn-off-skipping-for-one-channel) | Keep every segment on selected channels while retaining your usual skip settings elsewhere. | No per-channel toggle in the player. |
 | [Add from Up Next](https://github.com/darvilp/LeadPipe/wiki/Play-Queue-and-Playback#add-a-batch-of-suggestions) | Append a batch of related items. Hold to include suggestions based on other queued entries. Suggestions skip entries already in the queue. | Auto-enqueue extends the queue during playback. |
 | Switch playback modes | Move the active session between main, background and popup playback while keeping the queue, position and play/pause state. | Mode switching is available from some player controls, such as background to main or popup. |
@@ -107,12 +114,12 @@ In [Android Auto](https://github.com/darvilp/LeadPipe/wiki/Android-Auto#listen-t
 | [Live streams in What’s New](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#where-live-streams-appear) | Sort ongoing streams by start time, using the first sighting if needed. | Live streams can stay above newer uploads. |
 | [Selective refresh](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-refresh) | Pause individual channels across feeds on this device. Use a group or search to edit several channels together. | Refresh all subscriptions or refresh a group. |
 | [Channel notifications](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#choose-which-channels-send-notifications) | Edit bells and refresh choices together in **Manage**. Bulk bell changes skip paused channels. | Select channels in notification settings. |
-| [Sort subscriptions](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#sort-subscriptions) | Sort the main list and group channel lists by name, subscriber count or when you added the channel. | Channels are listed alphabetically. |
+| [Sort subscriptions](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#sort-subscriptions) | Sort subscriptions by name, subscriber count or when you added them. [Export a single group](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups#export-one-group) as a list of channels. | Channels are listed alphabetically. |
 | [Subscription-group content](https://github.com/darvilp/LeadPipe/wiki/Subscription-Groups) | Choose videos, Shorts and live streams for each group, with per-channel overrides. | Subscription groups organize channels. |
 | [SponsorBlock editing](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#edit-a-segment) | Edit exact segment times and keep unfinished drafts tied to their video while browsing. | Enter exact segment times in the editor for the current video. |
 | [Hook/Greetings](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#mark-or-skip-hooks-and-greetings) | Mark, skip or submit YouTube greetings and opening hooks. Detection starts off. | No separate Hook/Greetings category. |
 | [SponsorBlock servers](https://github.com/darvilp/LeadPipe/wiki/SponsorBlock#choose-a-server) | Set separate HTTPS server URLs for YouTube and BiliBili in SponsorBlock settings. Clearing the YouTube field restores its default. BiliBili requires an explicit server. | YouTube uses its default server. BiliBili support was removed. |
-| Check for updates | Check from **About** or **Settings → Updates**. | Check from **Settings → Updates**. |
+| [Updates](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#choose-a-channel-on-a-phone-or-tv) | Choose Stable or Experimental separately on each device and open Android’s installer from LeadPipe. | Check from **Settings → Updates**. |
 | Error reports | [Copy an error report](https://github.com/darvilp/LeadPipe/wiki/Getting-Started#find-help-or-report-a-problem) with your device, app version and screen orientation, or open the LeadPipe bug form. | Reports include app and Android versions, request details and the stack trace. |
 
 </details>
