@@ -42,6 +42,7 @@ import com.google.android.exoplayer2.util.Util;
 import com.google.android.exoplayer2.video.VideoSize;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
+import org.schabi.newpipe.App;
 import org.schabi.newpipe.BuildConfig;
 import org.schabi.newpipe.DownloaderImpl;
 import org.schabi.newpipe.MainActivity;
@@ -255,6 +256,7 @@ public final class Player {
     public Player(@NonNull final PlayerServiceInterface service) {
         this.service = service;
         context = service.getInstance();
+        App.getApp().preparePlayback();
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
 
         sponsorBlockController = new SponsorBlockController(this);
@@ -1138,6 +1140,13 @@ public final class Player {
      */
     void updatePlayBackElementsCurrentDuration(final int currentProgress) {
         transportController.updatePlayBackElementsCurrentDuration(currentProgress);
+    }
+
+    void onPlaybackProgress() {
+        queueCheckpoint.tick();
+        if (playQueueManager != null) {
+            playQueueManager.onPlaybackProgress();
+        }
     }
 
     boolean isApproachingPlaybackEdge(final long timeToEndMillis) {

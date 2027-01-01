@@ -301,6 +301,9 @@ class PlayerTransportController(private val player: Player) {
         if (!player.currentState.isPausedSeek) {
             binding.playbackSeekBar.progress = currentProgress
         }
+        // Keep the seek position for timestamp sharing. In audio mode the video
+        // controls can be detached for hours, with no one to read their labels.
+        if (player.audioPlayerSelected() && !binding.playbackCurrentTime.isAttachedToWindow) return
         // YouTube livestreams use DASH and getCurrentPosition() works correctly
         // Other services (HLS) need startAt hack to show correct time
         val currentItem = player.currentItem

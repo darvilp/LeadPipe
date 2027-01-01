@@ -125,7 +125,6 @@ class PlayerProgressController(private val player: Player) : SeekBar.OnSeekBarCh
             Player.PROGRESS_LOOP_INTERVAL_MILLIS.toLong(), MILLISECONDS,
             AndroidSchedulers.mainThread()
         )
-            .observeOn(AndroidSchedulers.mainThread())
             .subscribe(
                 { triggerProgressUpdate(false) },
                 { error -> Log.e(Player.TAG, "Progress update failure: ", error) }
@@ -148,7 +147,7 @@ class PlayerProgressController(private val player: Player) : SeekBar.OnSeekBarCh
             player.updatePlayBackElementsCurrentDuration(currentProgress)
         }
         if (player.currentState.isPlaying) {
-            player.queueCheckpoint.tick()
+            player.onPlaybackProgress()
         }
         if (player.simpleExoPlayer.isLoading || bufferPercent > 90) {
             binding.playbackSeekBar.secondaryProgress =
@@ -162,9 +161,8 @@ class PlayerProgressController(private val player: Player) : SeekBar.OnSeekBarCh
                     "duration = [$duration], bufferPercent = [$bufferPercent]"
             )
         }
-        binding.playbackLiveSync.isClickable = !player.isLiveEdge
-
         val isCurrentlyAtLiveEdge = player.isLiveEdge
+        binding.playbackLiveSync.isClickable = !isCurrentlyAtLiveEdge
         if (isCurrentlyAtLiveEdge && !wasAtLiveEdge && player.playbackSpeed != 1.0f) {
             player.playbackSpeed = 1.0f
         }

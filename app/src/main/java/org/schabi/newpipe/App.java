@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
 
+import androidx.annotation.MainThread;
 import androidx.annotation.NonNull;
 import androidx.car.app.connection.CarConnection;
 import androidx.core.app.NotificationChannelCompat;
@@ -85,6 +86,7 @@ public class App extends Application {
         carConnectionState.onChanged(connectionType);
     };
     private LiveData<Integer> carConnectionType;
+    private Runnable playbackWarmup;
 
     @NonNull
     public static App getApp() {
@@ -153,9 +155,14 @@ public class App extends Application {
         NewPipe.setYoutubePoTokenResolver(LocalDomPoTokenProvider.INSTANCE::getPlayerPoToken);
         final ConnectivityManager connectivity = getSystemService(ConnectivityManager.class);
         if (connectivity != null && connectivity.getActiveNetwork() != null) {
-            webViewAvailabilityChecker.warmUp();
+            // A background-only process (e.g. backup or update check) does not
+            // need a WebView or the YouTube homepage. Actual requests can still
+            // initialize the runtime and token provider on demand.
+            playbackWarmup = () -> {
+                webViewAvailabilityChecker.warmUp();
+                LocalDomPoTokenProvider.INSTANCE.warmUp();
+            };
             scheduleYoutubeDecoderPrewarm(decoder);
-            LocalDomPoTokenProvider.INSTANCE.warmUp();
         }
 
         // Initialize image loader
@@ -200,6 +207,16 @@ public class App extends Application {
         NewPipe.setYoutubePlayerClient(reconciledClient);
     }
 
+    /** Called from both the first activity and an audio-only service launch. */
+    @MainThread
+    public void preparePlayback() {
+        final Runnable warmup = playbackWarmup;
+        if (warmup != null) {
+            playbackWarmup = null;
+            warmup.run();
+        }
+    }
+
     private void scheduleYoutubeDecoderPrewarm(final WebViewJavaScriptDecoder decoder) {
         registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             private boolean scheduled;
@@ -218,6 +235,7 @@ public class App extends Application {
             @Override
             public void onActivityCreated(@NonNull final Activity activity,
                                           final Bundle savedInstanceState) {
+                preparePlayback();
             }
 
             @Override

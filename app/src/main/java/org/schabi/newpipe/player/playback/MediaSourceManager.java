@@ -2,6 +2,7 @@ package org.schabi.newpipe.player.playback;
 
 import android.content.Context;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -41,12 +42,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
-import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.internal.subscriptions.EmptySubscription;
-import io.reactivex.rxjava3.schedulers.Schedulers;
 import io.reactivex.rxjava3.subjects.PublishSubject;
 
 import static org.schabi.newpipe.player.mediasource.FailedMediaSource.MediaSourceResolutionException;
@@ -85,21 +84,18 @@ public class MediaSourceManager {
     private final PlayQueue playQueue;
 
     /**
-     * Determines the gap time between the playback position and the playback duration which
-     * the {@link #getEdgeIntervalSignal()} begins to request loading.
+     * Remaining playback time at which {@link #onPlaybackProgress()} requests loading.
      *
      * @see #progressUpdateIntervalMillis
      */
     private final long playbackNearEndGapMillis;
 
     /**
-     * Determines the interval which the {@link #getEdgeIntervalSignal()} waits for between
-     * each request for loading, once {@link #playbackNearEndGapMillis} has reached.
+     * Minimum interval between end-of-track checks on the existing playback tick.
      */
     private final long progressUpdateIntervalMillis;
 
-    @NonNull
-    private final Observable<Long> nearEndIntervalSignal;
+    private long nextEdgeCheckMillis;
 
     /**
      * Process only the last load order when receiving a stream of load orders (lessens I/O).
@@ -170,7 +166,6 @@ public class MediaSourceManager {
 
         this.playbackNearEndGapMillis = playbackNearEndGapMillis;
         this.progressUpdateIntervalMillis = progressUpdateIntervalMillis;
-        this.nearEndIntervalSignal = getEdgeIntervalSignal();
 
         this.loadDebounceMillis = loadDebounceMillis;
         this.debouncedSignal = PublishSubject.create();
@@ -411,17 +406,21 @@ public class MediaSourceManager {
     // MediaSource Loading
     //////////////////////////////////////////////////////////////////////////*/
 
-    private Observable<Long> getEdgeIntervalSignal() {
-        return Observable.interval(progressUpdateIntervalMillis,
-                                   TimeUnit.MILLISECONDS, AndroidSchedulers.mainThread())
-                .filter(ignored ->
-                        playbackListener.isApproachingPlaybackEdge(playbackNearEndGapMillis));
+    /** Reuse the playing player's main-thread tick. Paused queues need no timer. */
+    public void onPlaybackProgress() {
+        final long now = SystemClock.uptimeMillis();
+        if (now < nextEdgeCheckMillis || debouncedLoader.isDisposed()) {
+            return;
+        }
+        nextEdgeCheckMillis = now + progressUpdateIntervalMillis;
+        if (playbackListener.isApproachingPlaybackEdge(playbackNearEndGapMillis)) {
+            loadDebounced();
+        }
     }
 
     private Disposable getDebouncedLoader() {
-        return debouncedSignal.mergeWith(nearEndIntervalSignal)
+        return debouncedSignal
                 .debounce(loadDebounceMillis, TimeUnit.MILLISECONDS)
-                .subscribeOn(Schedulers.single())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(timestamp -> loadImmediate());
     }
