@@ -95,7 +95,7 @@ class CastReceiver private constructor(
     override fun onClose(conn: WebSocket, code: Int, reason: String?, remote: Boolean) {
         main.post {
             controllers.remove(conn)
-            watchers.remove(conn)
+            removeWatcher(conn)
             CastQueueTransfer.disconnected(conn)
         }
     }
@@ -140,7 +140,7 @@ class CastReceiver private constructor(
         if (loadingFor?.let(controllers::get) == id) loading?.dispose()
         controllers.filterValues { it == id }.keys.forEach { conn ->
             controllers.remove(conn)
-            watchers.remove(conn)
+            removeWatcher(conn)
             CastQueueTransfer.disconnected(conn)
             conn.close(1008, "Playback access revoked")
         }
@@ -164,7 +164,7 @@ class CastReceiver private constructor(
                     pushState()
                     if (wasEmpty) main.postDelayed(ticker, 1000)
                 } else {
-                    watchers.remove(conn)
+                    removeWatcher(conn)
                 }
             }
         }
@@ -230,6 +230,11 @@ class CastReceiver private constructor(
             }
         }
         pushState()
+    }
+
+    private fun removeWatcher(conn: WebSocket) {
+        // A new watch within the next second would otherwise start a second ticker.
+        if (watchers.remove(conn) && watchers.isEmpty()) main.removeCallbacks(ticker)
     }
 
     private fun pushState() {
