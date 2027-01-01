@@ -25,7 +25,7 @@ internal data class QueueSnapshot(
         private const val VERSION = 1
         val EMPTY = QueueSnapshot(emptyList(), null, 0, 0, null, null)
 
-        fun decode(json: String): QueueSnapshot? {
+        fun decode(json: String, readPosition: (String) -> Long? = { null }): QueueSnapshot? {
             val root = try {
                 JsonParser.`object`().from(json)
             } catch (_: JsonParserException) {
@@ -74,7 +74,8 @@ internal data class QueueSnapshot(
                     if (ms > 0 && ms / 1000 < item.duration) item.uuid to ms else null
                 }.toMap()
             }.orEmpty()
-            return QueueSnapshot(entries, selected, position, repeat, order, tail,
+            val latest = root.getString("checkpointId")?.let(readPosition) ?: position
+            return QueueSnapshot(entries, selected, latest, repeat, order, tail,
                 root.getBoolean("musicMode", false), sections, resumes)
         }
 
@@ -105,7 +106,13 @@ internal data class QueueSnapshot(
         }
     }
 
-    fun encode(): String = JsonWriter.string(
+    // Slot equality only compares UUIDs. Replacing metadata under the same UUID must
+    // still write the updated queue. Unchanged snapshots share immutable media items.
+    fun differsOnlyByPosition(other: QueueSnapshot): Boolean =
+        copy(positionMs = other.positionMs) == other &&
+            entries.indices.all { entries[it] === other.entries[it] }
+
+    fun encode(checkpointId: String? = null): String = JsonWriter.string(
         mapOf(
             "version" to VERSION,
             "selected" to selectedId,
@@ -121,6 +128,6 @@ internal data class QueueSnapshot(
             },
             "entries" to entries.map(::encodeEntry),
             "playlistResumes" to playlistResumes,
-        )
+        ).let { if (checkpointId == null) it else it + ("checkpointId" to checkpointId) }
     )
 }

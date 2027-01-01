@@ -23,15 +23,20 @@ import org.schabi.newpipe.util.NavigationHelper
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.lang.ref.WeakReference
+import java.util.UUID
 import java.util.concurrent.Executors
 
 internal class QueueFile(path: File) {
     private val file = AtomicFile(path)
+    private val position = AtomicFile(File(path.path + ".position"))
+    private var checkpointId: String? = null
+    private var previous: WeakReference<QueueSnapshot>? = null
 
     fun exists() = file.baseFile.exists() || File(file.baseFile.path + ".bak").exists()
 
     fun read(): QueueSnapshot? = try {
-        QueueSnapshot.decode(file.readFully().toString(Charsets.UTF_8))
+        QueueSnapshot.decode(file.readFully().toString(Charsets.UTF_8), ::readPosition)
     } catch (_: FileNotFoundException) {
         null
     } catch (error: IOException) {
@@ -39,20 +44,54 @@ internal class QueueFile(path: File) {
         null
     }
 
+    // A full write always gets a new ID, even for the same selection. An interrupted
+    // edit, old checkpoint, or missing position file can only fall back to the base.
+    private fun readPosition(id: String): Long? = try {
+        val saved = position.readFully().toString(Charsets.UTF_8)
+        saved.takeIf { it.startsWith("$id ") && it.endsWith('\n') }
+            ?.substring(id.length + 1, saved.length - 1)?.toLongOrNull()?.takeIf { it >= 0 }
+    } catch (_: IOException) {
+        null
+    }
+
     fun write(snapshot: QueueSnapshot): Boolean {
+        val id = checkpointId
+        val last = previous?.get()
+        if (id != null && last != null && snapshot.differsOnlyByPosition(last) &&
+            file.baseFile.exists() && position.save("$id ${snapshot.positionMs}\n")
+        ) {
+            previous = WeakReference(snapshot)
+            return true
+        }
+
+        // Never retain a queue or its resolved streams just to save the next write.
+        previous = null
+        checkpointId = null
+        val next = snapshot.selectedId?.let { UUID.randomUUID().toString() }
+        if (!file.save(snapshot.encode(next))) return false
+        if (next == null) {
+            // AtomicFile can log a failed rename without throwing. Verify a clear
+            // before removing the old position or telling the player to close.
+            if (read() != QueueSnapshot.EMPTY) return false
+            position.delete()
+        } else {
+            checkpointId = next
+            previous = WeakReference(snapshot)
+        }
+        return true
+    }
+
+    private fun AtomicFile.save(contents: String): Boolean {
         return try {
-            val contents = snapshot.encode().toByteArray(Charsets.UTF_8)
-            val output = file.startWrite()
+            val output = startWrite()
             try {
-                output.write(contents)
-                file.finishWrite(output)
+                output.write(contents.toByteArray(Charsets.UTF_8))
+                finishWrite(output)
+                true
             } catch (error: IOException) {
-                file.failWrite(output)
+                failWrite(output)
                 throw error
             }
-            // AtomicFile can log a failed rename without throwing. For a clear, confirm that
-            // the previous queue is gone before telling the player to close.
-            snapshot.selectedId != null || read() == QueueSnapshot.EMPTY
         } catch (error: IOException) {
             Log.w("DurableQueue", "Could not save queue", error)
             false
@@ -61,7 +100,7 @@ internal class QueueFile(path: File) {
 }
 
 /** Only accessed on the queue disk executor. The pre-split file becomes the Video slot. */
-internal class QueueFiles(directory: File) {
+internal class QueueFiles(val directory: File) {
     private val video = QueueFile(File(directory, "active-play-queue.json"))
     private val music = QueueFile(File(directory, "music-play-queue.json"))
 
@@ -125,6 +164,8 @@ internal fun PlayQueue.addSelection(incoming: PlayQueue, next: Boolean, ordered:
 /** Disk edits, switches and checkpoints are serialized. Only the live queue owns a player. */
 internal object DurableQueueStore {
     private val disk = Executors.newSingleThreadExecutor()
+    // All mutations share the disk executor, including edits made to an inactive queue.
+    private var writer: QueueFiles? = null
     private val main = Handler(Looper.getMainLooper())
     private var launcherGeneration = 0L
     private val changes = PublishSubject.create<Boolean>()
@@ -179,7 +220,10 @@ internal object DurableQueueStore {
         val app = context.applicationContext
         revisions[if (music) 1 else 0]++
         disk.execute {
-            val saved = edit(QueueFiles(app.noBackupFilesDir))
+            val directory = app.noBackupFilesDir
+            val files = writer?.takeIf { it.directory == directory }
+                ?: QueueFiles(directory).also { writer = it }
+            val saved = edit(files)
             main.post {
                 if (saved && notify) changes.onNext(music)
                 result(saved)

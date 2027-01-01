@@ -1,6 +1,7 @@
 package org.schabi.newpipe.player.playqueue
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -8,6 +9,31 @@ import org.schabi.newpipe.extractor.stream.StreamType
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem
 
 class QueueSnapshotTest {
+    @Test
+    fun onlyUnchangedQueuesCanReuseTheStoredEntries() {
+        val entries = listOf("a", "b").map {
+            PlayerMediaItem.Builder().uuid(it).url("https://example.com/$it")
+                .title("Original").streamType(StreamType.VIDEO_STREAM).build()
+        }
+        val base = QueueSnapshot(entries, "a", 1000, 0, null, null)
+        val next = base.copy(entries = entries.toList(), positionMs = 5000)
+        assertTrue(next.differsOnlyByPosition(base))
+        listOf(
+            next.copy(entries = entries.reversed()), next.copy(selectedId = "b"),
+            next.copy(entries = listOf(entries[0].copy(title = "Updated"), entries[1])),
+            next.copy(musicMode = true), next.copy(repeatMode = 1),
+            next.copy(automaticTailId = "b"), next.copy(originalOrder = listOf("b", "a")),
+            next.copy(playlistResumes = mapOf("a" to 20L)),
+            next.copy(musicSections = listOf(MusicSection(1, 1, AllMusicProgress(emptyList()), true))),
+        ).forEach { assertFalse(it.differsOnlyByPosition(base)) }
+        assertEquals(base, QueueSnapshot.decode(base.encode()) { error("Legacy snapshot") })
+        assertEquals(base, QueueSnapshot.decode(base.encode("v1")) { null })
+        assertEquals(next, QueueSnapshot.decode(base.encode("v1")) {
+            assertEquals("v1", it)
+            next.positionMs
+        })
+    }
+
     @Test
     fun roundTripsLargeShuffledQueueWithDuplicateVideos() {
         val entries = (0 until 10_000).map {

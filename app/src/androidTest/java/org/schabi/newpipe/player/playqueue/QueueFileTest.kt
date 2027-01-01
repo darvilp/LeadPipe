@@ -1,6 +1,8 @@
 package org.schabi.newpipe.player.playqueue
 
+import android.os.Debug
 import android.util.AtomicFile
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -72,6 +74,72 @@ class QueueFileTest {
         } finally {
             atomic.delete()
         }
+    }
+
+    @Test
+    fun changingOnlyPositionPreservesBothQueuesAndSkipsRewritingEntries() = inDirectory { directory ->
+        val files = QueueFiles(directory)
+        val entries = (1..250).map { item("song-$it") }
+        val music = QueueSnapshot(entries, entries[5].uuid, 500, 1,
+            entries.map { it.uuid }.reversed(), null, true)
+        val video = QueueSnapshot(listOf(item("video")), "video", 20, 0, null, null)
+        assertTrue(files.write(true, music))
+        assertTrue(files.write(false, video))
+        val path = File(directory, "music-play-queue.json")
+        val base = path.readText()
+        val position = File(directory, "music-play-queue.json.position")
+        val updated = music.copy(entries = entries.toList(), positionMs = 10_500L)
+        // Reopening a writer forces the full serialization path for the same queue.
+        val full = QueueFiles(File(directory, "comparison").apply { mkdir() })
+        assertTrue(full.write(true, music))
+        val start = Debug.threadCpuTimeNanos()
+        assertTrue(QueueFiles(full.directory).write(true, updated))
+        val fullCpu = Debug.threadCpuTimeNanos() - start
+        val tickStart = Debug.threadCpuTimeNanos()
+        assertTrue(files.write(true, updated))
+        val tickCpu = Debug.threadCpuTimeNanos() - tickStart
+        assertEquals(updated, full.read(true))
+        val fullBytes = File(full.directory, "music-play-queue.json").length()
+        Log.i("QueueCheckpointTest", "250 slots. Full $fullBytes bytes, $fullCpu ns CPU. " +
+            "Position ${position.length()} bytes, $tickCpu ns CPU.")
+        assertTrue(files.write(false, video.copy(positionMs = 20_020L)))
+        assertEquals(base, path.readText())
+        assertTrue(position.length() in 1L..64L)
+        val reopened = QueueFiles(directory)
+        assertEquals(updated, reopened.read(true))
+        assertEquals(video.copy(positionMs = 20_020L), reopened.read(false))
+        assertTrue(files.write(true, QueueSnapshot.EMPTY))
+        assertFalse(position.exists())
+        assertEquals(QueueSnapshot.EMPTY, reopened.read(true))
+        assertEquals(20_020L, reopened.read(false)?.positionMs)
+    }
+
+    @Test
+    fun staleOrInterruptedPositionCannotChangeAnEditedOrLegacyQueue() = inDirectory { directory ->
+        val path = File(directory, "active-play-queue.json")
+        val position = File(directory, "active-play-queue.json.position")
+        val writer = QueueFile(path)
+        val base = QueueSnapshot(listOf(item("clip")), "clip", 1000, 0, null, null)
+        assertTrue(writer.write(base))
+        val advanced = base.copy(positionMs = 25_000)
+        assertTrue(writer.write(advanced))
+        val stale = position.readBytes()
+        val interrupted = AtomicFile(position).startWrite()
+        interrupted.write(stale, 0, stale.size - 2)
+        interrupted.close()
+        assertEquals(advanced, QueueFile(path).read())
+        // UUID equality alone must not hide refreshed metadata.
+        val edited = base.copy(entries = listOf(base.entries.single().copy(title = "Updated")))
+        assertTrue(writer.write(edited))
+        position.writeBytes(stale)
+        assertEquals("Updated", QueueFile(path).read()?.entries?.single()?.title)
+        assertEquals(1000L, QueueFile(path).read()?.positionMs)
+        assertTrue(writer.write(edited.copy(positionMs = 8000)))
+        position.writeText(position.readText().dropLast(2))
+        assertEquals(edited, QueueFile(path).read())
+        path.writeText(base.encode())
+        position.writeBytes(stale)
+        assertEquals(base, QueueFile(path).read())
     }
 
     private fun item(id: String) = PlayerMediaItem.Builder().uuid(id)
