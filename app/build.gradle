@@ -15,6 +15,10 @@ def appVersionName = "5.7.1.91"
 def androidAutoDiagnostics = providers.gradleProperty("androidAutoDiagnostics")
         .map { it.toBoolean() }.getOrElse(false)
 def leadPipeSyncTest = providers.gradleProperty("leadPipeSyncTest").map { it.toBoolean() }.getOrElse(false)
+def batteryProfiling = providers.gradleProperty("batteryProfiling").map { it.toBoolean() }.getOrElse(false)
+if (batteryProfiling && (leadPipeSyncTest || androidAutoDiagnostics)) {
+    throw new GradleException("Select only one side-by-side debug build")
+}
 def abiCodes = ['armeabi-v7a': 1, 'x86': 2, 'x86_64': 3, 'arm64-v8a': 4]
 def stableBuildConfigVersionCode =
         (100 * baseVersionCode) + abiCodes['armeabi-v7a']
@@ -71,12 +75,15 @@ android {
     buildTypes {
         debug {
             debuggable true
+            buildConfigField "boolean", "BATTERY_PROFILING", batteryProfiling.toString()
 
-            applicationIdSuffix leadPipeSyncTest ? ".synctest" : androidAutoDiagnostics ? ".debug.allfeatures.aadiag" : ".debug.allfeatures"
+            applicationIdSuffix batteryProfiling ? ".debug.allfeatures.energy" :
+                    leadPipeSyncTest ? ".synctest" : androidAutoDiagnostics ? ".debug.allfeatures.aadiag" : ".debug.allfeatures"
             if (androidAutoDiagnostics) {
                 versionNameSuffix "-aa-debug"
             }
-            resValue "string", "app_name", leadPipeSyncTest ? "LeadPipe Sync Test" : androidAutoDiagnostics ? "LeadPipe AA Debug" : "LeadPipe"
+            resValue "string", "app_name", batteryProfiling ? "LeadPipe Energy" :
+                    leadPipeSyncTest ? "LeadPipe Sync Test" : androidAutoDiagnostics ? "LeadPipe AA Debug" : "LeadPipe"
         }
 
         release {
@@ -143,7 +150,7 @@ kapt {
     correctErrorTypes true
 }
 
-if (leadPipeSyncTest) {
+if (leadPipeSyncTest || batteryProfiling) {
     androidComponents.beforeVariants(androidComponents.selector().withBuildType("release")) { variant ->
         variant.enable = false
     }

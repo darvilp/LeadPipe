@@ -16,7 +16,11 @@ class DebugApp : App() {
             return
         }
 
-        initStetho()
+        if (BuildConfig.BATTERY_PROFILING) {
+            BatteryProfiler().register(this)
+        } else {
+            initStetho()
+        }
 
         // Give each object 10 seconds to be GC'ed, before LeakCanary gets nosy on it
         AppWatcher.config = AppWatcher.config.copy(watchDurationMillis = 10000)
@@ -32,6 +36,7 @@ class DebugApp : App() {
     }
 
     override fun getDownloader(): Downloader {
+        if (BuildConfig.BATTERY_PROFILING) return super.getDownloader()
         val downloader = DownloaderImpl.init(
             OkHttpClient.Builder()
                 .addNetworkInterceptor(StethoInterceptor())
